@@ -54,16 +54,17 @@ export function summarize(rows) {
 
 const maximum = (values) => (values.length ? Math.max(...values) : null);
 
-/** Median over the series of the p95 difference with the witness at equal load. Null when a series is missing. */
+/**
+ * Median over the series of the p95 difference with the witness at equal load.
+ * Null when a series is missing or when the numbers of successes differ: a candidate that refuses requests
+ * shortens the queue of the others, so both latencies no longer describe the same load.
+ */
 export function addedLatency(groups, { profil, candidat, concurrence, temoin, series }) {
   const gaps = [];
   for (const serie of series) {
-    const p95 = (name) => {
-      const rows = groups.get([profil, 'chaud', name, concurrence, serie].join('|'));
-      return rows ? summarize(rows).p95_ms : null;
-    };
-    if (p95(candidat) === null || p95(temoin) === null) return null;
-    gaps.push(p95(candidat) - p95(temoin));
+    const [own, reference] = [candidat, temoin].map((name) => summarize(groups.get([profil, 'chaud', name, concurrence, serie].join('|')) ?? []));
+    if (own.p95_ms === null || reference.p95_ms === null || own.succes !== reference.succes) return null;
+    gaps.push(own.p95_ms - reference.p95_ms);
   }
   return median(gaps);
 }

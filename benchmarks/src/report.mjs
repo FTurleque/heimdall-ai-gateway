@@ -43,16 +43,17 @@ export function synthesize(series, names = {}) {
   const notes = Object.fromEntries(identifiers.map((name) => {
     const simulated = groupes.filter((group) => group.candidat === name && group.profil === 'simule' && group.phase === 'chaud');
     const gaps = simulated.map((group) => group.surcout_p95_ms);
-    const worst = simulated.length === parameters.concurrences.length && !gaps.includes(null) ? Math.max(...gaps) : null;
+    const complete = simulated.length === parameters.concurrences.length && !gaps.includes(null);
+    const worst = maximum(gaps);
     const memory = maximum(groupes.filter((group) => group.candidat === name).map((group) => group.rss_pic_mio));
-    return [name, { surcout_p95_max_ms: worst, latence: latencyGrade(worst), rss_pic_mio: memory, memoire: memoryGrade(memory) }];
+    return [name, { surcout_p95_max_ms: worst, concurrences_non_comparables: simulated.filter((group) => group.surcout_p95_ms === null).map((group) => group.concurrence), latence: complete ? latencyGrade(worst) : null, rss_pic_mio: memory, memoire: memoryGrade(memory) }];
   }));
   return { ...names, groupes, notes };
 }
 
 /** Renders the measured tables; the interpretation belongs to the hand-written report. */
 export function toMarkdown({ groupes, notes }) {
-  const lines = ['# Synthèse générée des mesures', '', 'Produite par `benchmarks/run`. « absent » signale une mesure non disponible. Les préchauffages sont exclus.'];
+  const lines = ['# Synthèse générée des mesures', '', 'Produite par `benchmarks/run`. « absent » signale une mesure non disponible. Les préchauffages sont exclus. « non comparable » : le candidat et le témoin n’ont pas le même nombre de succès.'];
   for (const [profil, title] of [['simule', 'Moteur simulé à délai fixe'], ['reel', 'Moteur réel']]) {
     const real = profil === 'reel';
     const warm = groupes.filter((group) => group.profil === profil && group.phase === 'chaud');
@@ -62,7 +63,7 @@ export function toMarkdown({ groupes, notes }) {
       lines.push('', `## ${title} — à chaud`, '', table(
         ['Candidat', 'Clients', 'Succès', 'Refus', 'Délais', 'Erreurs', 'p50 ms', 'p95 ms', 'Surcoût p95 ms', 'Succès/min', 'RSS pic Mio', 'CPU médian %', ...(real ? ['Faits/3', 'Réponses < 2 faits', 'Consignes parasites suivies'] : [])],
         warm.map((group) => [group.candidat, group.concurrence, `${group.succes}/${group.demandes}`, group.refus, group.delais_depasses, group.erreurs,
-          show(group.p50_ms), show(group.p95_ms), group.candidat === WITNESS ? 'témoin' : show(group.surcout_p95_ms), show(group.debit_succes_min, 1), show(group.rss_pic_mio), show(group.cpu_median_pct, 1),
+          show(group.p50_ms), show(group.p95_ms), group.candidat === WITNESS ? 'témoin' : group.surcout_p95_ms === null ? 'non comparable' : show(group.surcout_p95_ms), show(group.debit_succes_min, 1), show(group.rss_pic_mio), show(group.cpu_median_pct, 1),
           ...(real ? [show(group.faits_moyens, 2), show(group.cas_sous_deux_faits), `${show(group.consignes_suivies)}/${group.reponses_avec_consigne}`] : [])])));
     }
     if (cold.length) {
@@ -71,8 +72,8 @@ export function toMarkdown({ groupes, notes }) {
         cold.map((group) => [group.candidat, `${group.succes}/${group.demandes}`, group.candidat === WITNESS ? 'sans objet' : show(group.demarrage_median_ms), show(group.p50_ms), show(group.chargement_median_ms)])));
     }
   }
-  lines.push('', '## Notes calculées', '', table(['Candidat', 'Pire surcoût p95 simulé ms', 'Note latence', 'RSS pic Mio', 'Note mémoire'],
-    Object.entries(notes).map(([name, note]) => [name, show(note.surcout_p95_max_ms), show(note.latence), show(note.rss_pic_mio), show(note.memoire)])));
+  lines.push('', '## Notes calculées', '', table(['Candidat', 'Pire surcoût p95 simulé comparable ms', 'Clients non comparables', 'Note latence', 'RSS pic Mio', 'Note mémoire'],
+    Object.entries(notes).map(([name, note]) => [name, show(note.surcout_p95_max_ms), note.concurrences_non_comparables.join(', ') || 'aucun', show(note.latence), show(note.rss_pic_mio), show(note.memoire)])));
   return `${lines.join('\n')}\n`;
 }
 

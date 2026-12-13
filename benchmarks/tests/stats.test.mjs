@@ -39,6 +39,8 @@ test('surcoût : médiane des écarts de p95 au témoin', () => {
   const query = { profil: 'simule', candidat: 'x', concurrence: 1, temoin: 'temoin', series: [1, 2, 3] };
   assert.equal(addedLatency(groupRows(rows), query), 20);
   assert.equal(addedLatency(groupRows(rows.slice(2)), query), null);
+  const refusal = row(1, { serie: 1, candidat: 'temoin' });
+  assert.equal(addedLatency(groupRows([...rows, refusal]), query), null, 'nombres de succès différents');
 });
 
 test('seuils de notation', () => {
