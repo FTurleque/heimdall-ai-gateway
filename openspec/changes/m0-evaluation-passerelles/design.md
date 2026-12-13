@@ -67,7 +67,7 @@ Une série est écrite dans un fichier temporaire puis renommée : seul un fichi
 - **D1 — Un moteur Ollama dédié** sur `127.0.0.1:11500`, avec `OLLAMA_NO_CLOUD=1`, `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_MAX_LOADED_MODELS=1` et `OLLAMA_NOPRUNE=1`, qui lit les poids déjà présents. Alternative écartée : reconfigurer l'instance personnelle.
 - **D2 — Modèle `granite4:7b-a1b-h`** (Apache-2.0, Q4_K_M), déjà présent et sans mode de raisonnement à neutraliser à travers chaque proxy. Alternatives : `qwen3` (raisonnement actif par défaut), `gemma3:12b` (conditions Gemma, 8 Go).
 - **D3 — Banc en Node.js sans dépendance.** Le même exécutable sert aux contrôles de fondation et fonctionne sous Windows et Linux.
-- **D4 — Boucle fermée avec barrière.** Chaque client envoie sa demande suivante dès la fin de la précédente. Un refus compte comme un échec et n'est pas rejoué.
+- **D4 — Boucle fermée avec barrière.** Chaque client envoie sa demande suivante dès la fin de la précédente. Les demandes sont réparties d'avance entre les clients. Un refus compte comme un échec et n'est pas rejoué. Le surcoût n'est calculé qu'à nombre de succès égal au témoin.
 - **D5 — Deux profils.** Le simulateur à délai fixe isole le surcoût de la passerelle ; le moteur réel mesure l'usage.
 - **D6 — Client HTTP du JDK dans le prototype**, pas Quarkus LangChain4j : une seule opération non diffusée, sans outil ni mémoire. LangChain4j redevient pertinent si plusieurs fournisseurs sont retenus.
 
@@ -89,7 +89,7 @@ Mémoire résidente et CPU de l'arbre de processus du candidat, hors moteur ; m�
 
 | Exigences | Preuve |
 |---|---|
-| EVAL-01 à EVAL-07, EVAL-10, EVAL-11 | `node --test benchmarks/tests/` |
+| EVAL-01 à EVAL-07, EVAL-10, EVAL-11 | `node --test "benchmarks/tests/*.test.mjs"` |
 | EVAL-08, EVAL-09 | `docs/benchmarks/m0/controls.json` |
 | Mesures | `docs/benchmarks/m0/` |
 

@@ -1,22 +1,38 @@
 # Contrats observés et ordre de migration
 
-| Client et preuve | Point d’attention | Transition et preuve de retour |
-| --- | --- | --- |
-| [ARGOS — FournisseurOllama](https://github.com/FTurleque/argos-tech-platform/blob/18b65104b59bdedf4548b6590df90fab8aeccaaf/argos-server/src/main/java/io/argos/aigateway/ollama/FournisseurOllama.java) | Appel POST /api/chat, stream=false. [ADR-0029](https://github.com/FTurleque/argos-tech-platform/blob/main/docs/architecture/adr/0029-passerelle-ia-ollama-local.md) pour le caractère facultatif et les quotas par espace. | Créer un fournisseur HEIMDALL derrière le même contrat. Garder la limite métier par espace. Désactiver ce fournisseur pour restaurer le chemin antérieur. |
-| [MINOS — OllamaEmbeddingProvider](https://github.com/FTurleque/minos-code-intelligence/blob/062da0d95ee884e2b87b33801e125a8023b0bb41/minos-application/src/main/java/com/minos/application/semantic/OllamaEmbeddingProvider.java) | /api/embed en boucle locale ou minos-ollama:11434 dans le runtime Docker géré. Les destinations sont contrôlées. | Ajouter un fournisseur explicite avec destination approuvée et authentification. Préserver les contraintes du fournisseur actuel. Rebasculer sur la configuration et l’index initial. |
-| [JARVIS — EmbeddingService](https://github.com/FTurleque/jarvis/blob/1bf2612e616f3323814caf60e76525b4808cd400/jarvis-worker/src/main/java/com/jarvis/worker/service/EmbeddingService.java) et [OllamaClient](https://github.com/FTurleque/jarvis/blob/1bf2612e616f3323814caf60e76525b4808cd400/jarvis-core/src/main/java/com/jarvis/core/infrastructure/ollama/OllamaClient.java) | /api/embed et /api/generate sont deux chemins distincts. Un contrat de conversation ne garantit pas la même réponse. | Deux options d’activation indépendantes. Qualifier les vecteurs avant le texte, conserver les sources des réponses et l’ancienne collection Qdrant. |
-| [NEXUS](https://github.com/FTurleque/nexus-context-engine) | Contexte borné et traçable. | Compression facultative après mesure de la perte de références. Sans passerelle conserver le contexte déterministe. |
-| [MORPHEUS](https://github.com/FTurleque/morpheus-engine) | Analyse de spécifications autonome. | Aide rédactionnelle sur demande seulement. Aucun appel IA dans les contrôles déterministes. |
+Lecture du code des clients aux [révisions relevées](../project/pratiques-de-reference.md). Aucun de ces dépôts n'est modifié. Les délais et limites sont leurs valeurs par défaut.
+
+| Client | Appel actuel | Délais et limites | Authentification, quotas | Si l'IA est absente |
+| --- | --- | --- | --- | --- |
+| [ARGOS — FournisseurOllama](https://github.com/FTurleque/argos-tech-platform/blob/18b65104b59bdedf4548b6590df90fab8aeccaaf/argos-server/src/main/java/io/argos/aigateway/ollama/FournisseurOllama.java) | `POST /api/chat`, `stream=false`, `format` = schéma JSON de la tâche, température 0 | 60 s au total, connexion 5 s, entrée 8 000 caractères, sortie 400 jetons, réponse 1 Mio | Aucun jeton. Par jour : 1 000 demandes pour l'instance, 100 par espace, 20 par compte, dont 50 résumés | IA désactivée par défaut ; la collecte continue, le résumé est retenté après 15 min |
+| [MINOS — OllamaEmbeddingProvider](https://github.com/FTurleque/minos-code-intelligence/blob/062da0d95ee884e2b87b33801e125a8023b0bb41/minos-application/src/main/java/com/minos/application/semantic/OllamaEmbeddingProvider.java) | `POST /api/embed`, `truncate=true`, un vecteur attendu | 30 s (5 min au plus), réponse 16 Mio | Aucun jeton. Boucle locale, ou `minos-ollama` dans son runtime Docker ; ni proxy ni redirection | Erreur explicite du fournisseur |
+| [JARVIS — EmbeddingService](https://github.com/FTurleque/jarvis/blob/1bf2612e616f3323814caf60e76525b4808cd400/jarvis-worker/src/main/java/com/jarvis/worker/service/EmbeddingService.java) | `POST /api/embed`, un texte par appel, `truncate` absent, `nomic-embed-text` en 768 dimensions | 60 s, lots de 32 | Aucun jeton ni quota | Vecteur manquant ignoré en silence |
+| [JARVIS — OllamaClient](https://github.com/FTurleque/jarvis/blob/1bf2612e616f3323814caf60e76525b4808cd400/jarvis-core/src/main/java/com/jarvis/core/infrastructure/ollama/OllamaClient.java) | `POST /api/generate`, `mistral:7b` | 30 s, 120 s dans Docker | Aucun jeton ni quota | Disponibilité lue dans `/api/tags` |
+| [NEXUS — OllamaEmbeddingProvider](https://github.com/FTurleque/nexus-context-engine/blob/6e0a5aaf4f521765982aa0daf4bd279cfd1caed4/core/src/main/java/com/nexus/search/semantic/ollama/OllamaEmbeddingProvider.java) | Fournisseur d'embeddings Ollama facultatif, destinations contrôlées par `OllamaEndpointResolver` | 60 s, réponse 1 Mio (16 Mio pour un appel interne) | Aucun jeton | Contexte déterministe |
+| [MORPHEUS](https://github.com/FTurleque/morpheus-engine/tree/f7e34812bf81bcd80b4a0999e6052e668be8c3de) | Aucun : la règle `no-llm-client-dependency` l'interdit | Sans objet | Sans objet | Fonctionnement normal |
+
+## Adaptations minimales
+
+| Client | Changement | Risques | Tests | Retour arrière |
+| --- | --- | --- | --- | --- |
+| ARGOS | Nouveau fournisseur derrière son interface, choisi par configuration. Garder sa passerelle et ses quotas par espace | Le contrat HEIMDALL rend un texte : le **schéma JSON** demandé aujourd'hui n'est pas transmis. 12 000 caractères acceptés contre 8 000 envoyés. 429 à traiter comme une absence, sans consommer le quota | T01 à T06 et T10 ; collecte complète avec HEIMDALL arrêté | Rétablir le fournisseur Ollama dans la configuration |
+| MINOS | Fournisseur dédié avec destination approuvée et jeton. Ne pas élargir `OllamaEmbeddingProvider` | Contournement de la liste de destinations ; troncature différente | T08, T10 ; nombre, ordre, dimension et finitude des vecteurs | Configuration et index initiaux |
+| JARVIS, vecteurs | Option propre à `/api/embed`, vers une collection Qdrant parallèle | Un vecteur ignoré peut décaler textes et métadonnées ; `embedding_version` est constante et ne distingue pas les modèles | T08, T10 ; un vecteur manquant fait échouer le lot | Ancienne collection, jamais réécrite |
+| JARVIS, texte | Option séparée pour `/api/generate` | Une conversation ne produit pas la même réponse ; sources documentaires perdues | T10 ; mêmes sources citées | Option désactivée |
+| NEXUS | Compression facultative, après H-18 | Références perdues | Références avant et après | Contexte non compressé |
+| MORPHEUS | Aucun pour M1 et M2 | Dépendance IA dans un contrôle déterministe | Sa règle existante reste verte | Sans objet |
+
+**À trancher avant H-04** : renvoyer un texte simple, ou transmettre le schéma JSON d'ARGOS. Ce point change le contrat et son test.
 
 ## Adaptateur pilote
 
-ARGOS vérifie d’abord ses droits et son quota d’espace. L’adaptateur envoie le texte autorisé et un identifiant de corrélation opaque. HEIMDALL applique un plafond distinct à l’application authentifiée. Une opération refusée avant inférence doit être distinguée d’une consommation engagée. Ne jamais rejouer automatiquement une demande dont l’issue est inconnue. Vérifier les délais réels dans ARGOS avant d’activer le chemin.
+ARGOS vérifie d'abord ses droits et son quota d'espace. L'adaptateur envoie le texte autorisé et un identifiant de corrélation opaque. HEIMDALL applique un plafond distinct à l'application authentifiée. Une opération refusée avant inférence doit être distinguée d'une consommation engagée. Ne jamais rejouer automatiquement une demande dont l'issue est inconnue. Le délai total de HEIMDALL doit rester inférieur aux 60 s d'ARGOS.
 
-## Vecteurs — invariant de lecture et d’écriture
+## Vecteurs — invariant de lecture et d'écriture
 
-Associer à l’index la signature du modèle (digest immuable), la dimension, la normalisation, la préparation des entrées, la version de découpage et la distance utilisée. Les requêtes et documents d’un index doivent rester compatibles. Une dimension identique seule est insuffisante.
+Associer à l'index la signature du modèle (digest immuable), la dimension, la normalisation, la préparation des entrées, la version de découpage et la distance utilisée. Les requêtes et documents d'un index doivent rester compatibles. Une dimension identique seule est insuffisante.
 
 1. Relever les signatures sur les index pgvector et Qdrant. Si une signature manque, bloquer la bascule et qualifier sur une copie.
-2. Rejouer un corpus synthétique ordonné contenant accents, doublons, texte long et cas limites. Vérifier le nombre, l’ordre, la dimension et la finitude des valeurs. Demander [truncate=false](https://docs.ollama.com/api/embed) pour détecter les entrées trop longues.
+2. Rejouer un corpus synthétique ordonné contenant accents, doublons, texte long et cas limites. Vérifier le nombre, l'ordre, la dimension et la finitude des valeurs. Demander [truncate=false](https://docs.ollama.com/api/embed) pour détecter les entrées trop longues.
 3. À signature inchangée, comparer les dix premiers résultats sur des requêtes de référence, expliquer chaque différence. À signature différente, créer un index parallèle, réindexer et mesurer la pertinence sur les mêmes questions annotées.
-4. Geler brièvement les écritures ou rattraper leur journal avant bascule atomique du couple lecteur/index. Conserver l’ancien couple et rejouer les écritures intervenues avant tout retour. Ne jamais mélanger deux espaces vectoriels dans une même recherche.
+4. Geler brièvement les écritures ou rattraper leur journal avant bascule atomique du couple lecteur/index. Conserver l'ancien couple et rejouer les écritures intervenues avant tout retour. Ne jamais mélanger deux espaces vectoriels dans une même recherche.

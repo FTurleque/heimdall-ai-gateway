@@ -1,11 +1,11 @@
 # HEIMDALL · AI Gateway
 
-**[Étude de conception](docs/etude/README.md)** · [Architecture](docs/etude/architecture.md) · [Backlog H-01 à H-18](docs/etude/backlog.md) · [Recette](docs/etude/validation.md)
+**[Étude de conception](docs/etude/README.md)** · [Architecture](docs/etude/architecture.md) · [Backlog H-01 à H-18](docs/etude/backlog.md) · [Recette](docs/etude/validation.md) · [Rapport M0](docs/benchmarks/m0/rapport-m0.md) · [État](docs/project/STATUS.md)
 
 
 Passerelle IA pour partager Ollama entre applications, choisir un modèle selon la tâche et contrôler les données envoyées aux fournisseurs distants.
 
-**État du projet — cadrage initial.** Ce dépôt contient le dossier d’architecture, les contrats proposés et la [feuille de route](docs/ROADMAP.md). Aucune API HEIMDALL n’est encore exécutable.
+**État du projet — évaluation M0.** Quatre chemins vers Ollama sont mesurés ; le [rapport M0](docs/benchmarks/m0/rapport-m0.md) attend la décision du propriétaire. Le dépôt contient un banc de mesure et un prototype, aucune version utilisable en production.
 
 ## Pourquoi Heimdall ?
 
@@ -51,6 +51,6 @@ Cette commande interroge directement Ollama. Une liste vide indique qu’aucun m
 
 ## Choix techniques à valider
 
-Le premier jalon compare Ollama seul, LiteLLM, Portkey et une implémentation Java 21 avec Quarkus et Maven. Le scénario de référence doit fonctionner sur un PC Windows sans dépendre d’un NAS.
+Le premier jalon compare Ollama seul, LiteLLM, Portkey et une implémentation Java 21 avec Quarkus et Maven. Le [banc](docs/benchmarks/README.md) rejoue ces mesures sur un PC Windows, sans NAS.
 
-Les décisions structurantes seront consignées dans des ADR. La [feuille de route](docs/ROADMAP.md) précise les tests attendus, du premier résumé local au contrôle des budgets distants.
+Les décisions structurantes sont dans le [registre des ADR](docs/architecture/adr/README.md). Pour contribuer, lire [CONTRIBUTING.md](CONTRIBUTING.md). La [feuille de route](docs/ROADMAP.md) précise les tests attendus, du premier résumé local au contrôle des budgets distants.

@@ -25,4 +25,6 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
+**État de M0** — H-01 et H-02 sont terminés. H-03 est mesuré ; il reste la relecture humaine des résumés et la décision sur ADR-0001. Suivi : [état du projet](../project/STATUS.md), [tâches M0](../../openspec/changes/m0-evaluation-passerelles/tasks.md).
+
 **Ordre de départ** — H-01, H-02 puis H-03. Après arbitrage, H-09 peut progresser en parallèle de H-04. Reporter tout engagement de délai jusqu’à l’inventaire des dépendances et des intervenants.

@@ -9,7 +9,9 @@
 | Données envoyées hors poste | Destination inconnue | Couper la route, vérifier les sorties | Exploitation |
 | Famine des petits clients | Attente par client divergente | Files par client et tourniquet en M2, puis rejouer la charge | Maintenance |
 | Produit amont peu actif | Aucune publication ni correctif récent | Épingler, évaluer une alternative avant adoption | Propriétaire |
-| Attente maximale trop courte | 429 dès deux clients simultanés | Réviser la borne de 2 s selon les mesures | Maintenance |
+| Attente maximale trop courte | Constaté en M0 : 8 refus sur 108 à deux clients | Porter la borne de 2 s à environ 10 s avant M1 | Maintenance |
+| Consigne parasite suivie par le modèle | Constaté en M0 sur un article piégé sur deux | Renforcer le prompt ou changer de modèle ; aucun outil accessible | Maintenance |
+| Premier chargement depuis le disque | Constaté en M0 : plus de 120 s | Précharger, n'être prêt qu'une fois le modèle chargé | Exploitation |
 
 ## Dette connue
 

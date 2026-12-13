@@ -37,6 +37,10 @@ Un proxy réutilisé réduit le code à maintenir. Une double passerelle ajoute 
 
 Retour arrière : chaque application rétablit son fournisseur direct par configuration.
 
+Preuves M0 : LiteLLM et le prototype Quarkus passent les contrôles obligatoires, Portkey non. Le surcoût de latence est négligeable et les réponses sont identiques. La maintenance, la compatibilité avec ARGOS et le retour arrière ne sont pas évalués : le classement est suspendu.
+
+Orientation soumise au propriétaire : garder Ollama direct tant que le besoin de contrôle par client n'est pas confirmé ; s'il l'est, retenir la passerelle Quarkus.
+
 Conditions de révision : besoin avéré de budgets distants, arrêt de maintenance du produit retenu, ou partage direct jugé suffisant.
 
 ## Compliance and Enforcement

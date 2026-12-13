@@ -32,17 +32,19 @@ classDiagram
       +summarize(authorization, body) Response
     }
     class SummarizeUseCase {
-      +execute(token, text) Summary
+      +authorize(token) Client
+      +execute(text, receivedAt) Summary
     }
     class ClientPolicy {
-      +authorize(token) Client
+      +authorize(token, operation) Client
     }
     class AdmissionGate {
-      +acquire(deadline) Permit
+      +acquire(maxWait) Permit
     }
     class InferencePort {
       <<interface>>
-      +summarize(text, deadline) String
+      +summarize(text, remaining) String
+      +ready() boolean
     }
     class OllamaAdapter
     SummaryResource --> SummarizeUseCase

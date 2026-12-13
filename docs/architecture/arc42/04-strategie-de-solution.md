@@ -14,7 +14,7 @@
 | Option | Ce qu'elle apporte | Ce qu'elle laisse à faire |
 | --- | --- | --- |
 | Ollama direct | Aucun service supplémentaire | Identité, refus et attribution par client |
-| LiteLLM Proxy | Routage, clés, budgets, nombreux fournisseurs | Configuration, dépendances Python, base pour les clés virtuelles |
+| LiteLLM Proxy | Routage, clés, budgets, nombreux fournisseurs | Module d'identité, 120 paquets Python, base pour les clés virtuelles, préparation du mode hors ligne |
 | Portkey Gateway | Routage et reprises configurables | Identité et quotas absents de l'édition locale testée |
 | Quarkus minimal | File, politique et contrat maîtrisés | Développement et maintenance complets |
 

@@ -1,5 +1,7 @@
 # Construire, intégrer ou conserver Ollama seul
 
+Résultats : [rapport M0](../benchmarks/m0/rapport-m0.md). Cette page garde la grille et la règle de décision.
+
 ## Lecture des offres
 
 | Candidat | Réutilisation vérifiable | Travail restant pour HEIMDALL | Coût et dépendances à vérifier |
