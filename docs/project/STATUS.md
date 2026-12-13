@@ -36,14 +36,14 @@ Non exécutés : CI, OWASP Dependency-Check, campagne de mesure sous Linux, Comp
 
 ## Blocages et points ouverts
 
-- Décision du propriétaire sur ADR-0001.
+- ADR-0001 reste proposé, par choix du propriétaire, jusqu'aux preuves manquantes. Ollama direct reste en place.
 - Relecture humaine des douze résumés.
-- Acceptation ou refus d'ADR-0002 à ADR-0005, tous proposés.
+- Acceptation ou refus d'ADR-0002 à ADR-0004, proposés.
 - Heures de maintenance et tarif d'électricité : absents.
 - Compatibilité réelle avec ARGOS et retour arrière (T10) : non essayés, ils relèvent de H-08.
 
 ## Reprendre
 
 1. Exécuter `scripts/foundation/setup`, puis `scripts/foundation/verify`.
-2. Lire le [rapport M0](../benchmarks/m0/rapport-m0.md) et statuer sur ADR-0001.
+2. Lire le [rapport M0](../benchmarks/m0/rapport-m0.md) et confirmer le besoin de contrôle par client, relire les douze résumés, puis statuer sur ADR-0001.
 3. Rejouer une mesure avec le [banc](../benchmarks/README.md) si un paramètre change.

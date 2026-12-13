@@ -7,7 +7,7 @@ rules: true
 
 # ADR-0005 — Registre unique et rôles documentaires
 
-**Statut proposé** · 13 décembre 2026 · Responsable : propriétaire du projet
+**Statut accepté** · 13 décembre 2026 · Responsable : propriétaire du projet
 
 ## Context
 

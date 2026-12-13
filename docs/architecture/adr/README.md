@@ -8,7 +8,7 @@ Registre unique, lu par Archgate ([guide](../../developer/archgate.md)). Les cin
 | [ADR-0002](ADR-0002-traitement-local-et-acces-distant.md) | Traitement local et accès distant | proposé | security | `docs/adr/ADR-0002.md` |
 | [ADR-0003](ADR-0003-frontiere-entre-metier-et-inference.md) | Frontière entre métier et inférence | proposé | architecture | `docs/adr/ADR-0003.md` |
 | [ADR-0004](ADR-0004-compatibilite-vectorielle.md) | Compatibilité vectorielle | proposé | data | `docs/adr/ADR-0004.md` |
-| [ADR-0005](ADR-0005-registre-unique-et-roles-documentaires.md) | Registre unique et rôles documentaires | proposé | general | — |
+| [ADR-0005](ADR-0005-registre-unique-et-roles-documentaires.md) | Registre unique et rôles documentaires | accepté | general | — |
 
 ## Écrire une décision
 

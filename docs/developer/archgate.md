@@ -30,7 +30,7 @@ Chaque règle vit à côté de sa décision, dans `ADR-NNNN-<slug>.rules.ts`.
 | ADR-0003 | Aucun choix de modèle, d'URL ou de priorité dans le contrat | avertissement |
 | ADR-0005 | Identifiant, titre, statut, sections, unicité du registre, références | erreur |
 
-Une décision proposée n'est pas une politique : ses règles restent en avertissement jusqu'à son acceptation. ADR-0005 fait exception, bien que proposé : ses règles bloquent, car elles contrôlent la cohérence des fichiers du registre et n'imposent aucun choix au produit. Si le propriétaire refuse ADR-0005, retirer ces règles. Les frontières entre paquets Java sont vérifiées par ArchUnit, pas ici.
+Une décision proposée n'est pas une politique : ses règles restent en avertissement jusqu'à son acceptation. Celles d'ADR-0005, accepté, bloquent. Les frontières entre paquets Java sont vérifiées par ArchUnit, pas ici.
 
 Ne pas ajouter de hook global. Les fichiers `rules.d.ts`, régénérés par la CLI, sont ignorés par Git.
 
