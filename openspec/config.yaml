@@ -1,0 +1,30 @@
+schema: detailed-uml
+githubCopilot:
+  cloudAgent: false
+
+context: |
+  Rédiger les artefacts en français. Garder en anglais les marqueurs OpenSpec, les identifiants,
+  les commentaires de code et la Javadoc.
+  HEIMDALL est au jalon M0 : banc de mesure et prototype seulement, aucune API livrée.
+  Le profil de référence est un PC Windows sans NAS ; Docker et Synology sont facultatifs.
+  Traitement local par défaut ; aucune bascule distante implicite (ADR-0002, proposé).
+  Aucun contenu métier, jeton ou corps de requête dans le dépôt, les journaux ou les rapports.
+  Les ADR de docs/architecture/adr/ sont proposés : les citer comme [Proposition], jamais comme acquis.
+  Suivi opérationnel : docs/etude/backlog.md (H-01 à H-18), docs/project/TRACEABILITY.md.
+  Chemins cités depuis la racine du dépôt, en code, dans openspec/changes/ : l'archivage déplace les dossiers.
+
+rules:
+  proposal:
+    - Citer les tâches H-xx concernées et les ADR avec leur statut.
+  specs:
+    - Réutiliser les identifiants de recette T01 à T10 de docs/etude/validation.md quand ils s'appliquent.
+  design:
+    - Donner la procédure de retour au fournisseur direct.
+  tasks:
+    - Ne pas cocher une tâche sans lien vers sa preuve.
+
+operations:
+  archive:
+    guidance:
+      - N'archiver que sur demande explicite du propriétaire.
+      - Reporter dans docs/ les informations de design.md avant l'archivage.

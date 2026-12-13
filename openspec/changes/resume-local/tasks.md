@@ -1,5 +1,7 @@
 ## 1. Prérequis et réalisation
 
+H-01 à H-03 sont suivies dans `openspec/changes/m0-evaluation-passerelles/tasks.md`. Cocher 1.1 à 1.3 ici seulement quand les tâches correspondantes y sont closes.
+
 - [ ] 1.1 H-01 — Inventorier versions, licences, corpus et ressources du PC. Manifeste reproductible, poids et prompt figés.
 - [ ] 1.2 H-02 — Construire le faux moteur et le banc de mesure. Mesures à froid et à chaud séparées, T01 et T05 simulables.
 - [ ] 1.3 H-03 — Mesurer les quatre chemins et statuer sur ADR-0001. Grille renseignée, échecs visibles, décision de poursuite ou arrêt.
