@@ -1,0 +1,15 @@
+{
+  "description": "Exemples synthétiques du contrat proposé, validés contre les schémas d'OpenAPI.",
+  "cases": [
+    { "name": "demande valide", "schema": "Input", "valid": true, "value": { "text": "Une bibliothèque municipale ouvre samedi." } },
+    { "name": "texte vide", "schema": "Input", "valid": false, "value": { "text": "" } },
+    { "name": "texte blanc", "schema": "Input", "valid": false, "value": { "text": "   " } },
+    { "name": "texte absent", "schema": "Input", "valid": false, "value": {} },
+    { "name": "route imposée par le client", "schema": "Input", "valid": false, "value": { "text": "Bonjour.", "model": "autre" } },
+    { "name": "adresse imposée par le client", "schema": "Input", "valid": false, "value": { "text": "Bonjour.", "url": "http://exemple.invalid" } },
+    { "name": "résumé valide", "schema": "Result", "valid": true, "value": { "requestId": "7c1d36d9-089b-469d-836c-443cb22a8cdc", "summary": "La bibliothèque ouvre samedi." } },
+    { "name": "identifiant non conforme", "schema": "Result", "valid": false, "value": { "requestId": "42", "summary": "La bibliothèque ouvre samedi." } },
+    { "name": "erreur valide", "schema": "Failure", "valid": true, "value": { "requestId": "7c1d36d9-089b-469d-836c-443cb22a8cdc", "code": "BUSY" } },
+    { "name": "code d'erreur inconnu", "schema": "Failure", "valid": false, "value": { "requestId": "7c1d36d9-089b-469d-836c-443cb22a8cdc", "code": "OUPS" } }
+  ]
+}
