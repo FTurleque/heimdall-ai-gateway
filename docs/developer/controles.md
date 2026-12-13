@@ -29,3 +29,5 @@ Pas de SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un serveur 
 Les rapports sont conservés 14 jours.
 
 Les résultats obtenus sont dans l'[état du projet](../project/STATUS.md).
+
+[Défaut volontaire](inexistant.md)
