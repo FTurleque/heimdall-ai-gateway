@@ -1,14 +1,14 @@
 # 1. Introduction et objectifs
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-13  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-14  
 > **But** : Présenter la mission du système, ses parties prenantes et ses objectifs qualité priorisés.
 
 ## 1.1 Résumé du système
 
 Plusieurs applications personnelles utilisent un moteur d'IA local, Ollama, [chacune avec sa propre instance](07-vue-deploiement.md#71-environnements). HEIMDALL doit leur permettre de partager un seul moteur, de contrôler leurs accès et de maîtriser où vont les données. Le premier usage est le résumé d'un article pour ARGOS.
 
-Le projet s'arrête à M0 : [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) garde Ollama direct, car aucun partage n'est en usage. Aucune capacité n'est livrée ; le dépôt contient un banc de mesure et un prototype. Les objectifs ci-dessous s'appliqueraient à une reprise.
+[ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) reprend le projet jusqu'à M1, sans besoin de partage démontré. Aucune capacité n'est livrée ; le dépôt contient un banc de mesure et un prototype.
 
 ## 1.2 Objectifs métier
 

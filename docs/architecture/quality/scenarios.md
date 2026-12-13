@@ -1,7 +1,7 @@
 # Scénarios qualité
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-13  
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-14  
 > **But** : Détailler chaque scénario qualité avec ses sept attributs et son propriétaire.
 
 ## QS-01
@@ -34,7 +34,7 @@
 | **Méthode de vérification** | T04 |
 | **Propriétaire** | Propriétaire du projet |
 | **État** | Vérifié sur le prototype |
-| **Décision** | [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) |
+| **Décision** | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
 
 ## QS-03
 
@@ -114,7 +114,7 @@
 | **Méthode de vérification** | EVAL-04, EVAL-05 |
 | **Propriétaire** | Propriétaire du projet |
 | **État** | Mesuré sur un poste. Prototype : 16 ms au plus à 1 et 2 clients, 179 Mio ; non comparable à 6 clients |
-| **Décision** | [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) |
+| **Décision** | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
 
 ## QS-08
 

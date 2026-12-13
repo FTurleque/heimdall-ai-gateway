@@ -1,6 +1,6 @@
 # Instructions aux assistants
 
-HEIMDALL étudie une passerelle locale entre plusieurs applications et Ollama. Aucune capacité n'est livrée. Le projet est arrêté à M0 : ARCH-001 garde Ollama direct. Ne pas commencer M1 sans un nouvel ADR accepté par le propriétaire.
+HEIMDALL construit une passerelle locale entre plusieurs applications et Ollama. Aucune capacité n'est livrée. ARCH-003 ouvre M1 et le cadrage du contrat vectoriel (H-12). Aucun code M2 avant la fin de H-10, rien de M3 sans un nouvel ADR accepté par le propriétaire.
 
 ## Avant de modifier
 

@@ -1,17 +1,17 @@
 # 4. Stratégie de solution
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-13  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-14  
 > **But** : Exposer les principes, le style de décomposition et les mécanismes qui servent les objectifs qualité.
 
-[ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) garde Ollama direct : la passerelle n'est pas construite. Ce chapitre décrit le prototype M0, conservé comme référence.
+[ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) retient une passerelle Quarkus étroite jusqu'à M1. Ce chapitre décrit le prototype M0, seul code existant.
 
 ## 4.1 Principes architecturaux
 
 | # | Principe | Conséquence concrète | Décision |
 | --- | --- | --- | --- |
 | 1 | Local par défaut | Aucun repli distant implicite | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md), proposé |
-| 2 | Contrat étroit | Le client n'envoie qu'un texte | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé |
+| 2 | Contrat étroit | Le client envoie un texte et, au plus, un schéma JSON ; il ne choisit ni modèle ni route | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé ; [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
 | 3 | Refus avant dépense | Identité et admission précèdent l'appel au moteur | Prototype seulement |
 | 4 | Échec franc | Aucune répétition automatique | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé |
 
@@ -19,14 +19,14 @@
 
 Monolithe à un module Maven, en hexagonal léger : `domain` et `application` ignorent REST, Quarkus et Ollama. `ArchitectureTest` le contrôle. Un découpage en plusieurs modules attend un deuxième fournisseur ou une deuxième opération.
 
-Il faudrait un nouvel ADR pour reprendre ce style dans un produit.
+Le style de décomposition du produit reste à tracer en H-04.
 
 ## 4.3 Technologies structurantes
 
 | Technologie | Version | Rôle architectural | Coût de sortie | Décision |
 | --- | --- | --- | --- | --- |
-| Ollama | 0.40.22 | Moteur d'inférence | Faible : isolé dans `OllamaAdapter` | [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) |
-| Quarkus, Java | 3.33.5, 21 | Serveur HTTP et assemblage du prototype | Moyen : limité au paquet `rest` | Prototype seulement |
+| Ollama | 0.40.22 | Moteur d'inférence | Faible : isolé dans `OllamaAdapter` | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
+| Quarkus, Java | 3.33.5, 21 | Serveur HTTP et assemblage | Moyen : limité au paquet `rest` | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
 
 ## 4.4 Mécanismes par objectif qualité
 

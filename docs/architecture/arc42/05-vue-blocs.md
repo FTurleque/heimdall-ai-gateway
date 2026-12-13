@@ -1,10 +1,10 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-13  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-14  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
-Les vues décrivent le prototype M0, seul code existant. Elles ne sont pas une cible : [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) garde Ollama direct.
+Les vues décrivent le prototype M0, seul code existant. La cible jusqu'à M1 est décidée par [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md).
 
 ## 5.1 Niveau 1 — Conteneurs
 

@@ -1,7 +1,7 @@
 # 3. Contexte et périmètre
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-13  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-14  
 > **But** : Fixer la frontière du système et décrire ses échanges avec les acteurs et systèmes externes.
 
 ## 3.1 Frontière du système
@@ -12,7 +12,7 @@
 
 ## 3.2 Diagramme C4 — Niveau 1 · Contexte
 
-**Type** : `C4Context` · **Portée** : HEIMDALL et son environnement immédiat · Cible non retenue par [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md), conservée pour une reprise
+**Type** : `C4Context` · **Portée** : HEIMDALL et son environnement immédiat · Cible retenue jusqu'à M1 par [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) ; les relations M2 et M3 ne sont pas décidées
 
 ```mermaid
 C4Context

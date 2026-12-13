@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-14  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
-Depuis l'arrêt à M0, les risques R-02 à R-09 et les dettes ne s'appliquent qu'à une reprise du projet. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
+Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 porte sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
 
 ## R-01
 
@@ -13,9 +13,9 @@ Depuis l'arrêt à M0, les risques R-02 à R-09 et les dettes ne s'appliquent qu
 | **Risque** | Service inutile : Ollama direct suffit |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
 | **Signal précoce** | Constaté en M0 : chaque application a son propre moteur, et seule ARGOS utilise le sien |
-| **Mitigation** | Arrêt à M0, décidé dans [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) |
+| **Mitigation** | Accepté par choix du propriétaire ; remise en cause à H-10 ([ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md)) |
 | **Propriétaire** | Propriétaire |
-| **Échéance** | Traité : arrêt à M0 |
+| **Échéance** | H-10 |
 
 ## R-02
 
@@ -125,7 +125,7 @@ Depuis l'arrêt à M0, les risques R-02 à R-09 et les dettes ne s'appliquent qu
 | **Coût de portage** | Relecture humaine à refaire si le modèle ou le prompt change |
 | **Remboursement** | Fait pour M0 : [relecture](../../benchmarks/m0/relecture.md), aucune invention critique |
 | **Propriétaire** | Propriétaire |
-| **Échéance** | Avant une reprise |
+| **Échéance** | H-07 |
 
 ## D-03
 

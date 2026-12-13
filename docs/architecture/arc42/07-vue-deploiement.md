@@ -1,7 +1,7 @@
 # 7. Vue de déploiement
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-13  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-14  
 > **But** : Décrire les nœuds, les zones réseau et la façon de déployer et de revenir en arrière.
 
 ## 7.1 Environnements
@@ -16,7 +16,7 @@
 
 ## 7.2 Profil Windows natif
 
-**Type** : `C4Deployment` · **Portée** : poste de référence · Cible non retenue par [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md)
+**Type** : `C4Deployment` · **Portée** : poste de référence · Cible M1 ([ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md))
 
 ```mermaid
 C4Deployment
@@ -46,7 +46,7 @@ Les autres processus du même utilisateur peuvent toujours joindre Ollama direct
 
 ## 7.3 Profil Docker Compose
 
-**Type** : `C4Deployment` · **Portée** : moteur isolé · Cible non retenue par ARCH-001, jamais exécutée
+**Type** : `C4Deployment` · **Portée** : moteur isolé · Cible M1 (H-10), jamais exécutée
 
 ```mermaid
 C4Deployment

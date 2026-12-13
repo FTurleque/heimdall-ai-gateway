@@ -10,7 +10,7 @@ Signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux s
 
 | ID | Risque | Probabilité | Impact | Exposition | Propriétaire | Échéance |
 | --- | --- | --- | --- | --- | --- | --- |
-| [R-01](../risks/register.md#r-01) | Service inutile : Ollama direct suffit | Moyenne | Élevé | Élevée | Propriétaire | Traité : arrêt à M0 |
+| [R-01](../risks/register.md#r-01) | Service inutile : Ollama direct suffit | Moyenne | Élevé | Élevée | Propriétaire | H-10 |
 | [R-02](../risks/register.md#r-02) | Mémoire insuffisante sur 24 Go | Moyenne | Élevé | Élevée | Exploitant | H-10 |
 | [R-07](../risks/register.md#r-07) | Attente maximale trop courte | Élevée | Moyen | Élevée | Développeur | H-06 |
 | [R-08](../risks/register.md#r-08) | Consigne parasite suivie par le modèle | Élevée | Moyen | Élevée | Développeur | H-07 |
@@ -25,7 +25,7 @@ Signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux s
 | ID | Dette | Propriétaire | Échéance |
 | --- | --- | --- | --- |
 | [D-01](../risks/register.md#d-01) | Mesures faites sur un poste de 48 Go | Exploitant | H-10 |
-| [D-02](../risks/register.md#d-02) | Inventions critiques non détectées automatiquement | Propriétaire | Avant une reprise |
+| [D-02](../risks/register.md#d-02) | Inventions critiques non détectées automatiquement | Propriétaire | H-07 |
 | [D-03](../risks/register.md#d-03) | Contrôles non exécutés en CI | Développeur | H-09 |
 | [D-04](../risks/register.md#d-04) | Sonde qui vérifie la présence du modèle, pas son chargement | Développeur | H-06 |
 | [D-05](../risks/register.md#d-05) | Profil Compose décrit, jamais exécuté | Exploitant | H-10 |

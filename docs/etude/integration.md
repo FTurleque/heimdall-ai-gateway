@@ -16,7 +16,7 @@ Lecture du code des clients aux [révisions relevées](../project/pratiques-de-r
 
 | Client | Changement | Risques | Tests | Retour arrière |
 | --- | --- | --- | --- | --- |
-| ARGOS | Nouveau fournisseur derrière son interface, choisi par configuration. Garder sa passerelle et ses quotas par espace | Le contrat HEIMDALL rend un texte : le **schéma JSON** demandé aujourd'hui n'est pas transmis. 12 000 caractères acceptés contre 8 000 envoyés. 429 à traiter comme une absence, sans consommer le quota | T01 à T06 et T10 ; collecte complète avec HEIMDALL arrêté | Rétablir le fournisseur Ollama dans la configuration |
+| ARGOS | Nouveau fournisseur derrière son interface, choisi par configuration. Garder sa passerelle et ses quotas par espace | Le **schéma JSON** demandé aujourd'hui est transmis ; le contrat est à étendre en H-04. 12 000 caractères acceptés contre 8 000 envoyés. 429 à traiter comme une absence, sans consommer le quota | T01 à T06 et T10 ; collecte complète avec HEIMDALL arrêté | Rétablir le fournisseur Ollama dans la configuration |
 | MINOS | Fournisseur dédié avec destination approuvée et jeton. Ne pas élargir `OllamaEmbeddingProvider` | Contournement de la liste de destinations ; troncature différente | T08, T10 ; nombre, ordre, dimension et finitude des vecteurs | Configuration et index initiaux |
 | JARVIS, vecteurs | Option propre à `/api/embed`, vers une collection Qdrant parallèle | Un vecteur ignoré peut décaler textes et métadonnées ; `embedding_version` est constante et ne distingue pas les modèles | T08, T10 ; un vecteur manquant fait échouer le lot | Ancienne collection, jamais réécrite |
 | JARVIS, texte | Option séparée pour `/api/generate` | Une conversation ne produit pas la même réponse ; sources documentaires perdues | T10 ; mêmes sources citées | Option désactivée |
@@ -24,7 +24,7 @@ Lecture du code des clients aux [révisions relevées](../project/pratiques-de-r
 | ARIANE | Aucun jalon : à arbitrer après M2 | Espace vectoriel incompatible si le modèle change | Sans objet | Générateur local et vecteurs `hash`, déjà par défaut |
 | MORPHEUS | Aucun pour M1 et M2 ; aide facultative à la rédaction à arbitrer en M3 (H-18) | Dépendance IA dans un contrôle déterministe | Sa règle existante reste verte | Sans objet |
 
-**À trancher avant H-04** : renvoyer un texte simple, ou transmettre le schéma JSON d'ARGOS. Ce point change le contrat et son test.
+**Décidé** ([ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md)) : HEIMDALL transmet le schéma JSON d'ARGOS, champ facultatif du contrat. H-04 en fixe la forme.
 
 ## Index vectoriels : ce que le code permet de savoir
 

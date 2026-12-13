@@ -4,7 +4,7 @@
 
 Les règles d'`acces-distant` se prouvent avec un fournisseur simulé. Un seul fournisseur réel suffit ensuite à vérifier que tarif, plafond et facture concordent.
 
-[Décision] ARCH-001 (accepté) garde Ollama direct. Ce changement cadre le travail ; il ne se lance qu'après un nouvel ADR accepté.
+[Décision] ARCH-003 (accepté) n'ouvre pas ce changement ; il ne se lance qu'après un nouvel ADR accepté.
 
 ## What Changes
 
