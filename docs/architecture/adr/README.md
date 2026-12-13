@@ -1,6 +1,6 @@
 # Registre des décisions
 
-Registre unique, lu par Archgate ([guide](../../developer/archgate.md)). Les cinq décisions sont proposées ; aucune n'est acceptée.
+Registre unique, lu par Archgate ([guide](../../developer/archgate.md)). Le statut de chaque décision figure dans l’index.
 
 | ID | Décision | Statut | Domaine | Anciens chemins |
 | --- | --- | --- | --- | --- |
