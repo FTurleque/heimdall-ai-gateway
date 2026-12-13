@@ -17,7 +17,7 @@ export function prepareCandidates() {
   if (!existsSync(join(repoDir, python))) run('uv', ['venv', '--python', '3.13', '.cache/litellm']);
   run('uv', ['pip', 'install', '--python', python, '--require-hashes', '-r', 'benchmarks/candidates/litellm/requirements.txt']);
   if (!existsSync(join(repoDir, tokenizerCache))) run('uv', ['pip', 'install', '--python', python, '--no-deps', '--reinstall-package', 'litellm', '--require-hashes', '-r', 'benchmarks/candidates/litellm/requirements.txt']);
-  run(join(repoDir, python), ['benchmarks/candidates/litellm/prepare_tokenizer.py', tokenizerCache], { shell: false });
+  run(join(repoDir, python), ['benchmarks/candidates/litellm/prepare_tokenizer.py'], { shell: false });
   run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: join(repoDir, 'benchmarks', 'candidates', 'portkey') });
   run('mvn', ['-B', '-ntp', '-q', '-f', 'prototypes/quarkus-gateway/pom.xml', 'package', '-DskipTests'], { env: { ...process.env, JAVA_HOME: dirname(dirname(findJava())) } });
   const missing = candidates.flatMap((candidate) => candidate.files).filter((file) => !existsSync(join(repoDir, file)));

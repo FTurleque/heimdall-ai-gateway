@@ -141,7 +141,7 @@ export function startSampler(pid) {
     child.stdout.on('data', (chunk) => {
       const parts = (rest + chunk).split(/\r?\n/);
       rest = parts.pop();
-      parts.forEach(handle);
+      for (const line of parts) handle(line);
     });
     children.push(child);
   };
