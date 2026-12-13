@@ -1,1 +1,53 @@
-# heimdall-ai-gateway
+# HEIMDALL · AI Gateway
+
+Passerelle IA pour partager Ollama entre applications, choisir un modèle selon la tâche et contrôler les données envoyées aux fournisseurs distants.
+
+**État du projet — cadrage initial.** Ce dépôt contient la conception et la [feuille de route](docs/ROADMAP.md). Aucune API HEIMDALL n’est encore exécutable.
+
+## Pourquoi Heimdall ?
+
+Dans la mythologie nordique, Heimdall veille sur le Bifröst, le pont qui mène à Asgard. Le projet reprend cette idée de passage contrôlé. Chaque application demande une opération et la passerelle vérifie où les données peuvent être traitées.
+
+## Premier cas d’usage
+
+[ARGOS](https://github.com/FTurleque/argos-tech-platform) demande le résumé d’un article. HEIMDALL vérifie les droits du client, choisit un modèle local et transmet la demande à Ollama. Si le modèle est indisponible, ARGOS poursuit la collecte sans résumé. Une panne locale ne vaut jamais autorisation de transmettre l’article à un service distant.
+
+## Architecture envisagée
+
+```mermaid
+flowchart TD
+    A["ARGOS · Résumés"] --> G["HEIMDALL · API REST"]
+    B["MINOS et JARVIS · Embeddings"] --> G
+    G --> P["Identité, quotas et confidentialité"]
+    P -->|Refus| E["Erreur explicite"]
+    P -->|Autorisé| R["Choix du modèle"]
+    R --> L["Ollama partagé"]
+    R -->|Autorisation explicite| C["API distante"]
+    L --> M["Modèle de conversation"]
+    L --> V["Modèle d'embeddings"]
+```
+
+| Application | Intégration envisagée |
+| --- | --- |
+| [ARGOS](https://github.com/FTurleque/argos-tech-platform) | Brancher un adaptateur sur la passerelle interne et préserver les quotas par espace. |
+| [MINOS](https://github.com/FTurleque/minos-code-intelligence) | Produire les vecteurs de code en conservant la compatibilité avec les index existants. |
+| [JARVIS](https://github.com/FTurleque/jarvis) | Vectoriser les documents tout en conservant la recherche dans Qdrant. |
+| [NEXUS](https://github.com/FTurleque/nexus-context-engine) | Évaluer une compression facultative du contexte sélectionné. |
+| [MORPHEUS](https://github.com/FTurleque/morpheus-engine) | Étudier une aide à la lecture des spécifications en préservant le fonctionnement autonome. |
+
+## Vérifier le prérequis local
+
+Avec [Ollama](https://ollama.com/download/windows) démarré sous Windows, exécuter dans PowerShell pour lister les modèles déjà installés.
+
+```powershell
+(Invoke-RestMethod -Uri 'http://localhost:11434/api/tags').models |
+    Select-Object name, size
+```
+
+Cette commande interroge directement Ollama. Une liste vide indique qu’aucun modèle local n’est encore installé.
+
+## Choix techniques à valider
+
+Le premier jalon compare Ollama seul, LiteLLM, Portkey et une implémentation Java 21 avec Quarkus et Maven. Le scénario de référence doit fonctionner sur un PC Windows sans dépendre d’un NAS.
+
+Les décisions structurantes seront consignées dans des ADR. La [feuille de route](docs/ROADMAP.md) précise les tests attendus, du premier résumé local au contrôle des budgets distants.
