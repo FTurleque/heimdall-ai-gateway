@@ -1,0 +1,13 @@
+Retour sur une base de données à court d'espace
+
+Le 9 octobre, le service de billetterie du théâtre fictif Les Trois Lanternes est resté fermé pendant 52 minutes. Le disque de la base de données était plein et celle-ci refusait toute écriture. Aucun billet vendu n'a été perdu, mais 140 clients ont dû recommencer leur achat.
+
+L'enquête a écarté une hausse des ventes. La table des paniers, qui contient des lignes très souvent modifiées, pesait 96 gigaoctets pour 3 gigaoctets de données réellement utiles. Le reste était composé d'anciennes versions de lignes que le nettoyage automatique n'avait pas pu récupérer.
+
+La cause était une transaction oubliée. Un script de statistiques avait ouvert une lecture onze jours plus tôt, puis s'était bloqué en attendant un fichier absent. Tant que cette transaction existait, la base devait conserver toutes les versions de lignes postérieures à son ouverture. Le nettoyage tournait donc chaque nuit, sans aucun effet visible.
+
+Pour rétablir le service, l'équipe a arrêté le script, libéré de la place en supprimant d'anciens journaux, puis reconstruit la table pendant la nuit suivante. La reconstruction a duré 18 minutes et a rendu 90 gigaoctets au système.
+
+Trois mesures ont suivi. Toute transaction inactive est désormais interrompue après dix minutes. Une alerte se déclenche lorsque l'espace libre passe sous 25 %, et non plus sous 5 %. Enfin, les scripts de statistiques lisent une copie de la base au lieu de la base principale.
+
+Le compte rendu note que l'alerte initiale avait bien été envoyée, quarante minutes avant l'arrêt, mais à une adresse que plus personne ne consultait. Les destinataires sont maintenant vérifiés chaque trimestre par un message d'essai auquel une personne doit répondre. Le théâtre a publié ce récit pour aider d'autres petites structures, qui utilisent les mêmes outils sans administrateur à temps plein.

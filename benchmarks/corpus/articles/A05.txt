@@ -1,0 +1,11 @@
+Une plateforme de réservation adopte les threads virtuels
+
+La société fictive Marémobile gère les réservations de vélos de douze villes imaginaires. Son service principal, écrit en Java, attribuait un thread du système à chaque requête entrante. Aux heures de pointe, la réserve de 400 threads était épuisée alors que le processeur restait occupé à moins de 20 %. Les requêtes attendaient surtout la base de données et deux services de paiement.
+
+Au printemps, l'équipe est passée à Java 21 et a confié chaque requête à un thread virtuel. Le code métier n'a presque pas changé : les développeurs ont gardé un style bloquant, facile à lire et à déboguer. Le temps de réponse au 95e centile est descendu de 1,8 seconde à 600 millisecondes pendant les pics du matin.
+
+La migration a révélé un piège. Les threads virtuels étant nombreux, rien ne limitait plus le nombre d'appels simultanés vers la base. Le premier essai a saturé les connexions en quatre minutes. L'équipe a donc ajouté un sémaphore de 50 jetons devant l'accès aux données. Cette borne explicite remplace la limite implicite que jouait auparavant la taille de la réserve.
+
+Un second problème venait d'anciens blocs synchronisés qui entouraient des appels réseau. Dans cette version de Java, ils immobilisaient le thread porteur. Les trois blocs concernés ont été remplacés par des verrous explicites, repérés grâce à un enregistrement de l'activité de la machine virtuelle.
+
+L'entreprise ne compte pas généraliser la méthode. Les traitements de calcul, comme l'optimisation nocturne des tournées, gardent une réserve classique dimensionnée sur le nombre de cœurs. Pour ces tâches, multiplier les threads n'apporterait rien. Les responsables conseillent de mesurer d'abord la part d'attente des requêtes, puis de poser des bornes d'accès aux ressources rares avant de basculer. Ils ont également conservé un interrupteur de configuration, qui permet de revenir à l'ancien mode en un redémarrage.

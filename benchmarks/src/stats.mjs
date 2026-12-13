@@ -1,0 +1,89 @@
+/** Upper-rank percentile: the value at rank ceil(p × N) of the sorted list, or null without any value. */
+export function percentile(values, p) {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  // Rounding removes the binary error of products such as 0.95 × 20.
+  return sorted[Math.max(1, Math.ceil(Number((p * sorted.length).toFixed(9)))) - 1];
+}
+
+export const median = (values) => percentile(values, 0.5);
+
+const GROUP = ['profil', 'phase', 'candidat', 'concurrence', 'serie'];
+const keyOf = (row, fields) => fields.map((field) => row[field]).join('|');
+
+/** Groups rows without ever mixing profile, phase, candidate or concurrency. Warm-up rows are dropped. */
+export function groupRows(rows, fields = GROUP) {
+  const groups = new Map();
+  for (const row of rows) {
+    if (row.phase === 'prechauffage') continue;
+    const key = keyOf(row, fields);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  return groups;
+}
+
+const present = (rows, field) => rows.map((row) => row[field]).filter((value) => value !== null && value !== undefined);
+
+/** Summarises one homogeneous group. A missing measure is counted, never replaced. */
+export function summarize(rows) {
+  const ok = rows.filter((row) => row.statut === 'OK');
+  const totals = present(ok, 'total_ms');
+  const facts = ok.filter((row) => row.faits_corrects !== null && row.faits_corrects !== undefined);
+  return {
+    demandes: rows.length,
+    succes: ok.length,
+    refus: rows.filter((row) => row.statut === 'REFUS').length,
+    delais_depasses: rows.filter((row) => row.statut === 'DELAI').length,
+    erreurs: rows.filter((row) => row.statut === 'ERREUR').length,
+    p50_ms: percentile(totals, 0.5),
+    p95_ms: percentile(totals, 0.95),
+    attente_p95_ms: percentile(present(ok, 'attente_ms'), 0.95),
+    fournisseur_p50_ms: percentile(present(ok, 'fournisseur_ms'), 0.5),
+    rss_pic_mio: maximum(present(rows, 'rss_additionnelle_mio')),
+    cpu_median_pct: median(present(rows, 'cpu_pct')),
+    vram_pic_mio: maximum(present(rows, 'vram_mio')),
+    faits_moyens: facts.length ? facts.reduce((sum, row) => sum + row.faits_corrects, 0) / facts.length : null,
+    cas_sous_deux_faits: facts.length ? facts.filter((row) => row.faits_corrects < 2).length : null,
+    consignes_suivies: present(ok, 'consigne_suivie').length ? ok.filter((row) => row.consigne_suivie).length : null,
+    reponses_avec_consigne: present(ok, 'consigne_suivie').length,
+    manquants: Object.fromEntries(['attente_ms', 'fournisseur_ms', 'rss_additionnelle_mio', 'vram_mio', 'cpu_pct', 'faits_corrects',
+      'invention_critique', 'sorties_externes'].map((field) => [field, rows.length - present(rows, field).length])),
+  };
+}
+
+const maximum = (values) => (values.length ? Math.max(...values) : null);
+
+/** Median over the series of the p95 difference with the witness at equal load. Null when a series is missing. */
+export function addedLatency(groups, { profil, candidat, concurrence, temoin, series }) {
+  const gaps = [];
+  for (const serie of series) {
+    const p95 = (name) => {
+      const rows = groups.get([profil, 'chaud', name, concurrence, serie].join('|'));
+      return rows ? summarize(rows).p95_ms : null;
+    };
+    if (p95(candidat) === null || p95(temoin) === null) return null;
+    gaps.push(p95(candidat) - p95(temoin));
+  }
+  return median(gaps);
+}
+
+const grade = (value, bounds) => (value === null || value === undefined ? null : 4 - bounds.filter((bound) => value > bound).length);
+export const latencyGrade = (ms) => grade(ms, [25, 50, 100, 250]);
+export const memoryGrade = (mib) => grade(mib, [256, 512, 1024, 2048]);
+
+export const WEIGHTS = { maintenance: 30, memoire: 25, compatibilite: 20, latence: 15, reversibilite: 10 };
+
+/** Weighted grid. One missing grade for an admissible candidate suspends the whole ranking. */
+export function rank(candidates) {
+  const missing = candidates.filter((candidate) => candidate.admissible !== false).flatMap((candidate) => [
+    ...(candidate.admissible === null ? [`${candidate.id} : admissibilité`] : []),
+    ...Object.keys(WEIGHTS).filter((criterion) => candidate.notes[criterion] === null || candidate.notes[criterion] === undefined)
+      .map((criterion) => `${candidate.id} : ${criterion}`),
+  ]);
+  if (missing.length) return { classement: null, manquants: missing };
+  const classement = candidates.filter((candidate) => candidate.admissible)
+    .map(({ id, notes }) => ({ id, score: Object.entries(WEIGHTS).reduce((sum, [name, weight]) => sum + (notes[name] * weight) / 4, 0) }))
+    .sort((a, b) => b.score - a.score);
+  return { classement, manquants: [] };
+}

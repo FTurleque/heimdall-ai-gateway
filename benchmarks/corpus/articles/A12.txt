@@ -1,0 +1,52 @@
+Notes de version — Passerelle fictive « Orme » 5.0 : authentification, quotas et corrections
+
+Résumé pour les personnes pressées : la version 5.0 d'Orme, une passerelle d'interfaces imaginaire, refuse désormais toute requête sans jeton, compte les quotas par client et abandonne le format XML. La mise à jour depuis la version 4 demande une action manuelle.
+
+1. Changements incompatibles
+
+1.1. Jeton obligatoire. Jusqu'ici, une requête sans jeton était acceptée avec les droits d'un client « anonyme ». Ce comportement, pratique pour les essais, avait été laissé actif dans 40 % des installations interrogées par les auteurs. Il est supprimé. Une requête sans jeton reçoit maintenant le code 401, et un jeton valide mais sans droit reçoit le code 403. Aucune option ne permet de revenir en arrière.
+
+1.2. Fin du XML. Les réponses XML, dépréciées depuis la version 4.2, ont disparu. Les clients qui envoient l'en-tête « Accept: application/xml » reçoivent le code 406. Les mesures d'usage montraient moins de 0,3 % de requêtes concernées.
+
+1.3. Java 21 minimum. Orme 5.0 ne démarre plus avec Java 17. Le message d'erreur indique la version trouvée et la version attendue.
+
+2. Nouveautés
+
+2.1. Quotas par client. Chaque client possède son propre compteur. Un client qui dépasse sa limite reçoit le code 429 sans ralentir les autres. Exemple de configuration :
+
+clients:
+  atelier-nord:
+    limite-par-minute: 120
+    en-attente-max: 10
+  atelier-sud:
+    limite-par-minute: 30
+    en-attente-max: 2
+
+Par défaut, la limite vaut 60 requêtes par minute. La valeur zéro interdit tout accès ; elle ne signifie pas « illimité », contrairement à la version 4. Ce point a provoqué la majorité des questions pendant la phase d'essai.
+
+2.2. File d'attente bornée. Lorsque le service en aval est saturé, les requêtes patientent dans une file de taille fixe. Au-delà, Orme refuse immédiatement au lieu d'accumuler. Le temps d'attente maximal est de deux secondes et peut être modifié. Les essais de charge des auteurs montrent qu'avec une file illimitée, la mémoire utilisée passait de 300 mégaoctets à 4 gigaoctets en six minutes lorsque l'aval ne répondait plus ; avec la file bornée, elle reste sous 350 mégaoctets.
+
+2.3. Journaux sobres. Les corps de requêtes et les jetons ne sont plus jamais écrits dans les journaux, même au niveau de détail maximal. Chaque ligne contient la date, l'identifiant de requête, le nom du client, la durée et le code de retour. Pour déboguer un contenu, les auteurs conseillent de le rejouer sur un environnement d'essai avec des données inventées.
+
+3. Corrections notables
+
+— Une requête annulée par le client libère maintenant sa place dans la file. Auparavant, la place restait occupée jusqu'à l'expiration du délai, ce qui pouvait bloquer un service peu sollicité.
+— Les noms de clients accentués (« Société Générique d'Été », « Œuvres du Nord ») étaient tronqués dans les tableaux de bord. L'encodage est corrigé de bout en bout.
+— Un nouvel essai automatique pouvait envoyer deux fois la même commande si la réponse arrivait juste après l'expiration du délai. Les nouveaux essais sont désactivés par défaut et réservés aux opérations déclarées sans effet de bord.
+— Le calcul du 95e centile excluait les requêtes en échec sans le dire. Les échecs sont désormais affichés dans une colonne séparée.
+
+4. Procédure de mise à jour
+
+Étape 1 : installer la version 4.9, qui signale dans ses journaux les requêtes sans jeton et les usages du XML, sans les refuser. Étape 2 : laisser tourner cette version au moins une semaine et corriger les clients signalés. Étape 3 : convertir les quotas avec la commande « orme convertir-quotas », puis relire le résultat, en particulier les valeurs à zéro.
+Un contrôle automatique signale les clients dont la limite convertie est inférieure à leur trafic moyen de la semaine précédente. Étape 4 : installer la version 5.0 sur un seul nœud et comparer les codes de retour pendant une journée.
+Le tableau de bord propose une vue côte à côte des deux versions, avec le nombre de réponses 401, 403, 406 et 429 pour chaque client. Étape 5 : généraliser.
+
+Le retour à la version 4.9 reste possible, car le format de la base de données n'a pas changé. Il faut seulement restaurer l'ancien fichier de configuration, que l'outil de conversion enregistre avec l'extension « .avant-5.0 ».
+
+5. Problèmes connus
+
+Sous Windows, l'arrêt du service peut durer jusqu'à trente secondes lorsque des requêtes sont en cours. Le tableau de bord ne se rafraîchit pas automatiquement après un changement de quota ; il faut recharger la page. Enfin, les compteurs de quotas sont conservés en mémoire : ils repartent de zéro au redémarrage et ne sont pas partagés entre plusieurs nœuds. Les auteurs travaillent sur un partage pour la version 5.2, sans s'engager sur une date.
+
+6. Remerciements et calendrier
+
+Vingt-sept personnes ont contribué à cette version, dont onze pour la première fois. La branche 4 recevra des correctifs de sécurité pendant douze mois, puis ne sera plus maintenue. La prochaine version mineure, 5.1, est consacrée à la documentation : les auteurs reconnaissent que le guide d'administration décrit encore la version 3 par endroits, et que plusieurs utilisateurs ont perdu du temps à chercher des options disparues. Les propositions de correction sont les bienvenues, même pour une simple faute de frappe.

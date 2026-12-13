@@ -1,0 +1,11 @@
+Quantifier un modèle sans perdre le fil
+
+Le collectif fictif Lampadaire étudie la quantification, une technique qui représente les poids d'un réseau de neurones avec moins de bits. Son but est de faire fonctionner un assistant de rédaction sur l'ordinateur d'une petite association, sans envoyer de texte à l'extérieur.
+
+Le modèle d'origine, codé sur 16 bits, occupe 14 gigaoctets. Ramené à 4 bits, il n'en demande plus que 4,2. La mémoire de la carte graphique de l'association, limitée à 8 gigaoctets, suffit alors pour le modèle et pour un contexte de longueur raisonnable. Le débit passe de 11 à 37 jetons par seconde, car les données à déplacer sont moins volumineuses.
+
+La qualité ne baisse pas partout de la même façon. Sur 200 questions de compréhension, le score recule de 81 à 79 points, un écart que les relecteurs ne perçoivent pas. En revanche, sur les exercices de calcul, la version à 4 bits commet deux fois plus d'erreurs. Le collectif a aussi testé une version à 2 bits : elle répète des phrases et invente des noms. Elle a été abandonnée.
+
+Les auteurs insistent sur la méthode. Une comparaison n'a de sens que si le texte de consigne, la graine aléatoire, la température et la longueur maximale de sortie restent identiques. Ils notent l'empreinte du fichier de poids avec chaque résultat, car deux fichiers de même nom peuvent contenir des variantes différentes.
+
+Lampadaire recommande finalement la version à 4 bits pour la rédaction et le résumé, et une calculatrice classique pour les chiffres. La prochaine étude portera sur la consommation électrique. Les premières mesures montrent que l'appareil reste allumé bien plus longtemps qu'il ne calcule ; l'économie viendrait donc davantage de l'arrêt du modèle au repos que de la réduction du nombre de bits.

@@ -1,0 +1,39 @@
+Découper un monolithe Java sans le casser : le récit de la coopérative Garance
+
+La coopérative fictive Garance gère les commandes de 230 épiceries imaginaires. Depuis quatorze ans, tout repose sur une seule application Java : catalogue, stocks, commandes, facturation, livraison. Elle compte 410 000 lignes et une suite de tests qui dure trois heures. Il y a deux ans, la direction a demandé de la découper en une vingtaine de services indépendants. Le projet a pris une autre voie, et ses responsables racontent pourquoi.
+
+Un premier essai décevant
+
+L'équipe a commencé par extraire la facturation. Le nouveau service possédait sa propre base et dialoguait avec l'application principale par le réseau. En six mois, il a fonctionné, mais à un coût inattendu. Une commande modifiée pendant l'émission d'une facture produisait un document incohérent. Auparavant, une transaction unique réglait la question. Il fallait maintenant des messages, des reprises et une procédure de correction manuelle. Les développeurs ont compté 31 incidents liés à cette seule frontière en un trimestre.
+
+Le diagnostic était simple : le code n'avait pas été séparé avant d'être distribué. La facturation lisait directement onze tables appartenant aux commandes. Le réseau n'avait pas supprimé ce couplage, il l'avait rendu plus lent et moins fiable.
+
+Le choix d'un monolithe modulaire
+
+La coopérative a donc rapatrié la facturation et changé d'objectif. L'application reste un seul programme, déployé en une fois, mais son code est divisé en neuf modules. Chaque module possède ses tables et n'expose aux autres qu'un petit ensemble d'interfaces. Un module n'a pas le droit de lire les tables d'un voisin ni d'appeler ses classes internes.
+
+Pour que cette règle tienne, l'équipe l'a rendue exécutable. Des tests d'architecture analysent les dépendances entre paquets à chaque modification. Une importation interdite fait échouer la construction, avec un message qui indique le module fautif et l'interface à utiliser. Au départ, 1 260 violations ont été enregistrées dans un fichier de tolérance. La règle de travail interdisait d'en ajouter ; chaque équipe devait en retirer quelques-unes par semaine. Seize mois plus tard, il n'en restait aucune.
+
+Les échanges entre modules suivent deux formes. Une question qui exige une réponse immédiate passe par un appel de méthode sur une interface publique. Un fait accompli, comme la validation d'une commande, est publié sous forme d'événement interne. L'événement est écrit dans la même transaction que la commande, puis traité juste après. Si le traitement échoue, il est rejoué, ce qui impose aux modules destinataires d'accepter de recevoir deux fois le même message.
+
+Des effets mesurables
+
+La durée de la suite de tests est passée de trois heures à 38 minutes. Le gain vient surtout de la possibilité de tester un module avec des doublures à la place des autres, sans démarrer toute l'application. Les tests complets existent toujours, mais ils sont réservés à la nuit et aux livraisons.
+
+Le rythme de livraison a suivi. Garance publiait une version par mois ; elle en publie désormais deux par semaine. Les retours en arrière sont devenus rares, car les changements sont plus petits. Les responsables soulignent que ce progrès ne vient pas de la technologie, qui a peu changé, mais de la taille réduite des lots de travail.
+
+Côté machines, rien de spectaculaire. L'application occupe 2 gigaoctets de mémoire, contre 1,7 auparavant. L'équipe considère ce supplément comme négligeable par rapport aux six serveurs qu'aurait demandés la solution à vingt services, selon sa propre estimation.
+
+Ce qui reste difficile
+
+Tout n'est pas réglé. La frontière entre les stocks et la livraison a été redessinée trois fois. Les développeurs avaient d'abord suivi l'organisation des bureaux, alors que le vocabulaire des utilisateurs racontait une autre histoire : un préparateur ne parle pas de stock, mais d'emplacement et de tournée. Des ateliers avec les préparateurs ont permis de trouver une séparation plus naturelle.
+
+Les rapports de gestion posent également problème. Ils croisent des données de presque tous les modules. Plutôt que d'ouvrir une exception, l'équipe alimente une copie de lecture à partir des événements. Les rapports ont donc quelques secondes de retard, ce que la direction a accepté après une démonstration.
+
+Enfin, certains développeurs regrettent la liberté d'autrefois. Ajouter une simple colonne affichée dans un autre module demande de modifier une interface, donc d'en discuter. Les responsables assument cette contrainte : c'est précisément la conversation qu'ils voulaient provoquer.
+
+Et les services séparés ?
+
+La porte n'est pas fermée. Le module de calcul des tournées, gourmand en processeur et utilisé seulement le matin, pourrait être extrait l'an prochain. Cette fois, l'extraction se ferait à partir d'une interface déjà stable et de tables déjà isolées. L'équipe a fixé trois conditions préalables : un besoin de montée en charge distinct, une frontière inchangée depuis six mois et une personne d'astreinte capable de dépanner le service.
+
+La coopérative résume sa leçon en une phrase : il faut d'abord séparer les idées, puis le code, et seulement ensuite les machines. Elle conseille aux équipes comparables de mesurer le nombre d'appels qui traversent chaque frontière avant de la transformer en lien réseau. Dans son cas, ce comptage aurait évité six mois de travail et bien des factures à corriger.

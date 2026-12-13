@@ -1,0 +1,121 @@
+import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { sha256 } from './corpus.mjs';
+
+export const SIMULATED_SUMMARY = 'Résumé simulé : trois faits conservés, sans invention.';
+export const MODES = ['ok', 'malforme', 'erreur', 'coupure', 'blocage'];
+
+const fingerprint = (body) => ({
+  modele: body.model ?? null,
+  messages: sha256(JSON.stringify((body.messages ?? []).map(({ role, content }) => [role, typeof content === 'string' ? content : content?.map((part) => part.text).join('')]))),
+  temperature: body.options?.temperature ?? body.temperature ?? null,
+  graine: body.options?.seed ?? body.seed ?? null,
+  sortie_max: body.options?.num_predict ?? body.max_tokens ?? body.max_completion_tokens ?? null,
+  contexte: body.options?.num_ctx ?? body.num_ctx ?? null,
+  flux: body.stream ?? null,
+});
+
+/**
+ * Local engine with a fixed delay that answers the Ollama and OpenAI chat APIs, one request at a time.
+ * It keeps counters and message digests, never the contents.
+ */
+export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateur' } = {}) {
+  const state = { delayMs, mode };
+  let stats;
+  const reset = () => { stats = { recus: 0, termines: 0, annules: 0, en_cours: 0, en_cours_max: 0, empreintes: [] }; };
+  reset();
+  let tail = Promise.resolve();
+
+  const reply = (response, status, value) => {
+    response.writeHead(status, { 'content-type': 'application/json' });
+    response.end(typeof value === 'string' ? value : JSON.stringify(value));
+  };
+
+  const infer = async (request, response, body) => {
+    const openai = request.url.startsWith('/v1/');
+    stats.recus += 1;
+    stats.empreintes.push({ chemin: request.url.split('?')[0], ...fingerprint(body) });
+    const current = stats;
+    let cancelled = false;
+    let wake = () => {};
+    response.on('close', () => {
+      if (!response.writableFinished && !cancelled) {
+        cancelled = true;
+        current.annules += 1;
+        wake();
+      }
+    });
+    const previous = tail;
+    let release;
+    tail = new Promise((resolve) => { release = resolve; });
+    await previous;
+    if (cancelled) return release();
+    current.en_cours += 1;
+    current.en_cours_max = Math.max(current.en_cours_max, current.en_cours);
+    const startedAt = performance.now();
+    await new Promise((resolve) => {
+      wake = resolve;
+      if (state.mode !== 'blocage') setTimeout(resolve, state.delayMs);
+    });
+    current.en_cours -= 1;
+    release();
+    if (cancelled) return undefined;
+    current.termines += 1;
+    if (state.mode === 'coupure') return request.socket.destroy();
+    if (state.mode === 'erreur') return reply(response, 500, { error: 'panne simulée' });
+    if (state.mode === 'malforme') return reply(response, 200, '{"message":');
+    const duration = Math.round((performance.now() - startedAt) * 1e6);
+    return reply(response, 200, openai
+      ? { id: 'simulation', object: 'chat.completion', created: 0, model: body.model, choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: SIMULATED_SUMMARY } }], usage: { prompt_tokens: 1, completion_tokens: 12, total_tokens: 13 } }
+      : { model: body.model, created_at: '2026-01-01T00:00:00Z', message: { role: 'assistant', content: SIMULATED_SUMMARY }, done: true, done_reason: 'stop', total_duration: duration, load_duration: 0, prompt_eval_count: 1, prompt_eval_duration: 0, eval_count: 12, eval_duration: duration });
+  };
+
+  const server = createServer(async (request, response) => {
+    const chunks = [];
+    try {
+      for await (const chunk of request) chunks.push(chunk);
+    } catch {
+      return undefined;
+    }
+    const raw = Buffer.concat(chunks).toString('utf8');
+    const path = request.url.split('?')[0];
+    if (path === '/_sim/stats') return reply(response, 200, stats);
+    if (path === '/_sim/config') {
+      Object.assign(state, JSON.parse(raw));
+      reset();
+      return reply(response, 200, state);
+    }
+    if (path === '/api/tags') return reply(response, 200, { models: [{ name: model, model }] });
+    if (path === '/api/show') return reply(response, 200, { capabilities: ['completion'], details: {}, model_info: {} });
+    if (path === '/v1/models') return reply(response, 200, { object: 'list', data: [{ id: model, object: 'model' }] });
+    if (path === '/api/chat' || path === '/v1/chat/completions') {
+      let body;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        return reply(response, 400, { error: 'JSON invalide' });
+      }
+      return infer(request, response, body);
+    }
+    return reply(response, 404, { error: 'inconnu' });
+  });
+
+  return {
+    stats: () => stats,
+    configure: (changes) => { Object.assign(state, changes); reset(); },
+    listen: (port = 0) => new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(port, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}`));
+    }),
+    close: () => new Promise((resolve) => {
+      server.close(resolve);
+      server.closeAllConnections();
+    }),
+  };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const option = (name, fallback) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
+  const simulator = createSimulator({ delayMs: Number(option('delai', 200)), mode: option('mode', 'ok'), model: option('modele', 'simulateur') });
+  console.log(`Simulateur : ${await simulator.listen(Number(option('port', 11600)))}`);
+}

@@ -1,0 +1,43 @@
+Sauvegarder pour de bon : l'année où l'archive de l'observatoire a failli disparaître
+
+L'observatoire fictif du Mont-Tamaris photographie le ciel depuis 1998. Son archive d'images pèse 27 téraoctets et n'existe nulle part ailleurs. En février, une erreur de manipulation a effacé un tiers des fichiers en onze minutes. Tout a été retrouvé, mais il a fallu cinq semaines. Le directeur technique a demandé que l'histoire soit racontée sans détour.
+
+Une installation en apparence soignée
+
+Les images étaient conservées sur un serveur de stockage équipé de huit disques. La répartition des données permettait de perdre deux disques sans rien perdre du contenu. Un second serveur identique, dans le bâtiment voisin, recevait une copie toutes les heures. Sur le papier, l'ensemble semblait solide, et un audit l'avait qualifié de satisfaisant.
+
+L'incident n'a concerné aucun disque. Un astronome voulait nettoyer un dossier temporaire depuis son poste. Un raccourci mal nommé pointait vers la racine de l'archive. La commande de suppression a fait exactement ce qu'on lui demandait. À l'heure suivante, la copie automatique a reproduit fidèlement l'effacement sur le second serveur.
+
+La différence entre redondance et sauvegarde
+
+Cette confusion est au cœur du récit. La répartition sur plusieurs disques protège d'une panne matérielle. La copie horaire protège de la perte d'un bâtiment. Aucune des deux ne protège d'un ordre valide mais malheureux, ni d'un logiciel malveillant, car toutes deux transmettent le dernier état connu, quel qu'il soit. Une sauvegarde, au contraire, doit permettre de revenir à un état antérieur et rester hors de portée de la machine qu'elle protège.
+
+L'observatoire possédait bien des bandes magnétiques, écrites une fois par an et rangées dans une armoire. La dernière datait de quatre mois. Personne n'avait jamais essayé de les relire. Sur les quatorze bandes, deux étaient illisibles et une autre avait été étiquetée à l'envers. C'est ce qui explique les cinq semaines : il a fallu emprunter un second lecteur, recoller les morceaux, puis redemander à des équipes partenaires les images des quatre derniers mois.
+
+Au bout du compte, 100 % des images scientifiques ont été récupérées. Les notes personnelles de trois chercheurs, elles, sont perdues.
+
+Le nouveau dispositif
+
+L'équipe applique désormais une règle simple : trois copies, sur deux supports différents, dont une hors du site. Le serveur principal prend un instantané toutes les quatre heures. Un instantané conserve l'état des fichiers à un moment donné et ne peut pas être modifié depuis un poste d'utilisateur. Les instantanés sont gardés trente jours.
+
+Chaque nuit, les nouveautés partent chiffrées vers une machine installée dans une université située à 80 kilomètres. Cette machine vient chercher les données elle-même. L'observatoire ne possède aucun droit d'écriture ni de suppression sur elle, de sorte qu'un intrus maître du serveur principal ne pourrait pas détruire la copie distante. La clé de chiffrement est imprimée et conservée dans deux coffres.
+
+Les bandes n'ont pas été abandonnées. Elles sont écrites chaque trimestre, vérifiées aussitôt par une relecture complète, puis étiquetées par deux personnes.
+
+Restaurer, encore et encore
+
+La mesure la plus importante n'est pas technique. Le premier lundi de chaque mois, une personne tirée au sort doit restaurer vingt fichiers choisis au hasard, en suivant uniquement la procédure écrite. Elle note le temps passé et corrige la procédure si un passage est obscur. Deux fois par an, l'exercice porte sur un dossier complet de plus d'un téraoctet.
+
+Le premier exercice a pris six heures, car la procédure oubliait de préciser où se trouvait la clé. Le septième a duré 35 minutes. Une alerte prévient en outre l'équipe si la copie nocturne n'a pas eu lieu, si elle est anormalement petite ou si plus de 2 % des fichiers ont disparu depuis la veille. Ce dernier contrôle aurait signalé l'incident de février avant la fin de la matinée.
+
+Le prix de la tranquillité
+
+Le matériel supplémentaire a coûté 8 600 euros, auxquels s'ajoute une journée de travail par mois. L'université ne facture rien : l'observatoire héberge en échange une copie de ses propres archives. Le directeur compare cette somme au coût d'une seule nuit d'observation annulée, qui est du même ordre.
+
+Les droits d'accès ont aussi été revus. Les chercheurs lisent l'archive, mais ne peuvent plus y supprimer quoi que ce soit. Une suppression passe par une demande, exécutée après sept jours. En un an, quatre demandes sur neuf ont été annulées par leur auteur pendant ce délai.
+
+Cette lenteur volontaire a d'abord agacé. Elle est aujourd'hui citée comme la mesure la plus utile par les chercheurs eux-mêmes, devant les instantanés et la copie distante. L'un d'eux raconte avoir demandé la suppression d'une série qu'il croyait ratée, avant de comprendre, le surlendemain, que les traces visibles sur les clichés étaient le phénomène qu'il cherchait depuis des mois.
+
+Ce qu'il faut retenir
+
+L'observatoire propose trois questions aux équipes qui se croient à l'abri. Quand avez-vous restauré un fichier pour la dernière fois ? Qui peut effacer la sauvegarde, et depuis quelle machine ? Que se passerait-il si l'erreur n'était découverte qu'au bout de deux semaines ? Si l'une des réponses est hésitante, conclut le compte rendu, vous avez des copies, mais pas encore de sauvegarde.

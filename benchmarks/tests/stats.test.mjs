@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { addedLatency, groupRows, latencyGrade, memoryGrade, percentile, rank, summarize } from '../src/stats.mjs';
+
+const row = (total_ms, extra = {}) => ({ profil: 'simule', phase: 'chaud', candidat: 'x', concurrence: 1, serie: 1, statut: 'OK', total_ms, ...extra });
+const oneToTwenty = Array.from({ length: 20 }, (_, index) => row(20 - index));
+
+test('EVAL-05-S1 : série connue avec deux échecs', () => {
+  const summary = summarize([...oneToTwenty, row(9999, { statut: 'ERREUR' }), row(9999, { statut: 'DELAI' })]);
+  assert.equal(summary.p50_ms, 10);
+  assert.equal(summary.p95_ms, 19);
+  assert.equal(summary.succes, 20);
+  assert.equal(summary.erreurs + summary.delais_depasses, 2);
+});
+
+test('rang supérieur sur de petites séries', () => {
+  assert.equal(percentile([], 0.95), null);
+  assert.equal(percentile([7], 0.95), 7);
+  assert.equal(percentile([3, 1, 2], 0.5), 2);
+  assert.equal(percentile(Array.from({ length: 100 }, (_, i) => i + 1), 0.95), 95);
+});
+
+test('EVAL-05-S2 : une donnée absente est comptée, jamais remplacée', () => {
+  const summary = summarize([row(1, { rss_additionnelle_mio: null }), row(2)]);
+  assert.equal(summary.rss_pic_mio, null);
+  assert.equal(summary.manquants.rss_additionnelle_mio, 2);
+  assert.equal(summarize([row(1, { rss_additionnelle_mio: 0 })]).rss_pic_mio, 0);
+  assert.equal(summarize([row(5, { statut: 'ERREUR' })]).p95_ms, null);
+});
+
+test('EVAL-04-S1 : aucun mélange de profil, phase ou concurrence', () => {
+  const groups = groupRows([row(1), row(2, { profil: 'reel' }), row(3, { phase: 'froid' }), row(4, { concurrence: 2 }), row(5, { phase: 'prechauffage' })]);
+  assert.equal(groups.size, 4);
+  assert.deepEqual([...groups.values()].map((rows) => rows.length), [1, 1, 1, 1]);
+});
+
+test('surcoût : médiane des écarts de p95 au témoin', () => {
+  const rows = [10, 20, 30].flatMap((gap, index) => [row(100, { serie: index + 1, candidat: 'temoin' }), row(100 + gap, { serie: index + 1 })]);
+  const query = { profil: 'simule', candidat: 'x', concurrence: 1, temoin: 'temoin', series: [1, 2, 3] };
+  assert.equal(addedLatency(groupRows(rows), query), 20);
+  assert.equal(addedLatency(groupRows(rows.slice(2)), query), null);
+});
+
+test('seuils de notation', () => {
+  assert.deepEqual([25, 26, 100, 250, 251].map(latencyGrade), [4, 3, 2, 1, 0]);
+  assert.deepEqual([256, 512, 1025, 2049].map(memoryGrade), [4, 3, 1, 0]);
+  assert.equal(memoryGrade(null), null);
+});
+
+test('EVAL-10-S1 : une mesure manquante suspend le classement et est nommée', () => {
+  const notes = { maintenance: 4, memoire: 4, compatibilite: 4, latence: 4, reversibilite: 4 };
+  const incomplete = rank([{ id: 'a', admissible: true, notes }, { id: 'b', admissible: true, notes: { ...notes, memoire: null } }]);
+  assert.equal(incomplete.classement, null);
+  assert.deepEqual(incomplete.manquants, ['b : memoire']);
+  const complete = rank([{ id: 'a', admissible: true, notes: { ...notes, latence: 0 } }, { id: 'b', admissible: true, notes }, { id: 'c', admissible: false, notes: {} }]);
+  assert.deepEqual(complete.classement, [{ id: 'b', score: 100 }, { id: 'a', score: 85 }]);
+  assert.equal(rank([{ id: 'a', admissible: null, notes }]).classement, null);
+});
