@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+  <!-- Collaborators received by constructor injection are shared on purpose. -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+    <Or>
+      <Class name="io.heimdall.gateway.application.SummarizeUseCase"/>
+      <Class name="io.heimdall.gateway.ollama.OllamaAdapter"/>
+      <Class name="io.heimdall.gateway.rest.SummaryResource"/>
+    </Or>
+  </Match>
+</FindBugsFilter>

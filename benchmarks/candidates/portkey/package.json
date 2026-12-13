@@ -1,0 +1,6 @@
+{
+  "name": "heimdall-candidate-portkey",
+  "private": true,
+  "description": "Version épinglée de Portkey Gateway mesurée en M0",
+  "dependencies": { "@portkey-ai/gateway": "1.15.2" }
+}

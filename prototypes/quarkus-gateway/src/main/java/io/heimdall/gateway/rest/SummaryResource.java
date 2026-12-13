@@ -1,0 +1,116 @@
+package io.heimdall.gateway.rest;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.heimdall.gateway.application.SummarizeUseCase;
+import io.heimdall.gateway.domain.Client;
+import io.heimdall.gateway.domain.SummaryFailure;
+import io.heimdall.gateway.domain.SummaryFailure.Code;
+import io.smallrye.common.annotation.RunOnVirtualThread;
+import io.vertx.ext.web.RoutingContext;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import java.io.IOException;
+import java.time.Duration;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import org.jboss.logging.Logger;
+
+/** HTTP side of the proposed contract. Logs outcomes, never contents nor tokens. */
+@Path("/v1/summaries")
+public class SummaryResource {
+
+    private static final Logger LOG = Logger.getLogger(SummaryResource.class);
+    private static final int MAX_BODY_BYTES = 65_536;
+    private static final int CLIENT_CLOSED_REQUEST = 499;
+    private static final String BEARER = "Bearer ";
+
+    private final SummarizeUseCase useCase;
+    private final ObjectMapper json;
+
+    public SummaryResource(SummarizeUseCase useCase, ObjectMapper json) {
+        this.useCase = useCase;
+        this.json = json;
+    }
+
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @RunOnVirtualThread
+    public Response summarize(@HeaderParam("Authorization") String authorization, @Context RoutingContext routing, byte[] body) {
+        long receivedAt = System.nanoTime();
+        UUID requestId = UUID.randomUUID();
+        Client client = null;
+        try (Cancellation cancellation = new Cancellation(routing)) {
+            client = useCase.authorize(bearer(authorization));
+            SummarizeUseCase.Summary summary = useCase.execute(text(body), receivedAt);
+            LOG.infof("summary client=%s outcome=OK queued_ms=%d engine_ms=%d", client.alias(), summary.queued().toMillis(),
+                    summary.engine().toMillis());
+            return Response.ok(Map.of("requestId", requestId, "summary", summary.text()))
+                    .header("Server-Timing", "queue;dur=" + millis(summary.queued()) + ", engine;dur=" + millis(summary.engine()))
+                    .build();
+        } catch (SummaryFailure failure) {
+            LOG.infof("summary client=%s outcome=%s", client == null ? "unknown" : client.alias(), failure.code());
+            return FailureResponses.of(failure.code(), requestId);
+        } catch (InterruptedException e) {
+            LOG.infof("summary client=%s outcome=CANCELLED", client == null ? "unknown" : client.alias());
+            return Response.status(CLIENT_CLOSED_REQUEST).build();
+        }
+    }
+
+    private String text(byte[] body) {
+        if (body.length > MAX_BODY_BYTES) {
+            throw new SummaryFailure(Code.TOO_LARGE);
+        }
+        try {
+            JsonNode root = json.readTree(body);
+            if (root != null && root.isObject() && root.size() == 1 && root.path("text").isTextual()) {
+                return root.get("text").textValue();
+            }
+        } catch (IOException e) {
+            LOG.debug("Unreadable JSON body");
+        }
+        throw new SummaryFailure(Code.INVALID_INPUT);
+    }
+
+    private static String bearer(String authorization) {
+        return authorization != null && authorization.startsWith(BEARER) ? authorization.substring(BEARER.length()) : null;
+    }
+
+    private static String millis(Duration duration) {
+        return String.format(Locale.ROOT, "%.3f", duration.toNanos() / 1_000_000.0);
+    }
+
+    /** Interrupts the request thread when the client leaves, until the request is closed. */
+    private static final class Cancellation implements AutoCloseable {
+
+        private final Thread worker = Thread.currentThread();
+        private boolean open = true;
+
+        Cancellation(RoutingContext routing) {
+            routing.addEndHandler(end -> {
+                if (end.failed()) {
+                    interrupt();
+                }
+            });
+        }
+
+        private synchronized void interrupt() {
+            if (open) {
+                worker.interrupt();
+            }
+        }
+
+        @Override
+        public synchronized void close() {
+            open = false;
+        }
+    }
+}
