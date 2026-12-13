@@ -39,6 +39,7 @@ Non exécutés : CI, OWASP Dependency-Check, fondations et mesures sous Linux, C
 - **Projet arrêté à M0**, par décision du propriétaire du 13 décembre 2026 : Ollama direct suffit.
 - Besoin d'une passerelle non démontré : ARGOS, MINOS et JARVIS ont chacun leur Ollama, et seule ARGOS utilise le sien ([relevé](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)).
 - Consigne parasite suivie dans un article piégé sur deux : sans correction ([relecture](../benchmarks/m0/relecture.md)).
+- H-04 à H-18 sont cadrés dans OpenSpec, pas lancés ([suivi](../etude/backlog.md#suivi-openspec)). Seul H-09 peut démarrer sans passerelle.
 - ARCH-002, SEC-001 et DATA-001 restent proposés : à trancher seulement en cas de reprise.
 - Heures de maintenance et tarif d'électricité : absents.
 - Compatibilité réelle avec ARGOS et retour arrière (T10) : non essayés, ils relèvent de H-08.

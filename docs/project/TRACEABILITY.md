@@ -5,6 +5,7 @@ Une ligne par exigence des changements OpenSpec ouverts. Contrôle : `verify --o
 - **prouvé** : la preuve liée couvre tous les scénarios ; **partiel** : elle n'en couvre qu'une partie, ou seulement le prototype M0 ; **à faire** : aucune preuve.
 - « — » : sans objet. Les exigences du banc (`gateway-evaluation`) ne dépendent d'aucune décision acceptée.
 - Les exigences de `local-summary` visent M1. Les essais du prototype les éclairent sans les satisfaire.
+- Les exigences des jalons M2 et M3 sont cadrées, pas lancées : ARCH-001 garde Ollama direct.
 
 | Capacité | Changement | Exigence | Scénario | arc42 | ADR | Tâche | Test | Preuve | Statut |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -26,3 +27,32 @@ Une ligne par exigence des changements OpenSpec ouverts. Contrôle : `verify --o
 | `local-summary` | resume-local | Indisponibilité | T05 | 6 | SEC-001 | H-07, H-08 | `SummaryContractTest` | [contrôles du prototype](../benchmarks/m0/controls.json) | partiel |
 | `local-summary` | resume-local | Confidentialité | T06 | 8 | SEC-001 | H-05 | `SummaryContractTest` | [contrôles du prototype](../benchmarks/m0/controls.json) | partiel |
 | `local-summary` | resume-local | Réversibilité | T10 | 7 | ARCH-002 | H-08, H-10 | — | — | à faire |
+| `client-isolation` | isolation-clients | ISO-01 — Quota isolé par application | T07 | 8 | ARCH-002 | H-11 | — | — | à faire |
+| `client-isolation` | isolation-clients | ISO-02 — Absence de famine | ISO-02-S1 | 8 | ARCH-002 | H-11 | — | — | à faire |
+| `client-isolation` | isolation-clients | ISO-03 — File bornée par application | ISO-03-S1 | 8 | ARCH-002 | H-11 | — | — | à faire |
+| `client-isolation` | isolation-clients | ISO-04 — Motif de refus distinct | ISO-04-S1 | 8 | ARCH-002 | H-11 | — | — | à faire |
+| `local-embeddings` | contrat-vectoriel | VEC-01 — Lot complet et ordonné | VEC-01-S1 | 8 | DATA-001 | H-12 | — | — | à faire |
+| `local-embeddings` | contrat-vectoriel | VEC-02 — Refus d'un résultat incomplet | VEC-02-S1 | 8 | DATA-001 | H-12 | — | — | à faire |
+| `local-embeddings` | contrat-vectoriel | VEC-03 — Signature de l'espace | T08 | 8 | DATA-001 | H-12 | — | — | à faire |
+| `local-embeddings` | contrat-vectoriel | VEC-04 — Texte trop long refusé | VEC-04-S1 | 8 | DATA-001 | H-12 | — | — | à faire |
+| `local-embeddings` | contrat-vectoriel | VEC-05 — Modèle choisi par le serveur | VEC-05-S1 | 8 | DATA-001 | H-12 | — | — | à faire |
+| `minos-embeddings` | qualification-minos | MIN-01 — Index initial protégé | T08 | 3 | DATA-001 | H-13 | — | — | à faire |
+| `minos-embeddings` | qualification-minos | MIN-02 — Signature absente bloquante | MIN-02-S1 | 3 | DATA-001 | H-13 | — | — | à faire |
+| `minos-embeddings` | qualification-minos | MIN-03 — Destination approuvée | MIN-03-S1 | 3 | DATA-001 | H-13 | — | — | à faire |
+| `minos-embeddings` | qualification-minos | MIN-04 — Retour au fournisseur initial | T10 | 3 | DATA-001 | H-13 | — | — | à faire |
+| `jarvis-embeddings` | qualification-jarvis | JAR-01 — Collection parallèle | T08 | 3 | DATA-001 | H-14 | — | — | à faire |
+| `jarvis-embeddings` | qualification-jarvis | JAR-02 — Lot incomplet refusé | JAR-02-S1 | 3 | DATA-001 | H-14 | — | — | à faire |
+| `jarvis-embeddings` | qualification-jarvis | JAR-03 — Génération de texte inchangée | JAR-03-S1 | 3 | DATA-001 | H-14 | — | — | à faire |
+| `jarvis-embeddings` | qualification-jarvis | JAR-04 — Retour à la collection initiale | T10 | 3 | DATA-001 | H-14 | — | — | à faire |
+| `budget-reservation` | acces-distant | BUD-01 — Réservation avant envoi | T09 | 8 | SEC-001 | H-16 | — | — | à faire |
+| `budget-reservation` | acces-distant | BUD-02 — Régularisation unique | BUD-02-S1 | 8 | SEC-001 | H-16 | — | — | à faire |
+| `budget-reservation` | acces-distant | BUD-03 — Issue inconnue conservée | BUD-03-S1 | 8 | SEC-001 | H-16 | — | — | à faire |
+| `budget-reservation` | acces-distant | BUD-04 — Budget conservé au redémarrage | BUD-04-S1 | 8 | SEC-001 | H-16 | — | — | à faire |
+| `remote-authorization` | acces-distant | DST-01 — Autorisation positive complète | DST-01-S1, DST-01-S2 | 8 | SEC-001 | H-16 | — | — | à faire |
+| `remote-authorization` | acces-distant | DST-02 — Politique absente | T06 | 8 | SEC-001 | H-16 | — | — | à faire |
+| `remote-authorization` | acces-distant | DST-03 — Aucun repli distant | DST-03-S1 | 8 | SEC-001 | H-16 | — | — | à faire |
+| `remote-provider` | adaptateur-distant | RMT-01 — Tarif versionné | RMT-01-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
+| `remote-provider` | adaptateur-distant | RMT-02 — Tarif inconnu bloquant | RMT-02-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
+| `remote-provider` | adaptateur-distant | RMT-03 — Plafond de la demande | RMT-03-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
+| `remote-provider` | adaptateur-distant | RMT-04 — Rapprochement des dépenses | RMT-04-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
+| `remote-provider` | adaptateur-distant | RMT-05 — Secret du fournisseur protégé | RMT-05-S1 | 8 | SEC-001 | H-17 | — | — | à faire |

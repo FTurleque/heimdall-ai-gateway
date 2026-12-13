@@ -27,4 +27,22 @@ Une tâche terminée fournit une preuve reproductible, le résultat des [contrô
 
 **État de M0** — H-01 et H-02 sont terminés. H-03 est clos par la décision de garder Ollama direct (ARCH-001) et la [relecture des résumés](../benchmarks/m0/relecture.md). H-04 à H-18 ne sont pas lancés. Suivi : [état du projet](../project/STATUS.md), [tâches M0](../../openspec/changes/m0-evaluation-passerelles/tasks.md).
 
+## Suivi OpenSpec
+
+Chaque tâche a un changement, qui porte ses exigences, sa conception et ses étapes. Un changement ouvert cadre le travail ; il ne l'autorise pas.
+
+| Tâches | Changement | Peut se lancer |
+| --- | --- | --- |
+| H-01 à H-03 | [m0-evaluation-passerelles](../../openspec/changes/m0-evaluation-passerelles/tasks.md) | Terminé |
+| H-04 à H-08, H-10 | [resume-local](../../openspec/changes/resume-local/tasks.md) | Après un nouvel ADR |
+| H-09 | [controles-ci](../../openspec/changes/controles-ci/tasks.md) | Sur accord du propriétaire, sans passerelle |
+| H-11 | [isolation-clients](../../openspec/changes/isolation-clients/tasks.md) | Après H-10 |
+| H-12 | [contrat-vectoriel](../../openspec/changes/contrat-vectoriel/tasks.md) | Après H-10 |
+| H-13 | [qualification-minos](../../openspec/changes/qualification-minos/tasks.md) | Après H-11 et H-12 |
+| H-14 | [qualification-jarvis](../../openspec/changes/qualification-jarvis/tasks.md) | Après H-11 et H-12 |
+| H-15 | [profil-nas](../../openspec/changes/profil-nas/tasks.md) | Après H-10, facultatif |
+| H-16 | [acces-distant](../../openspec/changes/acces-distant/tasks.md) | Après H-11 et SEC-001 accepté |
+| H-17 | [adaptateur-distant](../../openspec/changes/adaptateur-distant/tasks.md) | Après H-16 |
+| H-18 | [arbitrage-extensions](../../openspec/changes/arbitrage-extensions/tasks.md) | Après H-13 et H-14 |
+
 **Ordre de départ** — H-01, H-02 puis H-03. Après arbitrage, H-09 peut progresser en parallèle de H-04. Reporter tout engagement de délai jusqu’à l’inventaire des dépendances et des intervenants.
