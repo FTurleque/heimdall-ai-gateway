@@ -26,6 +26,21 @@ Lecture du code des clients aux [révisions relevées](../project/pratiques-de-r
 
 **À trancher avant H-04** : renvoyer un texte simple, ou transmettre le schéma JSON d'ARGOS. Ce point change le contrat et son test.
 
+## Index vectoriels : ce que le code permet de savoir
+
+Lecture du code et de la configuration : MINOS à la révision `0b82967`, JARVIS à la révision `1bf2612`. Le contenu des index n'est pas lu.
+
+| Élément de signature | MINOS, pgvector | JARVIS, Qdrant |
+| --- | --- | --- |
+| Modèle | Nom enregistré avec l'index ; fournisseur désactivé par défaut | `nomic-embed-text` ; documents et requêtes réglés par deux sources différentes |
+| Digest du modèle | Non enregistré | Non enregistré |
+| Dimension | Enregistrée avec l'index | 768 |
+| Distance | Cosinus, fixée par le code | Cosinus, fixée à la création de la collection |
+| Préparation | `truncate=true` | `truncate` absent ; une page entière par vecteur |
+| Découpage | Constantes du code, non enregistrées | `embedding_version` constante |
+
+Aucune des deux signatures ne se reconstitue en entier : selon l'invariant ci-dessus, toute bascule se qualifie sur une copie. Non lus : l'index réel de MINOS, qu'aucun projet inscrit connu ne désigne, et les collections de JARVIS, service arrêté.
+
 ## Adaptateur pilote
 
 ARGOS vérifie d'abord ses droits et son quota d'espace. L'adaptateur envoie le texte autorisé et un identifiant de corrélation opaque. HEIMDALL applique un plafond distinct à l'application authentifiée. Une opération refusée avant inférence doit être distinguée d'une consommation engagée. Ne jamais rejouer automatiquement une demande dont l'issue est inconnue. Le délai total de HEIMDALL doit rester inférieur aux 60 s d'ARGOS.

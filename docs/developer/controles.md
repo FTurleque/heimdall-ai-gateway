@@ -1,6 +1,6 @@
 # Contrôles
 
-Aucun contrôle ne s'exécute en CI : H-09 reste ouvert. Les colonnes suivantes sont une cible pour cette tâche.
+GitHub Actions rejoue les commandes locales. [`controles.yml`](../../.github/workflows/controles.yml) s'exécute à chaque pull request et sur `main` ; [`planifie.yml`](../../.github/workflows/planifie.yml) s'exécute chaque semaine et à la demande ; [Dependabot](../../.github/dependabot.yml) passe chaque semaine. La colonne « Livraison » reste une cible : rien n'est livré.
 
 | Contrôle | Local | Chaque PR | Planifié | Livraison |
 | --- | :---: | :---: | :---: | :---: |
@@ -8,12 +8,24 @@ Aucun contrôle ne s'exécute en CI : H-09 reste ouvert. Les colonnes suivantes 
 | `node --test "benchmarks/tests/*.test.mjs"` | oui | oui | | |
 | `mvn verify` : JUnit, ArchUnit, JaCoCo, SpotBugs | oui | oui | | oui |
 | `mvn verify -Pmutation` : PIT sur politique et admission | oui | | oui | |
-| `mvn package -Psbom` : CycloneDX | oui | | | oui |
+| `mvn package -Psbom` : CycloneDX | oui | | oui | oui |
 | Gitleaks | oui | oui | | oui |
 | OWASP Dependency-Check, base à jour | | | oui | oui |
 | Dependabot : Maven, npm, pip, actions | | | oui | |
 | Campagne sur moteur réel, runner maîtrisé | oui | | sur demande | |
 
 Pas de SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un serveur de plus ne se justifie pas à cette taille. Une analyse indisponible a le statut « indéterminé », jamais « réussi ». Aucune inférence GPU ni dépense en CI par défaut.
+
+## Contrôles de pull request
+
+« Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype » et « Secrets ». Ces noms sont ceux qu'exige la règle de la branche `main` : renommer un job impose de modifier la règle. Aucun secret n'est lu.
+
+## Contrôles planifiés
+
+- OWASP Dependency-Check échoue à partir d'un score CVSS de 7, et aussi quand sa base est absente ou ne peut pas être mise à jour. Le secret facultatif `NVD_API_KEY` accélère la mise à jour ; sans lui, elle prend jusqu'à deux heures.
+- GitHub suspend les workflows planifiés d'un dépôt public après 60 jours sans activité. Les relancer : `gh workflow enable planifie.yml`.
+- Dependabot ne propose aucune montée de version pour LiteLLM et Portkey, figés par les mesures M0. Leurs correctifs de sécurité n'arrivent que si les mises à jour de sécurité Dependabot sont activées dans les réglages du dépôt.
+
+Les rapports sont conservés 14 jours.
 
 Les résultats obtenus sont dans l'[état du projet](../project/STATUS.md).

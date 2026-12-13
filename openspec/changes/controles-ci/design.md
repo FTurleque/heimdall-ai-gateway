@@ -2,7 +2,7 @@
 
 ## Context
 
-Commandes de référence : `docs/developer/controles.md`. [Existant vérifié] `.github/` contient des gabarits et aucun workflow. `verify` échoue si la branche de base est absente : l'analyse Archgate exige tout l'historique.
+Commandes de référence : `docs/developer/controles.md`. `verify` échoue si la branche de base est absente : l'analyse Archgate exige tout l'historique.
 
 ## Goals / Non-Goals
 
@@ -56,4 +56,4 @@ Fusionner les workflows, puis rendre les contrôles obligatoires dans les règle
 
 ## Open Questions
 
-- Quel délai de conservation des rapports ?
+Aucune. Les rapports sont conservés 14 jours.
