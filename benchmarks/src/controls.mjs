@@ -156,7 +156,7 @@ async function controlCandidate(candidate, corpus, java) {
       const files = [process.logFile, ...filesUnder(process.cwd)];
       const leaking = files.filter((file) => {
         const content = readFileSync(file, 'utf8');
-        return content.includes(marker) || content.includes(SIMULATED_SUMMARY);
+        return content.includes(marker) || content.includes(context.tokens.administration) || content.includes(SIMULATED_SUMMARY);
       });
       results.aucun_contenu_journalise = verdict(leaking.length === 0, `${files.length} fichier(s) et sorties standard examinés, ${leaking.length} avec texte, jeton ou résumé`);
     }

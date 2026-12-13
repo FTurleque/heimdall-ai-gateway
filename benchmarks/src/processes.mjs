@@ -74,7 +74,8 @@ async function stopTree(child, log) {
     else process.kill(-child.pid, 'SIGTERM');
     await Promise.race([exited, sleep(10_000)]);
   }
-  log.end();
+  // The log is complete on disk before a caller reads it.
+  if (!log.closed) await new Promise((resolve) => { log.once('close', resolve); log.end(); });
 }
 
 const WINDOWS_SAMPLER = `

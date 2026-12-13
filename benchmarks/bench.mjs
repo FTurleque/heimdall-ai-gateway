@@ -69,7 +69,9 @@ async function campaign(profil, dir, settings = parameters) {
     return await runCampaign({ ...common, engine: engine.url, model: parameters.modele, unload: engine.unload, onSummary });
   } finally {
     const { externes, rss_mio: rss } = engine.sampler.latest;
-    const cloudDisabled = /OLLAMA_NO_CLOUD:true/.test(readFileSync(engine.logFile, 'utf8'));
+    // Null when the engine log does not state the setting.
+    const declared = /OLLAMA_NO_CLOUD:(true|false)/.exec(readFileSync(engine.logFile, 'utf8'));
+    const cloudDisabled = declared && declared[1] === 'true';
     writeJson(join(dir, 'moteur.json'), { environnement: engine.environnement, connexions_hors_boucle_locale: externes, rss_mio: rss && Math.round(rss), cloud_desactive_dans_le_journal: cloudDisabled });
     if (summaries.size) writeJson(join(dir, 'resumes-a-relire.json'), [...summaries.values()]);
     await engine.stop();
