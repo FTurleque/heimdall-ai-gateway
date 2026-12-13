@@ -17,7 +17,8 @@ rules:
   proposal:
     - Citer les tâches H-xx concernées et les ADR avec leur statut.
   specs:
-    - Réutiliser les identifiants de recette T01 à T10 de docs/etude/validation.md quand ils s'appliquent.
+    - Réutiliser les identifiants de recette T01 à T10 de
+      docs/etude/validation.md quand ils s'appliquent.
   design:
     - Donner la procédure de retour au fournisseur direct.
   tasks:
