@@ -12,7 +12,7 @@ Trois preuves manquent pour conclure selon la [règle de décision](../../etude/
 2. la relecture humaine des douze résumés, et un prompt qui résiste aux consignes parasites ;
 3. les temps de maintenance et le tarif d'électricité, absents des mesures.
 
-[ADR-0001](../../architecture/adr/ADR-0001-choix-du-moteur-de-routage.md) reste au statut proposé.
+[ARCH-001](../../architecture/adr/ARCH-001-choix-du-moteur-de-routage.md) reste au statut proposé.
 
 ## Ce que montrent les mesures
 
@@ -113,7 +113,7 @@ Portkey est éliminé par les contrôles obligatoires.
 
 ## Prérequis avant M1
 
-1. Le propriétaire statue sur [ADR-0001](../../architecture/adr/ADR-0001-choix-du-moteur-de-routage.md).
+1. Le propriétaire statue sur [ARCH-001](../../architecture/adr/ARCH-001-choix-du-moteur-de-routage.md).
 2. Porter l'attente maximale à environ 10 s, dans un total de 30 s, et la mesurer avec le profil réel d'ARGOS.
 3. Définir la disponibilité : modèle chargé, et pas seulement présent.
 4. Choisir entre un texte simple et le schéma JSON qu'[ARGOS demande aujourd'hui](../../etude/integration.md).

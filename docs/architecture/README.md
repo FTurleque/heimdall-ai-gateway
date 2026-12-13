@@ -1,28 +1,34 @@
-# Architecture de HEIMDALL
+# Architecture — HEIMDALL
 
-Dossier organisé selon [arc42](https://arc42.org/overview), avec des vues [C4](https://c4model.com/) et UML en Mermaid.
+> **Version** : 1.0.0  
+> **LastUpdate** : 2026-12-13  
+> **But** : Servir de point d'entrée à la documentation d'architecture arc42 de HEIMDALL.
 
-| Chapitre | Contenu |
+Structure [arc42](https://arc42.org/overview), vues [C4](https://c4model.com/) et UML en Mermaid, décisions en ADR.
+
+| Vous voulez | Lisez |
 | --- | --- |
-| [1. Introduction et objectifs](arc42/01-introduction-et-objectifs.md) | Besoin, parties prenantes, objectifs qualité |
-| [2. Contraintes](arc42/02-contraintes.md) | Technique, organisation, matériel |
-| [3. Contexte et périmètre](arc42/03-contexte-et-perimetre.md) | Systèmes voisins, interfaces, responsabilités |
-| [4. Stratégie de solution](arc42/04-strategie-de-solution.md) | Principes et alternatives M0 |
-| [5. Vue des blocs](arc42/05-vue-des-blocs.md) | Composants, ports, frontières |
-| [6. Vue d'exécution](arc42/06-vue-d-execution.md) | Nominal, panne, saturation, annulation |
-| [7. Vue de déploiement](arc42/07-vue-de-deploiement.md) | Windows, Docker, WSL, NAS facultatif |
-| [8. Concepts transversaux](arc42/08-concepts-transversaux.md) | Confidentialité, politiques, observabilité, budgets |
-| [9. Décisions](arc42/09-decisions.md) | Index commenté vers le registre |
-| [10. Exigences de qualité](arc42/10-exigences-de-qualite.md) | Arbre et scénarios mesurables |
-| [11. Risques et dette](arc42/11-risques-et-dette.md) | Signaux précoces, réponses, responsables |
-| [12. Glossaire](arc42/12-glossaire.md) | Termes métier et techniques |
+| Comprendre à quoi sert le système | [1. Introduction et objectifs](arc42/01-introduction-objectifs.md) |
+| Connaître ce qui est imposé | [2. Contraintes](arc42/02-contraintes.md) |
+| Savoir avec quoi il dialogue | [3. Contexte et périmètre](arc42/03-contexte-perimetre.md) |
+| Comprendre les grands choix | [4. Stratégie de solution](arc42/04-strategie-solution.md) |
+| Comprendre sa structure interne | [5. Vue des blocs](arc42/05-vue-blocs.md) |
+| Suivre une demande | [6. Vue d'exécution](arc42/06-vue-execution.md) |
+| Savoir où il s'exécute | [7. Vue de déploiement](arc42/07-vue-deploiement.md) |
+| Retrouver un mécanisme commun | [8. Concepts transverses](arc42/08-concepts-transverses.md) |
+| Savoir pourquoi un choix est fait | [9. Décisions](arc42/09-decisions.md) |
+| Connaître les qualités attendues | [10. Exigences qualité](arc42/10-exigences-qualite.md) et [scénarios](quality/scenarios.md) |
+| Voir ce qui peut mal tourner | [11. Risques et dette](arc42/11-risques-dette.md) et [registre](risks/register.md) |
+| Comprendre un terme | [12. Glossaire](arc42/12-glossaire.md) |
 
-## Lire le niveau de preuve
+## Niveau de preuve
 
-| Étiquette | Sens |
-| --- | --- |
-| **Existant** | Vérifiable dans ce dépôt ou sur le poste de mesure |
-| **Expérience M0** | Banc ou prototype, sans engagement de qualité de production |
-| **Cible proposée** | Conception à valider ; dépend d'ADR au statut proposé |
+- **M0** ou **existant** : vérifiable dans ce dépôt, sans engagement de production.
+- **Cible** : conception à valider, dépendante de décisions proposées.
+- **Hypothèse à valider** : non confirmé, avec la preuve nécessaire. **Non déterminé** : information absente.
 
-Aucune capacité HEIMDALL n'est livrée. Les exigences sont dans OpenSpec, les arbitrages dans le [registre des décisions](adr/README.md), les liens entre exigences et preuves dans la [matrice de traçabilité](../project/TRACEABILITY.md).
+Toute évolution d'architecture met à jour ce dossier dans le même changement : voir `.claude/rules/arc42-architecture.md`.
+
+## Rendu des diagrammes
+
+Mermaid classe les diagrammes `C4*` comme expérimentaux. Les cinq vues C4 ont été affichées le 2026-12-13 avec Mermaid 12.4.1 sur un écran de 1920 pixels : tous les éléments et libellés sont présents. Sur un écran étroit, Mermaid empile les blocs en une colonne. Le rendu dans GitHub reste à constater à la première publication.

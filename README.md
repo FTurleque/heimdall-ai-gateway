@@ -1,6 +1,6 @@
 # HEIMDALL · AI Gateway
 
-**[Étude de conception](docs/etude/README.md)** · [Architecture](docs/etude/architecture.md) · [Backlog H-01 à H-18](docs/etude/backlog.md) · [Recette](docs/etude/validation.md) · [Rapport M0](docs/benchmarks/m0/rapport-m0.md) · [État](docs/project/STATUS.md)
+**[Étude de conception](docs/etude/README.md)** · [Architecture](docs/architecture/README.md) · [Backlog H-01 à H-18](docs/etude/backlog.md) · [Recette](docs/etude/validation.md) · [Rapport M0](docs/benchmarks/m0/rapport-m0.md) · [État](docs/project/STATUS.md)
 
 
 Passerelle IA pour partager Ollama entre applications, choisir un modèle selon la tâche et contrôler les données envoyées aux fournisseurs distants.
@@ -53,4 +53,4 @@ Cette commande interroge directement Ollama. Une liste vide indique qu’aucun m
 
 Le premier jalon compare Ollama seul, LiteLLM, Portkey et une implémentation Java 21 avec Quarkus et Maven. Le [banc](docs/benchmarks/README.md) rejoue ces mesures sur un PC Windows, sans NAS.
 
-Les décisions structurantes sont dans le [registre des ADR](docs/architecture/adr/README.md). Pour contribuer, lire [CONTRIBUTING.md](CONTRIBUTING.md). La [feuille de route](docs/ROADMAP.md) précise les tests attendus, du premier résumé local au contrôle des budgets distants.
+Les décisions structurantes sont dans le [registre des ADR](docs/architecture/arc42/09-decisions.md). Pour contribuer, lire [CONTRIBUTING.md](CONTRIBUTING.md). La [feuille de route](docs/ROADMAP.md) précise les tests attendus, du premier résumé local au contrôle des budgets distants.

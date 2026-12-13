@@ -2,7 +2,7 @@
 
 ## Why
 
-[Question] Faut-il maintenir un service supplémentaire pour partager Ollama entre plusieurs applications ? Le partage seul fonctionne déjà en direct. Le bénéfice à démontrer est de refuser une demande, de borner l'attente et d'attribuer la consommation par client. Aucune mesure n'existe : ADR-0001 (proposé) et tout le jalon M1 attendent un arbitrage fondé sur des preuves.
+[Question] Faut-il maintenir un service supplémentaire pour partager Ollama entre plusieurs applications ? Le partage seul fonctionne déjà en direct. Le bénéfice à démontrer est de refuser une demande, de borner l'attente et d'attribuer la consommation par client. Aucune mesure n'existe : ARCH-001 (proposé) et tout le jalon M1 attendent un arbitrage fondé sur des preuves.
 
 ## What Changes
 
@@ -22,13 +22,13 @@ Aucune. `local-summary` reste portée par le changement `resume-local`.
 ## Hors périmètre
 
 - API HEIMDALL livrable, adaptateur ARGOS, vecteurs, fournisseurs distants, interface de supervision : jalons M1 à M3.
-- Acceptation d'ADR-0001 : décision du propriétaire.
+- Acceptation d'ARCH-001 : décision du propriétaire.
 - Toute modification des dépôts clients ou de leurs index.
 
 ## Impact
 
 - **Contrats et clients** : aucun contrat modifié. Le prototype suit `docs/api/heimdall.yaml` sans le promettre.
-- **ADR** : ADR-0001 et ADR-0002 (proposés) reçoivent les résultats ; leur statut ne change pas.
+- **ADR** : ARCH-001 et SEC-001 (proposés) reçoivent les résultats ; leur statut ne change pas.
 - **Dépendances et licences** : Ollama (MIT), LiteLLM (MIT hors répertoire `enterprise/`), Portkey Gateway (MIT), Quarkus (Apache-2.0), installés dans un espace isolé ignoré par Git.
 - **Tâches du backlog** : H-01, H-02, H-03. Le changement `resume-local` y renvoie pour éviter un double suivi.
 - **Documentation durable** : `docs/benchmarks/README.md`.

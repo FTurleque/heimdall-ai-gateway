@@ -9,6 +9,6 @@
     "noEmit": true,
     "skipLibCheck": false
   },
-  "files": ["../rules.d.ts"],
-  "include": ["*.rules.ts"]
+  "files": ["../../docs/architecture/rules.d.ts"],
+  "include": ["../../docs/architecture/adr/*.rules.ts"]
 }

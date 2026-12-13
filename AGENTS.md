@@ -1,11 +1,13 @@
 # Instructions aux assistants
 
-HEIMDALL étudie une passerelle locale entre plusieurs applications et Ollama. Aucune capacité n'est livrée ; seul le jalon M0 (mesurer et décider) est engagé. Ne pas commencer M1 avant la décision du propriétaire sur ADR-0001.
+HEIMDALL étudie une passerelle locale entre plusieurs applications et Ollama. Aucune capacité n'est livrée ; seul le jalon M0 (mesurer et décider) est engagé. Ne pas commencer M1 avant la décision du propriétaire sur ARCH-001.
 
 ## Avant de modifier
 
 1. Lire l'[état du projet](docs/project/STATUS.md) et le changement concerné dans `openspec/changes/`.
-2. Exécuter `archgate review-context` et respecter les décisions applicables du [registre](docs/architecture/adr/README.md).
+2. Exécuter `archgate review-context` et respecter les décisions applicables du [registre](docs/architecture/arc42/09-decisions.md).
+
+Toute évolution d'architecture met à jour le [dossier arc42](docs/architecture/README.md) dans le même changement, selon `.claude/rules/arc42-architecture.md`.
 
 ## Règles
 

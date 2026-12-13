@@ -1,0 +1,135 @@
+# Scénarios qualité
+
+> **Version** : 1.0.0  
+> **LastUpdate** : 2026-12-13  
+> **But** : Détailler chaque scénario qualité avec ses sept attributs et son propriétaire.
+
+## QS-01
+
+| Attribut | Valeur |
+| --- | --- |
+| **Type** | Défaillance |
+| **Qualité** | Confidentialité |
+| **Stimulus** | ARGOS envoie un article confidentiel alors que le moteur est arrêté |
+| **Environnement** | Profil Windows natif, réseau extérieur disponible |
+| **Réponse attendue** | 503 ; la collecte se termine sans résumé |
+| **Mesure** | Connexions hors boucle locale de la passerelle |
+| **Seuil** | 0 |
+| **Méthode de vérification** | T05, T06 |
+| **Propriétaire** | Propriétaire du projet |
+| **État** | Non vérifié avec ARGOS. Prototype : aucune connexion externe observée par échantillonnage |
+| **Décision** | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) |
+
+## QS-02
+
+| Attribut | Valeur |
+| --- | --- |
+| **Type** | Usage |
+| **Qualité** | Maîtrise de la charge |
+| **Stimulus** | Six demandes arrivent ensemble |
+| **Environnement** | Moteur bloqué, avant expiration de l'attente |
+| **Réponse attendue** | Le surplus reçoit 429 sans délai |
+| **Mesure** | Demandes actives et en file |
+| **Seuil** | 1 active, 4 en file |
+| **Méthode de vérification** | T04 |
+| **Propriétaire** | Propriétaire du projet |
+| **État** | Vérifié sur le prototype |
+| **Décision** | [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) |
+
+## QS-03
+
+| Attribut | Valeur |
+| --- | --- |
+| **Type** | Usage |
+| **Qualité** | Confidentialité |
+| **Stimulus** | Une demande contient un texte et un jeton sentinelles |
+| **Environnement** | Journaux activés au niveau normal |
+| **Réponse attendue** | Aucune trace du contenu |
+| **Mesure** | Occurrences dans journaux et erreurs |
+| **Seuil** | 0 |
+| **Méthode de vérification** | T06 |
+| **Propriétaire** | Propriétaire du projet |
+| **État** | Vérifié sur le prototype, sauf métriques et traces, qui n'existent pas |
+| **Décision** | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) |
+
+## QS-04
+
+| Attribut | Valeur |
+| --- | --- |
+| **Type** | Changement |
+| **Qualité** | Confidentialité |
+| **Stimulus** | Le modèle est remplacé par un autre de même dimension |
+| **Environnement** | Index existant chez MINOS ou JARVIS |
+| **Réponse attendue** | Bascule refusée avant écriture |
+| **Mesure** | Écritures dans l'index initial |
+| **Seuil** | 0 |
+| **Méthode de vérification** | T08 |
+| **Propriétaire** | Propriétaire du projet |
+| **État** | Non vérifié, M2 |
+| **Décision** | [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md) |
+
+## QS-05
+
+| Attribut | Valeur |
+| --- | --- |
+| **Type** | Usage |
+| **Qualité** | Maîtrise de la charge |
+| **Stimulus** | Deux demandes visent le dernier crédit |
+| **Environnement** | Budget distant activé |
+| **Réponse attendue** | Une seule est transmise |
+| **Mesure** | Réservations acceptées |
+| **Seuil** | 1 |
+| **Méthode de vérification** | T09 |
+| **Propriétaire** | Propriétaire du projet |
+| **État** | Non vérifié, M3 |
+| **Décision** | À écrire |
+
+## QS-06
+
+| Attribut | Valeur |
+| --- | --- |
+| **Type** | Défaillance |
+| **Qualité** | Continuité métier |
+| **Stimulus** | Le moteur s'arrête pendant une collecte |
+| **Environnement** | Profil Windows natif |
+| **Réponse attendue** | 503 ; collecte terminée |
+| **Mesure** | Répétitions émises par la passerelle |
+| **Seuil** | 0 |
+| **Méthode de vérification** | T05 |
+| **Propriétaire** | Propriétaire du projet |
+| **État** | Partiel : prototype vérifié, ARGOS non essayé |
+| **Décision** | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md) |
+
+## QS-07
+
+| Attribut | Valeur |
+| --- | --- |
+| **Type** | Usage |
+| **Qualité** | Simplicité d'exploitation |
+| **Stimulus** | La même demande passe en direct, puis par la passerelle |
+| **Environnement** | Moteur simulé à délai fixe, modèle chaud |
+| **Réponse attendue** | Réponse équivalente |
+| **Mesure** | Surcoût p95 et mémoire additionnelle |
+| **Seuil** | Meilleure note : 25 ms et 256 Mio au plus |
+| **Méthode de vérification** | EVAL-04, EVAL-05 |
+| **Propriétaire** | Propriétaire du projet |
+| **État** | Mesuré sur un poste. Prototype : 16 ms au plus à 1 et 2 clients, 179 Mio ; non comparable à 6 clients |
+| **Décision** | [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) |
+
+## QS-08
+
+| Attribut | Valeur |
+| --- | --- |
+| **Type** | Changement |
+| **Qualité** | Simplicité d'exploitation |
+| **Stimulus** | L'exploitant coupe la passerelle et rétablit l'ancien fournisseur |
+| **Environnement** | Configuration du client modifiée, aucun code changé |
+| **Réponse attendue** | La demande suivante suit le chemin antérieur |
+| **Mesure** | Demandes envoyées deux fois |
+| **Seuil** | 0 |
+| **Méthode de vérification** | T10 |
+| **Propriétaire** | Propriétaire du projet |
+| **État** | Non vérifié |
+| **Décision** | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md) |
+
+Recette : [T01 à T10](../../etude/validation.md). Mesures : [rapport M0](../../benchmarks/m0/rapport-m0.md).

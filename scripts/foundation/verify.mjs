@@ -65,7 +65,7 @@ const checks = {
     ensure(problems, archgateVersion() === VERSIONS.archgate.version, `archgate ${archgateVersion() ?? 'absent'}, attendu ${VERSIONS.archgate.version}`);
     const result = run(archgateCommand(), ['adr', 'list'], { cwd: ROOT });
     const listed = result.code === 0 ? JSON.parse(result.out).map((adr) => adr.id).sort() : [];
-    const files = walk(ROOT, REGISTRY).filter((file) => /\/adr\/ADR-[^/]+\.md$/.test(file)).map((file) => /ADR-\d{4}/.exec(file)?.[0]).sort();
+    const files = walk(ROOT, REGISTRY).filter((file) => file.endsWith('.md')).map((file) => /([A-Z]+-\d{3})-[^/]+$/.exec(file)?.[1] ?? file).sort();
     ensure(problems, files.length > 0 && listed.join() === files.join(), `décisions reconnues [${listed}] différentes des fichiers [${files}]`);
     return `${listed.length} décisions reconnues`;
   },
@@ -89,13 +89,14 @@ const checks = {
         (violation.severity === 'error' ? problems : warnings).push(`${entry.adrId}/${entry.ruleId} ${violation.file ?? ''} ${violation.message}`);
       }
     }
+    for (const file of report.unparsedAdrs ?? []) problems.push(`${file} : illisible comme décision`);
     ensure(problems, result.code === 0, `archgate check a rendu ${result.code}`);
     return `${executed.size} règles exécutées`;
   },
 
   async types(problems) {
     ensure(problems, exists('docs/architecture/rules.d.ts') || run(archgateCommand(), ['check'], { cwd: ROOT }).code >= 0, 'rules.d.ts absent');
-    const result = run(process.execPath, [path.join(MODULES, 'typescript/bin/tsc'), '-p', `${REGISTRY}/tsconfig.json`], { cwd: ROOT });
+    const result = run(process.execPath, [path.join(MODULES, 'typescript/bin/tsc'), '-p', 'tools/foundation/tsconfig.rules.json'], { cwd: ROOT });
     ensure(problems, result.code === 0, result.out || result.err);
     return 'règles TypeScript';
   },
@@ -120,7 +121,7 @@ const checks = {
 
   async links(problems) {
     let count = 0;
-    for (const file of documents().filter((name) => !name.includes('/schemas/') && !name.includes('/gabarit/'))) {
+    for (const file of documents().filter((name) => !name.includes('/schemas/'))) {
       for (const [, raw] of withoutCode(read(file)).matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
         if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) continue;
         count++;

@@ -7,7 +7,7 @@ context: |
   les commentaires de code et la Javadoc.
   HEIMDALL est au jalon M0 : banc de mesure et prototype seulement, aucune API livrée.
   Le profil de référence est un PC Windows sans NAS ; Docker et Synology sont facultatifs.
-  Traitement local par défaut ; aucune bascule distante implicite (ADR-0002, proposé).
+  Traitement local par défaut ; aucune bascule distante implicite (SEC-001, proposé).
   Aucun contenu métier, jeton ou corps de requête dans le dépôt, les journaux ou les rapports.
   Les ADR de docs/architecture/adr/ sont proposés : les citer comme [Proposition], jamais comme acquis.
   Suivi opérationnel : docs/etude/backlog.md (H-01 à H-18), docs/project/TRACEABILITY.md.

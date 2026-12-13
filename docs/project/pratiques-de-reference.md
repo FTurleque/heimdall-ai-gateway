@@ -20,6 +20,7 @@ Lecture seule des clones locaux, aux révisions ci-dessous. Aucun identifiant de
 | Installation d'Archgate avec empreinte vérifiée | NEXUS : `scripts/release/install-archgate.sh` | Adaptée | Contrôle étendu à Windows |
 | Niveau de preuve étiqueté | ARGOS : `docs/architecture/arc42/` | Adaptée | Sépare existant, expérience et cible |
 | Exigences numérotées `PREFIXE-NN` | ARGOS : `openspec/` | Adaptée | Lie exigence, test et preuve |
-| Identifiants d'ADR par domaine (`GEN-0073`) | MINOS, MORPHEUS | Écartée | La numérotation `ADR-NNNN` est déjà publiée |
+| Identifiants d'ADR par domaine | MINOS, MORPHEUS | Adaptée | Préfixe du domaine et trois chiffres, séquence propre à HEIMDALL |
+| Vues `C4Context`, `C4Container`, `C4Component` | NEXUS : `docs/architecture/arc42/` | Reprise | Notation C4 native de Mermaid |
 | Second contrôle en Python | MINOS | Écartée | Doublonnerait la commande unique |
 | Règles de modules et de domaine | Tous | Écartée | Propres à chaque produit |

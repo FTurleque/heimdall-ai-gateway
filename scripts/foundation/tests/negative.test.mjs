@@ -35,7 +35,7 @@ test('la copie intacte passe', () => {
   assert.equal(code, 0, output);
 });
 
-const ADR1 = 'docs/architecture/adr/ADR-0001-choix-du-moteur-de-routage.md';
+const ADR1 = 'docs/architecture/adr/ARCH-001-choix-du-moteur-de-routage.md';
 const replace = (from, to) => (text) => {
   assert.ok(typeof from === 'string' ? text.includes(from) : from.test(text), `motif introuvable : ${from}`);
   return text.replace(from, to);
@@ -47,11 +47,13 @@ const CASES = [
   ['exigence sans SHALL', 'changes', 'openspec/changes/m0-evaluation-passerelles/specs/gateway-evaluation/spec.md', (text) => text.replace(/SHALL NOT|SHALL/g, 'peut')],
   ['skill généré supprimé', 'integrations', '.claude/skills/openspec-propose/SKILL.md', null],
   ['skill généré modifié', 'integrations', '.claude/skills/openspec-propose/SKILL.md', (text) => `${text}\nAjout manuel\n`],
-  ['statut différent de l’index', 'rules', ADR1, replace(/propos[ée]+/, 'accepté')],
+  ['statut différent de l’index', 'rules', ADR1, replace('Statut : Proposé', 'Statut : Accepté')],
   ['décision hors du registre', 'rules', 'docs/adr/ADR-0099-doublon.md', () => '# ADR-0099 — Doublon\n'],
-  ['référence vers une décision absente', 'rules', ADR1, (text) => `${text}\nVoir ADR-0099.\n`],
-  ['règles supprimées', 'rules', 'docs/architecture/adr/ADR-0005-registre-unique-et-roles-documentaires.rules.ts', () => 'export default { rules: {} } satisfies RuleSet;\n'],
-  ['diagramme Mermaid invalide', 'mermaid', 'docs/architecture/arc42/05-vue-des-blocs.md', replace('```mermaid\n', '```mermaid\nflowchart LR\n  A[[[ --> \n')],
+  ['référence vers une décision absente', 'rules', ADR1, (text) => `${text}\nVoir ARCH-099.\n`],
+  ['référence à l’ancienne numérotation', 'rules', ADR1, (text) => `${text}\nVoir ADR-0001.\n`],
+  ['document étranger au registre', 'rules', 'docs/architecture/adr/README.md', () => '# Index\n'],
+  ['règles supprimées', 'rules', 'docs/architecture/adr/GEN-001-registre-unique-et-roles-documentaires.rules.ts', () => 'export default { rules: {} } satisfies RuleSet;\n'],
+  ['diagramme Mermaid invalide', 'mermaid', 'docs/architecture/arc42/05-vue-blocs.md', replace('```mermaid\n', '```mermaid\nflowchart LR\n  A[[[ --> \n')],
   ['lien relatif rompu', 'links', 'README.md', (text) => `${text}\n[absent](docs/absent.md)\n`],
   ['exigence absente de la matrice', 'traceability', 'docs/project/TRACEABILITY.md', replace(/^\| `gateway-evaluation`.*EVAL-01.*\n/m, '')],
   ['statut prouvé sans preuve', 'traceability', 'docs/project/TRACEABILITY.md', (text) => text.replace(/^(\| `local-summary`.*Réversibilité.*)\| à faire \|$/m, '$1| prouvé |')],

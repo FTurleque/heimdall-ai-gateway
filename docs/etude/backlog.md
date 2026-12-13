@@ -6,16 +6,16 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 | --- | --- | --- | --- | --- |
 | H-01 | M0 | Inventorier versions, licences, corpus et ressources du PC | — | Manifeste reproductible, poids et prompt figés |
 | H-02 | M0 | Construire le faux moteur et le banc de mesure | 01 | Mesures à froid et à chaud séparées, T01 et T05 simulables |
-| H-03 | M0 | Mesurer les quatre chemins et statuer sur ADR-0001 | 02 | Grille renseignée, échecs visibles, décision de poursuite ou arrêt |
+| H-03 | M0 | Mesurer les quatre chemins et statuer sur ARCH-001 | 02 | Grille renseignée, échecs visibles, décision de poursuite ou arrêt |
 | H-04 | M1 | Valider le contrat API et les exemples avec ARGOS | 03 | T01 et T03, refus des champs inconnus |
 | H-05 | M1 | Résoudre le client et appliquer la politique locale | 04 | T02 et T06, refus avant toute inférence |
 | H-06 | M1 | Borner la file, annuler les travaux expirés et exposer la santé | 05 | T04, aucun permis perdu |
 | H-07 | M1 | Brancher le moteur retenu et normaliser les erreurs | 06 | T01 et T05 sur simulateur et moteur réel |
 | H-08 | M1 | Tester le fournisseur ARGOS sous option désactivée par défaut | 07 | T05 et T10, preuve de collecte et de retour |
 | H-09 | M1 | Installer les contrôles CI adaptés à la pile retenue | 03 | Rapports bloquants sur PR, essai de défaut volontaire sur branche dédiée |
-| H-10 | M1 | Qualifier Windows puis Compose | 08,09 | T01–T06 et T10, rapport par profil, ADR-0002 et 0003 revus |
+| H-10 | M1 | Qualifier Windows puis Compose | 08,09 | T01–T06 et T10, rapport par profil, ARCH-002 et SEC-001 revus |
 | H-11 | M2 | Isoler quotas et ordonnancement par client | 10 | T07, absence de famine sur charge mixte |
-| H-12 | M2 | Spécifier le contrat vectoriel et la signature d’index | 10 | T08 sur corpus synthétique, ADR-0004 revu |
+| H-12 | M2 | Spécifier le contrat vectoriel et la signature d’index | 10 | T08 sur corpus synthétique, DATA-001 revu |
 | H-13 | M2 | Qualifier un fournisseur MINOS sur copie pgvector | 11,12 | T08 et T10, destinations approuvées seulement |
 | H-14 | M2 | Qualifier JARVIS sur collection Qdrant parallèle | 11,12 | T08 et T10, génération de texte inchangée |
 | H-15 | M2 | Mesurer le profil NAS facultatif | 10 | Test PC éteint et impact sur les services NAS consigné |
@@ -25,6 +25,6 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
-**État de M0** — H-01 et H-02 sont terminés. H-03 est mesuré ; il reste la relecture humaine des résumés et la décision sur ADR-0001. Suivi : [état du projet](../project/STATUS.md), [tâches M0](../../openspec/changes/m0-evaluation-passerelles/tasks.md).
+**État de M0** — H-01 et H-02 sont terminés. H-03 est mesuré ; il reste la relecture humaine des résumés et la décision sur ARCH-001. Suivi : [état du projet](../project/STATUS.md), [tâches M0](../../openspec/changes/m0-evaluation-passerelles/tasks.md).
 
 **Ordre de départ** — H-01, H-02 puis H-03. Après arbitrage, H-09 peut progresser en parallèle de H-04. Reporter tout engagement de délai jusqu’à l’inventaire des dépendances et des intervenants.

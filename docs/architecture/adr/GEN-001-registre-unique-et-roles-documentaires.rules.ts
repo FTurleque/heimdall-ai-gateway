@@ -1,8 +1,11 @@
 /// <reference path="../rules.d.ts" />
 
 const REGISTRY = "docs/architecture/adr";
-const INDEX = `${REGISTRY}/README.md`;
-const ADR_FILE = /^(ADR-\d{4})-[a-z0-9-]+\.md$/;
+const INDEX = "docs/architecture/arc42/09-decisions.md";
+const PREFIXES: Record<string, string> = { architecture: "ARCH", backend: "BE", frontend: "FE", data: "DATA", general: "GEN", security: "SEC" };
+const ADR_FILE = /^((?:ARCH|BE|FE|DATA|GEN|SEC)-\d{3})-[a-z0-9-]+\.md$/;
+// The second form is the numbering used by external links: only the correspondence page may cite it.
+const ADR_ID = /\b(?:(?:ARCH|BE|FE|DATA|GEN|SEC)-\d{3}|ADR-\d{4})\b/;
 const REQUIRED_SECTIONS = [
   "Context",
   "Decision",
@@ -16,7 +19,7 @@ const baseName = (path: string): string => path.split("/").pop() ?? path;
 
 async function registryFiles(ctx: RuleContext): Promise<string[]> {
   const files = await ctx.glob(`${REGISTRY}/*.md`);
-  return files.filter((file) => baseName(file) !== "README.md").sort();
+  return files.sort();
 }
 
 async function frontmatter(ctx: RuleContext, file: string): Promise<Record<string, YamlValue>> {
@@ -26,7 +29,7 @@ async function frontmatter(ctx: RuleContext, file: string): Promise<Record<strin
 export default {
   rules: {
     "adr-id-matches-file-name": {
-      description: "Each ADR is named ADR-NNNN-<slug>.md, carries the same id, and owns its number",
+      description: "Each ADR is named <PREFIX>-NNN-<slug>.md after its domain, carries the same id, and owns its number",
       severity: "error",
       async check(ctx) {
         const files = await registryFiles(ctx);
@@ -36,12 +39,12 @@ export default {
         const owners = new Map<string, string>();
         for (const file of files) {
           const expected = ADR_FILE.exec(baseName(file))?.[1];
-          const { id } = await frontmatter(ctx, file);
-          if (expected === undefined || id !== expected) {
+          const { id, domain } = await frontmatter(ctx, file);
+          if (expected === undefined || id !== expected || PREFIXES[String(domain)] !== expected.split("-")[0]) {
             ctx.report.violation({
-              message: `File name and id disagree: ${baseName(file)} carries id ${String(id ?? "(missing)")}.`,
+              message: `File name, id and domain disagree: ${baseName(file)} carries id ${String(id ?? "(missing)")} in domain ${String(domain)}.`,
               file,
-              fix: "Name the file ADR-NNNN-<slug>.md and repeat ADR-NNNN in its id.",
+              fix: "Name the file <PREFIX>-NNN-<slug>.md with the prefix of its domain, and repeat <PREFIX>-NNN in its id.",
             });
             continue;
           }
@@ -69,20 +72,20 @@ export default {
     },
 
     "adr-status-matches-index": {
-      description: "Each ADR has one index row that repeats its status",
+      description: "Each ADR has one index row that repeats its status and date",
       severity: "error",
       async check(ctx) {
-        const rows = (await ctx.readFile(INDEX)).split(/\r?\n/).filter((line) => line.startsWith("| [ADR-"));
+        const rows = (await ctx.readFile(INDEX)).split(/\r?\n/).filter((line) => /^\| \[[A-Z]+-\d{3}\]/.test(line));
         const files = await registryFiles(ctx);
         for (const file of files) {
-          const status = /^\*\*Statut ([^*]+)\*\*/m.exec(await ctx.readFile(file))?.[1];
-          const row = rows.find((line) => line.includes(`](${baseName(file)})`));
+          const [, status, date] = /^\*\*Statut : (\p{L}+) \((\d{4}-\d{2}-\d{2})\)\.\*\*/mu.exec(await ctx.readFile(file)) ?? [];
+          const row = rows.find((line) => line.includes(`](../adr/${baseName(file)})`));
           if (status === undefined) {
-            ctx.report.violation({ message: "Missing line **Statut <status>**.", file });
+            ctx.report.violation({ message: "Missing line **Statut : <status> (<date>).**", file });
           } else if (row === undefined) {
             ctx.report.violation({ message: `${baseName(file)} has no row in ${INDEX}.`, file });
-          } else if (row.split("|")[3]?.trim() !== status) {
-            ctx.report.violation({ message: `Status "${status}" differs from the index row.`, file });
+          } else if (row.split("|")[4]?.trim() !== status || row.split("|")[5]?.trim() !== date) {
+            ctx.report.violation({ message: `Status "${status}" or date ${date} differs from the index row.`, file });
           }
         }
         if (rows.length !== files.length) {
@@ -105,9 +108,13 @@ export default {
     },
 
     "registry-is-unique": {
-      description: "No decision lives outside docs/architecture/adr",
+      description: "docs/architecture/adr holds every decision and nothing else",
       severity: "error",
       async check(ctx) {
+        for (const file of await ctx.glob(`${REGISTRY}/**/*`)) {
+          const decision = baseName(file).replace(/\.rules\.ts$/, ".md");
+          if (!ADR_FILE.test(decision)) ctx.report.violation({ message: `${file} is not a decision.`, file, fix: "Move it out of the registry." });
+        }
         for (const directory of [".archgate/adrs", "docs/adr"]) {
           for (const file of await ctx.glob(`${directory}/**/*`)) {
             if (baseName(file) === "README.md") continue;
@@ -123,10 +130,11 @@ export default {
       async check(ctx) {
         const known = new Set((await registryFiles(ctx)).map((file) => ADR_FILE.exec(baseName(file))?.[1]));
         for (const pattern of ["*.md", "docs/**/*.md", "openspec/changes/**/*.md", "openspec/specs/**/*.md"]) {
-          for (const match of await ctx.grepFiles(/\bADR-\d{4}\b/, pattern)) {
+          for (const match of await ctx.grepFiles(ADR_ID, pattern)) {
+            if (match.file === "docs/adr/README.md") continue;
             // Lines about a reference project cite that project's own registry.
             if (/argos|minos|morpheus|nexus|jarvis/i.test(match.content)) continue;
-            for (const [id] of match.content.matchAll(/\bADR-\d{4}\b/g)) {
+            for (const [id] of match.content.matchAll(new RegExp(ADR_ID, "g"))) {
               if (!known.has(id)) {
                 ctx.report.violation({ message: `${id} is cited but absent from ${REGISTRY}.`, file: match.file, line: match.line });
               }
