@@ -9,6 +9,7 @@ Lecture seule des clones locaux, aux révisions ci-dessous. Aucun identifiant de
 | NEXUS | `6e0a5aaf4f521765982aa0daf4bd279cfd1caed4` (branche locale `docs/audit-cloture-qua-34`) |
 | ARGOS | `18b65104b59bdedf4548b6590df90fab8aeccaaf` |
 | JARVIS | `1bf2612e616f3323814caf60e76525b4808cd400` |
+| ARIANE | `9b632142aeb1bd630bad588a5b23c47a7342e7df` (contrat Ollama seulement) |
 
 | Pratique | Source | Choix pour HEIMDALL | Raison |
 | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # 7. Vue de déploiement
 
-> **Version** : 1.0.0  
+> **Version** : 1.1.0  
 > **LastUpdate** : 2026-12-13  
 > **But** : Décrire les nœuds, les zones réseau et la façon de déployer et de revenir en arrière.
 
@@ -9,6 +9,7 @@
 | Environnement | Usage | Données | Accès | État |
 | --- | --- | --- | --- | --- |
 | Poste de mesure M0 | Comparer les candidats | Corpus synthétique | Boucle locale, moteur dédié sur 11500 | Existant |
+| Applications actuelles | ARGOS, MINOS et JARVIS, chacune avec son conteneur Ollama | Celles de chaque application | Réseau Docker de chaque application | Existant, sans HEIMDALL |
 | Windows natif | Profil de référence | Articles d'ARGOS | Boucle locale | Cible, H-10 |
 | Docker Compose | Moteur isolé du poste | Articles d'ARGOS | Passerelle seule publiée | Cible, H-10 |
 | NAS Synology DS1522+ | Facultatif | `Non déterminé` | `Non déterminé` | À qualifier, H-15 |
@@ -99,5 +100,5 @@ C4Deployment
 | Élément | Preuve | Hypothèse | Risque |
 | --- | --- | --- | --- |
 | Ports et adresses | `prototypes/quarkus-gateway/src/main/resources/application.properties` | — | — |
-| ARGOS sur l'hôte | — | Hypothèse à valider : processus ou conteneur. Preuve nécessaire : déploiement réel d'ARGOS | — |
+| ARGOS sur l'hôte | — | Hypothèse à valider : ARGOS lancé en processus Windows. Il tourne en conteneur le 13 décembre 2026 ([relevé](../../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)). Preuve nécessaire : choix du profil en H-10 | — |
 | Compose | Aucun fichier | Hypothèse à valider : isolation effective. Preuve nécessaire : essai H-10 | [D-05](../risks/register.md#d-05) |

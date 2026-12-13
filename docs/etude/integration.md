@@ -9,6 +9,7 @@ Lecture du code des clients aux [révisions relevées](../project/pratiques-de-r
 | [JARVIS — EmbeddingService](https://github.com/FTurleque/jarvis/blob/1bf2612e616f3323814caf60e76525b4808cd400/jarvis-worker/src/main/java/com/jarvis/worker/service/EmbeddingService.java) | `POST /api/embed`, un texte par appel, `truncate` absent, `nomic-embed-text` en 768 dimensions | 60 s, lots de 32 | Aucun jeton ni quota | Vecteur manquant ignoré en silence |
 | [JARVIS — OllamaClient](https://github.com/FTurleque/jarvis/blob/1bf2612e616f3323814caf60e76525b4808cd400/jarvis-core/src/main/java/com/jarvis/core/infrastructure/ollama/OllamaClient.java) | `POST /api/generate`, `mistral:7b` | 30 s, 120 s dans Docker | Aucun jeton ni quota | Disponibilité lue dans `/api/tags` |
 | [NEXUS — OllamaEmbeddingProvider](https://github.com/FTurleque/nexus-context-engine/blob/6e0a5aaf4f521765982aa0daf4bd279cfd1caed4/core/src/main/java/com/nexus/search/semantic/ollama/OllamaEmbeddingProvider.java) | Fournisseur d'embeddings Ollama facultatif, destinations contrôlées par `OllamaEndpointResolver` | 60 s, réponse 1 Mio (16 Mio pour un appel interne) | Aucun jeton | Contexte déterministe |
+| [ARIANE — LangChain4jAnswerGenerator](https://github.com/FTurleque/ariane-chatbot/blob/9b632142aeb1bd630bad588a5b23c47a7342e7df/src/main/java/fr/ariane/chatbot/ai/LangChain4jAnswerGenerator.java) | Conversation et vecteurs par Quarkus LangChain4j, `qwen3:1.7b` et `bge-m3` en 1 024 dimensions ; tous deux facultatifs | 60 s | Aucun jeton vers Ollama | Réponse produite par le générateur local |
 | [MORPHEUS](https://github.com/FTurleque/morpheus-engine/tree/f7e34812bf81bcd80b4a0999e6052e668be8c3de) | Aucun : la règle `no-llm-client-dependency` l'interdit | Sans objet | Sans objet | Fonctionnement normal |
 
 ## Adaptations minimales
@@ -20,6 +21,7 @@ Lecture du code des clients aux [révisions relevées](../project/pratiques-de-r
 | JARVIS, vecteurs | Option propre à `/api/embed`, vers une collection Qdrant parallèle | Un vecteur ignoré peut décaler textes et métadonnées ; `embedding_version` est constante et ne distingue pas les modèles | T08, T10 ; un vecteur manquant fait échouer le lot | Ancienne collection, jamais réécrite |
 | JARVIS, texte | Option séparée pour `/api/generate` | Une conversation ne produit pas la même réponse ; sources documentaires perdues | T10 ; mêmes sources citées | Option désactivée |
 | NEXUS | Compression facultative, après H-18 | Références perdues | Références avant et après | Contexte non compressé |
+| ARIANE | Aucun jalon : à arbitrer après M2 | Espace vectoriel incompatible si le modèle change | Sans objet | Générateur local et vecteurs `hash`, déjà par défaut |
 | MORPHEUS | Aucun pour M1 et M2 ; aide facultative à la rédaction à arbitrer en M3 (H-18) | Dépendance IA dans un contrôle déterministe | Sa règle existante reste verte | Sans objet |
 
 **À trancher avant H-04** : renvoyer un texte simple, ou transmettre le schéma JSON d'ARGOS. Ce point change le contrat et son test.

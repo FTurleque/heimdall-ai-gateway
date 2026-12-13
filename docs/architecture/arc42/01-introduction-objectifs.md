@@ -1,12 +1,12 @@
 # 1. Introduction et objectifs
 
-> **Version** : 1.0.0  
+> **Version** : 1.1.0  
 > **LastUpdate** : 2026-12-13  
 > **But** : Présenter la mission du système, ses parties prenantes et ses objectifs qualité priorisés.
 
 ## 1.1 Résumé du système
 
-Plusieurs applications personnelles appellent un moteur d'IA local, Ollama. HEIMDALL doit leur permettre de partager ce moteur, de contrôler leurs accès et de maîtriser où vont les données. Le premier usage est le résumé d'un article pour ARGOS.
+Plusieurs applications personnelles utilisent un moteur d'IA local, Ollama, [chacune avec sa propre instance](07-vue-deploiement.md#71-environnements). HEIMDALL doit leur permettre de partager un seul moteur, de contrôler leurs accès et de maîtriser où vont les données. Le premier usage est le résumé d'un article pour ARGOS.
 
 Aucune capacité n'est livrée. Le dépôt contient un banc de mesure et un prototype (jalon M0). Le projet peut s'arrêter si Ollama seul suffit.
 

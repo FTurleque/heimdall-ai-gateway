@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.0.0  
+> **Version** : 1.1.0  
 > **LastUpdate** : 2026-12-13  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -12,7 +12,7 @@ Probabilité, impact et exposition sont des estimations à valider par le propri
 | --- | --- |
 | **Risque** | Service inutile : Ollama direct suffit |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
-| **Signal précoce** | Ollama direct satisfait les besoins réels |
+| **Signal précoce** | Constaté en M0 : chaque application a son propre moteur, aucune file n'est partagée |
 | **Mitigation** | Confirmer le besoin avec deux applications, sinon arrêter à M0 |
 | **Propriétaire** | Propriétaire |
 | **Échéance** | Avant M1 |

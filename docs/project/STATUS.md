@@ -37,7 +37,8 @@ Non exécutés : CI, OWASP Dependency-Check, fondations et mesures sous Linux, C
 ## Blocages et points ouverts
 
 - ARCH-001 reste proposé, par choix du propriétaire, jusqu'aux preuves manquantes. Ollama direct reste en place.
-- Relecture humaine des douze résumés.
+- Besoin d'une passerelle : ARGOS, MINOS et JARVIS ont chacun leur Ollama ([relevé](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)). Volume et chevauchement des demandes : absents.
+- Relecture humaine des douze résumés : page locale prête, `benchmarks/work/m0/relecture.html`, non versionnée.
 - Acceptation ou refus d'ARCH-002, SEC-001 et DATA-001, proposés.
 - Heures de maintenance et tarif d'électricité : absents.
 - Compatibilité réelle avec ARGOS et retour arrière (T10) : non essayés, ils relèvent de H-08.

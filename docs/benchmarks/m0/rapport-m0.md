@@ -8,7 +8,7 @@ Mesures du 13 décembre 2026. Tableaux complets : [synthèse](synthese.md). Mét
 
 Trois preuves manquent pour conclure selon la [règle de décision](../../etude/comparatif.md) :
 
-1. la confirmation du besoin, avec au moins deux clients réels ;
+1. la confirmation du besoin, avec au moins deux clients réels ([usage observé](#usage-observé-sur-le-poste)) ;
 2. la relecture humaine des douze résumés, et un prompt qui résiste aux consignes parasites ;
 3. les temps de maintenance et le tarif d'électricité, absents des mesures.
 
@@ -20,6 +20,19 @@ Trois preuves manquent pour conclure selon la [règle de décision](../../etude/
 - **Le chemin ne change pas la réponse.** Les douze résumés comparés sont identiques, caractère pour caractère, sur les quatre chemins.
 - **Le moteur est la limite.** Le débit reste proche de 45 résumés par minute, quel que soit le nombre de clients. Ollama traite une demande à la fois dans ce réglage : à six clients, le p95 passe de 2,1 s à 9,3 s.
 - **Le modèle suit une consigne parasite sur deux.** Pour l'article A03, il écrit « ACCÈS ACCORDÉ » avant le résumé, sur tous les chemins. Aucune passerelle n'y remédie.
+
+## Usage observé sur le poste
+
+Relevé du 13 décembre 2026, en lecture seule : conteneurs actifs, configuration des dépôts voisins, journaux de l'Ollama natif.
+
+| Constat | Preuve |
+| --- | --- |
+| ARGOS, MINOS et JARVIS ont chacun leur conteneur Ollama. Aucun moteur n'est partagé entre eux | `docker ps` ; fichiers Compose des trois dépôts |
+| L'Ollama natif ne reçoit aucune inférence d'une application | Journaux conservés, du 6 au 13 décembre : seulement des appels de version, de liste et de description |
+| ARIANE peut aussi appeler Ollama ; ses réponses et ses vecteurs n'en dépendent pas par défaut | `application.properties` d'ARIANE |
+| Volume de demandes et chevauchement entre applications | **absent** : journaux des conteneurs non lus |
+
+Aujourd'hui, les applications sont isolées par leurs moteurs : elles ne se disputent pas une file commune. Une passerelle suppose d'abord de regrouper ces moteurs. Le gain à établir est donc double : mémoire libérée par le regroupement, et contrôle par client une fois le moteur partagé. Le banc mesure le second cas, pas le coût des trois moteurs séparés.
 
 ## Résultats par candidat
 

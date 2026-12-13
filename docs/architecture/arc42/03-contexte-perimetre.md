@@ -1,6 +1,6 @@
 # 3. Contexte et périmètre
 
-> **Version** : 1.0.0  
+> **Version** : 1.1.0  
 > **LastUpdate** : 2026-12-13  
 > **But** : Fixer la frontière du système et décrire ses échanges avec les acteurs et systèmes externes.
 
@@ -42,7 +42,7 @@ C4Context
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
-NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se décide en M3 (H-18).
+NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se décide en M3 (H-18). ARIANE, qui peut appeler Ollama, n'est rattachée à aucun jalon.
 
 ## 3.3 Contexte métier
 
