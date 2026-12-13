@@ -1,8 +1,11 @@
 # HEIMDALL · AI Gateway
 
+**[Étude de conception](docs/etude/README.md)** · [Architecture](docs/etude/architecture.md) · [Backlog H-01 à H-18](docs/etude/backlog.md) · [Recette](docs/etude/validation.md)
+
+
 Passerelle IA pour partager Ollama entre applications, choisir un modèle selon la tâche et contrôler les données envoyées aux fournisseurs distants.
 
-**État du projet — cadrage initial.** Ce dépôt contient la conception et la [feuille de route](docs/ROADMAP.md). Aucune API HEIMDALL n’est encore exécutable.
+**État du projet — cadrage initial.** Ce dépôt contient le dossier d’architecture, les contrats proposés et la [feuille de route](docs/ROADMAP.md). Aucune API HEIMDALL n’est encore exécutable.
 
 ## Pourquoi Heimdall ?
 

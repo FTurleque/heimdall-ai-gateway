@@ -1,5 +1,8 @@
 # Feuille de route de HEIMDALL
 
+**[Étude de conception](etude/README.md)** · [Architecture](etude/architecture.md) · [Backlog H-01 à H-18](etude/backlog.md) · [Recette](etude/validation.md)
+
+
 Les jalons sont proposés dans leur ordre de dépendance. Chaque case correspond à une preuve attendue avant de passer au jalon suivant.
 
 ## M0 — Choisir le périmètre

@@ -1,0 +1,145 @@
+openapi: 3.1.0
+info:
+  title: HEIMDALL — pilote local proposé
+  version: 0.1.0
+servers:
+  - url: http://127.0.0.1:8085
+paths:
+  /v1/summaries:
+    post:
+      operationId: summarize
+      description: Résumé local en français. Corps UTF-8 limité à 65536 octets. Aucun repli.
+      security:
+        - clientToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Input'
+            example:
+              text: Une bibliothèque municipale ouvre samedi. Les inscriptions sont gratuites.
+      responses:
+        '200':
+          description: Résumé complet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+              example:
+                requestId: 7c1d36d9-089b-469d-836c-443cb22a8cdc
+                summary: La bibliothèque ouvre samedi avec inscription gratuite.
+        '400':
+          description: Entrée invalide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '401':
+          description: Jeton absent ou invalide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '403':
+          description: Opération interdite
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '413':
+          description: Corps trop grand
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '415':
+          description: Type de média non accepté
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '422':
+          description: Contexte insuffisant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '429':
+          description: File ou quota saturé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '502':
+          description: Réponse fournisseur invalide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '503':
+          description: Moteur ou modèle indisponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '504':
+          description: Échéance dépassée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+  /health/live:
+    get:
+      operationId: live
+      responses:
+        '200':
+          description: Processus actif
+  /health/ready:
+    get:
+      operationId: ready
+      responses:
+        '200':
+          description: Configuration et modèle disponibles
+        '503':
+          description: Inférence indisponible
+components:
+  securitySchemes:
+    clientToken:
+      type: http
+      scheme: bearer
+  schemas:
+    Input:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 12000
+          pattern: '\S'
+    Result:
+      type: object
+      additionalProperties: false
+      required: [requestId, summary]
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: '\S'
+    Failure:
+      type: object
+      additionalProperties: false
+      required: [requestId, code]
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          enum: [INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, TOO_LARGE, UNSUPPORTED_MEDIA, CONTEXT_LIMIT, BUSY, BAD_RESPONSE, UNAVAILABLE, TIMEOUT]
