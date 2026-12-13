@@ -20,7 +20,7 @@ Lecture du code des clients aux [révisions relevées](../project/pratiques-de-r
 | JARVIS, vecteurs | Option propre à `/api/embed`, vers une collection Qdrant parallèle | Un vecteur ignoré peut décaler textes et métadonnées ; `embedding_version` est constante et ne distingue pas les modèles | T08, T10 ; un vecteur manquant fait échouer le lot | Ancienne collection, jamais réécrite |
 | JARVIS, texte | Option séparée pour `/api/generate` | Une conversation ne produit pas la même réponse ; sources documentaires perdues | T10 ; mêmes sources citées | Option désactivée |
 | NEXUS | Compression facultative, après H-18 | Références perdues | Références avant et après | Contexte non compressé |
-| MORPHEUS | Aucun pour M1 et M2 | Dépendance IA dans un contrôle déterministe | Sa règle existante reste verte | Sans objet |
+| MORPHEUS | Aucun pour M1 et M2 ; aide facultative à la rédaction à arbitrer en M3 (H-18) | Dépendance IA dans un contrôle déterministe | Sa règle existante reste verte | Sans objet |
 
 **À trancher avant H-04** : renvoyer un texte simple, ou transmettre le schéma JSON d'ARGOS. Ce point change le contrat et son test.
 

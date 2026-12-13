@@ -29,7 +29,7 @@ Prérequis : Node.js 22+, Java 21, Maven 3.9+, uv, npm, Ollama et le modèle `gr
 
 **Recommencer** : déplacer `benchmarks/work/m0`. Un corpus, un prompt, un modèle ou un paramètre modifié bloque la reprise.
 
-Le banc démarre son propre Ollama sur `127.0.0.1:11500`, cloud désactivé. Il refuse un port déjà occupé et n'arrête que ses processus.
+Le banc démarre son propre Ollama sur `127.0.0.1:11500`, cloud désactivé. Il lit le dossier désigné par `OLLAMA_MODELS`, sinon celui par défaut : l'application Ollama du poste peut en utiliser un autre. Il refuse un port déjà occupé et n'arrête que ses processus.
 
 ## Lire les mesures
 

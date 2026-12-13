@@ -15,6 +15,8 @@ Avant de redistribuer LiteLLM, faire vérifier les conditions de `litellm-enterp
 
 ## Poids présents sur le poste
 
+Le poste a deux dossiers de modèles : celui désigné par `OLLAMA_MODELS`, lu par le banc et décrit dans le manifeste, et celui de l'instance personnelle. Ce tableau couvre les deux.
+
 | Modèle | Licence déclarée | Usage dans M0 |
 | --- | --- | --- |
 | `granite4:7b-a1b-h` | Apache-2.0 | Modèle mesuré |
@@ -22,3 +24,4 @@ Avant de redistribuer LiteLLM, faire vérifier les conditions de `litellm-enterp
 | `bge-m3`, `deepseek-r1:8b` | MIT | Aucun |
 | `gemma3:12b`, `embeddinggemma` | Conditions d'utilisation Gemma | Aucun |
 | `llama3.1:8b`, `qwen3-embedding:0.6b` | Non déclarée dans les métadonnées locales | Aucun |
+| `jarvis-alfred:0.1.0`, `jarvis-alfred:0.1.1` | Modèles locaux, licence non relevée | Aucun |

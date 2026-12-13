@@ -17,7 +17,7 @@
    },
    "annulation": {
     "resultat": "réussi",
-    "preuve": "appel au moteur interrompu après abandon du client ; demande suivante : 200 en 33 ms"
+    "preuve": "appel au moteur interrompu après abandon du client ; demande suivante : 200 en 32 ms"
    },
    "pannes_sans_reprise": {
     "resultat": "échoué",
@@ -51,7 +51,7 @@
    },
    "annulation": {
     "resultat": "échoué",
-    "preuve": "appel au moteur non interrompu après abandon du client ; demande suivante : 200 en 3053 ms"
+    "preuve": "appel au moteur non interrompu après abandon du client ; demande suivante : 200 en 3048 ms"
    },
    "pannes_sans_reprise": {
     "resultat": "réussi",
@@ -97,7 +97,7 @@
    },
    "annulation": {
     "resultat": "échoué",
-    "preuve": "appel au moteur non interrompu après abandon du client ; demande suivante : 200 en 3020 ms"
+    "preuve": "appel au moteur non interrompu après abandon du client ; demande suivante : 200 en 3037 ms"
    },
    "pannes_sans_reprise": {
     "resultat": "réussi",

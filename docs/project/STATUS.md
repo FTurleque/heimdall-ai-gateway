@@ -11,6 +11,19 @@ Au 13 décembre 2026, branche locale `feat/m0-technical-foundation`. Rien n'est 
 | H-09 — CI | Ouvert | [Contrôles prévus](../developer/controles.md) |
 | M1 | Non commencé | Attend ADR-0001 |
 
+## Contrôles exécutés
+
+| Contrôle | Résultat |
+| --- | --- |
+| `scripts/foundation/verify` sur un clone propre, Windows et Debian 12 | Conforme ; second `setup` sans modification |
+| Tests négatifs des fondations | 16 sur 16 |
+| Tests du banc | 26 sur 26 |
+| `mvn verify -Pmutation,sbom` | 29 tests ; 40 mutants détectés sur 42 ; SpotBugs sans alerte |
+| Gitleaks 8.30.1 sur l'historique | Aucune fuite |
+| Vulnérabilités, par interrogation d'OSV | Prototype : aucune ; LiteLLM : 1 paquet ; Portkey : 2 paquets |
+
+Non exécutés : CI, OWASP Dependency-Check, campagne de mesure sous Linux, Compose, WSL et NAS.
+
 ## Versions
 
 | Outil | Version |
@@ -25,6 +38,7 @@ Au 13 décembre 2026, branche locale `feat/m0-technical-foundation`. Rien n'est 
 
 - Décision du propriétaire sur ADR-0001.
 - Relecture humaine des douze résumés.
+- Acceptation ou refus d'ADR-0002 à ADR-0005, tous proposés.
 - Heures de maintenance et tarif d'électricité : absents.
 - Compatibilité réelle avec ARGOS et retour arrière (T10) : non essayés, ils relèvent de H-08.
 

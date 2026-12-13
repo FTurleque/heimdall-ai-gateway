@@ -2,7 +2,7 @@
 
 Le dossier arc42 se trouve dans [docs/architecture/](../architecture/README.md), avec ses 12 chapitres, ses vues C4 et UML et le [registre des décisions](../architecture/adr/README.md).
 
-| Ancienne section | Chapitre |
+| Sujet | Chapitre |
 | --- | --- |
 | 1. Objectifs et parties prenantes | [Introduction et objectifs](../architecture/arc42/01-introduction-et-objectifs.md) |
 | 2. Contraintes | [Contraintes](../architecture/arc42/02-contraintes.md) |

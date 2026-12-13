@@ -36,7 +36,7 @@ flowchart TD
 | [MINOS](https://github.com/FTurleque/minos-code-intelligence) | Produire les vecteurs de code en conservant la compatibilité avec les index existants. |
 | [JARVIS](https://github.com/FTurleque/jarvis) | Vectoriser les documents tout en conservant la recherche dans Qdrant. |
 | [NEXUS](https://github.com/FTurleque/nexus-context-engine) | Évaluer une compression facultative du contexte sélectionné. |
-| [MORPHEUS](https://github.com/FTurleque/morpheus-engine) | Étudier une aide à la lecture des spécifications en préservant le fonctionnement autonome. |
+| [MORPHEUS](https://github.com/FTurleque/morpheus-engine) | Aucune dépendance prévue ; une aide facultative à la rédaction serait étudiée en M3. |
 
 ## Vérifier le prérequis local
 

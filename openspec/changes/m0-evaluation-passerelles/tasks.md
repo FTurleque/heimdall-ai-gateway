@@ -27,7 +27,7 @@
 
 - [x] 4.1 Mettre à jour `docs/project/TRACEABILITY.md` ; preuves manquantes nommées
 - [x] 4.2 Reporter les informations durables dans `docs/benchmarks/README.md`
-- [ ] 4.3 Exécuter `scripts/foundation/verify` ; sortie 0
+- [x] 4.3 Exécuter `scripts/foundation/verify` ; sortie 0
 
 ## Workflow follow-up
 

@@ -29,14 +29,15 @@ Trois preuves manquent pour conclure selon la [règle de décision](../../etude/
 | Aucun contenu journalisé | non contrôlé | oui | oui | oui |
 | Identité isolée | non prévu | oui, par module Python local | **non** | oui |
 | Refus avant appel | non prévu | oui | **non** | oui |
-| Attente bornée | non | oui : cinq admises, puis 429 | **non** | oui : une active, quatre en file |
+| Attente bornée | non | oui : cinq admises, puis 429 | **non** | oui : une active et quatre en file ; avec 2 s d'attente, deux admises sur six au contrôle |
 | Réponse utile conservée | oui | oui | oui | oui |
 | **Admissible** | témoin | **oui** | **non** | **oui** |
 | Abandon du client transmis au moteur | oui | non | non | oui |
 | Surcoût p95 simulé, 1 et 2 clients | — | 26 et 8 ms | 16 et 1 ms | 5 et 16 ms |
 | Surcoût p95 réel, 1 et 2 clients | — | 43 et 22 ms | 31 et 7 ms | 17 ms ; non comparable |
-| Mémoire au pic | 0 | 413 Mio | 116 Mio | 179 Mio |
-| Démarrage médian | — | 10,2 s | 0,3 s | 1,2 s |
+| Mémoire au pic, profil simulé | 0 | 413 Mio | 116 Mio | 179 Mio |
+| Mémoire au pic, profil réel | 0 | 389 Mio | 108 Mio | 174 Mio |
+| Démarrage médian, simulé puis réel | — | 10,2 et 8,9 s | 0,3 et 0,3 s | 1,2 et 1,1 s |
 | Taille installée, hors JRE et Node.js | — | 573 Mo, 120 paquets | 18 Mo, 93 paquets | 19 Mo, 115 archives |
 | Vulnérabilités connues (OSV, 13 décembre) | — | 1 paquet, `orjson` | 2 paquets, `@hono/node-server` et `zod` | aucune |
 | Code à maintenir ici | aucun | 25 lignes et sa configuration | — | 660 lignes, 594 de tests |
@@ -104,7 +105,8 @@ Portkey est éliminé par les contrôles obligatoires.
 - Le poste a 48 Go de mémoire et un GPU de 12 Go. Rien n'est prouvé pour un poste de 24 Go, WSL, Compose ou le NAS.
 - Les applications personnelles sont restées ouvertes. De la documentation a été rédigée pendant la campagne simulée et le début de la campagne réelle.
 - Chaque client reçoit une part fixe des demandes. Après un refus, il passe aussitôt à la suivante, ce qui augmente le nombre de refus à six clients.
-- La latence n'est comparée qu'à nombre de succès égal au témoin. Cette règle a été ajoutée à l'analyse après la campagne : sans elle, un candidat qui refuse des demandes paraît plus rapide qu'Ollama.
+- La latence n'est comparée qu'à nombre de succès égal au témoin. Cette règle d'analyse est postérieure à la campagne et n'en modifie aucune donnée : sans elle, un candidat qui refuse des demandes paraît plus rapide qu'Ollama.
+- Au-delà de 1 Mio, le prototype répond 413 sans le corps JSON prévu par le contrat. À traiter en H-04 si Quarkus est retenu.
 - La variante Quarkus à attente longue complète le protocole.
 - Les sorties réseau sont observées par échantillonnage et par un mandataire piège. Aucune n'a été vue, pour les candidats comme pour le moteur, dont le journal confirme le cloud désactivé.
 - Ordre des candidats : décalé d'un rang à chaque série. Durée : 7 min en simulé, 36 min en réel.

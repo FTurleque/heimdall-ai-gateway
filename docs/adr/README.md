@@ -1,8 +1,8 @@
-# Registre déplacé
+# Emplacement du registre
 
-Les décisions d'architecture sont dans [`docs/architecture/adr/`](../architecture/adr/README.md). Les identifiants ADR-0001 à ADR-0004 sont inchangés.
+Les décisions d'architecture sont dans [`docs/architecture/adr/`](../architecture/adr/README.md). Cette page sert les liens externes vers les chemins ci-dessous.
 
-| Ancien chemin | Décision |
+| Chemin cité | Décision |
 | --- | --- |
 | `docs/adr/ADR-0001.md` | [ADR-0001](../architecture/adr/ADR-0001-choix-du-moteur-de-routage.md) |
 | `docs/adr/ADR-0002.md` | [ADR-0002](../architecture/adr/ADR-0002-traitement-local-et-acces-distant.md) |
