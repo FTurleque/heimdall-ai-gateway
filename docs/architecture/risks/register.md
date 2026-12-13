@@ -12,7 +12,7 @@ Probabilité, impact et exposition sont des estimations à valider par le propri
 | --- | --- |
 | **Risque** | Service inutile : Ollama direct suffit |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
-| **Signal précoce** | Constaté en M0 : chaque application a son propre moteur, aucune file n'est partagée |
+| **Signal précoce** | Constaté en M0 : chaque application a son propre moteur, et seule ARGOS utilise le sien |
 | **Mitigation** | Confirmer le besoin avec deux applications, sinon arrêter à M0 |
 | **Propriétaire** | Propriétaire |
 | **Échéance** | Avant M1 |

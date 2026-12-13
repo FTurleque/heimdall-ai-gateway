@@ -8,7 +8,7 @@ Mesures du 13 décembre 2026. Tableaux complets : [synthèse](synthese.md). Mét
 
 Trois preuves manquent pour conclure selon la [règle de décision](../../etude/comparatif.md) :
 
-1. la confirmation du besoin, avec au moins deux clients réels ([usage observé](#usage-observé-sur-le-poste)) ;
+1. la confirmation du besoin, avec au moins deux clients réels ; [l'usage observé](#usage-observé-sur-le-poste) n'en montre qu'un ;
 2. la relecture humaine des douze résumés, et un prompt qui résiste aux consignes parasites ;
 3. les temps de maintenance et le tarif d'électricité, absents des mesures.
 
@@ -23,16 +23,25 @@ Trois preuves manquent pour conclure selon la [règle de décision](../../etude/
 
 ## Usage observé sur le poste
 
-Relevé du 13 décembre 2026, en lecture seule : conteneurs actifs, configuration des dépôts voisins, journaux de l'Ollama natif.
+Relevé du 13 décembre 2026, en lecture seule : conteneurs actifs, configuration des dépôts voisins, comptage des demandes dans les journaux d'Ollama.
 
 | Constat | Preuve |
 | --- | --- |
 | ARGOS, MINOS et JARVIS ont chacun leur conteneur Ollama. Aucun moteur n'est partagé entre eux | `docker ps` ; fichiers Compose des trois dépôts |
 | L'Ollama natif ne reçoit aucune inférence d'une application | Journaux conservés, du 6 au 13 décembre : seulement des appels de version, de liste et de description |
 | ARIANE peut aussi appeler Ollama ; ses réponses et ses vecteurs n'en dépendent pas par défaut | `application.properties` d'ARIANE |
-| Volume de demandes et chevauchement entre applications | **absent** : journaux des conteneurs non lus |
 
-Aujourd'hui, les applications sont isolées par leurs moteurs : elles ne se disputent pas une file commune. Une passerelle suppose d'abord de regrouper ces moteurs. Le gain à établir est donc double : mémoire libérée par le regroupement, et contrôle par client une fois le moteur partagé. Le banc mesure le second cas, pas le coût des trois moteurs séparés.
+| Moteur | Période des journaux | Demandes d'inférence | Mémoire au repos |
+| --- | --- | --- | --- |
+| ARGOS | 9 au 13 décembre | 284, dont 6 échecs à 60 s ; médiane 3,4 s, maximum des succès 43 s | 955 Mio |
+| MINOS | 12 novembre au 13 décembre, 24 jours | 0 | 120 Mio |
+| JARVIS | 17 juillet au 5 août, 20 jours | 0 ; depuis le 5 août : **absent**, aucune demande journalisée | 119 Mio |
+
+**Une seule application a utilisé son moteur.** Aucun chevauchement entre applications n'est observé. Le besoin de refuser, borner et attribuer par client n'est donc pas démontré. ARGOS borne déjà ses demandes par jour, par espace et par compte.
+
+**Regrouper les moteurs libérerait peu de mémoire au repos** : environ 240 Mio pour MINOS et JARVIS. Le gain avec plusieurs modèles chargés n'est pas mesuré.
+
+Limites : les journaux ne disent pas quelle application appelle, seulement quel moteur répond ; un appel peut venir d'un essai. Leur précision d'une seconde ne permet pas de compter les chevauchements à l'intérieur d'ARGOS. Aucun texte n'y figure. L'usage futur n'est pas prévisible à partir de ce relevé.
 
 ## Résultats par candidat
 
