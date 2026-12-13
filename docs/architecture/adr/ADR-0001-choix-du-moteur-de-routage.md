@@ -1,19 +1,50 @@
+---
+id: ADR-0001
+title: ADR-0001 — Choix du moteur de routage
+domain: architecture
+rules: false
+---
+
 # ADR-0001 — Choix du moteur de routage
 
-**Statut proposé** · 13 décembre 2026
+**Statut proposé** · 13 décembre 2026 · Responsable : propriétaire du projet
 
-## Contexte
+## Context
 
-Le partage direct fonctionne, mais il manque un contrôle commun des clients.
+Le partage direct d'Ollama fonctionne, mais il manque un contrôle commun des clients : refuser une demande, borner l'attente, attribuer la consommation.
 
-## Décision proposée
+Options étudiées : conserver Ollama seul, intégrer LiteLLM Proxy, intégrer Portkey Gateway, développer une passerelle Quarkus étroite. Une architecture hybride empile deux politiques à synchroniser.
 
-Comparer les quatre chemins en M0. Limiter le prototype spécifique à un processus Quarkus et un seul cas d’usage.
+## Decision
 
-## Conséquences et alternative
+Comparer les quatre chemins en M0 sur le même moteur. Limiter le prototype spécifique à un processus Quarkus et un seul cas d'usage.
 
-Un proxy réutilisé réduit le code à maintenir. Une double passerelle ajoute de la latence et deux politiques à synchroniser.
+## Do's and Don'ts
 
-## Acceptation et réversibilité
+### Do
 
-Rapport M0 complet, classement reproductible et retour au fournisseur direct.
+- Comparer des versions épinglées, sur le corpus gelé et avec la même charge.
+- Suspendre le classement quand une mesure nécessaire manque.
+
+### Don't
+
+- Empiler deux passerelles pour le seul résumé.
+- Traiter cette proposition comme un choix de pile acquis.
+
+## Consequences
+
+Un proxy réutilisé réduit le code à maintenir. Une double passerelle ajoute de la latence et deux politiques à synchroniser. Une passerelle spécifique garde la maîtrise de la file et des données, au prix de sa maintenance.
+
+Retour arrière : chaque application rétablit son fournisseur direct par configuration.
+
+Conditions de révision : besoin avéré de budgets distants, arrêt de maintenance du produit retenu, ou partage direct jugé suffisant.
+
+## Compliance and Enforcement
+
+Acceptation : rapport M0 complet, classement reproductible et retour au fournisseur direct. Aucune règle Archgate : la décision n'est pas prise.
+
+## References
+
+- [Comparatif et règle de décision](../../etude/comparatif.md)
+- [Résultats M0](../../benchmarks/m0/rapport-m0.md)
+- Changement OpenSpec `m0-evaluation-passerelles`

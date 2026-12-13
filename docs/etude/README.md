@@ -9,7 +9,7 @@
 | Que peut-on réutiliser ? | [Comparatif et preuves à réunir](comparatif.md) |
 | Quels contrats changent ? | [Inventaire et migration](integration.md) |
 | Comment circulent les données ? | [Dossier arc42, C4 et UML](architecture.md) |
-| Quelles décisions restent ouvertes ? | [Registre ADR](../adr/README.md) |
+| Quelles décisions restent ouvertes ? | [Registre ADR](../architecture/adr/README.md) |
 | Que doit implémenter le premier lot ? | [Proposition OpenSpec](../../openspec/changes/resume-local/proposal.md), [contrat OpenAPI](../api/heimdall.yaml) |
 | Comment accepter ou refuser une solution ? | [Protocole, qualité et mesures](validation.md) |
 | Où l’exécuter et comment revenir en arrière ? | [Exploitation](exploitation.md) |
