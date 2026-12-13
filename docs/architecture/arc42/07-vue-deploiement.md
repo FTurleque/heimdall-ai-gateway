@@ -16,7 +16,7 @@
 
 ## 7.2 Profil Windows natif
 
-**Type** : `C4Deployment` · **Portée** : poste de référence · Cible proposée
+**Type** : `C4Deployment` · **Portée** : poste de référence · Cible non retenue par [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md)
 
 ```mermaid
 C4Deployment
@@ -46,7 +46,7 @@ Les autres processus du même utilisateur peuvent toujours joindre Ollama direct
 
 ## 7.3 Profil Docker Compose
 
-**Type** : `C4Deployment` · **Portée** : moteur isolé · Cible proposée, jamais exécutée
+**Type** : `C4Deployment` · **Portée** : moteur isolé · Cible non retenue par ARCH-001, jamais exécutée
 
 ```mermaid
 C4Deployment

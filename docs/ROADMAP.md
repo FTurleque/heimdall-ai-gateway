@@ -3,13 +3,15 @@
 **[Étude de conception](etude/README.md)** · [Architecture](etude/architecture.md) · [Backlog H-01 à H-18](etude/backlog.md) · [Recette](etude/validation.md)
 
 
+**Arrêt à M0.** [ARCH-001](architecture/adr/ARCH-001-choix-du-moteur-de-routage.md) garde Ollama direct ; M1 à M3 ne sont pas lancés.
+
 Les jalons sont proposés dans leur ordre de dépendance. Chaque case correspond à une preuve attendue avant de passer au jalon suivant.
 
 ## M0 — Choisir le périmètre
 
 - [ ] Comparer Ollama seul, LiteLLM, Portkey et une passerelle Quarkus sur le même scénario de résumé local. Relever dépendances, licences, coûts, mémoire au repos et latence. Preuve : [rapport M0](benchmarks/m0/rapport-m0.md) ; restent les heures, l’électricité et la relecture humaine.
 - [ ] Inventorier les contrats d’ARGOS, MINOS et JARVIS, notamment les modèles et dimensions des vecteurs existants. Contrats relevés dans [l’analyse d’intégration](etude/integration.md) ; index réels non inspectés.
-- [ ] Consigner dans un ADR le choix entre intégration, extension et développement spécifique. [ARCH-001](architecture/adr/ARCH-001-choix-du-moteur-de-routage.md) attend le propriétaire.
+- [x] Consigner dans un ADR le choix entre intégration, extension et développement spécifique. Aucun des trois : Ollama direct.
 
 ## M1 — Résumer un article avec Ollama
 

@@ -11,6 +11,8 @@ rules: false
 
 Le partage direct d'Ollama fonctionne, mais il manque un contrôle commun des clients : refuser une demande, borner l'attente, attribuer la consommation.
 
+Le [relevé du 13 décembre 2026](../../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste) montre que ce contrôle ne répond à aucun besoin présent : ARGOS, MINOS et JARVIS ont chacune leur moteur, et seule ARGOS s'en sert, dans la limite de ses propres quotas.
+
 **Critères de décision**
 
 | Critère | Poids | Ce qu'il mesure |
@@ -36,55 +38,55 @@ Une architecture hybride empile deux politiques à synchroniser.
 
 ## Decision
 
-**Statut : Proposé (2026-12-13).** Décideur : propriétaire du projet.
+**Statut : Accepté (2026-12-13).** Décideur : propriétaire du projet.
 
-Comparer les quatre chemins en M0 sur le même moteur. Limiter le prototype spécifique à un processus Quarkus et un seul cas d'usage.
+Garder Ollama direct : chaque application appelle son moteur sans service intermédiaire. HEIMDALL n'est pas construit et le jalon M1 n'est pas lancé. Le banc et le prototype Quarkus restent dans le dépôt, sans usage en production.
 
-Orientation soumise au propriétaire : garder Ollama direct tant que le besoin de contrôle par client n'est pas confirmé ; s'il l'est, retenir la passerelle Quarkus. Le classement est suspendu : la maintenance, la compatibilité avec ARGOS et le retour arrière ne sont pas évalués.
+La décision porte sur le besoin, pas sur un classement des produits : la maintenance, la compatibilité avec ARGOS et le retour arrière ne sont pas évalués. Si le besoin apparaît, la passerelle Quarkus est la première option à réexaminer.
 
 ## Do's and Don'ts
 
 ### Do
 
-- Comparer des versions épinglées, sur le corpus gelé et avec la même charge.
-- Suspendre le classement quand une mesure nécessaire manque.
+- Rouvrir la question quand deux applications utilisent un même moteur ; refaire d'abord le relevé d'usage.
+- Comparer alors des versions épinglées, sur le corpus gelé et avec la même charge.
 
 ### Don't
 
-- Empiler deux passerelles pour le seul résumé.
-- Traiter cette proposition comme un choix de pile acquis.
+- Commencer M1 sans un nouvel ADR.
+- Traiter le prototype comme un choix de pile acquis.
 
 ## Consequences
 
 ### Positive
 
+- Aucun service à exploiter ni à maintenir, aucun point de panne commun.
 - Le choix s'appuie sur des mesures rejouables.
-- Une passerelle spécifique garde la maîtrise de la file et des données ; un proxy réutilisé réduit le code à maintenir.
 
 ### Negative
 
-- Le prototype consomme du travail même si le projet s'arrête.
-- Une passerelle spécifique ajoute une maintenance permanente.
+- Aucun contrôle commun : identité, attente bornée et attribution restent à la charge de chaque application.
+- Les moteurs séparés occupent chacun leur mémoire.
 
 ### Neutral
 
 - Ollama reste le moteur dans toutes les options.
-- Retour arrière : chaque application rétablit son fournisseur direct par configuration.
+- Aucune application n'est modifiée.
 
 ## Compliance and Enforcement
 
 ### Automated Enforcement
 
-- Aucun : la décision n'est pas prise.
+- Aucun : l'absence de service ne se contrôle pas par une règle.
 
 ### Manual Enforcement
 
-- Relire le rapport M0 et les douze résumés.
+- Vérifier en revue qu'aucune tâche de M1 ne commence.
 
 ### Validation de la décision
 
-- Acceptation : rapport M0 complet, classement reproductible et retour au fournisseur direct.
-- Remise en cause : besoin avéré de budgets distants, arrêt de maintenance du produit retenu, ou partage direct jugé suffisant.
+- Preuve : relevé d'usage du rapport M0, une seule application active et aucun chevauchement entre applications.
+- Remise en cause : deux applications sur un même moteur, besoin avéré de budgets distants, ou mémoire insuffisante avec des moteurs séparés.
 - Échéance de revue : avant tout travail M1.
 
 ## References

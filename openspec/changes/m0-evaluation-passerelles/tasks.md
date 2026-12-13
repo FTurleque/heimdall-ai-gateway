@@ -19,9 +19,9 @@
 - [x] 3.2 H-03 — Installer LiteLLM et Portkey en versions épinglées et isolées. Preuve : `benchmarks/candidates/`
 - [x] 3.3 H-03 — Exécuter les contrôles éliminatoires et l'équivalence des demandes (EVAL-08, EVAL-09). Preuve : `docs/benchmarks/m0/controls.json`
 - [x] 3.4 H-03 — Exécuter la campagne simulée puis réelle (EVAL-04, EVAL-11). Preuve : `docs/benchmarks/m0/`
-- [ ] 3.5 H-03 — Juger à l'aveugle les résumés et les inventions critiques **(manuelle)**. Preuve : grille signée par le relecteur
+- [ ] 3.5 H-03 — Juger à l'aveugle les résumés et les inventions critiques **(manuelle)**. Preuve : grille signée par le relecteur. Sans objet tant qu'ARCH-001 garde Ollama direct ; non exécutée
 - [x] 3.6 H-03 — Renseigner la grille et proposer une conclusion pour ARCH-001 (EVAL-10). Preuve : `docs/benchmarks/m0/rapport-m0.md`
-- [ ] 3.7 H-03 — Statuer sur ARCH-001 **(manuelle, propriétaire)**. Preuve : statut et date dans l'ADR
+- [x] 3.7 H-03 — Statuer sur ARCH-001 **(manuelle, propriétaire)**. Preuve : statut et date dans l'ADR
 
 ## 4. Clôture
 

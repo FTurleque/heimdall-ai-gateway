@@ -45,7 +45,7 @@ const replace = (from, to) => (text) => {
 const CASES = [
   ['gabarit du schéma introuvable', 'schema', 'openspec/schemas/detailed-uml/schema.yaml', replace('template: proposal.md', 'template: absent.md')],
   ['exigence sans SHALL', 'changes', 'openspec/changes/m0-evaluation-passerelles/specs/gateway-evaluation/spec.md', (text) => text.replace(/SHALL NOT|SHALL/g, 'peut')],
-  ['statut différent de l’index', 'rules', ADR1, replace('Statut : Proposé', 'Statut : Accepté')],
+  ['statut différent de l’index', 'rules', ADR1, replace('Statut : Accepté', 'Statut : Proposé')],
   ['décision hors du registre', 'rules', 'docs/adr/ADR-0099-doublon.md', () => '# ADR-0099 — Doublon\n'],
   ['référence vers une décision absente', 'rules', ADR1, (text) => `${text}\nVoir ARCH-099.\n`],
   ['référence à l’ancienne numérotation', 'rules', ADR1, (text) => `${text}\nVoir ADR-0001.\n`],

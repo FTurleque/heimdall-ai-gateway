@@ -12,7 +12,7 @@
 
 ## 3.2 Diagramme C4 — Niveau 1 · Contexte
 
-**Type** : `C4Context` · **Portée** : HEIMDALL et son environnement immédiat · Cible proposée
+**Type** : `C4Context` · **Portée** : HEIMDALL et son environnement immédiat · Cible non retenue par [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md), conservée pour une reprise
 
 ```mermaid
 C4Context

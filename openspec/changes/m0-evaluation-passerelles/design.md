@@ -71,7 +71,7 @@ Une série est écrite dans un fichier temporaire puis renommée : seul un fichi
 - **D5 — Deux profils.** Le simulateur à délai fixe isole le surcoût de la passerelle ; le moteur réel mesure l'usage.
 - **D6 — Client HTTP du JDK dans le prototype**, pas Quarkus LangChain4j : une seule opération non diffusée, sans outil ni mémoire. LangChain4j redevient pertinent si plusieurs fournisseurs sont retenus.
 
-Décisions structurantes en attente : ARCH-001 et SEC-001 (proposés).
+Décisions structurantes : ARCH-001 (accepté, Ollama direct) et SEC-001 (proposé).
 
 ## Sécurité et confidentialité
 

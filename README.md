@@ -5,7 +5,7 @@
 
 Passerelle IA pour partager Ollama entre applications, choisir un modèle selon la tâche et contrôler les données envoyées aux fournisseurs distants.
 
-**État du projet — évaluation M0.** Quatre chemins vers Ollama sont mesurés ; le [rapport M0](docs/benchmarks/m0/rapport-m0.md) attend la décision du propriétaire. Le dépôt contient un banc de mesure et un prototype, aucune version utilisable en production.
+**État du projet — arrêté à M0.** Quatre chemins vers Ollama sont mesurés dans le [rapport M0](docs/benchmarks/m0/rapport-m0.md). Aucune application ne partage de moteur aujourd'hui : [la décision](docs/architecture/adr/ARCH-001-choix-du-moteur-de-routage.md) est de garder Ollama direct. Le dépôt contient un banc de mesure et un prototype, aucune version utilisable en production.
 
 ## Pourquoi Heimdall ?
 

@@ -1,6 +1,6 @@
 # Instructions aux assistants
 
-HEIMDALL étudie une passerelle locale entre plusieurs applications et Ollama. Aucune capacité n'est livrée ; seul le jalon M0 (mesurer et décider) est engagé. Ne pas commencer M1 avant la décision du propriétaire sur ARCH-001.
+HEIMDALL étudie une passerelle locale entre plusieurs applications et Ollama. Aucune capacité n'est livrée. Le projet est arrêté à M0 : ARCH-001 garde Ollama direct. Ne pas commencer M1 sans un nouvel ADR accepté par le propriétaire.
 
 ## Avant de modifier
 

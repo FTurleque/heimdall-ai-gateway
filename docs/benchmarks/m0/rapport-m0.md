@@ -4,15 +4,13 @@ Mesures du 13 décembre 2026. Tableaux complets : [synthèse](synthese.md). Mét
 
 ## Recommandation
 
-**Arbitrage en attente de preuves.** D'ici là, garder Ollama direct : le partage seul fonctionne sans service supplémentaire. Si le propriétaire confirme le besoin de refuser, borner et attribuer les demandes par client, poursuivre avec la solution spécifique Quarkus. Elle passe tous les contrôles, interrompt le moteur quand un client abandonne et demande moins de la moitié de la mémoire de LiteLLM.
+**Garder Ollama direct.** Le propriétaire l'a décidé le 13 décembre 2026 dans [ARCH-001](../../architecture/adr/ARCH-001-choix-du-moteur-de-routage.md) : aucun besoin présent de partage ne justifie un service supplémentaire. Si deux applications utilisent un jour un même moteur, réexaminer d'abord la solution spécifique Quarkus. Elle passe tous les contrôles, interrompt le moteur quand un client abandonne et demande moins de la moitié de la mémoire de LiteLLM.
 
-Trois preuves manquent pour conclure selon la [règle de décision](../../etude/comparatif.md) :
+Pour construire une passerelle, trois preuves manqueraient selon la [règle de décision](../../etude/comparatif.md) :
 
 1. la confirmation du besoin, avec au moins deux clients réels ; [l'usage observé](#usage-observé-sur-le-poste) n'en montre qu'un ;
 2. la relecture humaine des douze résumés, et un prompt qui résiste aux consignes parasites ;
 3. les temps de maintenance et le tarif d'électricité, absents des mesures.
-
-[ARCH-001](../../architecture/adr/ARCH-001-choix-du-moteur-de-routage.md) reste au statut proposé.
 
 ## Ce que montrent les mesures
 
@@ -133,9 +131,9 @@ Portkey est éliminé par les contrôles obligatoires.
 - Les sorties réseau sont observées par échantillonnage et par un mandataire piège. Aucune n'a été vue, pour les candidats comme pour le moteur, dont le journal confirme le cloud désactivé.
 - Ordre des candidats : décalé d'un rang à chaque série. Durée : 7 min en simulé, 36 min en réel.
 
-## Prérequis avant M1
+## Prérequis d'une reprise en M1
 
-1. Le propriétaire statue sur [ARCH-001](../../architecture/adr/ARCH-001-choix-du-moteur-de-routage.md).
+1. Un nouvel ADR remplace [ARCH-001](../../architecture/adr/ARCH-001-choix-du-moteur-de-routage.md), après un nouveau relevé d'usage.
 2. Porter l'attente maximale à environ 10 s, dans un total de 30 s, et la mesurer avec le profil réel d'ARGOS.
 3. Définir la disponibilité : modèle chargé, et pas seulement présent.
 4. Choisir entre un texte simple et le schéma JSON qu'[ARGOS demande aujourd'hui](../../etude/integration.md).

@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-13  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
-Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
+Depuis l'arrêt à M0, les risques R-02 à R-09 et les dettes ne s'appliquent qu'à une reprise du projet. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
 
 ## R-01
 
@@ -13,9 +13,9 @@ Probabilité, impact et exposition sont des estimations à valider par le propri
 | **Risque** | Service inutile : Ollama direct suffit |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
 | **Signal précoce** | Constaté en M0 : chaque application a son propre moteur, et seule ARGOS utilise le sien |
-| **Mitigation** | Confirmer le besoin avec deux applications, sinon arrêter à M0 |
+| **Mitigation** | Arrêt à M0, décidé dans [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) |
 | **Propriétaire** | Propriétaire |
-| **Échéance** | Avant M1 |
+| **Échéance** | Traité : arrêt à M0 |
 
 ## R-02
 

@@ -8,7 +8,7 @@
 
 Plusieurs applications personnelles utilisent un moteur d'IA local, Ollama, [chacune avec sa propre instance](07-vue-deploiement.md#71-environnements). HEIMDALL doit leur permettre de partager un seul moteur, de contrôler leurs accès et de maîtriser où vont les données. Le premier usage est le résumé d'un article pour ARGOS.
 
-Aucune capacité n'est livrée. Le dépôt contient un banc de mesure et un prototype (jalon M0). Le projet peut s'arrêter si Ollama seul suffit.
+Le projet s'arrête à M0 : [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) garde Ollama direct, car aucun partage n'est en usage. Aucune capacité n'est livrée ; le dépôt contient un banc de mesure et un prototype. Les objectifs ci-dessous s'appliqueraient à une reprise.
 
 ## 1.2 Objectifs métier
 
