@@ -20,7 +20,7 @@ Aucune : `skip_specs: true`. Ce changement mesure et conclut ; un profil retenu 
 
 ### Modified Capabilities
 
-Aucune : `openspec/specs/` est vide, aucune capacité n'est livrée.
+Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluation`).
 
 ## Hors périmètre
 

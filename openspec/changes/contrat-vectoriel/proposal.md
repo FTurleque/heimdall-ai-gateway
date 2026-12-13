@@ -20,7 +20,7 @@ MINOS, JARVIS, NEXUS et ARIANE calculent des vecteurs avec Ollama (`docs/etude/i
 
 ### Modified Capabilities
 
-Aucune : `openspec/specs/` est vide, aucune capacité n'est livrée.
+Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluation`).
 
 ## Hors périmètre
 

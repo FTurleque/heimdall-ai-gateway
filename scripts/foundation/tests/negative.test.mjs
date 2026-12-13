@@ -44,7 +44,7 @@ const replace = (from, to) => (text) => {
 /** [name, check, file, change]: the change receives the text and returns the defective one; null deletes the file. */
 const CASES = [
   ['gabarit du schéma introuvable', 'schema', 'openspec/schemas/detailed-uml/schema.yaml', replace('template: proposal.md', 'template: absent.md')],
-  ['exigence sans SHALL', 'changes', 'openspec/changes/m0-evaluation-passerelles/specs/gateway-evaluation/spec.md', (text) => text.replace(/SHALL NOT|SHALL/g, 'peut')],
+  ['exigence sans SHALL', 'changes', 'openspec/specs/gateway-evaluation/spec.md', (text) => text.replace(/SHALL NOT|SHALL/g, 'peut')],
   ['statut différent de l’index', 'rules', ADR1, replace('Statut : Accepté', 'Statut : Proposé')],
   ['décision hors du registre', 'rules', 'docs/adr/ADR-0099-doublon.md', () => '# ADR-0099 — Doublon\n'],
   ['référence vers une décision absente', 'rules', ADR1, (text) => `${text}\nVoir ARCH-099.\n`],

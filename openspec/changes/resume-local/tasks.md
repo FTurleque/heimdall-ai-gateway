@@ -1,6 +1,6 @@
 ## 1. Prérequis et réalisation
 
-H-01 à H-03 sont suivies dans `openspec/changes/m0-evaluation-passerelles/tasks.md`. Cocher 1.1 à 1.3 ici seulement quand les tâches correspondantes y sont closes.
+H-01 à H-03 sont closes dans le changement archivé `m0-evaluation-passerelles`.
 
 **Suspendu** : ARCH-001 garde Ollama direct. Les tâches 1.4 à 1.8 et 1.10 ne se lancent qu'après un nouvel ADR accepté. H-09 est suivie dans `openspec/changes/controles-ci/tasks.md` : cocher 1.9 quand ce changement est clos.
 

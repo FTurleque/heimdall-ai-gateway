@@ -1,6 +1,6 @@
 # Matrice de traçabilité
 
-Une ligne par exigence des changements OpenSpec ouverts. Contrôle : `verify --only=traceability`.
+Une ligne par exigence, dans les changements OpenSpec ouverts et dans `openspec/specs/`. Contrôle : `verify --only=traceability`.
 
 - **prouvé** : la preuve liée couvre tous les scénarios ; **partiel** : elle n'en couvre qu'une partie, ou seulement le prototype M0 ; **à faire** : aucune preuve.
 - « — » : sans objet. Les exigences du banc (`gateway-evaluation`) ne dépendent d'aucune décision acceptée.
