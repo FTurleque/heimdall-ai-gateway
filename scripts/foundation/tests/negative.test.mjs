@@ -46,7 +46,7 @@ const CASES = [
   ['gabarit du schéma introuvable', 'schema', 'openspec/schemas/detailed-uml/schema.yaml', replace('template: proposal.md', 'template: absent.md')],
   ['exigence sans SHALL', 'changes', 'openspec/changes/m0-evaluation-passerelles/specs/gateway-evaluation/spec.md', (text) => text.replace(/SHALL NOT|SHALL/g, 'peut')],
   ['skill généré supprimé', 'integrations', '.claude/skills/openspec-propose/SKILL.md', null],
-  ['skill généré modifié', 'integrations', '.agents/skills/openspec-propose/SKILL.md', (text) => `${text}\nAjout manuel\n`],
+  ['skill généré modifié', 'integrations', '.claude/skills/openspec-propose/SKILL.md', (text) => `${text}\nAjout manuel\n`],
   ['statut différent de l’index', 'rules', ADR1, replace(/propos[ée]+/, 'accepté')],
   ['décision hors du registre', 'rules', 'docs/adr/ADR-0099-doublon.md', () => '# ADR-0099 — Doublon\n'],
   ['référence vers une décision absente', 'rules', ADR1, (text) => `${text}\nVoir ADR-0099.\n`],

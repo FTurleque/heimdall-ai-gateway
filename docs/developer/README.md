@@ -5,7 +5,6 @@
 | Spécifier un changement | [OpenSpec](openspec.md) |
 | Prendre ou contrôler une décision | [Archgate](archgate.md) |
 | Décrire l'architecture | [arc42](arc42.md) |
-| Voir les outils d'IA configurés | [Matrice des intégrations](openspec-integrations.md) |
 | Savoir quel contrôle s'exécute, et quand | [Contrôles](controles.md) |
 | Rejouer les mesures | [Banc M0](../benchmarks/README.md) |
 

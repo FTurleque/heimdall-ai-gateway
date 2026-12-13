@@ -1,10 +1,10 @@
 // Diagnoses and initialises the pinned governance tools.
-//   setup            installs project-local tools and regenerates the OpenSpec integrations
+//   setup            installs project-local tools and regenerates the OpenSpec skills
 //   setup --check    reports only; writes nothing
 // Global OpenSpec, Git and assistant settings are never read for decisions nor modified.
 import fs from 'node:fs';
 import path from 'node:path';
-import { CACHE, MATRIX, MODULES, REPO, TOOLS, VERSIONS, WORKFLOWS, archgateCommand, archgateVersion, openspec, renderMatrix, run, sha256, walk } from './lib.mjs';
+import { CACHE, MODULES, REPO, TOOLS, VERSIONS, archgateCommand, archgateVersion, run, sha256, skillFiles, withGeneratedSkills } from './lib.mjs';
 
 const check = process.argv.includes('--check');
 const isWindows = process.platform === 'win32';
@@ -33,16 +33,7 @@ function diagnose() {
   }
 }
 
-const generatedFolders = () => {
-  const roots = new Set();
-  for (const file of run('git', ['ls-files', '-co', '--exclude-standard']).out.split('\n')) {
-    const match = /^(.+\/skills|skills)\/openspec/.exec(file);
-    if (match) roots.add(match[1]);
-  }
-  return [...roots].sort();
-};
-const fingerprint = () => sha256(generatedFolders().flatMap((folder) => walk(REPO, folder))
-  .map((file) => `${file} ${sha256(fs.readFileSync(path.join(REPO, file)))}`).join('\n'));
+const fingerprint = () => sha256(skillFiles(REPO).map((file) => `${file} ${sha256(fs.readFileSync(path.join(REPO, file)))}`).join('\n'));
 
 function checkNodeTools() {
   const lock = JSON.parse(fs.readFileSync(path.join(TOOLS, 'package-lock.json'), 'utf8'));
@@ -92,22 +83,16 @@ if (found) {
   say(list.code === 0 ? 'OK' : 'ÉCART', 'registre Archgate', list.code === 0 ? `${JSON.parse(list.out).length} décisions` : list.err);
 }
 
-if (missing.length === 0) {
-  const matrixPath = path.join(REPO, MATRIX);
-  if (!check) {
-    // An isolated profile: XDG_CONFIG_HOME redirects the global OpenSpec configuration on every platform.
-    const home = path.join(CACHE, 'openspec-home');
-    fs.mkdirSync(path.join(home, 'openspec'), { recursive: true });
-    const workflows = WORKFLOWS.map((name) => name.replace(/-(change|specs)$/, ''));
-    fs.writeFileSync(path.join(home, 'openspec/config.json'), JSON.stringify({ featureFlags: {}, profile: 'custom', workflows }, null, 2));
-    const before = fingerprint();
-    const result = openspec(['init', '--tools', 'all', '--scope', 'project', '--no-animation', '--no-copilot-cloud', '.'], { env: { XDG_CONFIG_HOME: home } });
-    say(result.code === 0 ? 'OK' : 'ÉCART', 'openspec init --tools all', result.code === 0 ? (before === fingerprint() ? 'aucune dérive' : 'fichiers mis à jour, relire le diff') : result.err);
-    fs.mkdirSync(path.dirname(matrixPath), { recursive: true });
-    fs.writeFileSync(matrixPath, await renderMatrix());
-  }
-  const upToDate = fs.existsSync(matrixPath) && fs.readFileSync(matrixPath, 'utf8') === await renderMatrix();
-  say(upToDate ? 'OK' : 'ÉCART', 'matrice des intégrations', upToDate ? `${generatedFolders().length} dossiers` : 'à régénérer');
+if (missing.length === 0 && !check) {
+  const before = fingerprint();
+  withGeneratedSkills((fresh) => {
+    for (const file of skillFiles(REPO)) fs.rmSync(path.join(REPO, file));
+    for (const file of skillFiles(fresh)) {
+      fs.mkdirSync(path.dirname(path.join(REPO, file)), { recursive: true });
+      fs.writeFileSync(path.join(REPO, file), fs.readFileSync(path.join(fresh, file), 'utf8').replace(/\r\n/g, '\n'));
+    }
+  });
+  say('OK', 'skills OpenSpec de Claude Code', before === fingerprint() ? 'aucune dérive' : 'fichiers mis à jour, relire le diff');
 }
 
 console.log(problems ? `\n${problems} écart(s).` : '\nEnvironnement conforme.');

@@ -3,7 +3,7 @@
 // Exit code: 0 when every mandatory check ran and passed, 1 otherwise.
 import fs from 'node:fs';
 import path from 'node:path';
-import { MATRIX, MODULES, REPO, VERSIONS, WORKFLOWS, archgateCommand, archgateVersion, importTool, integrations, openspec, renderMatrix, run, sha256, walk } from './lib.mjs';
+import { MODULES, REPO, VERSIONS, WORKFLOWS, archgateCommand, archgateVersion, importTool, openspec, run, sha256, skillFiles, walk, withGeneratedSkills } from './lib.mjs';
 
 const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const ROOT = path.resolve(option('root') ?? REPO);
@@ -50,20 +50,15 @@ const checks = {
   },
 
   async integrations(problems) {
-    const tools = await integrations();
-    const reference = walk(ROOT, '.agents/skills').filter((file) => /\/openspec[^/]*\//.test(file));
-    ensure(problems, reference.length > WORKFLOWS.length, '.agents/skills ne contient pas les skills OpenSpec');
-    // Some installers re-serialise the YAML header for their tool: the instructions below it must stay identical.
-    const digest = (file) => sha256(read(file).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim());
-    const expected = reference.map((file) => [file.slice('.agents/skills/'.length), digest(file)]);
-    for (const folder of new Set(tools.map((tool) => tool.folder))) {
-      for (const name of WORKFLOWS) ensure(problems, exists(`${folder}/openspec-${name}/SKILL.md`), `${folder} : workflow ${name} absent`);
-      for (const [file, wanted] of expected) {
-        ensure(problems, exists(`${folder}/${file}`) && digest(`${folder}/${file}`) === wanted, `${folder}/${file} : absent ou différent`);
-      }
-    }
-    ensure(problems, exists(MATRIX) && read(MATRIX) === await renderMatrix(), `${MATRIX} : à régénérer avec scripts/foundation/setup`);
-    return `${tools.length} outils`;
+    // The reference comes from the pinned CLI, so that a manual edit or a stale file is visible.
+    return withGeneratedSkills((fresh) => {
+      const digest = (root, file) => sha256(fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n'));
+      const expected = skillFiles(fresh);
+      ensure(problems, expected.length > WORKFLOWS.length, 'la CLI ne produit pas les skills attendus');
+      for (const file of expected) ensure(problems, exists(file) && digest(ROOT, file) === digest(fresh, file), `${file} : absent ou différent`);
+      for (const file of skillFiles(ROOT)) ensure(problems, expected.includes(file), `${file} : inconnu de la CLI`);
+      return `${expected.length} fichiers pour Claude Code`;
+    });
   },
 
   async registry(problems) {

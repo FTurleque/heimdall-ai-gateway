@@ -32,9 +32,11 @@ Essai mené sur un changement fictif dans une copie temporaire :
 
 Avant d'archiver : valider en mode strict, reporter les diagrammes et règles détaillées dans `docs/`, puis corriger les liens.
 
-## Intégrations d'assistants
+## Skills de Claude Code
 
-`setup` exécute `openspec init --tools all --scope project` avec une configuration utilisateur isolée (`XDG_CONFIG_HOME` dans `.cache/`). OpenSpec 2.x installe des skills, sans commande `/opsx:*`. Les dossiers générés ne se modifient pas à la main ; le contrôle `integrations` signale tout écart.
+Le dépôt ne versionne que `.claude/skills/openspec*`. `setup` les génère dans `.cache/` avec une configuration utilisateur isolée, puis les copie. Ils ne se modifient pas à la main ; le contrôle `integrations` signale tout écart. OpenSpec 2.x n'installe pas de commande `/opsx:*`.
+
+Ne pas exécuter `openspec init` ou `openspec update` à la racine : la CLI y ajoute `.agents/`, et une cinquantaine de dossiers avec `--tools all`.
 
 ## Mettre à niveau
 
