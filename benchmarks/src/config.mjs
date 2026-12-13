@@ -60,6 +60,9 @@ function quarkus(id, { env, ...definition } = {}) {
 }
 
 export const tokenizerCache = '.cache/litellm-tokenizers';
+
+/** System tools are started from their fixed location, never looked up through PATH. */
+export const nvidiaSmi = windows ? join(process.env.SystemRoot, 'System32', 'nvidia-smi.exe') : '/usr/bin/nvidia-smi';
 const litellm = windows ? '.cache/litellm/Scripts/litellm.exe' : '.cache/litellm/bin/litellm';
 const portkey = 'benchmarks/candidates/portkey/node_modules/@portkey-ai/gateway/build/start-server.js';
 
