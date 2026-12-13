@@ -1,0 +1,28 @@
+# Feuille de route de HEIMDALL
+
+Les jalons sont proposés dans leur ordre de dépendance. Chaque case correspond à une preuve attendue avant de passer au jalon suivant.
+
+## M0 — Choisir le périmètre
+
+- [ ] Comparer Ollama seul, LiteLLM, Portkey et une passerelle Quarkus sur le même scénario de résumé local. Relever dépendances, licences, coûts, mémoire au repos et latence.
+- [ ] Inventorier les contrats d’ARGOS, MINOS et JARVIS, notamment les modèles et dimensions des vecteurs existants.
+- [ ] Consigner dans un ADR le choix entre intégration, extension et développement spécifique.
+
+## M1 — Résumer un article avec Ollama
+
+- [ ] Définir le contrat OpenAPI de conversation, les erreurs, les délais et une sonde de disponibilité.
+- [ ] Tester sur Windows une instance Ollama existante avec un article public de référence. Mesurer la mémoire et le temps de réponse avec deux clients simultanés.
+- [ ] Simuler une panne et une saturation. Vérifier que la file est bornée, que le client reçoit une erreur explicite et qu’aucun appel externe ne part.
+- [ ] Valider avec ARGOS que la veille continue lorsque le résumé est indisponible.
+
+## M2 — Partager le service
+
+- [ ] Authentifier chaque application et déduire ses droits de son identité vérifiée. Tester l’isolation des quotas entre deux clients.
+- [ ] Ajouter les embeddings. Vérifier le modèle, sa révision, la dimension et la compatibilité des index avant toute bascule de MINOS ou JARVIS.
+- [ ] Mesurer délais, erreurs et consommation sans enregistrer le contenu des requêtes. Tester les journaux avec des secrets factices.
+
+## M3 — Autoriser des fournisseurs distants
+
+- [ ] Commencer par un seul adaptateur distant. Exiger une autorisation explicite par client, tâche et catégorie de données.
+- [ ] Tester les refus pour données confidentielles, politique absente et budget épuisé, y compris pendant une panne locale.
+- [ ] Documenter le déploiement Docker Compose et le retour au fonctionnement local. Évaluer l’interface d’administration à partir des besoins observés.
