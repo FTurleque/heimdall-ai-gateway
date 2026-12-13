@@ -36,7 +36,7 @@ Avant d'archiver : valider en mode strict, reporter les diagrammes et règles d�
 
 Les skills `openspec*` viennent de l'installation personnelle (`~/.claude/skills/`) ; le dépôt n'en versionne aucun. Ils appellent la commande `openspec` du poste, alors que `verify` utilise la version épinglée. Après une mise à jour personnelle, `verify --only=schema,changes` confirme que les changements restent valides.
 
-Ne pas exécuter `openspec init` ou `openspec update` à la racine : la CLI y ajoute des dossiers d'assistants.
+Installation : `openspec init --tools claude --scope global`. Mise à jour : `openspec update`, qui réécrit les skills du poste sans toucher au dépôt. Ne pas exécuter `openspec init --scope project` à la racine : la CLI y ajoute des dossiers d'assistants.
 
 ## Mettre à niveau
 
