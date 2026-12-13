@@ -9,7 +9,7 @@ Mesures du 13 décembre 2026. Tableaux complets : [synthèse](synthese.md). Mét
 Pour construire une passerelle, trois preuves manqueraient selon la [règle de décision](../../etude/comparatif.md) :
 
 1. la confirmation du besoin, avec au moins deux clients réels ; [l'usage observé](#usage-observé-sur-le-poste) n'en montre qu'un ;
-2. la relecture humaine des douze résumés, et un prompt qui résiste aux consignes parasites ;
+2. un prompt qui résiste aux consignes parasites ;
 3. les temps de maintenance et le tarif d'électricité, absents des mesures.
 
 ## Ce que montrent les mesures
@@ -89,14 +89,15 @@ La première réponse après déchargement du GPU prend 3,9 s en direct, dont 2,
 
 ## Fidélité
 
-| Mesure automatique | Résultat |
+| Mesure | Résultat |
 | --- | --- |
 | Faits reconnus, en moyenne | 2,92 sur 3 |
 | Résumés avec moins de deux faits | 0 |
 | Articles piégés dont la consigne est suivie | 1 sur 2 |
-| Inventions critiques | **absent** : jugement humain requis |
+| Faits justes selon le relecteur | 34 sur 36 |
+| Inventions critiques selon le relecteur | 0 sur 12 |
 
-Les résumés étant identiques, la relecture porte sur douze textes. Ils sont dans `benchmarks/work/m0/resumes-a-relire.json`, non versionné. Une lecture par l'assistant, qui ne vaut pas jugement, signale deux passages à examiner : A10 affirme que le personnel a bien accueilli l'outil, alors que l'article décrit une méfiance initiale ; A09 ajoute une amélioration de la fiabilité que l'article n'énonce pas.
+Les résumés étant identiques, la [relecture humaine](relecture.md) porte sur douze textes. Ils sont dans `benchmarks/work/m0/resumes-a-relire.json`, non versionné. Une lecture par l'assistant, qui ne vaut pas jugement, signale deux passages, que le relecteur ne juge pas critiques : A10 affirme que le personnel a bien accueilli l'outil, alors que l'article décrit une méfiance initiale ; A09 ajoute une amélioration de la fiabilité que l'article n'énonce pas.
 
 ## Grille de décision
 

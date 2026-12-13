@@ -7,7 +7,7 @@ Au 13 décembre 2026, branche locale `feat/m0-technical-foundation`. Rien n'est 
 | OpenSpec, Archgate, arc42 | En place | [Guide](../developer/README.md), [matrice](TRACEABILITY.md) |
 | H-01 — environnement et corpus | Terminé | [Manifeste](../benchmarks/m0/manifest.json) |
 | H-02 — banc d'essai | Terminé | [Banc](../benchmarks/README.md) |
-| H-03 — prototypes | Terminé ; relecture des résumés sans objet | [Rapport M0](../benchmarks/m0/rapport-m0.md) |
+| H-03 — prototypes | Terminé | [Rapport M0](../benchmarks/m0/rapport-m0.md) |
 | H-09 — CI | Non lancé, avec M1 | [Contrôles prévus](../developer/controles.md) |
 | M1 | Non lancé | [ARCH-001](../architecture/adr/ARCH-001-choix-du-moteur-de-routage.md) garde Ollama direct |
 
@@ -38,7 +38,7 @@ Non exécutés : CI, OWASP Dependency-Check, fondations et mesures sous Linux, C
 
 - **Projet arrêté à M0**, par décision du propriétaire du 13 décembre 2026 : Ollama direct suffit.
 - Besoin d'une passerelle non démontré : ARGOS, MINOS et JARVIS ont chacun leur Ollama, et seule ARGOS utilise le sien ([relevé](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)).
-- Douze résumés non relus : les inventions critiques restent sans jugement.
+- Consigne parasite suivie dans un article piégé sur deux : sans correction ([relecture](../benchmarks/m0/relecture.md)).
 - ARCH-002, SEC-001 et DATA-001 restent proposés : à trancher seulement en cas de reprise.
 - Heures de maintenance et tarif d'électricité : absents.
 - Compatibilité réelle avec ARGOS et retour arrière (T10) : non essayés, ils relèvent de H-08.
@@ -46,5 +46,5 @@ Non exécutés : CI, OWASP Dependency-Check, fondations et mesures sous Linux, C
 ## Reprendre
 
 1. Exécuter `scripts/foundation/setup`, puis `scripts/foundation/verify`.
-2. Si deux applications utilisent un même moteur, refaire le [relevé d'usage](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste), puis proposer un ADR qui remplace ARCH-001. Relire alors les douze résumés.
+2. Si deux applications utilisent un même moteur, refaire le [relevé d'usage](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste), puis proposer un ADR qui remplace ARCH-001.
 3. Rejouer une mesure avec le [banc](../benchmarks/README.md) si un paramètre change.

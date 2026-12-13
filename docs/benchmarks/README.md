@@ -38,7 +38,7 @@ Le banc démarre son propre Ollama sur `127.0.0.1:11500`, cloud désactivé. Il 
 - `rss_additionnelle_mio` somme les mémoires résidentes de l'arbre de processus ; les pages partagées y comptent plusieurs fois. Le témoin vaut zéro : il n'ajoute aucun processus.
 - `vram_mio` est globale et inclut les applications du poste.
 - `sorties_externes` compte les connexions hors boucle locale vues par échantillonnage, toutes les cinq secondes environ. Zéro n'exclut pas une connexion plus brève.
-- `faits_corrects` vient d'expressions régulières. `invention_critique` reste vide jusqu'à une relecture humaine.
+- `faits_corrects` vient d'expressions régulières. `invention_critique` reste vide dans le CSV : le jugement humain est dans la [relecture](m0/relecture.md).
 - Un démarrage « à froid » décharge le modèle du GPU ; le fichier des poids reste dans le cache disque de Windows.
 
 ## Tester le banc

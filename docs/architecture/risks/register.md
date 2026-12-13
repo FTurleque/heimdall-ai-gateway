@@ -1,7 +1,7 @@
 # Registre des risques et de la dette
 
 > **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-13  
+> **LastUpdate** : 2026-12-14  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
 Depuis l'arrêt à M0, les risques R-02 à R-09 et les dettes ne s'appliquent qu'à une reprise du projet. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
@@ -122,10 +122,10 @@ Depuis l'arrêt à M0, les risques R-02 à R-09 et les dettes ne s'appliquent qu
 | --- | --- |
 | **Dette** | Inventions critiques non détectées automatiquement |
 | **Origine** | M0 |
-| **Coût de portage** | Qualité des résumés non jugée |
-| **Remboursement** | Relire douze textes |
+| **Coût de portage** | Relecture humaine à refaire si le modèle ou le prompt change |
+| **Remboursement** | Fait pour M0 : [relecture](../../benchmarks/m0/relecture.md), aucune invention critique |
 | **Propriétaire** | Propriétaire |
-| **Échéance** | Avant M1 |
+| **Échéance** | Avant une reprise |
 
 ## D-03
 
