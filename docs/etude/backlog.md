@@ -2,7 +2,7 @@
 
 Les identifiants H-xx sont propres au dépôt. Les dépendances numériques désignent ces mêmes tâches. M0 autorise une décision d’arrêt. M1 est la première tranche utilisable. M2 et M3 restent conditionnels. La qualification NAS n’est pas requise pour le PC.
 
-| ID | Jalon | Travail | Dépend de | Critère de fin |
+| ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Jalon | Travail | Dépend de | Critère de fin |
 | --- | --- | --- | --- | --- |
 | H-01 | M0 | Inventorier versions, licences, corpus et ressources du PC | — | Manifeste reproductible, poids et prompt figés |
 | H-02 | M0 | Construire le faux moteur et le banc de mesure | 01 | Mesures à froid et à chaud séparées, T01 et T05 simulables |
