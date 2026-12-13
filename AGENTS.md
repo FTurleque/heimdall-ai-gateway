@@ -13,7 +13,7 @@ Toute évolution d'architecture met à jour le [dossier arc42](docs/architecture
 
 - Une exigence va dans OpenSpec, un arbitrage dans un ADR, une explication dans arc42, une mesure dans `docs/benchmarks/`. Les autres supports y renvoient.
 - Ne jamais accepter, remplacer ou supprimer un ADR sans décision écrite du propriétaire.
-- Ne pas modifier à la main les skills `.claude/skills/openspec*` : `scripts/foundation/setup` les produit.
+- Les skills OpenSpec viennent de l'installation personnelle. Ne pas exécuter `openspec init` ni `openspec update` à la racine : ils créent des dossiers d'assistants.
 - Aucun contenu métier, jeton ou résumé dans un journal, un rapport ou un test. Le corpus est synthétique.
 - Aucun appel payant, aucune destination hors boucle locale, aucune bascule distante implicite.
 - Publier un contrôle non exécuté comme indéterminé. Une donnée absente ne vaut ni zéro ni réussite.

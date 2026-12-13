@@ -1,10 +1,10 @@
 // Diagnoses and initialises the pinned governance tools.
-//   setup            installs project-local tools and regenerates the OpenSpec skills
+//   setup            installs project-local tools
 //   setup --check    reports only; writes nothing
 // Global OpenSpec, Git and assistant settings are never read for decisions nor modified.
 import fs from 'node:fs';
 import path from 'node:path';
-import { CACHE, MODULES, REPO, TOOLS, VERSIONS, archgateCommand, archgateVersion, run, sha256, skillFiles, withGeneratedSkills } from './lib.mjs';
+import { CACHE, MODULES, TOOLS, VERSIONS, archgateCommand, archgateVersion, run, sha256 } from './lib.mjs';
 
 const check = process.argv.includes('--check');
 const isWindows = process.platform === 'win32';
@@ -32,8 +32,6 @@ function diagnose() {
     say('INFO', name, `${version.trim()}${folders.size > 1 ? ` (${folders.size} emplacements dans PATH, le premier gagne)` : ''}`);
   }
 }
-
-const fingerprint = () => sha256(skillFiles(REPO).map((file) => `${file} ${sha256(fs.readFileSync(path.join(REPO, file)))}`).join('\n'));
 
 function checkNodeTools() {
   const lock = JSON.parse(fs.readFileSync(path.join(TOOLS, 'package-lock.json'), 'utf8'));
@@ -81,18 +79,6 @@ say(found === VERSIONS.archgate.version ? 'OK' : 'ÉCART', 'archgate', `${found 
 if (found) {
   const list = run(archgateCommand(), ['adr', 'list']);
   say(list.code === 0 ? 'OK' : 'ÉCART', 'registre Archgate', list.code === 0 ? `${JSON.parse(list.out).length} décisions` : list.err);
-}
-
-if (missing.length === 0 && !check) {
-  const before = fingerprint();
-  withGeneratedSkills((fresh) => {
-    for (const file of skillFiles(REPO)) fs.rmSync(path.join(REPO, file));
-    for (const file of skillFiles(fresh)) {
-      fs.mkdirSync(path.dirname(path.join(REPO, file)), { recursive: true });
-      fs.writeFileSync(path.join(REPO, file), fs.readFileSync(path.join(fresh, file), 'utf8').replace(/\r\n/g, '\n'));
-    }
-  });
-  say('OK', 'skills OpenSpec de Claude Code', before === fingerprint() ? 'aucune dérive' : 'fichiers mis à jour, relire le diff');
 }
 
 console.log(problems ? `\n${problems} écart(s).` : '\nEnvironnement conforme.');

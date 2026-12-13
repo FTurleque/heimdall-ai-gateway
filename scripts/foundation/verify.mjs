@@ -3,7 +3,7 @@
 // Exit code: 0 when every mandatory check ran and passed, 1 otherwise.
 import fs from 'node:fs';
 import path from 'node:path';
-import { MODULES, REPO, VERSIONS, WORKFLOWS, archgateCommand, archgateVersion, importTool, openspec, run, sha256, skillFiles, walk, withGeneratedSkills } from './lib.mjs';
+import { MODULES, REPO, VERSIONS, archgateCommand, archgateVersion, importTool, openspec, run, sha256, walk } from './lib.mjs';
 
 const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const ROOT = path.resolve(option('root') ?? REPO);
@@ -15,7 +15,7 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const exists = (file) => fs.existsSync(path.join(ROOT, file));
 const ensure = (problems, condition, message) => { if (!condition) problems.push(message); };
 
-/** Markdown written by hand or by the project: generated skills, caches and build output are excluded. */
+/** Markdown written by hand or by the project: caches and build output are excluded. */
 function documents() {
   const top = fs.readdirSync(ROOT).filter((name) => name.endsWith('.md'));
   const nested = ['docs', 'openspec', 'prototypes', 'benchmarks', '.github', '.archgate'].flatMap((directory) => walk(ROOT, directory))
@@ -47,18 +47,6 @@ const checks = {
     ensure(problems, result.code === 0, `openspec validate a rendu ${result.code}`);
     ensure(problems, report.items.length > 0, 'aucun élément validé');
     return `${report.items.length} éléments en mode strict`;
-  },
-
-  async integrations(problems) {
-    // The reference comes from the pinned CLI, so that a manual edit or a stale file is visible.
-    return withGeneratedSkills((fresh) => {
-      const digest = (root, file) => sha256(fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n'));
-      const expected = skillFiles(fresh);
-      ensure(problems, expected.length > WORKFLOWS.length, 'la CLI ne produit pas les skills attendus');
-      for (const file of expected) ensure(problems, exists(file) && digest(ROOT, file) === digest(fresh, file), `${file} : absent ou différent`);
-      for (const file of skillFiles(ROOT)) ensure(problems, expected.includes(file), `${file} : inconnu de la CLI`);
-      return `${expected.length} fichiers pour Claude Code`;
-    });
   },
 
   async registry(problems) {

@@ -10,9 +10,6 @@ export const TOOLS = path.join(REPO, 'tools/foundation');
 export const MODULES = path.join(TOOLS, 'node_modules');
 export const CACHE = path.join(REPO, '.cache');
 export const VERSIONS = JSON.parse(fs.readFileSync(path.join(TOOLS, 'versions.json'), 'utf8'));
-export const WORKFLOWS = ['explore', 'propose', 'new-change', 'continue-change', 'ff-change', 'apply-change',
-  'update-change', 'verify-change', 'sync-specs', 'archive-change', 'bulk-archive-change', 'onboard'];
-export const SKILLS = '.claude/skills';
 
 const QUIET = { OPENSPEC_TELEMETRY: '0', DO_NOT_TRACK: '1', NO_COLOR: '1' };
 const isWindows = process.platform === 'win32';
@@ -48,26 +45,3 @@ export function walk(root, directory = '.') {
     .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
     .sort();
 }
-
-/**
- * Generates the OpenSpec skills of Claude Code with the pinned CLI and passes their directory to `use`.
- * The CLI also writes a shared `.agents` copy: it runs in a temporary directory so that the repository only receives SKILLS.
- */
-export function withGeneratedSkills(use) {
-  // XDG_CONFIG_HOME redirects the global OpenSpec configuration on every platform.
-  const home = path.join(CACHE, 'openspec-home');
-  fs.mkdirSync(path.join(home, 'openspec'), { recursive: true });
-  const workflows = WORKFLOWS.map((name) => name.replace(/-(change|specs)$/, ''));
-  fs.writeFileSync(path.join(home, 'openspec/config.json'), JSON.stringify({ featureFlags: {}, profile: 'custom', workflows }, null, 2));
-  const directory = fs.mkdtempSync(path.join(CACHE, 'skills-'));
-  try {
-    const { code, err } = openspec(['init', '--tools', 'claude', '--scope', 'project', '--no-animation', '.'], { cwd: directory, env: { XDG_CONFIG_HOME: home } });
-    if (code !== 0) throw new Error(`openspec init : ${err}`);
-    return use(directory);
-  } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
-  }
-}
-
-/** OpenSpec skill files below a root. Other skills of the same folder are left alone. */
-export const skillFiles = (root) => walk(root, SKILLS).filter((file) => file.startsWith(`${SKILLS}/openspec`));

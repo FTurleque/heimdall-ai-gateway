@@ -34,14 +34,14 @@ Avant d'archiver : valider en mode strict, reporter les diagrammes et règles d�
 
 ## Skills de Claude Code
 
-Le dépôt ne versionne que `.claude/skills/openspec*`. `setup` les génère dans `.cache/` avec une configuration utilisateur isolée, puis les copie. Ils ne se modifient pas à la main ; le contrôle `integrations` signale tout écart. OpenSpec 2.x n'installe pas de commande `/opsx:*`.
+Les skills `openspec*` viennent de l'installation personnelle (`~/.claude/skills/`) ; le dépôt n'en versionne aucun. Ils appellent la commande `openspec` du poste, alors que `verify` utilise la version épinglée. Après une mise à jour personnelle, `verify --only=schema,changes` confirme que les changements restent valides.
 
-Ne pas exécuter `openspec init` ou `openspec update` à la racine : la CLI y ajoute `.agents/`, et une cinquantaine de dossiers avec `--tools all`.
+Ne pas exécuter `openspec init` ou `openspec update` à la racine : la CLI y ajoute des dossiers d'assistants.
 
 ## Mettre à niveau
 
 1. Changer la version dans `tools/foundation/package.json`, puis exécuter `npm install --package-lock-only` et `npm audit` dans ce dossier.
 2. Comparer le schéma `spec-driven` installé à `openspec/schemas/detailed-uml/`, adapter, puis reporter les empreintes dans `tools/foundation/versions.json`.
-3. Relancer `setup`, relire le diff généré dans un commit séparé, puis `verify`.
+3. Relancer `setup`, puis `verify`.
 
 Retour : annuler ces commits et relancer `setup`.
