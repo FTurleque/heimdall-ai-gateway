@@ -1,0 +1,65 @@
+version: 2
+
+updates:
+  - package-ecosystem: maven
+    directory: /prototypes/quarkus-gateway
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      maven-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: npm
+    directory: /tools/foundation
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
+
+  # Measured candidate: version pinned by the M0 measurements.
+  # A limit of 0 disables version updates. Security updates come only if
+  # Dependabot security updates are enabled in the repository settings.
+  - package-ecosystem: npm
+    directory: /benchmarks/candidates/portkey
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: chore
+      include: scope
+
+  # Measured candidate: version pinned by the M0 measurements.
+  # A limit of 0 disables version updates. Security updates come only if
+  # Dependabot security updates are enabled in the repository settings.
+  - package-ecosystem: pip
+    directory: /benchmarks/candidates/litellm
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message:
+      prefix: ci
+      include: scope
