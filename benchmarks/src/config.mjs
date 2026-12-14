@@ -45,6 +45,8 @@ function quarkus(id, { env, ...definition } = {}) {
       env: {
         HEIMDALL_PORT: String(ports.quarkus), HEIMDALL_ENGINE_URL: context.engine, HEIMDALL_ENGINE_MODEL: context.model,
         HEIMDALL_ENGINE_INSTRUCTION: context.prompt,
+        // Every path sends the engine the same message and context size: the gateway adds nothing of its own.
+        HEIMDALL_ENGINE_MESSAGE_TEMPLATE: '{text}', HEIMDALL_ENGINE_CONTEXT_TOKENS: String(parameters.contexte_jetons),
         HEIMDALL_CLIENTS_ARGOS_TOKEN: context.tokens.argos, HEIMDALL_CLIENTS_ARGOS_OPERATIONS: 'summary',
         HEIMDALL_CLIENTS_MORPHEUS_TOKEN: context.tokens.morpheus,
         ...env,
@@ -60,6 +62,9 @@ function quarkus(id, { env, ...definition } = {}) {
 }
 
 export const tokenizerCache = '.cache/litellm-tokenizers';
+
+/** System tools are started from their fixed location, never looked up through PATH. */
+export const nvidiaSmi = windows ? join(process.env.SystemRoot, 'System32', 'nvidia-smi.exe') : '/usr/bin/nvidia-smi';
 const litellm = windows ? '.cache/litellm/Scripts/litellm.exe' : '.cache/litellm/bin/litellm';
 const portkey = 'benchmarks/candidates/portkey/node_modules/@portkey-ai/gateway/build/start-server.js';
 

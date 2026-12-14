@@ -1,12 +1,12 @@
 # 3. Contexte et périmètre
 
-> **Version** : 1.2.0  
+> **Version** : 1.3.0  
 > **LastUpdate** : 2026-12-14  
 > **But** : Fixer la frontière du système et décrire ses échanges avec les acteurs et systèmes externes.
 
 ## 3.1 Frontière du système
 
-**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu.
+**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu (après H-08).
 
 **Hors périmètre** : droits des utilisateurs, quotas par espace, documents, index vectoriels, pertinence et mode dégradé. Ils restent dans les applications clientes.
 
@@ -49,7 +49,7 @@ NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se déci
 | Acteur ou système | Échange | Sens | Données | Jalon |
 | --- | --- | --- | --- | --- |
 | Exploitant | Configuration et sondes | vers HEIMDALL | Jetons, alias, limites | M1 |
-| ARGOS | Résumé d'un article | aller-retour | Texte, résumé | M1 |
+| ARGOS | Résumé d'un article | aller-retour | Texte, schéma de réponse facultatif, résumé | M1 |
 | MINOS | Vecteurs | aller-retour | Extraits de code, vecteurs | M2 |
 | JARVIS | Vecteurs et texte | aller-retour | Documents, questions | M2 |
 | NEXUS | Compression facultative du contexte | à décider | Contexte de code | M3 |
@@ -63,7 +63,7 @@ NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se déci
 | --- | --- | --- | --- | --- |
 | `POST /v1/summaries` | HTTP, boucle locale | JSON, 64 Kio au plus | Jeton porteur par application | `Non déterminé` ; le client supporte l'absence |
 | `GET /health/live`, `GET /health/ready` | HTTP, boucle locale | Code de statut | Aucune | Celle du processus |
-| Ollama `POST /api/chat`, `GET /api/tags` | HTTP, boucle locale | JSON | Aucune | Celle du poste |
+| Ollama `POST /api/chat`, `POST /api/generate`, `GET /api/ps`, `GET /api/status` | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON, réponse bornée à 1 Mio | Aucune | Celle du poste |
 
 Les appels directs que font aujourd'hui les clients sont décrits dans l'[étude d'intégration](../../etude/integration.md).
 
@@ -71,5 +71,5 @@ Les appels directs que font aujourd'hui les clients sont décrits dans l'[étude
 
 | Élément | Preuve | Question ouverte |
 | --- | --- | --- |
-| Contrat exposé | [OpenAPI](../../api/heimdall.yaml) | ARGOS a-t-il besoin du schéma JSON qu'il envoie aujourd'hui ? (H-04) |
+| Contrat exposé | [OpenAPI](../../api/heimdall.yaml) | — |
 | Appel au moteur | `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/ollama/OllamaAdapter.java` | — |

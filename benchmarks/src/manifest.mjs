@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { statfsSync } from 'node:fs';
 import { cpus, freemem, hostname, release, totalmem, userInfo } from 'node:os';
-import { candidates, parameterDigest, parameters, repoDir } from './config.mjs';
+import { candidates, nvidiaSmi, parameterDigest, parameters, repoDir } from './config.mjs';
 
 const gib = (bytes) => Math.round((bytes / 2 ** 30) * 10) / 10;
 
@@ -12,7 +12,7 @@ function version(command, pattern = /\d+\.\d+[\w.-]*/) {
 }
 
 function gpu() {
-  const result = spawnSync('nvidia-smi', ['--query-gpu=name,memory.total,memory.used,driver_version', '--format=csv,noheader,nounits'], { encoding: 'utf8' });
+  const result = spawnSync(nvidiaSmi, ['--query-gpu=name,memory.total,memory.used,driver_version', '--format=csv,noheader,nounits'], { encoding: 'utf8' });
   if (result.status !== 0) return null;
   return result.stdout.trim().split(/\r?\n/).map((line) => {
     const [nom, total, used, pilote] = line.split(', ');

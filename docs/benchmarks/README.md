@@ -27,6 +27,8 @@ Prérequis : Node.js 22+, Java 21, Maven 3.9+, uv, npm, Ollama et le modèle `gr
 
 **Arrêter** : Ctrl+C, ou créer `benchmarks/work/ARRET`. Relancer la même commande reprend aux séries manquantes. Le banc s'arrête seul sous 2 Gio de mémoire libre.
 
+Le banc M0 règle le gabarit du message de la passerelle sur `{text}` et son contexte sur la valeur du manifeste : tous les chemins envoient le même message au moteur.
+
 **Recommencer** : déplacer `benchmarks/work/m0`. Un corpus, un prompt, un modèle ou un paramètre modifié bloque la reprise.
 
 Le banc démarre son propre Ollama sur `127.0.0.1:11500`, cloud désactivé. Il lit le dossier désigné par `OLLAMA_MODELS`, sinon celui par défaut : l'application Ollama du poste peut en utiliser un autre. Il refuse un port déjà occupé et n'arrête que ses processus.
@@ -40,6 +42,10 @@ Le banc démarre son propre Ollama sur `127.0.0.1:11500`, cloud désactivé. Il 
 - `sorties_externes` compte les connexions hors boucle locale vues par échantillonnage, toutes les cinq secondes environ. Zéro n'exclut pas une connexion plus brève.
 - `faits_corrects` vient d'expressions régulières. `invention_critique` reste vide dans le CSV : le jugement humain est dans la [relecture](m0/relecture.md).
 - Un démarrage « à froid » décharge le modèle du GPU ; le fichier des poids reste dans le cache disque de Windows.
+
+## Mesurer la passerelle (M1)
+
+`node benchmarks/m1.mjs`, après `mvn -f prototypes/quarkus-gateway/pom.xml package`, rejoue pannes, résumés, charge et disponibilité sur un moteur dédié. Résultats : [mesures M1](m1/mesures-passerelle.md).
 
 ## Tester le banc
 

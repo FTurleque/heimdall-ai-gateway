@@ -77,7 +77,7 @@
       </plugin>
       <plugin>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>3.15.0</version>
+        <version>3.16.0</version>
         <configuration>
           <parameters>true</parameters>
           <compilerArgs><arg>-Xlint:all,-processing,-classfile,-try</arg></compilerArgs>
@@ -183,10 +183,13 @@
                 <param>io.heimdall.gateway.domain.*</param>
                 <param>io.heimdall.gateway.application.*</param>
               </targetClasses>
+              <!-- List every plain JUnit test of domain or application code: unlisted ones kill no mutant. -->
               <targetTests>
                 <param>io.heimdall.gateway.AdmissionGateTest</param>
                 <param>io.heimdall.gateway.ClientPolicyTest</param>
                 <param>io.heimdall.gateway.SummarizeUseCaseTest</param>
+                <param>io.heimdall.gateway.OutputSchemaTest</param>
+                <param>io.heimdall.gateway.EnginePolicyTest</param>
               </targetTests>
               <mutationThreshold>75</mutationThreshold>
               <timestampedReports>false</timestampedReports>

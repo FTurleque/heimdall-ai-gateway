@@ -20,6 +20,6 @@ class ArchitectureTest {
             .onlyDependOnClassesThat().resideInAnyPackage("java..", "io.heimdall.gateway.domain..", "io.heimdall.gateway.application..");
 
     @ArchTest
-    static final ArchRule ENGINE_ADAPTER_IGNORES_HTTP_RESOURCES = noClasses().that().resideInAPackage("..ollama..").should()
-            .dependOnClassesThat().resideInAPackage("..rest..");
+    static final ArchRule ENGINE_ADAPTER_DEPENDS_ON_THE_DOMAIN_ONLY = noClasses().that().resideInAPackage("..ollama..").should()
+            .dependOnClassesThat().resideInAnyPackage("..application..", "..rest..");
 }

@@ -77,7 +77,7 @@ if (archgateVersion() !== VERSIONS.archgate.version && !check) await installArch
 const found = archgateVersion();
 say(found === VERSIONS.archgate.version ? 'OK' : 'ÉCART', 'archgate', `${found ?? 'absent'} (attendu ${VERSIONS.archgate.version})`);
 if (found) {
-  const list = run(archgateCommand(), ['adr', 'list']);
+  const list = run(archgateCommand(), ['adr', 'list', '--json']);
   say(list.code === 0 ? 'OK' : 'ÉCART', 'registre Archgate', list.code === 0 ? `${JSON.parse(list.out).length} décisions` : list.err);
 }
 

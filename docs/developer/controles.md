@@ -14,17 +14,30 @@ GitHub Actions rejoue les commandes locales. [`controles.yml`](../../.github/wor
 | Dependabot : Maven, npm, pip, actions | | | oui | |
 | Campagne sur moteur réel, runner maîtrisé | oui | | sur demande | |
 
-Pas de SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un serveur de plus ne se justifie pas à cette taille. Une analyse indisponible a le statut « indéterminé », jamais « réussi ». Aucune inférence GPU ni dépense en CI par défaut.
+Pas de serveur SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un serveur de plus ne se justifie pas à cette taille. Une analyse indisponible a le statut « indéterminé », jamais « réussi ». Aucune inférence GPU ni dépense en CI par défaut.
 
 ## Contrôles de pull request
 
 « Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype » et « Secrets ». Ces noms sont ceux qu'exige la règle de la branche `main` : renommer un job impose de modifier la règle. Aucun secret n'est lu.
 
+## Essai des défauts volontaires
+
+Essai du 14 décembre 2026 : une PR en brouillon par contrôle, un seul défaut chacune, fermée sans fusion.
+
+| Défaut | Contrôle en échec | Autres contrôles | Preuve |
+| --- | --- | --- | --- |
+| Lien Markdown cassé | Fondations (Windows et Linux) | réussis | [PR 6](https://github.com/FTurleque/heimdall-ai-gateway/pull/6) |
+| Test du banc en échec | Banc | réussis | [PR 7](https://github.com/FTurleque/heimdall-ai-gateway/pull/7) |
+| Test Java en échec | Prototype | réussis | [PR 8](https://github.com/FTurleque/heimdall-ai-gateway/pull/8) |
+| Valeur secrète fictive | Secrets | réussis ; SonarCloud la signale aussi | [PR 9](https://github.com/FTurleque/heimdall-ai-gateway/pull/9) |
+
+L'analyse SonarCloud, activée sur le dépôt hors de ces workflows, commente chaque PR. Elle ne fait pas partie des contrôles exigés.
+
 ## Contrôles planifiés
 
 - OWASP Dependency-Check échoue à partir d'un score CVSS de 7, et aussi quand sa base est absente ou ne peut pas être mise à jour. Le secret facultatif `NVD_API_KEY` accélère la mise à jour ; sans lui, elle prend jusqu'à deux heures.
 - GitHub suspend les workflows planifiés d'un dépôt public après 60 jours sans activité. Les relancer : `gh workflow enable planifie.yml`.
-- Dependabot ne propose aucune montée de version pour LiteLLM et Portkey, figés par les mesures M0. Leurs correctifs de sécurité n'arrivent que si les mises à jour de sécurité Dependabot sont activées dans les réglages du dépôt.
+- Dependabot ne propose aucune montée de version pour LiteLLM et Portkey, figés par les mesures M0. Leurs correctifs de sécurité arrivent par les mises à jour de sécurité Dependabot, activées dans les réglages du dépôt.
 
 Les rapports sont conservés 14 jours.
 

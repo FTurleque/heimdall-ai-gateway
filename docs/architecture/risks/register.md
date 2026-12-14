@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.1.0  
+> **Version** : 1.2.0  
 > **LastUpdate** : 2026-12-14  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -12,7 +12,7 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 porte s
 | --- | --- |
 | **Risque** | Service inutile : Ollama direct suffit |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
-| **Signal précoce** | Constaté en M0 : chaque application a son propre moteur, et seule ARGOS utilise le sien |
+| **Signal précoce** | Chaque application a son propre moteur, seule ARGOS utilise le sien, et quatre de ses sept tâches ne sont pas des résumés |
 | **Mitigation** | Accepté par choix du propriétaire ; remise en cause à H-10 ([ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md)) |
 | **Propriétaire** | Propriétaire |
 | **Échéance** | H-10 |
@@ -56,10 +56,10 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 porte s
 | --- | --- |
 | **Risque** | Données envoyées hors du poste |
 | **Probabilité · impact · exposition** | Faible · Élevé · Moyenne |
-| **Signal précoce** | Destination inconnue |
-| **Mitigation** | Couper la route, vérifier les sorties |
+| **Signal précoce** | 503 alors que le moteur répond : cloud non déclaré désactivé |
+| **Mitigation** | Destination locale ou nommée, cloud du moteur vérifié avant chaque envoi ; couper la route, vérifier les sorties |
 | **Propriétaire** | Exploitant |
-| **Échéance** | H-05 |
+| **Échéance** | H-10 |
 
 ## R-06
 
@@ -77,33 +77,44 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 porte s
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Attente maximale trop courte |
-| **Probabilité · impact · exposition** | Élevée · Moyen · Élevée |
-| **Signal précoce** | Constaté en M0 : 8 refus sur 108 à deux clients |
-| **Mitigation** | Porter l'attente de 2 s à environ 10 s et mesurer |
+| **Probabilité · impact · exposition** | Faible · Moyen · Faible |
+| **Signal précoce** | Pire file mesurée : 8,5 s d'attente pour 10 s ([mesures M1](../../benchmarks/m1/mesures-passerelle.md#attente-et-charge)) |
+| **Mitigation** | Suivre les 429 ; réduire la file ou allonger l'attente dans le total de 30 s |
 | **Propriétaire** | Développeur |
-| **Échéance** | H-06 |
+| **Échéance** | H-10 |
 
 ## R-08
 
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Consigne parasite suivie par le modèle |
-| **Probabilité · impact · exposition** | Élevée · Moyen · Élevée |
-| **Signal précoce** | Constaté en M0 sur un article piégé sur deux |
-| **Mitigation** | Renforcer le prompt ou changer de modèle ; n'ouvrir aucun outil |
+| **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
+| **Signal précoce** | Articles piégés non suivis ; un essai ajouté sur dix l'est encore ([mesures M1](../../benchmarks/m1/mesures-passerelle.md#consignes-parasites)) |
+| **Mitigation** | Texte balisé et consigne rappelée après lui ; n'ouvrir aucun outil ; rejouer les pièges à chaque changement de modèle ou de prompt |
 | **Propriétaire** | Développeur |
-| **Échéance** | H-07 |
+| **Échéance** | H-10 |
 
 ## R-09
 
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Premier chargement plus long que l'échéance |
-| **Probabilité · impact · exposition** | Élevée · Moyen · Élevée |
-| **Signal précoce** | Constaté en M0 : plus de 120 s |
-| **Mitigation** | Précharger le modèle avant d'ouvrir le service |
+| **Probabilité · impact · exposition** | Faible · Moyen · Faible |
+| **Signal précoce** | Plus de 120 s relevées en M0 à la première lecture des poids |
+| **Mitigation** | La passerelle charge le modèle et ne se déclare prête qu'ensuite ; ARGOS supporte l'absence |
 | **Propriétaire** | Exploitant |
-| **Échéance** | H-06 |
+| **Échéance** | H-10 |
+
+## R-10
+
+| Attribut | Valeur |
+| --- | --- |
+| **Risque** | Mémoire graphique retenue par la passerelle |
+| **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
+| **Signal précoce** | 4,4 Gio tenus tant que la passerelle tourne, sur un GPU que d'autres moteurs utilisent |
+| **Mitigation** | Arrêter la passerelle hors usage ; régler `heimdall.engine.keep-alive` |
+| **Propriétaire** | Exploitant |
+| **Échéance** | H-10 |
 
 ## D-01
 
@@ -123,9 +134,9 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 porte s
 | **Dette** | Inventions critiques non détectées automatiquement |
 | **Origine** | M0 |
 | **Coût de portage** | Relecture humaine à refaire si le modèle ou le prompt change |
-| **Remboursement** | Fait pour M0 : [relecture](../../benchmarks/m0/relecture.md), aucune invention critique |
+| **Remboursement** | Faite pour le prompt de M0 ([relecture](../../benchmarks/m0/relecture.md)) ; à faire pour celui de la passerelle |
 | **Propriétaire** | Propriétaire |
-| **Échéance** | H-07 |
+| **Échéance** | H-10 |
 
 ## D-03
 
@@ -137,17 +148,6 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 porte s
 | **Remboursement** | Écrire les workflows |
 | **Propriétaire** | Développeur |
 | **Échéance** | H-09 |
-
-## D-04
-
-| Attribut | Valeur |
-| --- | --- |
-| **Dette** | Sonde qui vérifie la présence du modèle, pas son chargement |
-| **Origine** | `HealthResource` |
-| **Coût de portage** | « Prêt » peut précéder une longue attente |
-| **Remboursement** | Définir la disponibilité par le chargement |
-| **Propriétaire** | Développeur |
-| **Échéance** | H-06 |
 
 ## D-05
 
@@ -164,20 +164,9 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 porte s
 
 | Attribut | Valeur |
 | --- | --- |
-| **Dette** | Réponse 413 sans corps JSON au-delà de 1 Mio |
-| **Origine** | Limite de Quarkus |
-| **Coût de portage** | Écart au contrat |
-| **Remboursement** | Traduire cette erreur du serveur |
+| **Dette** | Réponse 413 sans corps JSON, parfois perdue, pour un envoi fragmenté de plus de 1 Mio |
+| **Origine** | Limite du serveur HTTP, qui coupe pendant la lecture |
+| **Coût de portage** | Écart au contrat pour un client qui n'annonce pas la taille |
+| **Remboursement** | Borner la lecture dans la passerelle |
 | **Propriétaire** | Développeur |
-| **Échéance** | H-04 |
-
-## D-07
-
-| Attribut | Valeur |
-| --- | --- |
-| **Dette** | Désactivation du cloud d'Ollama non vérifiée par la passerelle |
-| **Origine** | Prototype |
-| **Coût de portage** | Repose sur le réglage du moteur |
-| **Remboursement** | Vérifier au démarrage ou documenter le contrôle |
-| **Propriétaire** | Développeur |
-| **Échéance** | H-05 |
+| **Échéance** | H-10 |

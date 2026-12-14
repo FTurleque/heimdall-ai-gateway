@@ -7,9 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.heimdall.gateway.application.SummarizeUseCase;
 import io.heimdall.gateway.domain.AdmissionGate;
+import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.SummaryFailure;
 import io.heimdall.gateway.domain.SummaryFailure.Code;
 import java.time.Duration;
@@ -27,19 +29,24 @@ class SummarizeUseCaseTest {
         private Code failure;
 
         @Override
-        public String summarize(String text, Duration left) throws InterruptedException {
+        public Answer summarize(String text, OutputSchema schema, Duration left) throws InterruptedException {
             calls++;
             remaining = left;
             if (failure != null) {
                 throw new SummaryFailure(failure);
             }
             Thread.sleep(5);
-            return "résumé";
+            return new Answer.Text("résumé");
         }
 
         @Override
         public boolean ready() {
             return true;
+        }
+
+        @Override
+        public void load() {
+            calls++;
         }
     }
 
@@ -51,8 +58,8 @@ class SummarizeUseCaseTest {
 
     @Test
     void returnsTheSummaryWithItsTimings() throws InterruptedException {
-        SummarizeUseCase.Summary summary = useCase.execute("texte", System.nanoTime());
-        assertEquals("résumé", summary.text());
+        SummarizeUseCase.Summary summary = useCase.execute("texte", null, System.nanoTime());
+        assertEquals(new Answer.Text("résumé"), summary.answer());
         assertTrue(summary.engine().toMillis() >= 4);
         assertTrue(summary.queued().toMillis() < 50);
         assertTrue(engine.remaining.compareTo(Duration.ofSeconds(5)) < 0);
@@ -72,7 +79,7 @@ class SummarizeUseCaseTest {
             assertEquals(Code.INVALID_INPUT, refusal(text, System.nanoTime()));
         }
         assertEquals(0, engine.calls);
-        useCase.execute("a".repeat(SummarizeUseCase.MAX_TEXT_LENGTH), System.nanoTime());
+        useCase.execute("a".repeat(SummarizeUseCase.MAX_TEXT_LENGTH), null, System.nanoTime());
         assertEquals(1, engine.calls);
     }
 
@@ -98,7 +105,16 @@ class SummarizeUseCaseTest {
         assertEquals(0, gate.active());
     }
 
+    @Test
+    void aWaitCutShortByTheTotalTimeIsATimeout() throws InterruptedException {
+        try (AdmissionGate.Permit running = gate.acquire(Duration.ZERO)) {
+            assertEquals(Code.TIMEOUT, refusal("texte", System.nanoTime() - Duration.ofSeconds(5).minusMillis(20).toNanos()));
+        }
+        assertEquals(0, engine.calls);
+        assertEquals(0, gate.queued());
+    }
+
     private Code refusal(String text, long receivedAt) {
-        return assertThrows(SummaryFailure.class, () -> useCase.execute(text, receivedAt)).code();
+        return assertThrows(SummaryFailure.class, () -> useCase.execute(text, null, receivedAt)).code();
     }
 }

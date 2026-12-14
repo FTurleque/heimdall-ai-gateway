@@ -1,10 +1,10 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.2.0  
+> **Version** : 1.3.0  
 > **LastUpdate** : 2026-12-14  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
-Les vues décrivent le prototype M0, seul code existant. La cible jusqu'à M1 est décidée par [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md).
+Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md).
 
 ## 5.1 Niveau 1 — Conteneurs
 
@@ -40,7 +40,7 @@ C4Container
 | --- | --- |
 | **Responsabilité** | Décider si une application peut utiliser le moteur, et quand |
 | **Interfaces exposées** | `POST /v1/summaries`, `GET /health/live`, `GET /health/ready` |
-| **Interfaces consommées** | Ollama : `POST /api/chat`, `GET /api/tags` |
+| **Interfaces consommées** | Ollama : `POST /api/chat`, `POST /api/generate`, `GET /api/ps`, `GET /api/status` |
 | **Dépendances** | Configuration locale ; aucune base |
 | **Code source** | `prototypes/quarkus-gateway/` |
 
@@ -63,6 +63,8 @@ C4Component
         Component(summarizeUseCase, "SummarizeUseCase", "Java", "Enchaîne droit, validation, admission et appel")
         Component(inferencePort, "«interface» InferencePort", "Java", "Contrat d'inférence du domaine")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
+        Component(outputSchema, "OutputSchema", "Java", "Borne le schéma de réponse et vérifie la sortie")
+        Component(modelKeeper, "ModelKeeper", "Java", "Garde le modèle chargé")
     }
 
     System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
@@ -73,7 +75,10 @@ C4Component
     Rel(summarizeUseCase, clientPolicy, "Vérifie le droit")
     Rel(summarizeUseCase, admissionGate, "Demande une place")
     Rel(summarizeUseCase, inferencePort, "Demande un résumé")
-    Rel(healthResource, inferencePort, "Vérifie le modèle")
+    Rel(healthResource, inferencePort, "Vérifie le modèle chargé")
+    Rel(summaryResource, outputSchema, "Construit le schéma")
+    Rel(ollamaAdapter, outputSchema, "Vérifie la sortie")
+    Rel(modelKeeper, inferencePort, "Demande le chargement")
     Rel(ollamaAdapter, inferencePort, "Implémente")
     Rel(ollamaAdapter, ollama, "Appelle", "HTTP/JSON")
 
@@ -86,27 +91,29 @@ C4Component
 
 | Composant | Dépendances | Code source (`prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
 | --- | --- | --- |
-| SummaryResource | SummarizeUseCase | `rest/SummaryResource.java`, erreurs dans `rest/FailureResponses.java` |
+| SummaryResource | SummarizeUseCase, OutputSchema | `rest/SummaryResource.java`, erreurs dans `rest/FailureResponses.java`, refus d'un corps trop grand dans `rest/OversizedBody.java` |
 | HealthResource | InferencePort | `rest/HealthResource.java` |
 | SummarizeUseCase | ClientPolicy, AdmissionGate, InferencePort | `application/SummarizeUseCase.java` |
 | ClientPolicy | JDK | `domain/ClientPolicy.java` |
 | AdmissionGate | JDK | `domain/AdmissionGate.java` |
-| InferencePort | JDK | `domain/InferencePort.java` |
-| OllamaAdapter | InferencePort, Ollama | `ollama/OllamaAdapter.java` |
+| InferencePort | JDK | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
+| OutputSchema | JDK | `domain/OutputSchema.java` |
+| ModelKeeper | InferencePort | `application/ModelKeeper.java` |
+| OllamaAdapter | InferencePort, Ollama | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java` ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, et lance `ModelKeeper`.
 
-Cible M1 sans code : compteurs bornés par client, opération et issue (H-06).
+Les compteurs par client, opération et issue viennent après H-08 ; le journal par demande en tient lieu.
 
 ## 5.3 Niveau 3 — Code
 
-**Type** : UML `classDiagram` · **Portée** : admission et port d'inférence
+**Type** : UML `classDiagram` · **Portée** : admission, schéma de réponse et port d'inférence
 
 ```mermaid
 classDiagram
     class SummarizeUseCase {
         +authorize(token) Client
-        +execute(text, receivedAtNanos) Summary
+        +execute(text, schema, receivedAtNanos) Summary
     }
     class ClientPolicy {
         +authorize(token, operation) Client
@@ -121,8 +128,19 @@ classDiagram
     }
     class InferencePort {
         <<interface>>
-        +summarize(text, remaining) String
+        +summarize(text, schema, remaining) Answer
         +ready() boolean
+        +load() void
+    }
+    class Answer {
+        <<interface>>
+    }
+    class OutputSchema {
+        +of(definition) OutputSchema
+        +accepts(value) boolean
+    }
+    class ModelKeeper {
+        +close() void
     }
     class OllamaAdapter {
         <<adapter>>
@@ -132,13 +150,16 @@ classDiagram
     SummarizeUseCase --> InferencePort : demande un résumé
     AdmissionGate --> Permit : délivre
     InferencePort <|.. OllamaAdapter : implémente
+    InferencePort --> Answer : renvoie
+    InferencePort --> OutputSchema : reçoit
+    ModelKeeper --> InferencePort : charge le modèle
 ```
 
 | Paquet | Dépendances permises, contrôlées par `ArchitectureTest` |
 | --- | --- |
 | `domain` | JDK seulement |
 | `application` | `domain` |
-| `rest` | `application`, `domain` |
+| `rest` | `application`, `domain`, `ollama` pour l'assemblage |
 | `ollama` | `domain` |
 
 Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../benchmarks/README.md).
@@ -148,4 +169,4 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Élément | Preuve | Question ouverte |
 | --- | --- | --- |
 | Composants | Fichiers cités ci-dessus | — |
-| Compteurs | Aucun code | Lesquels conserver en M1 ? |
+| Compteurs | Aucun code, après H-08 | — |

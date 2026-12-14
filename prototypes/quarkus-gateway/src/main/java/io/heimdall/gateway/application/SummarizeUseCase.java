@@ -1,9 +1,11 @@
 package io.heimdall.gateway.application;
 
 import io.heimdall.gateway.domain.AdmissionGate;
+import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.SummaryFailure;
 import java.time.Duration;
 
@@ -13,8 +15,8 @@ public final class SummarizeUseCase {
     public static final String OPERATION = "summary";
     public static final int MAX_TEXT_LENGTH = 12_000;
 
-    /** Completed summary and the time spent waiting and in the engine. */
-    public record Summary(String text, Duration queued, Duration engine) {
+    /** Completed answer and the time spent waiting and in the engine. */
+    public record Summary(Answer answer, Duration queued, Duration engine) {
     }
 
     private final ClientPolicy policy;
@@ -35,17 +37,34 @@ public final class SummarizeUseCase {
         return policy.authorize(token, OPERATION);
     }
 
-    /** Runs after {@link #authorize}. The total time starts at {@code receivedAtNanos}. */
-    public Summary execute(String text, long receivedAtNanos) throws InterruptedException {
+    /**
+     * Runs after {@link #authorize}. The total time starts at {@code receivedAtNanos}.
+     *
+     * @param schema schema the answer must follow, or {@code null} for a plain summary
+     */
+    public Summary execute(String text, OutputSchema schema, long receivedAtNanos) throws InterruptedException {
         if (text == null || text.isBlank() || text.length() > MAX_TEXT_LENGTH) {
             throw new SummaryFailure(SummaryFailure.Code.INVALID_INPUT);
         }
         long waitingSince = System.nanoTime();
-        Duration remaining = remaining(receivedAtNanos);
-        try (AdmissionGate.Permit permit = gate.acquire(remaining.compareTo(maxWait) < 0 ? remaining : maxWait)) {
+        try (AdmissionGate.Permit permit = admit(receivedAtNanos)) {
             long startedAt = System.nanoTime();
-            String summary = inference.summarize(text, remaining(receivedAtNanos));
-            return new Summary(summary, Duration.ofNanos(startedAt - waitingSince), Duration.ofNanos(System.nanoTime() - startedAt));
+            Answer answer = inference.summarize(text, schema, remaining(receivedAtNanos));
+            return new Summary(answer, Duration.ofNanos(startedAt - waitingSince), Duration.ofNanos(System.nanoTime() - startedAt));
+        }
+    }
+
+    /** An exhausted queue wait is BUSY; a wait cut short by the total time is TIMEOUT. */
+    private AdmissionGate.Permit admit(long receivedAtNanos) throws InterruptedException {
+        Duration remaining = remaining(receivedAtNanos);
+        boolean deadlineFirst = remaining.compareTo(maxWait) < 0;
+        try {
+            return gate.acquire(deadlineFirst ? remaining : maxWait);
+        } catch (SummaryFailure refused) {
+            if (deadlineFirst) {
+                remaining(receivedAtNanos);
+            }
+            throw refused;
         }
     }
 

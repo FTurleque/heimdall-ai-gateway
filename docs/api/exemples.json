@@ -1,15 +1,25 @@
 {
   "description": "Exemples synthétiques du contrat proposé, validés contre les schémas d'OpenAPI.",
   "cases": [
-    { "name": "demande valide", "schema": "Input", "valid": true, "value": { "text": "Une bibliothèque municipale ouvre samedi." } },
-    { "name": "texte vide", "schema": "Input", "valid": false, "value": { "text": "" } },
-    { "name": "texte blanc", "schema": "Input", "valid": false, "value": { "text": "   " } },
-    { "name": "texte absent", "schema": "Input", "valid": false, "value": {} },
-    { "name": "route imposée par le client", "schema": "Input", "valid": false, "value": { "text": "Bonjour.", "model": "autre" } },
-    { "name": "adresse imposée par le client", "schema": "Input", "valid": false, "value": { "text": "Bonjour.", "url": "http://exemple.invalid" } },
-    { "name": "résumé valide", "schema": "Result", "valid": true, "value": { "requestId": "7c1d36d9-089b-469d-836c-443cb22a8cdc", "summary": "La bibliothèque ouvre samedi." } },
-    { "name": "identifiant non conforme", "schema": "Result", "valid": false, "value": { "requestId": "42", "summary": "La bibliothèque ouvre samedi." } },
-    { "name": "erreur valide", "schema": "Failure", "valid": true, "value": { "requestId": "7c1d36d9-089b-469d-836c-443cb22a8cdc", "code": "BUSY" } },
-    { "name": "code d'erreur inconnu", "schema": "Failure", "valid": false, "value": { "requestId": "7c1d36d9-089b-469d-836c-443cb22a8cdc", "code": "OUPS" } }
+    { "name":"demande valide","schema":"Input","valid":true,"value":{"text":"Une bibliothèque municipale ouvre samedi."} },
+    { "name":"texte vide","schema":"Input","valid":false,"value":{"text":""} },
+    { "name":"texte blanc","schema":"Input","valid":false,"value":{"text":"   "} },
+    { "name":"texte absent","schema":"Input","valid":false,"value":{} },
+    { "name":"route imposée par le client","schema":"Input","valid":false,"value":{"text":"Bonjour.","model":"autre"} },
+    { "name":"adresse imposée par le client","schema":"Input","valid":false,"value":{"text":"Bonjour.","url":"http://exemple.invalid"} },
+    { "name":"résumé valide","schema":"Result","valid":true,"value":{"requestId":"7c1d36d9-089b-469d-836c-443cb22a8cdc","summary":"La bibliothèque ouvre samedi."} },
+    { "name":"identifiant non conforme","schema":"Result","valid":false,"value":{"requestId":"42","summary":"La bibliothèque ouvre samedi."} },
+    { "name":"erreur valide","schema":"Failure","valid":true,"value":{"requestId":"7c1d36d9-089b-469d-836c-443cb22a8cdc","code":"BUSY"} },
+    { "name":"code d'erreur inconnu","schema":"Failure","valid":false,"value":{"requestId":"7c1d36d9-089b-469d-836c-443cb22a8cdc","code":"OUPS"} },
+    { "name":"demande avec le schéma de résumé d’ARGOS","schema":"Input","valid":true,"value":{"text":"Bonjour.","responseSchema":{"type":"object","properties":{"resume":{"type":"string"}},"required":["resume"]}} },
+    { "name":"demande avec le schéma de fiche d’ARGOS","schema":"Input","valid":true,"value":{"text":"Bonjour.","responseSchema":{"type":"object","properties":{"resume":{"type":"string"},"dateEffet":{"type":"string","format":"date"}},"required":["resume","dateEffet"]}} },
+    { "name":"schéma avec référence externe","schema":"Input","valid":false,"value":{"text":"Bonjour.","responseSchema":{"type":"object","$ref":"http://exemple.invalid/schema.json"}} },
+    { "name":"référence dans une propriété","schema":"Input","valid":false,"value":{"text":"Bonjour.","responseSchema":{"type":"object","properties":{"a":{"$ref":"#/a"}}}} },
+    { "name":"motif imposé par le schéma","schema":"Input","valid":false,"value":{"text":"Bonjour.","responseSchema":{"type":"object","properties":{"a":{"type":"string","pattern":"a+"}}}} },
+    { "name":"racine qui n’est pas un objet","schema":"Input","valid":false,"value":{"text":"Bonjour.","responseSchema":{"type":"string"}} },
+    { "name":"schéma nul","schema":"Input","valid":false,"value":{"text":"Bonjour.","responseSchema":null} },
+    { "name":"réponse selon un schéma","schema":"Result","valid":true,"value":{"requestId":"7c1d36d9-089b-469d-836c-443cb22a8cdc","output":{"resume":"La bibliothèque ouvre samedi."}} },
+    { "name":"résumé et objet à la fois","schema":"Result","valid":false,"value":{"requestId":"7c1d36d9-089b-469d-836c-443cb22a8cdc","summary":"Texte.","output":{}} },
+    { "name":"ni résumé ni objet","schema":"Result","valid":false,"value":{"requestId":"7c1d36d9-089b-469d-836c-443cb22a8cdc"} }
   ]
 }

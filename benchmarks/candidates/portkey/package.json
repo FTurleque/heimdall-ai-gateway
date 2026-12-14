@@ -2,5 +2,11 @@
   "name": "heimdall-candidate-portkey",
   "private": true,
   "description": "Version épinglée de Portkey Gateway mesurée en M0",
-  "dependencies": { "@portkey-ai/gateway": "1.15.2" }
+  "dependencies": {
+    "@portkey-ai/gateway": "1.15.2"
+  },
+  "overrides": {
+    "@hono/node-server": "2.1.3 - 2",
+    "zod": "^4.6.6"
+  }
 }
