@@ -47,7 +47,9 @@ ARGOS vérifie d'abord ses droits et son quota d'espace. L'adaptateur envoie le 
 
 ## Vecteurs — invariant de lecture et d'écriture
 
-Associer à l'index la signature du modèle (digest immuable), la dimension, la normalisation, la préparation des entrées, la version de découpage et la distance utilisée. Les requêtes et documents d'un index doivent rester compatibles. Une dimension identique seule est insuffisante.
+Associer à l'index la signature du modèle (digest immuable), la dimension, la normalisation, la préparation des entrées, la version de référence du moteur, la version de découpage et la distance utilisée ([DATA-001](../architecture/adr/DATA-001-compatibilite-vectorielle.md), proposé). Les requêtes et documents d'un index doivent rester compatibles. Ni une dimension ni un condensé de modèle identiques ne suffisent : deux versions d'Ollama peuvent produire des espaces différents ([mesure](../benchmarks/m2/signature-vectorielle.md)). Une version du moteur se qualifie à la main sur des textes témoins avant d'être tenue pour équivalente.
+
+Une application prépare ses documents et ses requêtes de la même façon : sur certains modèles, la forme Unicode, les espaces ou les fins de ligne changent le vecteur. L'opération vectorielle proposée, `POST /v1/vectors`, est décrite dans le changement `contrat-vectoriel` ; elle n'est pas livrée.
 
 1. Relever les signatures sur les index pgvector et Qdrant. Si une signature manque, bloquer la bascule et qualifier sur une copie.
 2. Rejouer un corpus synthétique ordonné contenant accents, doublons, texte long et cas limites. Vérifier le nombre, l'ordre, la dimension et la finitude des valeurs. Demander [truncate=false](https://docs.ollama.com/api/embed) pour détecter les entrées trop longues.

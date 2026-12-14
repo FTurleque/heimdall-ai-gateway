@@ -72,7 +72,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/VectorFailure'
         '413':
-          description: 'TOO_LARGE : corps, nombre de textes ou longueur d''un texte au-delà des bornes.'
+          description: 'TOO_LARGE : corps, nombre de textes ou longueur d''un texte au-delà des bornes. Un corps envoyé par morceaux au-delà de 1 Mio est coupé par le serveur, qui répond 413 sans corps.'
           content:
             application/json:
               schema:
@@ -96,7 +96,7 @@ paths:
                 code: CONTEXT_LIMIT
                 textIndex: 1
         '429':
-          description: 'BUSY : file ou quota saturé.'
+          description: 'BUSY : file pleine, attente maximale dépassée ou quota saturé.'
           content:
             application/json:
               schema:
@@ -114,8 +114,8 @@ paths:
                 code: BAD_RESPONSE
         '503':
           description: >-
-            UNAVAILABLE : moteur ou modèle indisponible, ou modèle ou moteur remplacé
-            pendant la demande (VEC-03).
+            UNAVAILABLE : moteur ou modèle indisponible, cloud du moteur non désactivé, ou
+            modèle ou moteur remplacé pendant la demande (VEC-03).
           content:
             application/json:
               schema:
