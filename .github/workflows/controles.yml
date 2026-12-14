@@ -100,8 +100,9 @@ jobs:
       - name: Installer Gitleaks
         working-directory: ${{ runner.temp }}
         run: |
-          curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl --proto '=https' -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict
           tar -xzf gitleaks.tar.gz gitleaks
+      # --log-opts=HEAD: the history of this change only, never of the other fetched branches.
       - name: Analyser tout l'historique
-        run: '"${RUNNER_TEMP}/gitleaks" git --redact --no-banner --verbose .'
+        run: '"${RUNNER_TEMP}/gitleaks" git --redact --no-banner --verbose --log-opts=HEAD .'

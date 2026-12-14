@@ -20,7 +20,7 @@ function documents() {
   const top = fs.readdirSync(ROOT).filter((name) => name.endsWith('.md'));
   const nested = ['docs', 'openspec', 'prototypes', 'benchmarks', '.github', '.archgate'].flatMap((directory) => walk(ROOT, directory))
     .filter((file) => file.endsWith('.md') && !/(^|\/)(node_modules|target|work)\//.test(file));
-  return [...top, ...nested].sort();
+  return [...top, ...nested].sort((left, right) => left.localeCompare(right));
 }
 
 const withoutCode = (text) => text.replace(/^(```|~~~)[\s\S]*?^\1[ \t]*$/gm, '').replace(/`[^`\n]*`/g, '');
@@ -51,7 +51,7 @@ const checks = {
 
   async registry(problems) {
     ensure(problems, archgateVersion() === VERSIONS.archgate.version, `archgate ${archgateVersion() ?? 'absent'}, attendu ${VERSIONS.archgate.version}`);
-    const result = run(archgateCommand(), ['adr', 'list'], { cwd: ROOT });
+    const result = run(archgateCommand(), ['adr', 'list', '--json'], { cwd: ROOT });
     const listed = result.code === 0 ? JSON.parse(result.out).map((adr) => adr.id).sort() : [];
     const files = walk(ROOT, REGISTRY).filter((file) => file.endsWith('.md')).map((file) => /([A-Z]+-\d{3})-[^/]+$/.exec(file)?.[1] ?? file).sort();
     ensure(problems, files.length > 0 && listed.join() === files.join(), `décisions reconnues [${listed}] différentes des fichiers [${files}]`);

@@ -3,13 +3,12 @@ import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync } f
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { windows, workDir } from './config.mjs';
+import { nvidiaSmi, windows, workDir } from './config.mjs';
 
-/** Java 21 runtime: HEIMDALL_JAVA_HOME, then JAVA_HOME, then the one Maven uses, then PATH. */
+/** Java 21 runtime: HEIMDALL_JAVA_HOME, then JAVA_HOME, then PATH. */
 export function findJava() {
   const executable = (home) => join(home, 'bin', windows ? 'java.exe' : 'java');
-  const maven = spawnSync('mvn -v', { encoding: 'utf8', shell: true });
-  const homes = [process.env.HEIMDALL_JAVA_HOME, process.env.JAVA_HOME, /runtime: (.+)/.exec(maven.stdout ?? '')?.[1]?.trim()];
+  const homes = [process.env.HEIMDALL_JAVA_HOME, process.env.JAVA_HOME];
   for (const file of [...homes.filter(Boolean).map(executable).filter(existsSync), 'java']) {
     const version = spawnSync(file, ['-version'], { encoding: 'utf8' });
     if (/version "21[."]/.test(version.stderr ?? '')) return file;
@@ -70,7 +69,7 @@ export async function startProcess({ id, file, args, env, port, ready, timeoutMs
 async function stopTree(child, log) {
   if (child.exitCode === null && child.signalCode === null) {
     const exited = new Promise((resolve) => { child.once('exit', resolve); });
-    if (windows) spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true });
+    if (windows) spawnSync(join(process.env.SystemRoot, 'System32', 'taskkill.exe'), ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true });
     else process.kill(-child.pid, 'SIGTERM');
     await Promise.race([exited, sleep(10_000)]);
   }
@@ -111,7 +110,7 @@ function linuxSample(root) {
   }
   const tree = processes.filter(({ pid }) => ids.has(pid));
   const sum = (field) => tree.reduce((total, item) => total + item[field], 0);
-  const sockets = spawnSync('ss', ['-Htnp'], { encoding: 'utf8' });
+  const sockets = spawnSync('/usr/bin/ss', ['-Htnp'], { encoding: 'utf8' });
   const owned = (line) => [...ids].some((pid) => line.includes(`pid=${pid},`));
   const loopback = (line) => /\s(127\.\S+|\[::1\]:\S+|\[::ffff:127\.\S+)\s+users/.test(line);
   const remote = sockets.status === 0 ? sockets.stdout.split('\n').filter((line) => owned(line) && !loopback(line)).length : null;
@@ -141,7 +140,7 @@ export function startSampler(pid) {
     child.stdout.on('data', (chunk) => {
       const parts = (rest + chunk).split(/\r?\n/);
       rest = parts.pop();
-      parts.forEach(handle);
+      for (const line of parts) handle(line);
     });
     children.push(child);
   };
@@ -157,7 +156,7 @@ export function startSampler(pid) {
     // The witness adds no process: its additional memory and CPU are zero by construction.
     Object.assign(latest, { rss_mio: 0, cpu_pct: 0 });
   }
-  lines('nvidia-smi', ['--query-gpu=memory.used', '--format=csv,noheader,nounits', '-lms', '1000'], process.env, (line) => {
+  lines(nvidiaSmi, ['--query-gpu=memory.used', '--format=csv,noheader,nounits', '-lms', '1000'], process.env, (line) => {
     if (/^\d+$/.test(line.trim())) latest.vram_mio = Number(line);
   });
   return {

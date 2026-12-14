@@ -2,8 +2,8 @@
 
 ## 1. Pull requests
 
-- [ ] 1.1 H-09 — Écrire `.github/workflows/controles.yml`. Fin : fondations sous Windows et Linux, banc, `mvn verify` et Gitleaks réussissent. Preuve : exécution liée
-- [ ] 1.2 H-09 — Provoquer un défaut par contrôle sur une branche dédiée. Dépend de : 1.1. Fin : chaque défaut est détecté par le contrôle visé. Preuve : tableau des exécutions dans `docs/developer/controles.md`
+- [x] 1.1 H-09 — Écrire `.github/workflows/controles.yml`. Fin : fondations sous Windows et Linux, banc, `mvn verify` et Gitleaks réussissent. Preuve : [exécution](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/49180997917)
+- [x] 1.2 H-09 — Provoquer un défaut par contrôle sur une branche dédiée. Dépend de : 1.1. Fin : chaque défaut est détecté par le contrôle visé. Preuve : tableau des exécutions dans `docs/developer/controles.md`
 - [ ] 1.3 H-09 — **(manuelle, propriétaire)** Rendre les contrôles obligatoires sur `main`. Dépend de : 1.2. Preuve : règle de branche
 
 ## 2. Contrôles planifiés
