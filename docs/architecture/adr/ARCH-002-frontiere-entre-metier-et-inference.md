@@ -55,7 +55,7 @@ Conserver les quotas par espace chez ARGOS. Exposer une opération de résumé v
 ### Negative
 
 - Chaque client maintient un adaptateur.
-- Le schéma JSON qu'ARGOS demande aujourd'hui n'est pas transmis : point à trancher en H-04.
+- Le schéma JSON facultatif d'ARGOS élargit le contrat ([ARCH-003](ARCH-003-reprise-jusqu-a-m1.md)).
 
 ### Neutral
 

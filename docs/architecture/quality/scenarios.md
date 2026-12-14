@@ -1,7 +1,7 @@
 # Scénarios qualité
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-13  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-14  
 > **But** : Détailler chaque scénario qualité avec ses sept attributs et son propriétaire.
 
 ## QS-01
@@ -17,7 +17,7 @@
 | **Seuil** | 0 |
 | **Méthode de vérification** | T05, T06 |
 | **Propriétaire** | Propriétaire du projet |
-| **État** | Non vérifié avec ARGOS. Prototype : aucune connexion externe observée par échantillonnage |
+| **État** | Non vérifié avec ARGOS. Passerelle : destination et cloud du moteur contrôlés par `EnginePolicyTest` et `SummaryContractTest` ; aucune connexion externe observée par échantillonnage en M0 |
 | **Décision** | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) |
 
 ## QS-02
@@ -33,8 +33,8 @@
 | **Seuil** | 1 active, 4 en file |
 | **Méthode de vérification** | T04 |
 | **Propriétaire** | Propriétaire du projet |
-| **État** | Vérifié sur le prototype |
-| **Décision** | [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) |
+| **État** | Vérifié : `SummaryContractTest` et [charge sur moteur réel](../../benchmarks/m1/mesures-passerelle.md#attente-et-charge) |
+| **Décision** | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
 
 ## QS-03
 
@@ -49,7 +49,7 @@
 | **Seuil** | 0 |
 | **Méthode de vérification** | T06 |
 | **Propriétaire** | Propriétaire du projet |
-| **État** | Vérifié sur le prototype, sauf métriques et traces, qui n'existent pas |
+| **État** | Vérifié par `SummaryContractTest` et sur moteur réel ; métriques et traces n'existent pas |
 | **Décision** | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) |
 
 ## QS-04
@@ -97,7 +97,7 @@
 | **Seuil** | 0 |
 | **Méthode de vérification** | T05 |
 | **Propriétaire** | Propriétaire du projet |
-| **État** | Partiel : prototype vérifié, ARGOS non essayé |
+| **État** | Partiel : passerelle vérifiée, ARGOS non essayé |
 | **Décision** | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md) |
 
 ## QS-07
@@ -114,7 +114,7 @@
 | **Méthode de vérification** | EVAL-04, EVAL-05 |
 | **Propriétaire** | Propriétaire du projet |
 | **État** | Mesuré sur un poste. Prototype : 16 ms au plus à 1 et 2 clients, 179 Mio ; non comparable à 6 clients |
-| **Décision** | [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) |
+| **Décision** | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
 
 ## QS-08
 
@@ -132,4 +132,4 @@
 | **État** | Non vérifié |
 | **Décision** | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md) |
 
-Recette : [T01 à T10](../../etude/validation.md). Mesures : [rapport M0](../../benchmarks/m0/rapport-m0.md).
+Recette : [T01 à T10](../../etude/validation.md). Mesures : [rapport M0](../../benchmarks/m0/rapport-m0.md), [mesures M1](../../benchmarks/m1/mesures-passerelle.md).

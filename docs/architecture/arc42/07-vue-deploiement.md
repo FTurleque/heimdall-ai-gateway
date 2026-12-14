@@ -1,7 +1,7 @@
 # 7. Vue de déploiement
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-13  
+> **Version** : 1.3.0  
+> **LastUpdate** : 2026-12-14  
 > **But** : Décrire les nœuds, les zones réseau et la façon de déployer et de revenir en arrière.
 
 ## 7.1 Environnements
@@ -16,7 +16,7 @@
 
 ## 7.2 Profil Windows natif
 
-**Type** : `C4Deployment` · **Portée** : poste de référence · Cible non retenue par [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md)
+**Type** : `C4Deployment` · **Portée** : poste de référence · Cible M1 ([ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md))
 
 ```mermaid
 C4Deployment
@@ -42,11 +42,11 @@ C4Deployment
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="3")
 ```
 
-Les autres processus du même utilisateur peuvent toujours joindre Ollama directement. Ce profil suppose un poste de confiance.
+Ollama démarre avec `OLLAMA_NO_CLOUD=1` : sans cela la passerelle refuse toute inférence. Les autres processus du même utilisateur peuvent toujours joindre Ollama directement. Ce profil suppose un poste de confiance.
 
 ## 7.3 Profil Docker Compose
 
-**Type** : `C4Deployment` · **Portée** : moteur isolé · Cible non retenue par ARCH-001, jamais exécutée
+**Type** : `C4Deployment` · **Portée** : moteur isolé · Cible M1 (H-10), jamais exécutée
 
 ```mermaid
 C4Deployment
@@ -75,6 +75,8 @@ C4Deployment
     UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
 ```
 
+La passerelle vise alors le moteur par son nom : ce nom figure dans `heimdall.engine.allowed-hosts`, et le conteneur du moteur porte `OLLAMA_NO_CLOUD=1`. La passerelle écoute sur `127.0.0.1` par défaut ; son adresse dans le conteneur et sa publication restent à qualifier en H-10.
+
 ## 7.4 Protocoles et flux réseau
 
 | Source | Destination | Protocole | Port | Chiffré | Authentifié |
@@ -83,13 +85,15 @@ C4Deployment
 | Exploitant | Passerelle, sondes | HTTP | 8085 | Non, boucle locale | Non |
 | Passerelle | Ollama | HTTP | 11434 | Non, local | Non |
 
+La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
+
 `localhost` désigne l'hôte depuis Windows, le conteneur depuis un conteneur, et dépend du mode réseau depuis WSL. Joindre l'hôte depuis un conteneur demande une adresse dédiée, à qualifier en H-10.
 
 ## 7.5 Déploiement et retour arrière
 
 | | |
 | --- | --- |
-| **Artefact déployé** | `Non déterminé` pour M1. Prototype : `target/quarkus-app/` |
+| **Artefact déployé** | `prototypes/quarkus-gateway/target/quarkus-app/`, construit sur le poste. Empaquetage distribué : `Non déterminé` |
 | **Procédure** | [Guide d'exploitation](../../etude/exploitation.md) |
 | **Interruption de service** | Oui, une seule instance ; les clients continuent sans résumé |
 | **Retour arrière** | Suspendre les admissions, rétablir le fournisseur direct des clients, restaurer les versions |

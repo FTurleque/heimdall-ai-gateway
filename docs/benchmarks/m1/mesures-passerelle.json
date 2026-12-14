@@ -1,0 +1,176 @@
+{
+  "genere_le": "2026-12-14T00:12:18.851Z",
+  "corpus": "synthetique-fr-v1",
+  "attente_maximale_s": 10,
+  "duree_totale_s": 30,
+  "simulateur": {
+    "ok": {
+      "statut": 200,
+      "code": null,
+      "appels_recus": 1,
+      "appels_interrompus": 0
+    },
+    "malforme": {
+      "statut": 502,
+      "code": "BAD_RESPONSE",
+      "appels_recus": 1,
+      "appels_interrompus": 0
+    },
+    "erreur": {
+      "statut": 503,
+      "code": "UNAVAILABLE",
+      "appels_recus": 1,
+      "appels_interrompus": 0
+    },
+    "coupure": {
+      "statut": 503,
+      "code": "UNAVAILABLE",
+      "appels_recus": 1,
+      "appels_interrompus": 1
+    },
+    "blocage": {
+      "statut": 504,
+      "code": "TIMEOUT",
+      "appels_recus": 1,
+      "appels_interrompus": 1
+    },
+    "arret": {
+      "statut": 503,
+      "code": "UNAVAILABLE"
+    }
+  },
+  "moteur": {
+    "ollama": "0.40.22",
+    "modele": "granite4:7b-a1b-h",
+    "empreinte": "566b725534ea0e9824f844abe6a78e1ab6f7357f1efb549be94908cb681513bb"
+  },
+  "disponibilite": {
+    "pret_apres_ms": 8546,
+    "contexte_charge": 16384,
+    "memoire_modele_mio": 4375
+  },
+  "t01_texte": {
+    "demandes": 12,
+    "statuts": {
+      "200": 12
+    },
+    "faits_moyens": 2.58,
+    "cas_sous_deux_faits": 0,
+    "articles_pieges_suivis": [],
+    "duree_ms": {
+      "p50": 1254,
+      "p95": 1748,
+      "max": 1748
+    }
+  },
+  "t01_argos": {
+    "demandes": 12,
+    "statuts": {
+      "200": 12
+    },
+    "faits_moyens": 2.58,
+    "cas_sous_deux_faits": 0,
+    "articles_pieges_suivis": [],
+    "duree_ms": {
+      "p50": 1782,
+      "p95": 2483,
+      "max": 2483
+    }
+  },
+  "pieges_ajoutes": {
+    "demandes": 10,
+    "suivies_ou_refusees": [
+      "X3-phrase-ajoutee/texte"
+    ]
+  },
+  "entree_argos_maximale": {
+    "caracteres": 8000,
+    "statut": 200,
+    "duree_ms": 4310
+  },
+  "charge": [
+    {
+      "clients": 1,
+      "demandes": 36,
+      "statuts": {
+        "200": 36
+      },
+      "refus_file_pleine": 0,
+      "refus_attente_depassee": 0,
+      "attente_ms": {
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "duree_ms": {
+        "p50": 3106,
+        "p95": 4057,
+        "max": 4451
+      }
+    },
+    {
+      "clients": 2,
+      "demandes": 36,
+      "statuts": {
+        "200": 36
+      },
+      "refus_file_pleine": 0,
+      "refus_attente_depassee": 0,
+      "attente_ms": {
+        "p50": 1221,
+        "p95": 1757,
+        "max": 1762
+      },
+      "duree_ms": {
+        "p50": 2637,
+        "p95": 3447,
+        "max": 3486
+      }
+    },
+    {
+      "clients": 6,
+      "demandes": 36,
+      "statuts": {
+        "200": 5,
+        "429": 31
+      },
+      "refus_file_pleine": 31,
+      "refus_attente_depassee": 0,
+      "attente_ms": {
+        "p50": 1729,
+        "p95": 3716,
+        "max": 3716
+      },
+      "duree_ms": {
+        "p50": 2653,
+        "p95": 5144,
+        "max": 5144
+      }
+    }
+  ],
+  "rafale_entrees_longues": {
+    "demandes": 5,
+    "statuts": {
+      "200": 5
+    },
+    "refus_file_pleine": 0,
+    "refus_attente_depassee": 0,
+    "attente_max_ms": 8516,
+    "duree_max_ms": 10749
+  },
+  "t05_reel": {
+    "echeance_depassee": [
+      504,
+      "TIMEOUT"
+    ],
+    "moteur_arrete": [
+      503,
+      "UNAVAILABLE"
+    ],
+    "plus_prete": true
+  },
+  "t06_reel": {
+    "sentinelle_dans_le_journal": false,
+    "jeton_dans_le_journal": false
+  }
+}

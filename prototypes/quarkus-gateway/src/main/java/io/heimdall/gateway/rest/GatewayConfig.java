@@ -5,6 +5,7 @@ import io.smallrye.config.WithDefault;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /** Server-side policy. Nothing here can be changed by a request. */
@@ -22,15 +23,27 @@ public interface GatewayConfig {
     interface Engine {
         URI url();
 
+        /** Hosts accepted besides loopback, for an isolated container network. */
+        Optional<Set<String>> allowedHosts();
+
         String model();
 
         String instruction();
+
+        String messageTemplate();
 
         int contextTokens();
 
         int outputTokens();
 
         int seed();
+
+        Duration keepAlive();
+
+        Duration loadTimeout();
+
+        /** Time between two loads or extensions of the approved model. */
+        Duration refreshPeriod();
     }
 
     /** Load limits. */

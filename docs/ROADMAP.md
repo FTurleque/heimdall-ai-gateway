@@ -3,7 +3,7 @@
 **[Étude de conception](etude/README.md)** · [Architecture](etude/architecture.md) · [Backlog H-01 à H-18](etude/backlog.md) · [Recette](etude/validation.md)
 
 
-**Arrêt à M0.** [ARCH-001](architecture/adr/ARCH-001-choix-du-moteur-de-routage.md) garde Ollama direct ; M1 à M3 ne sont pas lancés.
+**M1 ouvert.** [ARCH-003](architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) reprend le projet jusqu'à M1 et ouvre le cadrage du contrat vectoriel ; le reste de M2 et M3 ne sont pas lancés.
 
 Les jalons sont proposés dans leur ordre de dépendance. Chaque case correspond à une preuve attendue avant de passer au jalon suivant.
 

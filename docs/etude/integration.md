@@ -16,7 +16,7 @@ Lecture du code des clients aux [révisions relevées](../project/pratiques-de-r
 
 | Client | Changement | Risques | Tests | Retour arrière |
 | --- | --- | --- | --- | --- |
-| ARGOS | Nouveau fournisseur derrière son interface, choisi par configuration. Garder sa passerelle et ses quotas par espace | Le contrat HEIMDALL rend un texte : le **schéma JSON** demandé aujourd'hui n'est pas transmis. 12 000 caractères acceptés contre 8 000 envoyés. 429 à traiter comme une absence, sans consommer le quota | T01 à T06 et T10 ; collecte complète avec HEIMDALL arrêté | Rétablir le fournisseur Ollama dans la configuration |
+| ARGOS | Nouveau fournisseur derrière son interface, choisi par configuration. Garder sa passerelle et ses quotas par espace | Le **schéma JSON** de la tâche passe dans `responseSchema`. 12 000 caractères acceptés contre 8 000 envoyés. 429 à traiter comme une absence, sans consommer le quota | T01 à T06 et T10 ; collecte complète avec HEIMDALL arrêté | Rétablir le fournisseur Ollama dans la configuration |
 | MINOS | Fournisseur dédié avec destination approuvée et jeton. Ne pas élargir `OllamaEmbeddingProvider` | Contournement de la liste de destinations ; troncature différente | T08, T10 ; nombre, ordre, dimension et finitude des vecteurs | Configuration et index initiaux |
 | JARVIS, vecteurs | Option propre à `/api/embed`, vers une collection Qdrant parallèle | Un vecteur ignoré peut décaler textes et métadonnées ; `embedding_version` est constante et ne distingue pas les modèles | T08, T10 ; un vecteur manquant fait échouer le lot | Ancienne collection, jamais réécrite |
 | JARVIS, texte | Option séparée pour `/api/generate` | Une conversation ne produit pas la même réponse ; sources documentaires perdues | T10 ; mêmes sources citées | Option désactivée |
@@ -24,7 +24,7 @@ Lecture du code des clients aux [révisions relevées](../project/pratiques-de-r
 | ARIANE | Aucun jalon : à arbitrer après M2 | Espace vectoriel incompatible si le modèle change | Sans objet | Générateur local et vecteurs `hash`, déjà par défaut |
 | MORPHEUS | Aucun pour M1 et M2 ; aide facultative à la rédaction à arbitrer en M3 (H-18) | Dépendance IA dans un contrôle déterministe | Sa règle existante reste verte | Sans objet |
 
-**À trancher avant H-04** : renvoyer un texte simple, ou transmettre le schéma JSON d'ARGOS. Ce point change le contrat et son test.
+**Décidé** ([ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md)) : HEIMDALL transmet le schéma JSON d'ARGOS, champ facultatif `responseSchema` du [contrat](../api/heimdall.yaml).
 
 ## Index vectoriels : ce que le code permet de savoir
 
@@ -44,6 +44,22 @@ Aucune des deux signatures ne se reconstitue en entier : selon l'invariant ci-de
 ## Adaptateur pilote
 
 ARGOS vérifie d'abord ses droits et son quota d'espace. L'adaptateur envoie le texte autorisé et un identifiant de corrélation opaque. HEIMDALL applique un plafond distinct à l'application authentifiée. Une opération refusée avant inférence doit être distinguée d'une consommation engagée. Ne jamais rejouer automatiquement une demande dont l'issue est inconnue. Le délai total de HEIMDALL doit rester inférieur aux 60 s d'ARGOS.
+
+Ce que l'adaptateur de H-08 doit faire, d'après le code d'ARGOS à la révision `9d2c222f` :
+
+| Sujet | Attendu de l'adaptateur |
+| --- | --- |
+| Tâches routées | `resume-alerte`, `resume-actualite`, `resume-avis`. `analyse-correlation`, `fiche-reglementaire`, `domaine-reglementaire` et `suggestion-standard` ont leurs propres consignes, que HEIMDALL n'accepte pas : elles appellent Ollama directement, décision du propriétaire pour M1 |
+| Reconnaître la tâche | `FournisseurModele.Requete` ne porte pas son nom : ARGOS doit l'y ajouter |
+| Demande | `text` = message de la demande, `responseSchema` = son schéma, jeton porteur tiré de la configuration |
+| Réponse | Lire `output` et le resérialiser pour `ValidationSortie` |
+| Consignes d'ARGOS | Remplacées par l'instruction du serveur, trois phrases au plus : les deux phrases et 600 caractères de `resume-alerte` ne sont pas garantis |
+| Délais | Attendre plus que les 30 s de HEIMDALL |
+| Refus | 429 : absence sans consommer le quota. Rembourser le quota pour les seuls refus antérieurs à l'inférence (400, 401, 403, 413, 415, 422, 429). Aucune répétition automatique |
+| Activation | Désactivé par défaut ; retour par configuration (T10) |
+| Moteur | Le conteneur Ollama d'ARGOS démarre avec `OLLAMA_NO_CLOUD=1` et, en réseau Docker, son nom figure dans `heimdall.engine.allowed-hosts` |
+
+Un ARGOS en conteneur ne joint pas une passerelle qui écoute sur `127.0.0.1` de l'hôte : l'adresse d'écoute se qualifie en H-10.
 
 ## Vecteurs — invariant de lecture et d'écriture
 

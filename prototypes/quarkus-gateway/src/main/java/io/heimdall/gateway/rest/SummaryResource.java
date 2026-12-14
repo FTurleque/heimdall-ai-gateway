@@ -1,9 +1,13 @@
 package io.heimdall.gateway.rest;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.SummarizeUseCase;
+import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
+import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.SummaryFailure;
 import io.heimdall.gateway.domain.SummaryFailure.Code;
 import io.smallrye.common.annotation.RunOnVirtualThread;
@@ -29,8 +33,12 @@ public class SummaryResource {
 
     private static final Logger LOG = Logger.getLogger(SummaryResource.class);
     private static final int MAX_BODY_BYTES = 65_536;
+    private static final int MAX_SCHEMA_BYTES = 4_096;
     private static final int CLIENT_CLOSED_REQUEST = 499;
     private static final String BEARER = "Bearer ";
+
+    private record Input(String text, OutputSchema schema) {
+    }
 
     private final SummarizeUseCase useCase;
     private final ObjectMapper json;
@@ -50,10 +58,11 @@ public class SummaryResource {
         Client client = null;
         try (Cancellation cancellation = new Cancellation(routing)) {
             client = useCase.authorize(bearer(authorization));
-            SummarizeUseCase.Summary summary = useCase.execute(text(body), receivedAt);
+            Input input = input(body);
+            SummarizeUseCase.Summary summary = useCase.execute(input.text(), input.schema(), receivedAt);
             LOG.infof("summary client=%s outcome=OK queued_ms=%d engine_ms=%d", client.alias(), summary.queued().toMillis(),
                     summary.engine().toMillis());
-            return Response.ok(Map.of("requestId", requestId, "summary", summary.text()))
+            return Response.ok(result(requestId, summary.answer()))
                     .header("Server-Timing", "queue;dur=" + millis(summary.queued()) + ", engine;dur=" + millis(summary.engine()))
                     .build();
         } catch (SummaryFailure failure) {
@@ -65,19 +74,38 @@ public class SummaryResource {
         }
     }
 
-    private String text(byte[] body) {
+    /** Accepted body: {@code text} and, optionally, {@code responseSchema}. Any other property refuses the request. */
+    private Input input(byte[] body) {
         if (body.length > MAX_BODY_BYTES) {
             throw new SummaryFailure(Code.TOO_LARGE);
         }
         try {
-            JsonNode root = json.readTree(body);
-            if (root != null && root.isObject() && root.size() == 1 && root.path("text").isTextual()) {
-                return root.get("text").textValue();
+            JsonNode root = json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(body);
+            if (root != null && root.isObject() && root.path("text").isTextual()
+                    && root.size() == (root.has("responseSchema") ? 2 : 1)) {
+                return new Input(root.get("text").textValue(), schema(root.get("responseSchema")));
             }
         } catch (IOException e) {
             LOG.debug("Unreadable JSON body");
         }
         throw new SummaryFailure(Code.INVALID_INPUT);
+    }
+
+    private OutputSchema schema(JsonNode node) throws JsonProcessingException {
+        if (node == null) {
+            return null;
+        }
+        if (!node.isObject() || json.writeValueAsBytes(node).length > MAX_SCHEMA_BYTES) {
+            throw new SummaryFailure(Code.INVALID_INPUT);
+        }
+        return OutputSchema.of(json.convertValue(node, Map.class));
+    }
+
+    private static Map<String, Object> result(UUID requestId, Answer answer) {
+        return switch (answer) {
+            case Answer.Text text -> Map.of("requestId", requestId, "summary", text.summary());
+            case Answer.Structured structured -> Map.of("requestId", requestId, "output", structured.output());
+        };
     }
 
     private static String bearer(String authorization) {

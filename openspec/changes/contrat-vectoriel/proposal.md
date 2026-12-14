@@ -4,7 +4,7 @@
 
 MINOS, JARVIS, NEXUS et ARIANE calculent des vecteurs avec Ollama (`docs/etude/integration.md`). Deux modèles de même dimension donnent des espaces incompatibles : la recherche devient fausse sans la moindre erreur.
 
-[Décision] ARCH-001 (accepté) garde Ollama direct. Ce changement cadre le travail ; il ne se lance qu'après un nouvel ADR accepté.
+[Décision] ARCH-003 (accepté) ouvre le cadrage du contrat et de la signature ; le code de passerelle attend la fin de H-10.
 
 ## What Changes
 
@@ -31,7 +31,7 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 ## Impact
 
 - **Contrats et clients** : nouvelle opération dans `docs/api/heimdall.yaml` ; `POST /v1/summaries` inchangée
-- **ADR** : DATA-001 (proposé) à réviser ; ARCH-001 (accepté) à remplacer ; ARCH-002 (proposé)
+- **ADR** : DATA-001 (proposé) à réviser ; ARCH-002 (proposé)
 - **Dépendances et licences** : modèle de vecteurs déjà présent chez les clients ; licence à relever
 - **Tâches du backlog** : H-12. Dépend de H-10, portée par `resume-local`
 - **Documentation durable** : `docs/etude/integration.md`

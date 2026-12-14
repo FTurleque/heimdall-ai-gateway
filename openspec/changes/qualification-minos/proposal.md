@@ -4,7 +4,7 @@
 
 MINOS possède déjà un index pgvector. Le brancher sur un moteur partagé sans preuve de compatibilité fausserait sa recherche sans erreur visible. [Existant vérifié] Son fournisseur n'accepte que la boucle locale ou son propre conteneur Ollama ; cette protection ne doit pas s'élargir.
 
-[Décision] ARCH-001 (accepté) garde Ollama direct. Ce changement cadre le travail ; il ne se lance qu'après un nouvel ADR accepté.
+[Décision] ARCH-003 (accepté) n'ouvre pas ce changement ; il ne se lance qu'après un nouvel ADR accepté.
 
 ## What Changes
 
@@ -31,7 +31,7 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 ## Impact
 
 - **Contrats et clients** : MINOS, derrière son interface de fournisseur ; contrat de `contrat-vectoriel` inchangé
-- **ADR** : DATA-001 (proposé) ; ARCH-001 (accepté) à remplacer
+- **ADR** : DATA-001 (proposé)
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-13. Dépend de H-11 (`isolation-clients`) et H-12 (`contrat-vectoriel`)
 - **Documentation durable** : `docs/etude/integration.md`

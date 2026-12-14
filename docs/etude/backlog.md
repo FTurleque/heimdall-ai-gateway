@@ -25,7 +25,7 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
-**État de M0** — H-01 et H-02 sont terminés. H-03 est clos par la décision de garder Ollama direct (ARCH-001) et la [relecture des résumés](../benchmarks/m0/relecture.md). H-04 à H-18 ne sont pas lancés. Suivi : [état du projet](../project/STATUS.md), [tâches M0](../../openspec/changes/archive/2026-12-14-m0-evaluation-passerelles/tasks.md).
+**État** — H-01 et H-02 sont terminés. H-03 est clos (ARCH-001, puis [relecture des résumés](../benchmarks/m0/relecture.md)). [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) ouvre H-04 à H-08, H-10 et le cadrage de H-12. H-04 à H-07 sont terminés. Suivi : [état du projet](../project/STATUS.md), [tâches M0](../../openspec/changes/archive/2026-12-14-m0-evaluation-passerelles/tasks.md).
 
 ## Suivi OpenSpec
 
@@ -34,10 +34,10 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | Tâches | Changement | Peut se lancer |
 | --- | --- | --- |
 | H-01 à H-03 | [m0-evaluation-passerelles, archivé](../../openspec/changes/archive/2026-12-14-m0-evaluation-passerelles/tasks.md) | Terminé |
-| H-04 à H-08, H-10 | [resume-local](../../openspec/changes/resume-local/tasks.md) | Après un nouvel ADR |
+| H-04 à H-08, H-10 | [resume-local](../../openspec/changes/resume-local/tasks.md) | Ouvert par ARCH-003 |
 | H-09 | [controles-ci](../../openspec/changes/controles-ci/tasks.md) | Sur accord du propriétaire, sans passerelle |
 | H-11 | [isolation-clients](../../openspec/changes/isolation-clients/tasks.md) | Après H-10 |
-| H-12 | [contrat-vectoriel](../../openspec/changes/contrat-vectoriel/tasks.md) | Après H-10 |
+| H-12 | [contrat-vectoriel](../../openspec/changes/contrat-vectoriel/tasks.md) | Cadrage ouvert par ARCH-003 ; code après H-10 |
 | H-13 | [qualification-minos](../../openspec/changes/qualification-minos/tasks.md) | Après H-11 et H-12 |
 | H-14 | [qualification-jarvis](../../openspec/changes/qualification-jarvis/tasks.md) | Après H-11 et H-12 |
 | H-15 | [profil-nas](../../openspec/changes/profil-nas/tasks.md) | Après H-10, facultatif |

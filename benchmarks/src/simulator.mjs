@@ -85,6 +85,9 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
       reset();
       return reply(response, 200, state);
     }
+    if (path === '/api/status') return reply(response, 200, { cloud: { disabled: true, source: 'env' } });
+    if (path === '/api/ps') return reply(response, 200, { models: [{ name: model, model }] });
+    if (path === '/api/generate') return reply(response, 200, { model, done: true, done_reason: 'load' });
     if (path === '/api/tags') return reply(response, 200, { models: [{ name: model, model }] });
     if (path === '/api/show') return reply(response, 200, { capabilities: ['completion'], details: {}, model_info: {} });
     if (path === '/v1/models') return reply(response, 200, { object: 'list', data: [{ id: model, object: 'model' }] });

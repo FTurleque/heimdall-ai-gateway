@@ -4,7 +4,7 @@
 
 Trois extensions sont évoquées sans preuve de leur utilité : une interface web d'administration, une compression de contexte pour NEXUS et une aide à la rédaction pour MORPHEUS. Les étudier séparément évite d'en construire une parce qu'une autre est justifiée.
 
-[Décision] ARCH-001 (accepté) garde Ollama direct. Ce changement cadre le travail ; il ne se lance qu'après un nouvel ADR accepté.
+[Décision] ARCH-003 (accepté) n'ouvre pas ce changement ; il ne se lance qu'après un nouvel ADR accepté.
 
 ## What Changes
 
@@ -29,7 +29,7 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 ## Impact
 
 - **Contrats et clients** : aucun
-- **ADR** : ARCH-001 (accepté) à remplacer ; ARCH-002 (proposé) ; un ADR par extension retenue
+- **ADR** : ARCH-002 (proposé) ; un ADR par extension retenue
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-18. Dépend de H-13 (`qualification-minos`) et H-14 (`qualification-jarvis`)
 - **Documentation durable** : `docs/etude/integration.md`

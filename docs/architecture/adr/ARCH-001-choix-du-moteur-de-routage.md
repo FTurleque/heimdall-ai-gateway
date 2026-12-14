@@ -38,7 +38,7 @@ Une architecture hybride empile deux politiques à synchroniser.
 
 ## Decision
 
-**Statut : Accepté (2026-12-13).** Décideur : propriétaire du projet.
+**Statut : Remplacé (2026-12-14).** Remplacé par [ARCH-003](ARCH-003-reprise-jusqu-a-m1.md). Accepté le 2026-12-13. Décideur : propriétaire du projet.
 
 Garder Ollama direct : chaque application appelle son moteur sans service intermédiaire. HEIMDALL n'est pas construit et le jalon M1 n'est pas lancé. Le banc et le prototype Quarkus restent dans le dépôt, sans usage en production.
 
@@ -94,4 +94,4 @@ La décision porte sur le besoin, pas sur un classement des produits : la mainte
 - [Résultats M0](../../benchmarks/m0/rapport-m0.md)
 - Objectif : [§1.4](../arc42/01-introduction-objectifs.md) · Scénarios : [QS-02](../quality/scenarios.md#qs-02), [QS-07](../quality/scenarios.md#qs-07) · Risque : [R-01](../risks/register.md#r-01)
 - Changement OpenSpec `m0-evaluation-passerelles`
-- Remplace : — · Remplacé par : —
+- Remplace : — · Remplacé par : ARCH-003
