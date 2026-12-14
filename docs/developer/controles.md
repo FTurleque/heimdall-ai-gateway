@@ -37,7 +37,7 @@ L'analyse SonarCloud, activée sur le dépôt hors de ces workflows, commente ch
 
 - OWASP Dependency-Check échoue à partir d'un score CVSS de 7, et aussi quand sa base est absente ou ne peut pas être mise à jour. Le secret facultatif `NVD_API_KEY` accélère la mise à jour ; sans lui, elle prend jusqu'à deux heures.
 - GitHub suspend les workflows planifiés d'un dépôt public après 60 jours sans activité. Les relancer : `gh workflow enable planifie.yml`.
-- Dependabot ne propose aucune montée de version pour LiteLLM et Portkey, figés par les mesures M0. Leurs correctifs de sécurité n'arrivent que si les mises à jour de sécurité Dependabot sont activées dans les réglages du dépôt.
+- Dependabot ne propose aucune montée de version pour LiteLLM et Portkey, figés par les mesures M0. Leurs correctifs de sécurité arrivent par les mises à jour de sécurité Dependabot, activées dans les réglages du dépôt.
 
 Les rapports sont conservés 14 jours.
 
