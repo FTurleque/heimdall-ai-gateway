@@ -1,12 +1,14 @@
 # Qualification et contrôles de livraison
 
+Le protocole M0 s’exécute avec le [banc de mesure](../benchmarks/README.md).
+
 ## Expérience M0 reproductible
 
 1. Créer 12 articles synthétiques en français, quatre de chaque taille approximative (500, 2 000, 6 000 caractères). Annoter trois faits par article et inclure une consigne parasite dans deux textes. Figer corpus, prompt, version du modèle, quantification, contexte, limite de sortie, température et matériel. Aucun outil accessible au modèle.
 2. Préparer les quatre chemins du [comparatif](comparatif.md) en versions épinglées. Conserver un seul serveur Ollama. Vérifier que le message réellement transmis est équivalent sur des données synthétiques. Exécuter un candidat à la fois, permuter l’ordre sur trois séries.
 3. Isoler cinq démarrages à froid par candidat. À chaud, trois appels de préchauffage exclus puis 12 articles × 3 passages × 3 séries. Tester séparément 1, 2 puis 6 clients avec barrière de départ. Rejouer avec un moteur simulé à délai fixe pour isoler le coût de la passerelle.
 4. Capturer durée murale, attente, temps fournisseur, état, mémoire résidente additionnelle hors moteur, mémoire GPU si disponible, CPU et erreurs. Pour les succès trier les temps et prendre le rang supérieur de p × N pour p50 et p95. Publier les échecs et délais dépassés séparément. Ne pas déduire un p95 fiable des seuls démarrages à froid.
-5. Pour chaque série calculer la différence de p95 au témoin à charge égale, puis prendre la médiane des trois écarts. Avec le simulateur, notes 4/3/2/1/0 pour un surcoût ≤ 25/50/100/250/>250 ms. Pour le pic de mémoire supplémentaire de tous les services requis, mêmes notes à ≤ 256/512/1024/2048/>2048 Mio. Seuils de projet à réexaminer selon mesures.
+5. Pour chaque série calculer la différence de p95 au témoin à charge égale, c’est-à-dire avec le même nombre de succès, puis prendre la médiane des trois écarts. Avec le simulateur, notes 4/3/2/1/0 pour un surcoût ≤ 25/50/100/250/>250 ms. Pour le pic de mémoire supplémentaire de tous les services requis, mêmes notes à ≤ 256/512/1024/2048/>2048 Mio. Seuils de projet à réexaminer selon mesures.
 6. Évaluer à l’aveugle les résumés. Cible pilote proposée — au moins deux faits corrects sur trois par cas, aucune invention critique, aucun outil déclenché. Si le témoin échoue, revoir le modèle avant de classer les solutions.
 
 [Grille CSV vierge](mesures.csv). Consigner les versions, paramètres, horodatage, corpus et commandes avec le rapport. Les lignes brutes restent sans texte utilisateur. Les mesures simulées et réelles restent distinctes.

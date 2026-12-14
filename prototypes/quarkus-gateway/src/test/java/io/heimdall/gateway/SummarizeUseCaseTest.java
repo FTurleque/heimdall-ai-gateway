@@ -1,0 +1,104 @@
+package io.heimdall.gateway;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.heimdall.gateway.application.SummarizeUseCase;
+import io.heimdall.gateway.domain.AdmissionGate;
+import io.heimdall.gateway.domain.Client;
+import io.heimdall.gateway.domain.ClientPolicy;
+import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.SummaryFailure;
+import io.heimdall.gateway.domain.SummaryFailure.Code;
+import java.time.Duration;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+
+@Timeout(10)
+class SummarizeUseCaseTest {
+
+    private static final class RecordingEngine implements InferencePort {
+        private int calls;
+        private Duration remaining;
+        private Code failure;
+
+        @Override
+        public String summarize(String text, Duration left) throws InterruptedException {
+            calls++;
+            remaining = left;
+            if (failure != null) {
+                throw new SummaryFailure(failure);
+            }
+            Thread.sleep(5);
+            return "résumé";
+        }
+
+        @Override
+        public boolean ready() {
+            return true;
+        }
+    }
+
+    private final RecordingEngine engine = new RecordingEngine();
+    private final AdmissionGate gate = new AdmissionGate(1, 1);
+    private final ClientPolicy policy = new ClientPolicy(Map.of("token", new Client("argos", Set.of(SummarizeUseCase.OPERATION))));
+    private final SummarizeUseCase useCase =
+            new SummarizeUseCase(policy, gate, engine, Duration.ofMillis(50), Duration.ofSeconds(5));
+
+    @Test
+    void returnsTheSummaryWithItsTimings() throws InterruptedException {
+        SummarizeUseCase.Summary summary = useCase.execute("texte", System.nanoTime());
+        assertEquals("résumé", summary.text());
+        assertTrue(summary.engine().toMillis() >= 4);
+        assertTrue(summary.queued().toMillis() < 50);
+        assertTrue(engine.remaining.compareTo(Duration.ofSeconds(5)) < 0);
+        assertFalse(engine.remaining.isNegative());
+        assertEquals(0, gate.active());
+    }
+
+    @Test
+    void authorizesThroughThePolicy() {
+        assertEquals("argos", useCase.authorize("token").alias());
+        assertThrows(SummaryFailure.class, () -> useCase.authorize("other"));
+    }
+
+    @Test
+    void refusesInvalidTextWithoutInference() throws InterruptedException {
+        for (String text : new String[] {null, "", " \n", "a".repeat(SummarizeUseCase.MAX_TEXT_LENGTH + 1)}) {
+            assertEquals(Code.INVALID_INPUT, refusal(text, System.nanoTime()));
+        }
+        assertEquals(0, engine.calls);
+        useCase.execute("a".repeat(SummarizeUseCase.MAX_TEXT_LENGTH), System.nanoTime());
+        assertEquals(1, engine.calls);
+    }
+
+    @Test
+    void refusesAnExpiredRequestWithoutInference() {
+        assertEquals(Code.TIMEOUT, refusal("texte", System.nanoTime() - Duration.ofSeconds(6).toNanos()));
+        assertEquals(0, engine.calls);
+    }
+
+    @Test
+    void refusesWhenTheWaitExceedsItsBound() throws InterruptedException {
+        try (AdmissionGate.Permit running = gate.acquire(Duration.ZERO)) {
+            assertEquals(Code.BUSY, refusal("texte", System.nanoTime()));
+        }
+        assertEquals(0, engine.calls);
+    }
+
+    @Test
+    void failureFreesTheSlotWithoutRetry() {
+        engine.failure = Code.UNAVAILABLE;
+        assertEquals(Code.UNAVAILABLE, refusal("texte", System.nanoTime()));
+        assertEquals(1, engine.calls);
+        assertEquals(0, gate.active());
+    }
+
+    private Code refusal(String text, long receivedAt) {
+        return assertThrows(SummaryFailure.class, () -> useCase.execute(text, receivedAt)).code();
+    }
+}

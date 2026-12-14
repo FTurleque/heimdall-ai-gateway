@@ -1,0 +1,33 @@
+# Guide du développeur
+
+| Besoin | Page |
+| --- | --- |
+| Spécifier un changement | [OpenSpec](openspec.md) |
+| Prendre ou contrôler une décision | [Archgate](archgate.md) |
+| Décrire l'architecture | [arc42](arc42.md) |
+| Savoir quel contrôle s'exécute, et quand | [Contrôles](controles.md) |
+| Rejouer les mesures | [Banc M0](../benchmarks/README.md) |
+
+## Installer et vérifier
+
+Prérequis : Git, Node.js 22 ou plus récent et npm. Les outils épinglés vont dans des dossiers ignorés par Git ; les réglages globaux du poste ne changent pas.
+
+```powershell
+./scripts/foundation/setup.ps1
+```
+
+```powershell
+./scripts/foundation/verify.ps1
+```
+
+Sous Linux : `scripts/foundation/setup.sh`, puis `scripts/foundation/verify.sh`. `setup --check` diagnostique sans écrire.
+
+Les tests négatifs abîment une copie isolée et vérifient que chaque contrôle détecte le défaut :
+
+```powershell
+node --test scripts/foundation/tests/negative.test.mjs
+```
+
+## Restaurer
+
+Toute modification produite par `setup` est visible dans `git diff` et s'annule avec `git restore <chemin>`. Supprimer `.cache/` et `tools/foundation/node_modules/` efface les outils installés.

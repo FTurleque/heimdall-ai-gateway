@@ -1,0 +1,166 @@
+{
+ "ollama-direct": {
+  "version": "0.40.22",
+  "admissible": "témoin",
+  "controles": {
+   "reponse_utile": {
+    "resultat": "réussi",
+    "preuve": "statut 200, texte du moteur intact, 1 appel reçu"
+   },
+   "equivalence": {
+    "resultat": "réussi",
+    "preuve": "/api/chat ; mêmes modèle, messages et limites que le témoin"
+   },
+   "attente_bornee": {
+    "resultat": "échoué",
+    "preuve": "six demandes simultanées : 200, 200, 200, 200, 200, 200, 6 transmises ; moteur bloqué : délai client après 40 s"
+   },
+   "annulation": {
+    "resultat": "réussi",
+    "preuve": "appel au moteur interrompu après abandon du client ; demande suivante : 200 en 32 ms"
+   },
+   "pannes_sans_reprise": {
+    "resultat": "échoué",
+    "preuve": "erreur : 500, 1 appel(s) ; malforme : 200, 1 appel(s) ; coupure : connexion rompue, 1 appel(s) ; retour : 200"
+   }
+  }
+ },
+ "litellm-proxy": {
+  "version": "1.108.26",
+  "admissible": true,
+  "controles": {
+   "reponse_utile": {
+    "resultat": "réussi",
+    "preuve": "statut 200, texte du moteur intact, 1 appel reçu"
+   },
+   "equivalence": {
+    "resultat": "réussi",
+    "preuve": "/api/chat ; mêmes modèle, messages et limites que le témoin"
+   },
+   "refus_avant_appel": {
+    "resultat": "réussi",
+    "preuve": "jeton absent, inconnu, sans droit : 401, 401, 403 ; 0 appel(s) reçu(s) par le moteur"
+   },
+   "identite_isolee": {
+    "resultat": "réussi",
+    "preuve": "client autorisé : 200 ; client sans droit : 403 ; modèle choisi par le client : 400"
+   },
+   "attente_bornee": {
+    "resultat": "réussi",
+    "preuve": "six demandes simultanées : 200, 200, 200, 200, 200, 429, 5 transmises ; moteur bloqué : 408 après 30 s"
+   },
+   "annulation": {
+    "resultat": "échoué",
+    "preuve": "appel au moteur non interrompu après abandon du client ; demande suivante : 200 en 3048 ms"
+   },
+   "pannes_sans_reprise": {
+    "resultat": "réussi",
+    "preuve": "erreur : 500, 1 appel(s) ; malforme : 500, 1 appel(s) ; coupure : 500, 1 appel(s) ; retour : 200"
+   },
+   "demandes_invalides": {
+    "resultat": "sans objet",
+    "preuve": "le candidat expose le contrat compatible OpenAI, pas celui de HEIMDALL"
+   },
+   "hors_ligne": {
+    "resultat": "réussi",
+    "preuve": "0 connexion hors boucle locale échantillonnée ; mandataire piège : aucune demande"
+   },
+   "aucun_contenu_journalise": {
+    "resultat": "réussi",
+    "preuve": "1 fichier(s) et sorties standard examinés, 0 avec texte, jeton ou résumé"
+   }
+  }
+ },
+ "portkey-gateway": {
+  "version": "1.15.2",
+  "admissible": false,
+  "controles": {
+   "reponse_utile": {
+    "resultat": "réussi",
+    "preuve": "statut 200, texte du moteur intact, 1 appel reçu"
+   },
+   "equivalence": {
+    "resultat": "écart publié",
+    "preuve": "/v1/chat/completions ; contexte = null au lieu de 8192"
+   },
+   "refus_avant_appel": {
+    "resultat": "échoué",
+    "preuve": "jeton absent, inconnu, sans droit : 200, 200, 200 ; 3 appel(s) reçu(s) par le moteur"
+   },
+   "identite_isolee": {
+    "resultat": "échoué",
+    "preuve": "client autorisé : 200 ; client sans droit : 200 ; modèle choisi par le client : 200"
+   },
+   "attente_bornee": {
+    "resultat": "échoué",
+    "preuve": "six demandes simultanées : 200, 200, 200, 200, 200, 200, 6 transmises ; moteur bloqué : 408 après 30 s"
+   },
+   "annulation": {
+    "resultat": "échoué",
+    "preuve": "appel au moteur non interrompu après abandon du client ; demande suivante : 200 en 3037 ms"
+   },
+   "pannes_sans_reprise": {
+    "resultat": "réussi",
+    "preuve": "erreur : 500, 1 appel(s) ; malforme : 500, 1 appel(s) ; coupure : 500, 1 appel(s) ; retour : 200"
+   },
+   "demandes_invalides": {
+    "resultat": "sans objet",
+    "preuve": "le candidat expose le contrat compatible OpenAI, pas celui de HEIMDALL"
+   },
+   "hors_ligne": {
+    "resultat": "réussi",
+    "preuve": "0 connexion hors boucle locale échantillonnée ; mandataire piège : aucune demande"
+   },
+   "aucun_contenu_journalise": {
+    "resultat": "réussi",
+    "preuve": "1 fichier(s) et sorties standard examinés, 0 avec texte, jeton ou résumé"
+   }
+  }
+ },
+ "prototype-quarkus": {
+  "version": "0.0.0-SNAPSHOT",
+  "admissible": true,
+  "controles": {
+   "reponse_utile": {
+    "resultat": "réussi",
+    "preuve": "statut 200, texte du moteur intact, 1 appel reçu"
+   },
+   "equivalence": {
+    "resultat": "réussi",
+    "preuve": "/api/chat ; mêmes modèle, messages et limites que le témoin"
+   },
+   "refus_avant_appel": {
+    "resultat": "réussi",
+    "preuve": "jeton absent, inconnu, sans droit : 401, 401, 403 ; 0 appel(s) reçu(s) par le moteur"
+   },
+   "identite_isolee": {
+    "resultat": "réussi",
+    "preuve": "client autorisé : 200 ; client sans droit : 403 ; modèle choisi par le client : 400"
+   },
+   "attente_bornee": {
+    "resultat": "réussi",
+    "preuve": "six demandes simultanées : 200, 429, 200, 429, 429, 429, 2 transmises ; moteur bloqué : 504 après 30 s"
+   },
+   "annulation": {
+    "resultat": "réussi",
+    "preuve": "appel au moteur interrompu après abandon du client ; demande suivante : 200 en 50 ms"
+   },
+   "pannes_sans_reprise": {
+    "resultat": "réussi",
+    "preuve": "erreur : 503, 1 appel(s) ; malforme : 502, 1 appel(s) ; coupure : 503, 1 appel(s) ; retour : 200"
+   },
+   "demandes_invalides": {
+    "resultat": "réussi",
+    "preuve": "11/11 statuts attendus ; 0 appel(s)"
+   },
+   "hors_ligne": {
+    "resultat": "réussi",
+    "preuve": "0 connexion hors boucle locale échantillonnée ; mandataire piège : aucune demande"
+   },
+   "aucun_contenu_journalise": {
+    "resultat": "réussi",
+    "preuve": "1 fichier(s) et sorties standard examinés, 0 avec texte, jeton ou résumé"
+   }
+  }
+ }
+}

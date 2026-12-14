@@ -1,0 +1,94 @@
+// Proves that the foundation checks detect a defect. Each case changes an isolated copy of the working tree.
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+import { REPO } from '../lib.mjs';
+
+const COPY = path.join(REPO, '.cache', 'negative-copy');
+const git = (args, cwd = COPY) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 2 ** 26 });
+
+function verify(check) {
+  const result = spawnSync(process.execPath, [path.join(REPO, 'scripts/foundation/verify.mjs'), `--root=${COPY}`, `--only=${check}`], { encoding: 'utf8' });
+  return { code: result.status, output: result.stdout + result.stderr };
+}
+
+before(() => {
+  fs.rmSync(COPY, { recursive: true, force: true });
+  for (const file of git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'], REPO).split('\0').filter(Boolean)) {
+    if (!fs.existsSync(path.join(REPO, file))) continue;
+    fs.mkdirSync(path.dirname(path.join(COPY, file)), { recursive: true });
+    fs.copyFileSync(path.join(REPO, file), path.join(COPY, file));
+  }
+  git(['init', '-q', '-b', 'copy']);
+  git(['add', '-A']);
+  git(['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-q', '--no-verify', '-m', 'copy']);
+  git(['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+});
+after(() => fs.rmSync(COPY, { recursive: true, force: true }));
+
+const CHECKS = ['schema', 'changes', 'registry', 'rules', 'mermaid', 'links', 'traceability', 'openapi', 'privacy'];
+
+test('la copie intacte passe', () => {
+  const { code, output } = verify(CHECKS.join(','));
+  assert.equal(code, 0, output);
+});
+
+const ADR1 = 'docs/architecture/adr/ARCH-001-choix-du-moteur-de-routage.md';
+const replace = (from, to) => (text) => {
+  assert.ok(typeof from === 'string' ? text.includes(from) : from.test(text), `motif introuvable : ${from}`);
+  return text.replace(from, to);
+};
+
+/** [name, check, file, change]: the change receives the text and returns the defective one; null deletes the file. */
+const CASES = [
+  ['gabarit du schéma introuvable', 'schema', 'openspec/schemas/detailed-uml/schema.yaml', replace('template: proposal.md', 'template: absent.md')],
+  ['exigence sans SHALL', 'changes', 'openspec/specs/gateway-evaluation/spec.md', (text) => text.replace(/SHALL NOT|SHALL/g, 'peut')],
+  ['statut différent de l’index', 'rules', ADR1, replace('Statut : Accepté', 'Statut : Proposé')],
+  ['décision hors du registre', 'rules', 'docs/adr/ADR-0099-doublon.md', () => '# ADR-0099 — Doublon\n'],
+  ['référence vers une décision absente', 'rules', ADR1, (text) => `${text}\nVoir ARCH-099.\n`],
+  ['référence à l’ancienne numérotation', 'rules', ADR1, (text) => `${text}\nVoir ADR-0001.\n`],
+  ['document étranger au registre', 'rules', 'docs/architecture/adr/README.md', () => '# Index\n'],
+  ['règles supprimées', 'rules', 'docs/architecture/adr/GEN-001-registre-unique-et-roles-documentaires.rules.ts', () => 'export default { rules: {} } satisfies RuleSet;\n'],
+  ['diagramme Mermaid invalide', 'mermaid', 'docs/architecture/arc42/05-vue-blocs.md', replace('```mermaid\n', '```mermaid\nflowchart LR\n  A[[[ --> \n')],
+  ['lien relatif rompu', 'links', 'README.md', (text) => `${text}\n[absent](docs/absent.md)\n`],
+  ['exigence absente de la matrice', 'traceability', 'docs/project/TRACEABILITY.md', replace(/^\| `gateway-evaluation`.*EVAL-01.*\n/m, '')],
+  ['statut prouvé sans preuve', 'traceability', 'docs/project/TRACEABILITY.md', (text) => text.replace(/^(\| `local-summary`.*Réversibilité.*)\| à faire \|$/m, '$1| prouvé |')],
+  ['exemple OpenAPI contraire au contrat', 'openapi', 'docs/api/heimdall.yaml', replace('additionalProperties: false', 'additionalProperties: true')],
+  ['chemin personnel publié', 'privacy', 'docs/project/STATUS.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
+];
+
+for (const [name, check, file, change] of CASES) {
+  test(`défaut détecté par ${check} : ${name}`, () => {
+    const target = path.join(COPY, file);
+    const original = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+    if (change === null) fs.rmSync(target);
+    else {
+      const changed = change(original ?? '');
+      assert.notEqual(changed, original, 'la modification est sans effet');
+      fs.writeFileSync(target, changed);
+    }
+    try {
+      const { code, output } = verify(check);
+      assert.equal(code, 1, output);
+      assert.match(output, new RegExp(`ÉCHEC\\s+${check}`));
+    } finally {
+      if (original === null) fs.rmSync(target);
+      else fs.writeFileSync(target, original);
+    }
+  });
+}
+
+test('une règle d’avertissement signale un choix de modèle par le client', () => {
+  const target = path.join(COPY, 'docs/api/heimdall.yaml');
+  const original = fs.readFileSync(target, 'utf8');
+  fs.writeFileSync(target, original.replace(/^( +)text:\n/m, '$1model:\n$1  type: string\n$1text:\n'));
+  try {
+    const { code, output } = verify('rules');
+    assert.equal(code, 0, output);
+    assert.match(output, /avertissement .*contract-exposes-no-routing-choice.*"model"/);
+  } finally {
+    fs.writeFileSync(target, original);
+  }
+});

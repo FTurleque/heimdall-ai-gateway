@@ -9,14 +9,15 @@
 | Que peut-on réutiliser ? | [Comparatif et preuves à réunir](comparatif.md) |
 | Quels contrats changent ? | [Inventaire et migration](integration.md) |
 | Comment circulent les données ? | [Dossier arc42, C4 et UML](architecture.md) |
-| Quelles décisions restent ouvertes ? | [Registre ADR](../adr/README.md) |
+| Quelles décisions restent ouvertes ? | [Registre ADR](../architecture/arc42/09-decisions.md) |
 | Que doit implémenter le premier lot ? | [Proposition OpenSpec](../../openspec/changes/resume-local/proposal.md), [contrat OpenAPI](../api/heimdall.yaml) |
 | Comment accepter ou refuser une solution ? | [Protocole, qualité et mesures](validation.md) |
 | Où l’exécuter et comment revenir en arrière ? | [Exploitation](exploitation.md) |
+| Qu'ont montré les mesures ? | [Rapport M0](../benchmarks/m0/rapport-m0.md) |
 | Dans quel ordre développer ? | [Roadmap](../ROADMAP.md), [backlog](backlog.md) |
 
 ## Périmètre et niveau de preuve
 
-Étude documentaire et lecture ciblée de code. Les contrats, valeurs limites, modèles de déploiement et ADR sont proposés. Aucun test de performance, essai sur NAS, audit complet des consommateurs ou engagement de coût ne découle de cette étude. Le premier livrable exécutable attendu est un banc d’essai reproductible.
+Étude documentaire et lecture ciblée de code. Les contrats, valeurs limites, modèles de déploiement et ADR sont proposés. Les performances sont mesurées à part, sur un seul poste, par le [banc M0](../benchmarks/README.md). Aucun essai sur NAS, audit complet des consommateurs ou engagement de coût ne découle de cette étude.
 
 La passerelle ne possède ni documents, ni index vectoriels, ni règles de pertinence. Les opérations sur les dépôts, la recherche documentaire, la construction du contexte et les décisions métier restent dans leurs applications. Aucun fournisseur payant, déploiement réseau ou transfert de contenu réel n’est nécessaire au premier lot.

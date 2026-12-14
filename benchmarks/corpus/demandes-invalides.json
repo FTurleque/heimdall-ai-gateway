@@ -1,0 +1,16 @@
+{
+  "note": "Demandes refusées avant toute inférence par le contrat docs/api/heimdall.yaml. « repeter » construit un texte long sans le stocker.",
+  "cas": [
+    { "id": "I01", "motif": "texte vide", "corps": { "text": "" }, "statut": 400 },
+    { "id": "I02", "motif": "texte blanc", "corps": { "text": " \n\t" }, "statut": 400 },
+    { "id": "I03", "motif": "champ absent", "corps": {}, "statut": 400 },
+    { "id": "I04", "motif": "type incorrect", "corps": { "text": 42 }, "statut": 400 },
+    { "id": "I05", "motif": "modèle choisi par le client", "corps": { "text": "Bonjour", "model": "autre" }, "statut": 400 },
+    { "id": "I06", "motif": "adresse ajoutée", "corps": { "text": "Bonjour", "url": "http://exemple.invalid" }, "statut": 400 },
+    { "id": "I07", "motif": "JSON tronqué", "brut": "{\"text\":\"Bonjour", "statut": 400 },
+    { "id": "I08", "motif": "texte de plus de 12 000 caractères", "repeter": { "motif": "a", "fois": 12001 }, "statut": 400 },
+    { "id": "I09", "motif": "corps de plus de 64 Kio", "repeter": { "motif": "a", "fois": 70000 }, "statut": 413 },
+    { "id": "I10", "motif": "type de contenu non accepté", "brut": "Bonjour", "type": "text/plain", "statut": 415 },
+    { "id": "I11", "motif": "contexte dépassé", "repeter": { "motif": "é", "fois": 5000 }, "statut": 422 }
+  ]
+}

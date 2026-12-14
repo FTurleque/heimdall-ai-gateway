@@ -1,0 +1,37 @@
+# Proposal
+
+## Why
+
+MINOS, JARVIS, NEXUS et ARIANE calculent des vecteurs avec Ollama (`docs/etude/integration.md`). Deux modèles de même dimension donnent des espaces incompatibles : la recherche devient fausse sans la moindre erreur.
+
+[Décision] ARCH-001 (accepté) garde Ollama direct. Ce changement cadre le travail ; il ne se lance qu'après un nouvel ADR accepté.
+
+## What Changes
+
+- Définir une opération vectorielle par lot, avec ordre et nombre garantis.
+- Publier avec chaque réponse la signature de l'espace vectoriel.
+- Refuser un texte trop long au lieu de le tronquer.
+
+## Capabilities
+
+### New Capabilities
+
+- `local-embeddings` : produire localement des vecteurs dont l'espace est identifiable — préfixe d'exigence `VEC`
+
+### Modified Capabilities
+
+Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluation`).
+
+## Hors périmètre
+
+- Stockage et recherche des vecteurs : ils restent chez les applications.
+- Migration des index de MINOS et JARVIS : changements `qualification-minos` et `qualification-jarvis`.
+- NEXUS et ARIANE : aucun jalon ne les porte.
+
+## Impact
+
+- **Contrats et clients** : nouvelle opération dans `docs/api/heimdall.yaml` ; `POST /v1/summaries` inchangée
+- **ADR** : DATA-001 (proposé) à réviser ; ARCH-001 (accepté) à remplacer ; ARCH-002 (proposé)
+- **Dépendances et licences** : modèle de vecteurs déjà présent chez les clients ; licence à relever
+- **Tâches du backlog** : H-12. Dépend de H-10, portée par `resume-local`
+- **Documentation durable** : `docs/etude/integration.md`

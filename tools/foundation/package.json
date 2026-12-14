@@ -1,0 +1,23 @@
+{
+  "name": "heimdall-foundation-tools",
+  "private": true,
+  "type": "module",
+  "description": "Outils épinglés des contrôles de fondation de HEIMDALL",
+  "engines": {
+    "node": ">=22.22.2"
+  },
+  "dependencies": {
+    "@fission-ai/openspec": "2.2.0",
+    "@seriousme/openapi-schema-validator": "2.12.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "jsdom": "31.3.0",
+    "mermaid": "12.4.1",
+    "typescript": "7.0.2",
+    "yaml": "2.9.1"
+  },
+  "overrides": {
+    "tar": "8.1.8",
+    "cross-spawn": "8.0.0"
+  }
+}

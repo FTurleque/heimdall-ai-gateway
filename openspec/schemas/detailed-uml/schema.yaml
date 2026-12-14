@@ -1,0 +1,136 @@
+# Dérivé du schéma officiel spec-driven d'OpenSpec 2.2.0 (empreintes et mise à niveau : docs/developer/openspec.md).
+# Écart de structure avec la base : design dépend aussi de specs.
+name: detailed-uml
+version: 1
+description: Spécifications détaillées et traçables en français - proposal → specs → design → tasks, avec diagrammes Mermaid et preuves
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Proposition - problème, valeur, périmètre, exclusions, capacités, impacts et dépendances
+    template: proposal.md
+    instruction: |
+      Rédiger en français. Conserver tels quels les titres lus par la CLI : `## Why`,
+      `## What Changes`, `## Capabilities`, `### New Capabilities`,
+      `### Modified Capabilities`, `## Impact`.
+
+      - **Why** : problème, valeur attendue et source vérifiable ; pourquoi maintenant.
+      - **What Changes** : comportements ajoutés, modifiés ou retirés. Une rupture de
+        contrat porte **RUPTURE**.
+      - **Capabilities** : contrat entre la proposition et les specs. Lancer d'abord
+        `openspec list --specs`, puis `openspec show "<spec-id>" --type spec` pour chaque
+        capacité proche. Réutiliser le chemin exact d'une capacité existante. Nommer une
+        capacité nouvelle d'après un comportement durable, en kebab-case, à plat.
+      - **Hors périmètre** : toujours renseigné.
+      - **Impact** : contrats, clients, ADR, dépendances, tâches H-xx, documentation durable.
+
+      Qualifier chaque affirmation importante : [Exigence], [Existant vérifié], [Décision],
+      [Proposition] ou [Question]. Un ADR au statut proposé reste une [Proposition].
+      Une capacité non livrée n'est jamais présentée comme disponible.
+
+      Un changement déclare au moins une capacité, ou fixe `skip_specs: true` dans son
+      `.openspec.yaml` si aucun comportement observable ne change. Ne jamais inventer une
+      exigence pour satisfaire la validation. Écrire « Non applicable : <raison> » pour une
+      section sans objet.
+    requires: []
+
+  - id: specs
+    generates: "specs/**/*.md"
+    description: Deltas de specs - exigences atomiques identifiées et scénarios vérifiables
+    template: spec.md
+    instruction: |
+      Rédiger en français ce que le système fait d'observable, jamais comment il le fait.
+      Un fichier `specs/<capability-path>/spec.md` par capacité de la proposition. Écrire les
+      fichiers un par un ; ne pas réécrire un fichier existant sans demande.
+
+      Marqueurs à conserver tels quels :
+      - `## ADDED Requirements`, `## MODIFIED Requirements`, `## REMOVED Requirements`
+        (avec `**Reason**` et `**Migration**`), `## RENAMED Requirements` (`FROM:` / `TO:`) ;
+      - `### Requirement: <PRÉFIXE-NN> — <titre>` : le titre complet est la clé de
+        synchronisation ; il ne change que par RENAMED. Préfixe unique par capacité ;
+      - description normative avec SHALL ou MUST (interdiction : SHALL NOT ou MUST NOT),
+        un seul comportement, 500 caractères au plus (`validate --strict` échoue au-delà) ;
+      - `#### Scenario: <PRÉFIXE-NN-Sn ou Txx> — <titre>` avec exactement quatre `#`, puis
+        `- **GIVEN**` (omis si trivial), `- **WHEN**`, `- **THEN**`, `- **AND**`. Chaque
+        scénario a un WHEN et un THEN ; chaque exigence a au moins un scénario.
+
+      Couvrir selon le cas : préconditions, droits, entrées et sorties, règles métier, cas
+      limites, erreurs avec code attendu, absence d'effet (« aucune inférence »), seuil non
+      fonctionnel mesurable. Une valeur sans source devient une [Question] du design, pas un
+      chiffre. Le dernier `**AND**` utile nomme la preuve attendue quand elle n'est pas
+      évidente (test, rapport, commande).
+
+      Capacité nouvelle : la première section du delta est `## Purpose` (50 caractères au
+      moins) et se termine par `Documentation durable : docs/...`. Pas de `## Purpose` pour une
+      capacité existante.
+
+      MODIFIED : copier le bloc entier depuis
+      `<planningHome.root>/openspec/specs/<capability-path>/spec.md` (racine donnée par
+      `openspec instructions ... --json`), titre identique, puis le modifier. Ajouter un
+      comportement sans changer l'existant relève d'ADDED.
+
+      La synchronisation ne conserve que `## Purpose` et les blocs d'exigences : aucune autre
+      section, aucun diagramme dans un delta. Écrire les chemins depuis la racine du dépôt, en
+      code (`docs/...`) : un lien relatif casse quand le bloc change de dossier.
+    requires:
+      - proposal
+
+  - id: design
+    generates: design.md
+    description: Conception - composants, alternatives, flux, contrats, sécurité, retour arrière, diagrammes et ADR liés
+    template: design.md
+    instruction: |
+      Rédiger en français comment réaliser le changement. design.md est toujours produit ; un
+      changement documentaire ou d'outillage peut se réduire à Context, Decisions et
+      Vérification, les autres sections portant « Non applicable : <raison> ».
+
+      - Renvoyer à la proposition et aux specs sans les recopier. Citer une exigence par son
+        identifiant.
+      - Decisions : choix, alternatives écartées et raison. Une décision structurante
+        (contrat public, destination des données, pile, inversion coûteuse) renvoie à un ADR
+        de `docs/architecture/adr/` ; son statut proposé est rappelé.
+      - Diagrammes Mermaid seulement s'ils éclairent une décision : sequenceDiagram (flux et
+        erreurs), stateDiagram-v2 (cycle de vie), classDiagram (ports), flowchart (frontières,
+        qui n'est pas de l'UML). Titre sous forme de question, portée existante ou cible,
+        explication, exigences illustrées, quinze nœuds au plus.
+      - Objectif de performance : avec sa source, sinon stratégie de mesure et [Question].
+      - Open Questions : seulement ce qui ne change ni les specs, ni l'approche, ni les tâches.
+
+      design.md reste dans l'archive et n'est pas synchronisé : toute information durable est
+      reportée dans `docs/` par une tâche.
+    requires:
+      - proposal
+      - specs
+
+  - id: tasks
+    generates: tasks.md
+    description: Tâches H-xx vérifiables avec dépendances, tests, documentation et preuves
+    template: tasks.md
+    instruction: |
+      Rédiger en français. Format suivi par apply :
+      - groupes `## <n>. <nom>` ;
+      - tâches `- [ ] <n>.<m> <description>` ; seule une case contenant `x` compte comme faite.
+
+      Chaque tâche porte : l'identifiant H-xx du backlog quand il existe, les exigences
+      couvertes, ses dépendances si elles ne suivent pas l'ordre, son critère de fin et la
+      commande ou le fichier qui le prouve. Refuser une tâche générique (« tester »,
+      « documenter ») sans objet nommé. Tests et documentation vivent dans le groupe qui les
+      exige. Une action humaine porte **(manuelle)**.
+
+      Ne cocher une tâche qu'après avoir exécuté sa vérification ; ajouter alors le lien vers
+      la preuve. Une preuve absente laisse la case ouverte.
+
+      Le dernier groupe, « Clôture », ne contient que des contrôles d'intégration :
+      `docs/project/TRACEABILITY.md`, pages durables, `scripts/foundation/verify`.
+      L'archivage reste une puce sans case sous `## Workflow follow-up`.
+    requires:
+      - specs
+      - design
+
+apply:
+  requires: [tasks]
+  tracks: tasks.md
+  instruction: |
+    Lire proposition, specs, design et tâches. Traiter les tâches dans l'ordre et cocher
+    chacune seulement après sa vérification. Mettre à jour docs/project/TRACEABILITY.md et la
+    page durable quand un comportement, un diagramme ou une preuve change. S'arrêter si une
+    décision du propriétaire est nécessaire ou si le code contredit une exigence.

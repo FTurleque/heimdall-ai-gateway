@@ -22,4 +22,12 @@ Activer sur données synthétiques, puis sur un espace pilote autorisé. Restaur
 
 ## Open Questions
 
-Quel délai ARGOS accepte-t-il en production et quel modèle tient dans la mémoire réellement libre ? Répondre par les mesures H-01 et H-03.
+Quel délai ARGOS accepte-t-il en production et quel modèle tient dans la mémoire réellement libre ? Le poste mesuré a 48 Go ; rien n'est prouvé pour 24 Go.
+
+Points ouverts par les mesures M0 (`docs/benchmarks/m0/rapport-m0.md`), à trancher avant la tâche indiquée :
+
+- H-04 — Texte simple, ou schéma JSON qu'ARGOS demande aujourd'hui ? Ce choix change le contrat.
+- H-04 — Au-delà de 1 Mio, le prototype répond 413 sans corps JSON : traduire cette erreur du serveur.
+- H-06 — L'attente de 2 s refuse des demandes dès deux clients : mesurer une valeur proche de 10 s.
+- H-06 — Service prêt quand le modèle est présent, ou quand il est chargé ? Le premier chargement a dépassé 120 s.
+- H-07 — Le modèle suit la consigne parasite d'un article piégé sur deux : renforcer le prompt ou changer de modèle, puis rejouer les deux articles.

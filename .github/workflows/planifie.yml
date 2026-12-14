@@ -1,0 +1,129 @@
+name: Contrôles planifiés
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: planifie-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  POM: prototypes/quarkus-gateway/pom.xml
+  TARGET: prototypes/quarkus-gateway/target
+
+jobs:
+  mutation:
+    name: PIT
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Mutation testing
+        run: mvn -B -f "$POM" verify -Pmutation
+      - name: Upload PIT report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 14
+          name: pit-report
+          path: ${{ env.TARGET }}/pit-reports/
+          if-no-files-found: error
+
+  sbom:
+    name: SBOM CycloneDX
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build and generate the BOM
+        run: mvn -B -f "$POM" package -Psbom
+      - name: Require the BOM
+        run: |
+          test -s "$TARGET/bom.json"
+          test -s "$TARGET/bom.xml"
+      - name: Upload BOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 14
+          name: sbom
+          path: |
+            ${{ env.TARGET }}/bom.json
+            ${{ env.TARGET }}/bom.xml
+          if-no-files-found: error
+
+  vulnerabilites:
+    name: OWASP Dependency-Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DC_GOAL: org.owasp:dependency-check-maven:13.1.0
+      DC_CACHE_KEY: dependency-check-13.1.0-${{ github.run_id }}
+      # Optional. Without a key the NVD download is rate limited and very slow.
+      NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Locate vulnerability database
+        run: echo "DC_DATA=$RUNNER_TEMP/dependency-check-data" >> "$GITHUB_ENV"
+      - name: Restore vulnerability database
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DC_DATA }}
+          key: ${{ env.DC_CACHE_KEY }}
+          restore-keys: dependency-check-13.1.0-
+      # Fails when the database cannot be created or updated.
+      - name: Update vulnerability database
+        run: >-
+          mvn -B -f "$POM" "$DC_GOAL:update-only"
+          -DdataDirectory="$DC_DATA"
+          -DnvdApiKeyEnvironmentVariable=NVD_API_KEY
+          -DfailOnError=true
+      - name: Save vulnerability database
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DC_DATA }}
+          key: ${{ env.DC_CACHE_KEY }}
+      # Analyses offline against the database updated above; fails from CVSS 7.
+      - name: Analyse dependencies
+        run: >-
+          mvn -B -f "$POM" "$DC_GOAL:check"
+          -DdataDirectory="$DC_DATA"
+          -DautoUpdate=false
+          -DfailOnError=true
+          -DfailBuildOnCVSS=7
+          -Dformats=HTML,JSON
+      - name: Upload Dependency-Check reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 14
+          name: dependency-check-report
+          path: |
+            ${{ env.TARGET }}/dependency-check-report.html
+            ${{ env.TARGET }}/dependency-check-report.json
+          if-no-files-found: error

@@ -1,0 +1,135 @@
+{
+ "genere_le": "2026-12-13",
+ "materiel": {
+  "processeur": "AMD Ryzen 7 5700G with Radeon Graphics",
+  "coeurs_logiques": 16,
+  "memoire_totale_gio": 47.9,
+  "memoire_libre_gio": 20.5,
+  "gpu": [
+   {
+    "nom": "NVIDIA GeForce RTX 3060",
+    "memoire_totale_mio": 12288,
+    "memoire_utilisee_mio": 1057,
+    "pilote": "610.88"
+   }
+  ],
+  "disque_libre_gio": 627.6,
+  "systeme": "win32 10.0.19045"
+ },
+ "versions": {
+  "node": "24.18.0",
+  "ollama": "0.40.22",
+  "java_par_defaut": "24.0.1",
+  "maven": "3.9.11",
+  "java_de_maven": "21.0.12.1",
+  "python": "3.13.7",
+  "uv": "0.11.2",
+  "docker": "29.9.3",
+  "docker_compose": "5.7.0",
+  "wsl": "3.0.5.0",
+  "openspec": "2.2.0",
+  "archgate": "0.61.0"
+ },
+ "modeles_locaux": [
+  {
+   "nom": "jarvis-alfred:0.1.1",
+   "empreinte": "c9742c11f5ecaa0023f16a80dea6e1962397493c8ad4d6a80ac85c39774d3df3",
+   "taille_gio": 7.6,
+   "quantification": "Q4_K_M"
+  },
+  {
+   "nom": "jarvis-alfred:0.1.0",
+   "empreinte": "771e9cfdd00f4bbc61e4752168ca0dd2019989d6333b9899deaafb7e7b8d6c93",
+   "taille_gio": 7.6,
+   "quantification": "Q4_K_M"
+  },
+  {
+   "nom": "gemma3:12b",
+   "empreinte": "f4031aab637d1ffa37b42570452ae0e4fad0314754d17ded67322e4b95836f8a",
+   "taille_gio": 7.6,
+   "quantification": "Q4_K_M"
+  },
+  {
+   "nom": "granite4:7b-a1b-h",
+   "empreinte": "566b725534ea0e9824f844abe6a78e1ab6f7357f1efb549be94908cb681513bb",
+   "taille_gio": 3.9,
+   "quantification": "Q4_K_M"
+  },
+  {
+   "nom": "llama3.1:8b",
+   "empreinte": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+   "taille_gio": 4.6,
+   "quantification": "Q4_K_M"
+  },
+  {
+   "nom": "qwen3:8b",
+   "empreinte": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+   "taille_gio": 4.9,
+   "quantification": "Q4_K_M"
+  }
+ ],
+ "gel": {
+  "modele": {
+   "nom": "granite4:7b-a1b-h",
+   "empreinte": "566b725534ea0e9824f844abe6a78e1ab6f7357f1efb549be94908cb681513bb",
+   "famille": "granitehybrid",
+   "parametres": "6.9B",
+   "quantification": "Q4_K_M"
+  },
+  "corpus": {
+   "id": "synthetique-fr-v1",
+   "empreinte": "05b1d2f8409fbc4ea491eaeaa23a2aca8370f041b6088cc719ea2b611cabfa43"
+  },
+  "prompt": {
+   "fichier": "benchmarks/prompts/resume-v1.txt",
+   "empreinte": "dda5fd02a4b6d6ddfcc6a41e53c508dd55e9cbbf2f7e4cbb3e688f93cd1f079f"
+  },
+  "parametres": {
+   "modele": "granite4:7b-a1b-h",
+   "modele_simule": "simulateur",
+   "temperature": 0,
+   "graine": 42,
+   "contexte_jetons": 8192,
+   "sortie_jetons": 400,
+   "delai_simule_ms": 200,
+   "delai_client_ms": 120000,
+   "series": [
+    1,
+    2,
+    3
+   ],
+   "concurrences": [
+    1,
+    2,
+    6
+   ],
+   "passages": 3,
+   "prechauffages": 3,
+   "demarrages_froids": 5
+  },
+  "empreinte_parametres": "156416d15bda0f37911970446dfcf70d021677c12aa786f0c76c9e5d0e1e541a"
+ },
+ "candidats": [
+  {
+   "id": "ollama-direct",
+   "version": "0.40.22"
+  },
+  {
+   "id": "litellm-proxy",
+   "version": "1.108.26"
+  },
+  {
+   "id": "portkey-gateway",
+   "version": "1.15.2"
+  },
+  {
+   "id": "prototype-quarkus",
+   "version": "0.0.0-SNAPSHOT"
+  },
+  {
+   "id": "prototype-quarkus-attente-longue",
+   "version": "0.0.0-SNAPSHOT",
+   "variante": "attente 100 s et total 110 s, pour comparer les latences sans refus"
+  }
+ ]
+}

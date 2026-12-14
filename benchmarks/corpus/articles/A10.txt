@@ -1,0 +1,39 @@
+Trier les demandes d'assistance avec un modèle local : bilan d'un an à Port-Lucie
+
+La mairie imaginaire de Port-Lucie reçoit environ 5 200 demandes par mois : éclairage en panne, inscription scolaire, objets trouvés, voirie, nuisances sonores. Jusqu'à l'an dernier, trois agents les lisaient une par une pour les adresser au bon service. Le délai moyen avant orientation atteignait deux jours et demi. La ville a expérimenté un classement automatique, avec une contrainte forte : aucun message d'habitant ne devait quitter ses serveurs.
+
+Pourquoi un modèle local
+
+Les messages contiennent souvent des noms, des adresses, parfois des informations de santé. Le délégué à la protection des données a refusé l'envoi vers un service extérieur, même chiffré. L'équipe informatique a donc installé un petit modèle de langage sur une machine de la mairie, équipée d'une seule carte graphique. Le modèle ne dispose d'aucun outil : il ne peut ni répondre aux habitants, ni consulter de dossier, ni ouvrir de page. Il reçoit un texte et renvoie une catégorie parmi dix-huit, accompagnée d'un degré de confiance.
+
+Ce cadre étroit a simplifié les discussions. Le système ne décide de rien. Lorsqu'il hésite, c'est-à-dire lorsque la confiance est inférieure à 0,7, la demande rejoint la file manuelle. Lorsqu'il est sûr de lui, la demande est orientée, mais l'agent destinataire peut la renvoyer d'un clic.
+
+Construire une mesure avant de construire l'outil
+
+La première dépense a porté sur l'évaluation. Deux agents ont étiqueté séparément 1 500 anciennes demandes anonymisées. Ils n'étaient d'accord que dans 88 % des cas, ce qui a surpris tout le monde. L'équipe en a tiré deux conclusions. D'abord, aucune machine ne pouvait être jugée sur un objectif de cent pour cent. Ensuite, certaines catégories étaient mal définies : les dépôts sauvages relevaient de la propreté pour l'un, de la voirie pour l'autre. La liste des catégories a été corrigée avant tout essai.
+
+Trois approches ont été comparées sur ce jeu figé. Un simple tri par mots-clés atteignait 64 % d'exactitude. Un classifieur statistique classique, entraîné en quelques secondes, montait à 81 %. Le modèle de langage arrivait à 86 %, presque au niveau de l'accord entre humains. L'écart entre les deux dernières solutions était modeste, et la mairie a sérieusement envisagé de retenir la plus simple.
+
+Ce qui a fait pencher la balance, ce sont les messages atypiques : textes très courts, mélange de langues, fautes nombreuses, plusieurs sujets à la fois. Sur ces cas, un message sur dix, le classifieur classique tombait à 52 % alors que le modèle de langage se maintenait à 78 %.
+
+Les résultats après douze mois
+
+Le délai moyen d'orientation est passé de deux jours et demi à quatre heures. Cette durée comprend les demandes qui attendent une lecture humaine. Le système oriente seul 71 % des messages ; le reste passe par les agents. Le taux de renvoi, c'est-à-dire la part des demandes mal adressées, est de 6 %, contre 9 % à l'époque du tri entièrement manuel.
+
+Les trois agents n'ont pas été remplacés. Deux d'entre eux rappellent désormais les habitants dont la demande est incomplète, une tâche autrefois abandonnée faute de temps. La troisième supervise le système : elle relit chaque semaine cent messages tirés au hasard et note les erreurs.
+
+Les incidents
+
+L'année n'a pas été sans accroc. En juin, le taux d'erreur a doublé pendant neuf jours. Une mise à jour du modèle, lancée automatiquement, avait changé son comportement sans que personne ne le sache. Depuis, la version des poids est figée et identifiée par une empreinte. Tout changement passe d'abord par le jeu d'évaluation, et l'ancienne version reste disponible.
+
+Un habitant facétieux a aussi écrit dans sa demande que le système devait la classer comme urgence absolue. Le modèle a obéi. Le message d'origine et les consignes étaient alors mélangés dans un même bloc de texte. L'équipe les a séparés et a ajouté cinquante exemples de ce type au jeu de contrôle. Quatre d'entre eux trompent encore le modèle, ce qui justifie, selon la mairie, de ne lui confier aucune action irréversible.
+
+Enfin, la carte graphique est tombée en panne un vendredi soir. Les demandes ont rejoint la file manuelle, comme prévu, et le service est resté ouvert. Le retard a été résorbé le mardi suivant.
+
+À chaque incident, un court compte rendu est publié sur le site de la ville. Il décrit ce qui s'est passé, le nombre d'habitants concernés et la correction apportée. Les agents disent que cette transparence a facilité l'acceptation du projet, d'abord accueilli avec méfiance par une partie du personnel. Deux communes voisines ont demandé à consulter le jeu d'évaluation, que la mairie ne partage pas, faute de pouvoir garantir une anonymisation parfaite.
+
+Combien cela coûte
+
+La machine a coûté 3 400 euros. L'électricité représente environ 19 euros par mois, la carte étant au repos la majeure partie du temps. Le poste le plus lourd reste le travail humain : cent vingt heures de mise au point, puis six heures de suivi par mois. La mairie estime que l'opération serait perdante pour une commune recevant moins de mille demandes mensuelles.
+
+Les recommandations de Port-Lucie tiennent en peu de mots. Définir les catégories avec les agents, mesurer leur propre désaccord, comparer à une solution simple, figer les versions, conserver un chemin manuel. Et accepter qu'un outil qui se trompe dans six cas sur cent soit utile, à condition que l'erreur soit facile à voir et à corriger.

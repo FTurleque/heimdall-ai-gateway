@@ -1,0 +1,22 @@
+# Tasks
+
+## 1. Pull requests
+
+- [ ] 1.1 H-09 — Écrire `.github/workflows/controles.yml`. Fin : fondations sous Windows et Linux, banc, `mvn verify` et Gitleaks réussissent. Preuve : exécution liée
+- [ ] 1.2 H-09 — Provoquer un défaut par contrôle sur une branche dédiée. Dépend de : 1.1. Fin : chaque défaut est détecté par le contrôle visé. Preuve : tableau des exécutions dans `docs/developer/controles.md`
+- [ ] 1.3 H-09 — **(manuelle, propriétaire)** Rendre les contrôles obligatoires sur `main`. Dépend de : 1.2. Preuve : règle de branche
+
+## 2. Contrôles planifiés
+
+- [ ] 2.1 H-09 — Écrire `.github/workflows/planifie.yml`. Fin : PIT, SBOM et OWASP Dependency-Check produisent un rapport ; une base absente fait échouer le travail. Preuve : exécution liée
+- [ ] 2.2 H-09 — Configurer `.github/dependabot.yml`. Fin : quatre écosystèmes reconnus. Preuve : journal de Dependabot
+
+## 3. Clôture
+
+- [ ] 3.1 Mettre à jour `docs/project/TRACEABILITY.md`. Fin : chaque exigence a une ligne, les preuves manquantes sont nommées. Preuve : `verify --only=traceability`
+- [ ] 3.2 Reporter les informations durables du design dans `docs/developer/controles.md`. Preuve : page mise à jour
+- [ ] 3.3 Exécuter `scripts/foundation/verify`. Fin : sortie 0
+
+## Workflow follow-up
+
+- Archiver après revue et décision du propriétaire.

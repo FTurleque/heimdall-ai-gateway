@@ -1,11 +1,11 @@
 # HEIMDALL · AI Gateway
 
-**[Étude de conception](docs/etude/README.md)** · [Architecture](docs/etude/architecture.md) · [Backlog H-01 à H-18](docs/etude/backlog.md) · [Recette](docs/etude/validation.md)
+**[Étude de conception](docs/etude/README.md)** · [Architecture](docs/architecture/README.md) · [Backlog H-01 à H-18](docs/etude/backlog.md) · [Recette](docs/etude/validation.md) · [Rapport M0](docs/benchmarks/m0/rapport-m0.md) · [État](docs/project/STATUS.md)
 
 
 Passerelle IA pour partager Ollama entre applications, choisir un modèle selon la tâche et contrôler les données envoyées aux fournisseurs distants.
 
-**État du projet — cadrage initial.** Ce dépôt contient le dossier d’architecture, les contrats proposés et la [feuille de route](docs/ROADMAP.md). Aucune API HEIMDALL n’est encore exécutable.
+**État du projet — arrêté à M0.** Quatre chemins vers Ollama sont mesurés dans le [rapport M0](docs/benchmarks/m0/rapport-m0.md). Aucune application ne partage de moteur aujourd'hui : [la décision](docs/architecture/adr/ARCH-001-choix-du-moteur-de-routage.md) est de garder Ollama direct. Le dépôt contient un banc de mesure et un prototype, aucune version utilisable en production.
 
 ## Pourquoi Heimdall ?
 
@@ -36,7 +36,7 @@ flowchart TD
 | [MINOS](https://github.com/FTurleque/minos-code-intelligence) | Produire les vecteurs de code en conservant la compatibilité avec les index existants. |
 | [JARVIS](https://github.com/FTurleque/jarvis) | Vectoriser les documents tout en conservant la recherche dans Qdrant. |
 | [NEXUS](https://github.com/FTurleque/nexus-context-engine) | Évaluer une compression facultative du contexte sélectionné. |
-| [MORPHEUS](https://github.com/FTurleque/morpheus-engine) | Étudier une aide à la lecture des spécifications en préservant le fonctionnement autonome. |
+| [MORPHEUS](https://github.com/FTurleque/morpheus-engine) | Aucune dépendance prévue ; une aide facultative à la rédaction serait étudiée en M3. |
 
 ## Vérifier le prérequis local
 
@@ -51,6 +51,6 @@ Cette commande interroge directement Ollama. Une liste vide indique qu’aucun m
 
 ## Choix techniques à valider
 
-Le premier jalon compare Ollama seul, LiteLLM, Portkey et une implémentation Java 21 avec Quarkus et Maven. Le scénario de référence doit fonctionner sur un PC Windows sans dépendre d’un NAS.
+Le premier jalon compare Ollama seul, LiteLLM, Portkey et une implémentation Java 21 avec Quarkus et Maven. Le [banc](docs/benchmarks/README.md) rejoue ces mesures sur un PC Windows, sans NAS.
 
-Les décisions structurantes seront consignées dans des ADR. La [feuille de route](docs/ROADMAP.md) précise les tests attendus, du premier résumé local au contrôle des budgets distants.
+Les décisions structurantes sont dans le [registre des ADR](docs/architecture/arc42/09-decisions.md). Pour contribuer, lire [CONTRIBUTING.md](CONTRIBUTING.md). La [feuille de route](docs/ROADMAP.md) précise les tests attendus, du premier résumé local au contrôle des budgets distants.

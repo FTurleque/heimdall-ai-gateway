@@ -1,0 +1,75 @@
+# 3. Contexte et périmètre
+
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-13  
+> **But** : Fixer la frontière du système et décrire ses échanges avec les acteurs et systèmes externes.
+
+## 3.1 Frontière du système
+
+**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu.
+
+**Hors périmètre** : droits des utilisateurs, quotas par espace, documents, index vectoriels, pertinence et mode dégradé. Ils restent dans les applications clientes.
+
+## 3.2 Diagramme C4 — Niveau 1 · Contexte
+
+**Type** : `C4Context` · **Portée** : HEIMDALL et son environnement immédiat · Cible non retenue par [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md), conservée pour une reprise
+
+```mermaid
+C4Context
+    title Diagramme de contexte — HEIMDALL
+
+    System_Ext(argos, "ARGOS", "Collecte des articles et affiche leur résumé")
+    System_Ext(minos, "MINOS", "Recherche sémantique dans le code")
+    System_Ext(jarvis, "JARVIS", "Recherche documentaire et conversation")
+
+    Person(exploitant, "Exploitant", "Configure les clients et surveille l'état")
+    System(heimdall, "HEIMDALL", "Contrôle l'accès des applications au moteur")
+
+    System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
+    System_Ext(distant, "Fournisseur distant", "Facultatif, soumis à autorisation")
+
+    Rel(exploitant, heimdall, "Configure et surveille", "fichier local, HTTP")
+    Rel(argos, heimdall, "Demande un résumé (M1)", "HTTP/JSON")
+    Rel(minos, heimdall, "Demande des vecteurs (M2)", "HTTP/JSON")
+    Rel(jarvis, heimdall, "Demande des vecteurs ou un texte (M2)", "HTTP/JSON")
+    Rel(heimdall, ollama, "Demande une inférence", "HTTP/JSON")
+    Rel(heimdall, distant, "Transmet si autorisé (M3)", "HTTPS")
+
+    UpdateRelStyle(exploitant, heimdall, $offsetX="0", $offsetY="55")
+    UpdateRelStyle(heimdall, ollama, $offsetX="-40", $offsetY="45")
+    UpdateRelStyle(argos, heimdall, $offsetX="-60")
+    UpdateRelStyle(heimdall, distant, $offsetX="30", $offsetY="30")
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
+
+NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se décide en M3 (H-18). ARIANE, qui peut appeler Ollama, n'est rattachée à aucun jalon.
+
+## 3.3 Contexte métier
+
+| Acteur ou système | Échange | Sens | Données | Jalon |
+| --- | --- | --- | --- | --- |
+| Exploitant | Configuration et sondes | vers HEIMDALL | Jetons, alias, limites | M1 |
+| ARGOS | Résumé d'un article | aller-retour | Texte, résumé | M1 |
+| MINOS | Vecteurs | aller-retour | Extraits de code, vecteurs | M2 |
+| JARVIS | Vecteurs et texte | aller-retour | Documents, questions | M2 |
+| NEXUS | Compression facultative du contexte | à décider | Contexte de code | M3 |
+| MORPHEUS | Aide facultative à la rédaction | à décider | Spécifications | M3 |
+| Ollama | Inférence | depuis HEIMDALL | Texte, résumé | M1 |
+| Fournisseur distant | Inférence autorisée | depuis HEIMDALL | Selon la politique | M3 |
+
+## 3.4 Contexte technique
+
+| Interface | Protocole | Format | Authentification | Disponibilité attendue |
+| --- | --- | --- | --- | --- |
+| `POST /v1/summaries` | HTTP, boucle locale | JSON, 64 Kio au plus | Jeton porteur par application | `Non déterminé` ; le client supporte l'absence |
+| `GET /health/live`, `GET /health/ready` | HTTP, boucle locale | Code de statut | Aucune | Celle du processus |
+| Ollama `POST /api/chat`, `GET /api/tags` | HTTP, boucle locale | JSON | Aucune | Celle du poste |
+
+Les appels directs que font aujourd'hui les clients sont décrits dans l'[étude d'intégration](../../etude/integration.md).
+
+### Traçabilité
+
+| Élément | Preuve | Question ouverte |
+| --- | --- | --- |
+| Contrat exposé | [OpenAPI](../../api/heimdall.yaml) | ARGOS a-t-il besoin du schéma JSON qu'il envoie aujourd'hui ? (H-04) |
+| Appel au moteur | `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/ollama/OllamaAdapter.java` | — |
