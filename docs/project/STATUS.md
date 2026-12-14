@@ -8,7 +8,7 @@ Au 14 décembre 2026. M0 et les contrôles CI sont fusionnés dans `main` ([PR 1
 | H-01 — environnement et corpus | Terminé | [Manifeste](../benchmarks/m0/manifest.json) |
 | H-02 — banc d'essai | Terminé | [Banc](../benchmarks/README.md) |
 | H-03 — prototypes | Terminé | [Rapport M0](../benchmarks/m0/rapport-m0.md) |
-| H-09 — CI | En service sur les pull requests ; règle de branche à poser | [Contrôles](../developer/controles.md) |
+| H-09 — CI | Exigé sur `main` ; contrôles planifiés à prouver | [Contrôles](../developer/controles.md) |
 | M1 | Non lancé | [ARCH-001](../architecture/adr/ARCH-001-choix-du-moteur-de-routage.md) garde Ollama direct |
 
 ## Contrôles exécutés
