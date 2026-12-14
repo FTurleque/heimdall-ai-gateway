@@ -4,7 +4,7 @@ Une ligne par exigence, dans les changements OpenSpec ouverts et dans `openspec/
 
 - **prouvé** : la preuve liée couvre tous les scénarios ; **partiel** : elle n'en couvre qu'une partie, ou seulement le prototype M0 ; **à faire** : aucune preuve.
 - « — » : sans objet. Les exigences du banc (`gateway-evaluation`) ne dépendent d'aucune décision acceptée.
-- Les exigences de `local-summary` visent M1. Les essais du prototype les éclairent sans les satisfaire.
+- Les exigences de `local-summary` visent M1. L’indisponibilité reste partielle tant qu’ARGOS n’est pas essayé (H-08).
 - Les exigences des jalons M2 et M3 sont cadrées, pas lancées : ARCH-003 n'ouvre que le cadrage du contrat vectoriel.
 
 | Capacité | Changement | Exigence | Scénario | arc42 | ADR | Tâche | Test | Preuve | Statut |
@@ -20,12 +20,15 @@ Une ligne par exigence, dans les changements OpenSpec ouverts et dans `openspec/
 | `gateway-evaluation` | m0-evaluation-passerelles | EVAL-09 — Contrôles éliminatoires | EVAL-09-S1, EVAL-09-S2 | 4 | ARCH-001 | H-03 | `run controles`, `controls.test.mjs` | [contrôles](../benchmarks/m0/controls.json) | prouvé |
 | `gateway-evaluation` | m0-evaluation-passerelles | EVAL-10 — Classement conditionné aux preuves | EVAL-10-S1 | 10 | ARCH-001 | H-03 | `stats.test.mjs` | [rapport](../benchmarks/m0/rapport-m0.md) | prouvé |
 | `gateway-evaluation` | m0-evaluation-passerelles | EVAL-11 — Exécution locale et gratuite | EVAL-11-S1 | 7 | SEC-001 | H-02, H-03 | `runner.test.mjs` | [test](../../benchmarks/tests/runner.test.mjs) | prouvé |
-| `local-summary` | resume-local | Résumé local | T01 | 6 | ARCH-003, ARCH-002 | H-04, H-07 | `SummaryContractTest` | [contrôles du prototype](../benchmarks/m0/controls.json) | partiel |
-| `local-summary` | resume-local | Autorisation | T02 | 8 | SEC-001 | H-05 | `ClientPolicyTest`, `SummaryContractTest` | [contrôles du prototype](../benchmarks/m0/controls.json) | partiel |
-| `local-summary` | resume-local | Validation | T03 | 5 | ARCH-002 | H-04 | `SummaryContractTest` | [contrôles du prototype](../benchmarks/m0/controls.json) | partiel |
-| `local-summary` | resume-local | Admission | T04 | 6 | ARCH-003 | H-06 | `AdmissionGateTest`, `SummaryContractTest` | [contrôles du prototype](../benchmarks/m0/controls.json) | partiel |
-| `local-summary` | resume-local | Indisponibilité | T05 | 6 | SEC-001 | H-07, H-08 | `SummaryContractTest` | [contrôles du prototype](../benchmarks/m0/controls.json) | partiel |
-| `local-summary` | resume-local | Confidentialité | T06 | 8 | SEC-001 | H-05 | `SummaryContractTest` | [contrôles du prototype](../benchmarks/m0/controls.json) | partiel |
+| `local-summary` | resume-local | Résumé local | T01 | 6 | ARCH-003, ARCH-002 | H-04, H-07 | `SummaryContractTest`, `benchmarks/m1.mjs` | [mesures M1](../benchmarks/m1/mesures-passerelle.md) | prouvé |
+| `local-summary` | resume-local | Schéma de réponse facultatif | SCH-01, SCH-02, SCH-03 | 8 | ARCH-003 | H-04 | `OutputSchemaTest`, `SummaryContractTest` | [mesures M1](../benchmarks/m1/mesures-passerelle.md) | prouvé |
+| `local-summary` | resume-local | Autorisation | T02 | 8 | SEC-001 | H-05 | `ClientPolicyTest`, `SummaryContractTest` | [mesures M1](../benchmarks/m1/mesures-passerelle.md) | prouvé |
+| `local-summary` | resume-local | Validation | T03 | 5 | ARCH-002 | H-04 | `SummaryContractTest` | [mesures M1](../benchmarks/m1/mesures-passerelle.md) | prouvé |
+| `local-summary` | resume-local | Admission | T04, ADM-01 | 6 | ARCH-003 | H-06 | `AdmissionGateTest`, `SummarizeUseCaseTest`, `SummaryContractTest` | [mesures M1](../benchmarks/m1/mesures-passerelle.md) | prouvé |
+| `local-summary` | resume-local | Disponibilité | RDY-01 | 6 | ARCH-003 | H-06 | `SummaryContractTest`, `EnginePolicyTest` | [mesures M1](../benchmarks/m1/mesures-passerelle.md) | prouvé |
+| `local-summary` | resume-local | Consignes parasites | INJ-01 | 8 | ARCH-003 | H-07 | `benchmarks/m1.mjs` | [mesures M1](../benchmarks/m1/mesures-passerelle.md) | prouvé |
+| `local-summary` | resume-local | Indisponibilité | T05 | 6 | SEC-001 | H-07, H-08 | `SummaryContractTest`, `benchmarks/m1.mjs` | [mesures M1](../benchmarks/m1/mesures-passerelle.md) | partiel |
+| `local-summary` | resume-local | Confidentialité | T06, LOC-01, LOC-02 | 8 | SEC-001 | H-05 | `SummaryContractTest`, `EnginePolicyTest` | [mesures M1](../benchmarks/m1/mesures-passerelle.md) | prouvé |
 | `local-summary` | resume-local | Réversibilité | T10 | 7 | ARCH-002 | H-08, H-10 | — | — | à faire |
 | `client-isolation` | isolation-clients | ISO-01 — Quota isolé par application | T07 | 8 | ARCH-002 | H-11 | — | — | à faire |
 | `client-isolation` | isolation-clients | ISO-02 — Absence de famine | ISO-02-S1 | 8 | ARCH-002 | H-11 | — | — | à faire |

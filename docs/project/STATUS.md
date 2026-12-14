@@ -1,6 +1,6 @@
 # État du projet
 
-Au 13 décembre 2026, branche locale `feat/m0-technical-foundation`. Rien n'est publié ni fusionné.
+Au 14 décembre 2026. Le travail M1 est sur une branche locale, ni publiée ni fusionnée.
 
 | Étape | État | Preuve |
 | --- | --- | --- |
@@ -9,16 +9,17 @@ Au 13 décembre 2026, branche locale `feat/m0-technical-foundation`. Rien n'est 
 | H-02 — banc d'essai | Terminé | [Banc](../benchmarks/README.md) |
 | H-03 — prototypes | Terminé | [Rapport M0](../benchmarks/m0/rapport-m0.md) |
 | H-09 — CI | Non lancé, avec M1 | [Contrôles prévus](../developer/controles.md) |
-| M1 | Ouvert, aucune tâche terminée | [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) |
+| M1 — H-04 à H-07 | Terminés | [Mesures M1](../benchmarks/m1/mesures-passerelle.md) |
+| M1 — H-08, H-10 | Non lancés | [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) |
 
 ## Contrôles exécutés
 
 | Contrôle | Résultat |
 | --- | --- |
 | `scripts/foundation/verify` sur un clone propre, Windows | Conforme ; dix contrôles |
-| Tests négatifs des fondations | 16 sur 16 |
+| Tests négatifs des fondations | 15 sur 16 : le cas « statut différent de l’index » vise ARCH-001, qui est remplacé |
 | Tests du banc | 26 sur 26 |
-| `mvn verify -Pmutation,sbom` | 29 tests ; 40 mutants détectés sur 42 ; SpotBugs sans alerte |
+| `mvn verify -Pmutation`, Windows | 49 tests ; 107 mutants détectés sur 117 ; SpotBugs sans alerte |
 | Gitleaks 8.30.1 sur l'historique | Aucune fuite |
 | Vulnérabilités, par interrogation d'OSV | Prototype : aucune ; LiteLLM : 1 paquet ; Portkey : 2 paquets |
 
@@ -37,11 +38,13 @@ Non exécutés : CI, OWASP Dependency-Check, fondations et mesures sous Linux, C
 ## Blocages et points ouverts
 
 - **M1 ouvert** par [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md), accepté le 14 décembre 2026 ; le [relevé d'usage](../benchmarks/m1/releve-usage.md) ne montre aucun moteur partagé.
+- H-08 : quatre des sept tâches d'ARGOS ne sont pas des résumés ([intégration](../etude/integration.md#adaptateur-pilote)).
 - M2 : seul le cadrage du contrat vectoriel (H-12) est ouvert.
 - Besoin d'une passerelle non démontré : ARGOS, MINOS et JARVIS ont chacun leur Ollama, et seule ARGOS utilise le sien ([relevé](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)).
-- Consigne parasite suivie dans un article piégé sur deux : sans correction ([relecture](../benchmarks/m0/relecture.md)).
-- H-04 à H-08 et H-10 sont ouverts ; H-11, H-13 à H-18 ne le sont pas ([suivi](../etude/backlog.md#suivi-openspec)).
-- ARCH-002, SEC-001 et DATA-001 restent proposés.
+- Consignes parasites : les deux articles piégés du corpus ne sont pas suivis, un essai ajouté sur dix l'est encore ([mesures](../benchmarks/m1/mesures-passerelle.md#consignes-parasites)).
+- Relecture humaine des résumés de la passerelle : à faire.
+- H-08 et H-10 sont ouverts ; H-11, H-13 à H-18 ne le sont pas ([suivi](../etude/backlog.md#suivi-openspec)).
+- ARCH-002, ARCH-004, SEC-001 et DATA-001 restent proposés.
 - Heures de maintenance et tarif d'électricité : absents.
 - Compatibilité réelle avec ARGOS et retour arrière (T10) : non essayés, ils relèvent de H-08.
 

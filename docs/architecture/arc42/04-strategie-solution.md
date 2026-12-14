@@ -1,25 +1,23 @@
 # 4. Stratégie de solution
 
-> **Version** : 1.2.0  
+> **Version** : 1.3.0  
 > **LastUpdate** : 2026-12-14  
 > **But** : Exposer les principes, le style de décomposition et les mécanismes qui servent les objectifs qualité.
 
-[ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) retient une passerelle Quarkus étroite jusqu'à M1. Ce chapitre décrit le prototype M0, seul code existant.
+[ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) retient une passerelle Quarkus étroite jusqu'à M1. Ce chapitre décrit la passerelle de `prototypes/quarkus-gateway/`.
 
 ## 4.1 Principes architecturaux
 
 | # | Principe | Conséquence concrète | Décision |
 | --- | --- | --- | --- |
 | 1 | Local par défaut | Aucun repli distant implicite | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md), proposé |
-| 2 | Contrat étroit | Le client envoie un texte et, au plus, un schéma JSON ; il ne choisit ni modèle ni route | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé ; [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
-| 3 | Refus avant dépense | Identité et admission précèdent l'appel au moteur | Prototype seulement |
+| 2 | Contrat étroit | Le client envoie un texte et, au plus, un schéma JSON borné ; il ne choisit ni modèle ni route | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé ; [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
+| 3 | Refus avant dépense | Identité, validation et admission précèdent l'appel au moteur | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
 | 4 | Échec franc | Aucune répétition automatique | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé |
 
 ## 4.2 Style de décomposition
 
-Monolithe à un module Maven, en hexagonal léger : `domain` et `application` ignorent REST, Quarkus et Ollama. `ArchitectureTest` le contrôle. Un découpage en plusieurs modules attend un deuxième fournisseur ou une deuxième opération.
-
-Le style de décomposition du produit reste à tracer en H-04.
+Monolithe à un module Maven, en hexagonal léger : `domain` et `application` ignorent REST, Quarkus et Ollama. `ArchitectureTest` le contrôle. Un découpage en plusieurs modules attend un deuxième fournisseur ou une deuxième opération ([ARCH-004](../adr/ARCH-004-decomposition-hexagonale-legere.md), proposé).
 
 ## 4.3 Technologies structurantes
 
@@ -32,10 +30,10 @@ Le style de décomposition du produit reste à tracer en H-04.
 
 | Objectif qualité (§1.4) | Mécanisme retenu | Où c'est réalisé | Décision |
 | --- | --- | --- | --- |
-| Confidentialité | Adresse locale par défaut, ni proxy ni redirection, journal limité à l'alias et à l'issue | `OllamaAdapter`, `SummaryResource` | SEC-001 |
+| Confidentialité | Destination en boucle locale ou hôte nommé, cloud du moteur exigé désactivé, ni proxy ni redirection, journal limité à l'alias et à l'issue | `EngineAddress`, `OllamaAdapter`, `SummaryResource` | SEC-001 |
 | Continuité métier | Dix codes d'erreur stables, aucune répétition | `FailureResponses`, contrat OpenAPI | ARCH-002 |
-| Maîtrise de la charge | Une demande active, quatre en attente, attente et durée bornées | `AdmissionGate` | Prototype seulement |
-| Simplicité d'exploitation | Un processus, aucune base | `prototypes/quarkus-gateway/` | Prototype seulement |
+| Maîtrise de la charge | Une demande active, quatre en attente, attente, durée, corps et réponse bornés ; modèle chargé à l'avance | `AdmissionGate`, `ModelKeeper` | ARCH-003 |
+| Simplicité d'exploitation | Un processus, aucune base | `prototypes/quarkus-gateway/` | ARCH-003 |
 
 ## 4.5 Alternatives comparées
 

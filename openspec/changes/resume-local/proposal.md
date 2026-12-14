@@ -5,6 +5,7 @@ ARGOS doit pouvoir demander un résumé local sans perdre la collecte en cas de 
 ## What Changes
 
 - Définir une opération de résumé authentifiée, une admission bornée et un mode de refus explicite.
+- Accepter un schéma JSON de réponse facultatif et borné, celui qu’ARGOS envoie à son moteur.
 - Qualifier une intégration facultative avec ARGOS. Exclure les vecteurs, le cloud et tout déploiement public de ce changement.
 
 ## Capabilities

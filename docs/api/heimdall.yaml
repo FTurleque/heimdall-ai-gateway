@@ -1,14 +1,17 @@
 openapi: 3.1.0
 info:
   title: HEIMDALL — pilote local proposé
-  version: 0.1.0
+  version: 0.2.0
 servers:
   - url: http://127.0.0.1:8085
 paths:
   /v1/summaries:
     post:
       operationId: summarize
-      description: Résumé local en français. Corps UTF-8 limité à 65536 octets. Aucun repli.
+      description: >-
+        Résumé local en français. L'instruction du modèle, le modèle et la route sont fixés par le serveur. Corps JSON
+        UTF-8 limité à 65536 octets. Aucun repli. Sans responseSchema, la réponse porte summary ; avec responseSchema,
+        elle porte output, objet conforme au schéma.
       security:
         - clientToken: []
       requestBody:
@@ -19,18 +22,25 @@ paths:
               $ref: '#/components/schemas/Input'
             example:
               text: Une bibliothèque municipale ouvre samedi. Les inscriptions sont gratuites.
+              responseSchema:
+                type: object
+                properties:
+                  resume:
+                    type: string
+                required: [resume]
       responses:
         '200':
-          description: Résumé complet
+          description: Réponse complète
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Result'
               example:
                 requestId: 7c1d36d9-089b-469d-836c-443cb22a8cdc
-                summary: La bibliothèque ouvre samedi avec inscription gratuite.
+                output:
+                  resume: La bibliothèque ouvre samedi avec inscription gratuite.
         '400':
-          description: Entrée invalide
+          description: Entrée invalide, propriété inconnue ou schéma hors du sous-ensemble accepté
           content:
             application/json:
               schema:
@@ -48,7 +58,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Failure'
         '413':
-          description: Corps trop grand
+          description: >-
+            Corps trop grand. Un corps envoyé par morceaux au-delà de 1 Mio est coupé par le serveur, qui répond 413
+            sans corps.
           content:
             application/json:
               schema:
@@ -66,19 +78,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/Failure'
         '429':
-          description: File ou quota saturé
+          description: File pleine ou attente maximale dépassée
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Failure'
         '502':
-          description: Réponse fournisseur invalide
+          description: Réponse du moteur incomplète, illisible, trop grande ou non conforme au schéma
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Failure'
         '503':
-          description: Moteur ou modèle indisponible
+          description: Moteur ou modèle indisponible, ou cloud du moteur non désactivé
           content:
             application/json:
               schema:
@@ -100,7 +112,7 @@ paths:
       operationId: ready
       responses:
         '200':
-          description: Configuration et modèle disponibles
+          description: Modèle approuvé chargé dans un moteur dont le cloud est désactivé
         '503':
           description: Inférence indisponible
 components:
@@ -119,10 +131,78 @@ components:
           minLength: 1
           maxLength: 12000
           pattern: '\S'
+        responseSchema:
+          $ref: '#/components/schemas/ResponseSchema'
+    ResponseSchema:
+      description: >-
+        Schéma JSON de la réponse, sous-ensemble fermé. Racine de type object, 4096 octets au plus une fois sérialisé,
+        5 niveaux au plus, racine comprise. Aucune référence. required ne cite que des propriétés déclarées. format est
+        une annotation, que la passerelle ne vérifie pas.
+      $ref: '#/components/schemas/SchemaNode'
+      type: object
+      required: [type]
+      properties:
+        type:
+          const: object
+    SchemaNode:
+      type: object
+      additionalProperties: false
+      required: [type]
+      properties:
+        type:
+          enum: [object, array, string, integer, number, boolean]
+        properties:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/SchemaNode'
+        required:
+          type: array
+          items:
+            type: string
+        items:
+          $ref: '#/components/schemas/SchemaNode'
+        additionalProperties:
+          type: boolean
+        format:
+          const: date
+      allOf:
+        - if:
+            required: [properties]
+          then:
+            properties:
+              type:
+                const: object
+        - if:
+            required: [required]
+          then:
+            properties:
+              type:
+                const: object
+        - if:
+            required: [additionalProperties]
+          then:
+            properties:
+              type:
+                const: object
+        - if:
+            required: [items]
+          then:
+            properties:
+              type:
+                const: array
+        - if:
+            required: [format]
+          then:
+            properties:
+              type:
+                const: string
     Result:
       type: object
       additionalProperties: false
-      required: [requestId, summary]
+      required: [requestId]
+      oneOf:
+        - required: [summary]
+        - required: [output]
       properties:
         requestId:
           type: string
@@ -132,6 +212,8 @@ components:
           minLength: 1
           maxLength: 4000
           pattern: '\S'
+        output:
+          type: object
     Failure:
       type: object
       additionalProperties: false

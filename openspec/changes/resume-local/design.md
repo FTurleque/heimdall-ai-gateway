@@ -8,13 +8,25 @@ Garantir une destination locale et une attente bornée. Aucun stockage du texte,
 
 ## Decisions
 
-POST /v1/summaries avec jeton Bearer par application. Le client fournit text et, au choix, un schéma JSON de réponse (ARCH-003). Générer un UUID par demande, ne jamais accepter une identité déclarée dans le corps. Refuser les médias autres que JSON (415). Appliquer les limites avant la construction du prompt. Réserver la place de sortie dans le contexte du modèle et refuser par 422 si l’entrée ne tient pas. Utiliser un comptage compatible avec le tokenizer retenu ou une borne supérieure démontrée.
+POST /v1/summaries avec jeton Bearer par application. Le client fournit `text` et, au choix, `responseSchema`, le schéma JSON de la réponse (ARCH-003). Générer un UUID par demande, ne jamais accepter une identité déclarée dans le corps. Refuser les médias autres que JSON (415). Appliquer les limites avant la construction du prompt. Réserver la place de sortie dans le contexte du modèle et refuser par 422 si l’entrée ne tient pas. Utiliser un comptage compatible avec le tokenizer retenu ou une borne supérieure démontrée : ici un jeton couvre au moins un octet UTF-8.
 
-Modèle local préchargé, instruction fixe en français, contenu dans un message utilisateur séparé. Aucun outil. Pour Ollama utiliser /api/chat avec stream=false. Vérifier la fin de génération, la présence du texte et sa taille. Refuser une sortie tronquée ou non conforme. Codes 400/401/403/413/415/422/429/502/503/504 associés respectivement à INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, TOO_LARGE, UNSUPPORTED_MEDIA, CONTEXT_LIMIT, BUSY, BAD_RESPONSE, UNAVAILABLE, TIMEOUT.
+**Schéma de réponse.** Racine de type `object` ; mots-clés `type`, `properties`, `required`, `items`, `additionalProperties` booléen, `format` égal à `date` ; 4 096 octets et 5 niveaux au plus. La liste est fermée : toute référence, interne ou externe, est refusée par construction. La passerelle transmet le schéma au paramètre `format` d'Ollama puis vérifie elle-même la sortie. `format` reste une annotation. La réponse porte `output`, un objet, quand la demande porte `responseSchema`, et `summary` sinon.
+
+**Prompt.** Instruction fixe en français dans le message système ; texte du client entre balises `<article>` dans un message utilisateur qui se termine par un rappel. Une balise `article` contenue dans le texte est neutralisée. Aucun outil.
+
+**Moteur.** Ollama `/api/chat` avec `stream=false`, contexte de 16 384 jetons pour que l'entrée d'ARGOS, jusqu'à 8 000 caractères, tienne sous la borne en octets. Vérifier la fin de génération, la présence du texte et sa taille ; refuser une sortie tronquée ou non conforme. Réponse du moteur bornée à 1 Mio.
+
+**Destination.** Boucle locale, ou hôte nommé dans `heimdall.engine.allowed-hosts` pour un réseau de conteneurs isolé ; un modèle cloud empêche le démarrage. Avant chaque inférence et chaque chargement, `/api/status` doit déclarer le cloud désactivé.
+
+**Disponibilité.** La passerelle charge le modèle au démarrage et prolonge son maintien toutes les 30 s (`keep_alive` de 5 min). `/health/ready` répond 200 quand `/api/ps` le montre chargé.
+
+Codes 400/401/403/413/415/422/429/502/503/504 associés respectivement à INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, TOO_LARGE, UNSUPPORTED_MEDIA, CONTEXT_LIMIT, BUSY, BAD_RESPONSE, UNAVAILABLE, TIMEOUT.
 
 ## Risks / Trade-offs
 
-Valeurs initiales de laboratoire — 1 traitement actif, 4 en file FIFO, 2 s d’attente maximale, 30 s au total depuis réception, connexion plafonnée à 2 s dans le temps restant. Attente en file épuisée = 429. Échéance globale = 504. Fixer pour le pilote ARGOS une échéance inférieure à son délai client, marge réseau comprise. Réviser selon les mesures à froid.
+1 traitement actif, 4 en file FIFO, 10 s d’attente maximale, 30 s au total depuis réception, connexion plafonnée à 2 s dans le temps restant. Attente en file épuisée = 429. Échéance globale = 504. Fixer pour le pilote ARGOS une échéance inférieure à son délai client, marge réseau comprise. [Mesures](../../../docs/benchmarks/m1/mesures-passerelle.md) : la pire file observée attend 8,5 s.
+
+Le modèle reste en mémoire graphique tant que la passerelle tourne, puis 5 min. La vérification du cloud exige un Ollama qui expose `/api/status` et démarré avec `OLLAMA_NO_CLOUD=1`. Une consigne glissée en note à l'assistant est encore suivie dans un essai ajouté sur dix.
 
 ## Migration Plan
 
@@ -24,10 +36,4 @@ Activer sur données synthétiques, puis sur un espace pilote autorisé. Restaur
 
 Quel délai ARGOS accepte-t-il en production et quel modèle tient dans la mémoire réellement libre ? Le poste mesuré a 48 Go ; rien n'est prouvé pour 24 Go.
 
-Points ouverts par les mesures M0 (`docs/benchmarks/m0/rapport-m0.md`), à trancher avant la tâche indiquée :
-
-- H-04 — Forme du schéma dans la demande et du résultat dans la réponse, bornes de taille et de profondeur.
-- H-04 — Au-delà de 1 Mio, le prototype répond 413 sans corps JSON : traduire cette erreur du serveur.
-- H-06 — L'attente de 2 s refuse des demandes dès deux clients : mesurer une valeur proche de 10 s.
-- H-06 — Service prêt quand le modèle est présent, ou quand il est chargé ? Le premier chargement a dépassé 120 s.
-- H-07 — Le modèle suit la consigne parasite d'un article piégé sur deux : renforcer le prompt ou changer de modèle, puis rejouer les deux articles.
+H-08 — ARGOS envoie des consignes propres à chaque tâche, dont plusieurs ne sont pas des résumés ; la passerelle impose les siennes. Quelles tâches passent par HEIMDALL, et l'adaptateur comment les reconnaît-il ? Voir [intégration](../../../docs/etude/integration.md#adaptateur-pilote).
