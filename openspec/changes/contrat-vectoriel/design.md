@@ -35,7 +35,7 @@ Besoin : `proposal.md`. Invariant de lecture et d'écriture : `docs/etude/integr
 
 `id` se calcule sur le texte UTF-8 formé de six lignes terminées par `\n`, dans cet ordre : `format=1`, `model=sha256:…`, `dimension=…`, `normalization=l2`, `preparation=raw-1`, `engine=ollama/…`. L'exemple de réponse du contrat donne un `id` calculé ainsi. Le client compare `id` et conserve les autres champs pour expliquer une différence.
 
-Le découpage et la distance appartiennent à l'index du client : il les ajoute à sa propre signature (DATA-001, proposé). Le préfixe de tâche qu'attendent certains modèles fait partie du texte envoyé : il relève de la même signature d'index.
+Le découpage et la distance appartiennent à l'index du client : il les ajoute à sa propre signature ([DATA-001](../../../docs/architecture/adr/DATA-001-compatibilite-vectorielle.md), proposé). Le préfixe de tâche qu'attendent certains modèles fait partie du texte envoyé : il relève de la même signature d'index.
 
 ### Erreurs
 
@@ -80,9 +80,9 @@ Le service annonce la signature ; l'application décide, car elle seule possède
 - **D2 — Condensé du manifeste**, pas le nom : une étiquette peut désigner un autre contenu demain. Il couvre les poids, le gabarit et les paramètres. Écarté : condensé des seuls poids, qui laisserait passer un changement de paramètre dont l'effet sur les vecteurs n'est pas mesuré. Coût accepté : un changement de licence seul impose aussi une réindexation. Le service le lit avant et après l'inférence : un modèle remplacé sous la même étiquette fait échouer le lot (503).
 - **D3 — `truncate=false`** vers Ollama, pour transformer un dépassement en erreur.
 - **D4 — Refus du lot entier** plutôt qu'un résultat partiel : un décalage entre textes et vecteurs ne se voit pas.
-- **D5 — Chemin `/v1/vectors`.** Écarté : `/v1/embeddings`, qui est aussi le chemin de l'API compatible OpenAI d'Ollama et laisse croire à une façade générique (ARCH-002, proposé).
+- **D5 — Chemin `/v1/vectors`.** Écarté : `/v1/embeddings`, qui est aussi le chemin de l'API compatible OpenAI d'Ollama et laisse croire à une façade générique ([ARCH-002](../../../docs/architecture/adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé).
 - **D6 — Un seul appel au moteur par lot ; position cherchée après l'erreur.** Le moteur ne dit pas quel texte dépasse. Les textes sont alors soumis un à un, sous la même place d'admission et la même échéance, et aucun vecteur de ce passage n'est rendu. Le dépassement se reconnaît aux statuts 400 et 413 et aux deux libellés relevés ; un autre refus 400 ou 413 donne 502. Écarté : un appel par texte pour chaque lot, qui multiplie les appels en régime normal. Écarté : compter les jetons dans le service, qui dupliquerait le découpage en jetons de chaque modèle.
-- **D7 — La version de référence du moteur entre dans la signature.** La politique du serveur liste, par modèle, les versions qualifiées équivalentes à une référence ; 0.32.0 et 0.40.21 le sont pour les quatre modèles mesurés. Une version absente de la liste porte son propre numéro : l'`id` change et l'application bloque avant d'écrire. Elle rejoint la liste après comparaison de vecteurs témoins : cosinus d'au moins 0,999 pour chaque texte, à matériel égal, témoins longs et NFD compris. Écarté : ignorer la version du moteur, qui déclare compatibles des espaces différents. Écarté : la version exacte, qui impose une réindexation à chaque mise à jour, même sans effet. Écarté : un condensé de vecteurs témoins, instable d'un matériel à l'autre. Le matériel (GPU ou processeur) n'entre pas dans la signature : son écart reste au niveau du bruit mesuré.
+- **D7 — La version de référence du moteur entre dans la signature.** La politique du serveur liste, par modèle, les versions qualifiées équivalentes à une référence ; 0.32.0 et 0.40.21 le sont pour les quatre modèles mesurés. Une version absente de la liste porte son propre numéro : l'`id` change et l'application bloque avant d'écrire. Elle rejoint la liste après comparaison de vecteurs témoins : cosinus d'au moins 0,999 pour chaque texte, à matériel égal, témoins longs et NFD compris. Cette qualification est manuelle, avec le script de la mesure. Écarté pour commencer : des témoins rejoués par la passerelle au démarrage, qui demandent du code et des vecteurs de référence à conserver. Écarté : ignorer la version du moteur, qui déclare compatibles des espaces différents. Écarté : la version exacte, qui impose une réindexation à chaque mise à jour, même sans effet. Écarté : un condensé de vecteurs témoins, instable d'un matériel à l'autre. Le matériel (GPU ou processeur) n'entre pas dans la signature : son écart reste au niveau du bruit mesuré.
 
 ## Sécurité et confidentialité
 
@@ -110,37 +110,7 @@ Corpus : synthétique, avec accents, doublons, texte long et cas limites.
 
 ## Migration Plan
 
-Nouvelle opération, sans effet sur les résumés. Retour : désactiver l'opération ; chaque application garde son fournisseur direct et son index.
-
-## Révision proposée de DATA-001
-
-[Proposition] Texte soumis au propriétaire (tâche 1.3). L'ADR reste au statut « Proposé » tant qu'il n'a pas décidé.
-
-**Context**, à ajouter :
-
-> Deux versions d'un moteur peuvent produire des espaces incompatibles pour les mêmes poids, sans qu'aucun condensé du modèle change (`docs/benchmarks/m2/signature-vectorielle.md`).
-
-**Decision**
-
-> Associer à chaque index une signature composée de l'`id` rendu par le service, de la version de découpage, du préfixe de tâche et de la distance. L'`id` couvre le condensé du manifeste du modèle, la dimension, la normalisation, la préparation faite par le service et la version de référence du moteur. Comparer cette signature avant toute lecture et toute écriture. Sans signature, ou avec une signature différente, refuser et migrer en parallèle. Tenir une version du moteur pour différente tant que des vecteurs témoins n'ont pas montré le contraire.
-
-**Do**
-
-- Comparer l'`id`, jamais le nom ou l'étiquette du modèle.
-- Qualifier une version du moteur sur des témoins synthétiques avant de la déclarer équivalente : cosinus d'au moins 0,999 pour chaque texte, à matériel égal.
-- Inclure dans les témoins des textes proches de la limite de contexte et un texte en NFD.
-- Conserver l'ancien couple lecteur/index jusqu'à la fin de la qualification.
-
-**Don't**
-
-- Conclure à la compatibilité parce que la dimension ou le condensé du modèle sont égaux.
-- Comparer des vecteurs bit à bit pour décider d'une compatibilité.
-- Mélanger deux espaces vectoriels dans une recherche.
-
-**Validation de la décision**
-
-- Acceptation : essai de signature incompatible et restauration (T08), rapport de pertinence, rapport de comparaison entre versions.
-- Remise en cause : changement de modèle, de découpage, de moteur vectoriel ou de moteur d'inférence.
+Nouvelle opération, sans effet sur les résumés. Avant de servir un index réel, qualifier la version d'Ollama déployée : Ollama 0.40.22 sous Windows n'est pas comparé aux versions mesurées. Retour : désactiver l'opération ; chaque application garde son fournisseur direct et son index.
 
 ## Risks / Trade-offs
 
@@ -154,7 +124,4 @@ Nouvelle opération, sans effet sur les résumés. Retour : désactiver l'opéra
 
 ## Open Questions
 
-- [Question] `/v1/vectors` convient-il au propriétaire (D5) ?
 - [Question] Quel modèle pour chaque application ? La politique du serveur le fixe ; JARVIS utilise `nomic-embed-text`, ARIANE `bge-m3` (`docs/etude/integration.md`).
-- [Question] La qualification d'une version reste-t-elle une opération manuelle avec le script de la mesure, ou la passerelle rejoue-t-elle des témoins au démarrage ?
-- [Question] Ollama 0.40.22 sous Windows, version relevée dans `docs/project/STATUS.md`, n'est pas comparé : à qualifier avant la première mise en service.

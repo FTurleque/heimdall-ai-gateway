@@ -32,7 +32,7 @@ Les applications ont déjà leurs quotas et leurs règles de continuité. Les d�
 
 **Statut : Proposé (2026-12-13).** Décideur : propriétaire du projet.
 
-Conserver les quotas par espace chez ARGOS. Exposer une opération de résumé versionnée avec identité serveur et erreurs stables. Ne pas exposer une URL libre ni relayer arbitrairement le protocole fournisseur.
+Conserver les quotas par espace chez ARGOS. Exposer des opérations étroites et versionnées, le résumé et le calcul de vecteurs, avec identité serveur et erreurs stables. Ne pas exposer une URL libre ni relayer arbitrairement le protocole fournisseur.
 
 ## Do's and Don'ts
 
@@ -80,6 +80,6 @@ Conserver les quotas par espace chez ARGOS. Exposer une opération de résumé v
 
 ## References
 
-- [Contrat proposé](../../api/heimdall.yaml) · [Intégration des clients](../../etude/integration.md)
+- [Contrat proposé](../../api/heimdall.yaml) · [Intégration des clients](../../etude/integration.md) · Changement OpenSpec `contrat-vectoriel`
 - Vue : [§3](../arc42/03-contexte-perimetre.md) · Scénarios : [QS-06](../quality/scenarios.md#qs-06), [QS-08](../quality/scenarios.md#qs-08)
 - Remplace : — · Remplacé par : —
