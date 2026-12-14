@@ -23,7 +23,7 @@ rules: false
 
 ## Decision
 
-**Statut : Proposé (2026-12-14).** Décideur : propriétaire du projet.
+**Statut : Accepté (2026-12-14).** Décideur : propriétaire du projet.
 
 Un seul module Maven, quatre paquets dont les dépendances vont vers le domaine :
 

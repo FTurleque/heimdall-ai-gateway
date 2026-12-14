@@ -17,7 +17,7 @@
 
 ## 4.2 Style de décomposition
 
-Monolithe à un module Maven, en hexagonal léger : `domain` et `application` ignorent REST, Quarkus et Ollama. `ArchitectureTest` le contrôle. Un découpage en plusieurs modules attend un deuxième fournisseur ou une deuxième opération ([ARCH-004](../adr/ARCH-004-decomposition-hexagonale-legere.md), proposé).
+Monolithe à un module Maven, en hexagonal léger : `domain` et `application` ignorent REST, Quarkus et Ollama. `ArchitectureTest` le contrôle. Un découpage en plusieurs modules attend un deuxième fournisseur ou une deuxième opération ([ARCH-004](../adr/ARCH-004-decomposition-hexagonale-legere.md)).
 
 ## 4.3 Technologies structurantes
 

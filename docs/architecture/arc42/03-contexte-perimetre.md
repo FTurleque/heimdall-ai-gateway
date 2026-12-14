@@ -6,7 +6,7 @@
 
 ## 3.1 Frontière du système
 
-**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu (non réalisés).
+**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu (après H-08).
 
 **Hors périmètre** : droits des utilisateurs, quotas par espace, documents, index vectoriels, pertinence et mode dégradé. Ils restent dans les applications clientes.
 
@@ -71,5 +71,5 @@ Les appels directs que font aujourd'hui les clients sont décrits dans l'[étude
 
 | Élément | Preuve | Question ouverte |
 | --- | --- | --- |
-| Contrat exposé | [OpenAPI](../../api/heimdall.yaml) | Quelles tâches ARGOS passent par HEIMDALL ? ([intégration](../../etude/integration.md#adaptateur-pilote), H-08) |
+| Contrat exposé | [OpenAPI](../../api/heimdall.yaml) | — |
 | Appel au moteur | `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/ollama/OllamaAdapter.java` | — |

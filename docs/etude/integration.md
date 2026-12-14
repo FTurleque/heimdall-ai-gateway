@@ -49,7 +49,7 @@ Ce que l'adaptateur de H-08 doit faire, d'après le code d'ARGOS à la révision
 
 | Sujet | Attendu de l'adaptateur |
 | --- | --- |
-| Tâches routées | `resume-alerte`, `resume-actualite`, `resume-avis`. `analyse-correlation`, `fiche-reglementaire`, `domaine-reglementaire` et `suggestion-standard` ont leurs propres consignes, que HEIMDALL n'accepte pas : elles gardent le fournisseur actuel |
+| Tâches routées | `resume-alerte`, `resume-actualite`, `resume-avis`. `analyse-correlation`, `fiche-reglementaire`, `domaine-reglementaire` et `suggestion-standard` ont leurs propres consignes, que HEIMDALL n'accepte pas : elles appellent Ollama directement, décision du propriétaire pour M1 |
 | Reconnaître la tâche | `FournisseurModele.Requete` ne porte pas son nom : ARGOS doit l'y ajouter |
 | Demande | `text` = message de la demande, `responseSchema` = son schéma, jeton porteur tiré de la configuration |
 | Réponse | Lire `output` et le resérialiser pour `ValidationSortie` |

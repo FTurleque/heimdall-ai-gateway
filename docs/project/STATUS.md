@@ -38,13 +38,13 @@ Non exécutés : CI, OWASP Dependency-Check, fondations et mesures sous Linux, C
 ## Blocages et points ouverts
 
 - **M1 ouvert** par [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md), accepté le 14 décembre 2026 ; le [relevé d'usage](../benchmarks/m1/releve-usage.md) ne montre aucun moteur partagé.
-- H-08 : quatre des sept tâches d'ARGOS ne sont pas des résumés ([intégration](../etude/integration.md#adaptateur-pilote)).
+- H-08 : seules les trois tâches de résumé d'ARGOS passent par HEIMDALL ([intégration](../etude/integration.md#adaptateur-pilote)).
 - M2 : seul le cadrage du contrat vectoriel (H-12) est ouvert.
 - Besoin d'une passerelle non démontré : ARGOS, MINOS et JARVIS ont chacun leur Ollama, et seule ARGOS utilise le sien ([relevé](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)).
 - Consignes parasites : les deux articles piégés du corpus ne sont pas suivis, un essai ajouté sur dix l'est encore ([mesures](../benchmarks/m1/mesures-passerelle.md#consignes-parasites)).
-- Relecture humaine des résumés de la passerelle : à faire.
+- Relecture humaine des résumés de la passerelle : par le propriétaire, avant H-10.
 - H-08 et H-10 sont ouverts ; H-11, H-13 à H-18 ne le sont pas ([suivi](../etude/backlog.md#suivi-openspec)).
-- ARCH-002, ARCH-004, SEC-001 et DATA-001 restent proposés.
+- ARCH-002, SEC-001 et DATA-001 restent proposés ; SEC-001 se tranche à H-10, avec l'exception d'hôte nommé pour Compose.
 - Heures de maintenance et tarif d'électricité : absents.
 - Compatibilité réelle avec ARGOS et retour arrière (T10) : non essayés, ils relèvent de H-08.
 

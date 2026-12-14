@@ -103,7 +103,7 @@ C4Component
 
 `rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java` ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, et lance `ModelKeeper`.
 
-Aucun compteur par client, opération et issue n'est réalisé.
+Les compteurs par client, opération et issue viennent après H-08 ; le journal par demande en tient lieu.
 
 ## 5.3 Niveau 3 — Code
 
@@ -169,4 +169,4 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Élément | Preuve | Question ouverte |
 | --- | --- | --- |
 | Composants | Fichiers cités ci-dessus | — |
-| Compteurs | Aucun code | Faut-il en garder en M1, et lesquels ? |
+| Compteurs | Aucun code, après H-08 | — |

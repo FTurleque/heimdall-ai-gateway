@@ -18,6 +18,12 @@ POST /v1/summaries avec jeton Bearer par application. Le client fournit `text` e
 
 **Destination.** Boucle locale, ou hôte nommé dans `heimdall.engine.allowed-hosts` pour un réseau de conteneurs isolé ; un modèle cloud empêche le démarrage. Avant chaque inférence et chaque chargement, `/api/status` doit déclarer le cloud désactivé.
 
+**Longueur.** Trois phrases au plus, limite retenue par le propriétaire.
+
+**Portée chez ARGOS.** Seules `resume-alerte`, `resume-actualite` et `resume-avis` passent par HEIMDALL ; les autres tâches appellent Ollama directement. Voir [intégration](../../../docs/etude/integration.md#adaptateur-pilote).
+
+**Compteurs.** Après H-08 ; le journal par demande suffit au pilote.
+
 **Disponibilité.** La passerelle charge le modèle au démarrage et prolonge son maintien toutes les 30 s (`keep_alive` de 5 min). `/health/ready` répond 200 quand `/api/ps` le montre chargé.
 
 Codes 400/401/403/413/415/422/429/502/503/504 associés respectivement à INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, TOO_LARGE, UNSUPPORTED_MEDIA, CONTEXT_LIMIT, BUSY, BAD_RESPONSE, UNAVAILABLE, TIMEOUT.
@@ -35,5 +41,3 @@ Activer sur données synthétiques, puis sur un espace pilote autorisé. Restaur
 ## Open Questions
 
 Quel délai ARGOS accepte-t-il en production et quel modèle tient dans la mémoire réellement libre ? Le poste mesuré a 48 Go ; rien n'est prouvé pour 24 Go.
-
-H-08 — ARGOS envoie des consignes propres à chaque tâche, dont plusieurs ne sont pas des résumés ; la passerelle impose les siennes. Quelles tâches passent par HEIMDALL, et l'adaptateur comment les reconnaît-il ? Voir [intégration](../../../docs/etude/integration.md#adaptateur-pilote).
