@@ -35,7 +35,7 @@ test('la copie intacte passe', () => {
   assert.equal(code, 0, output);
 });
 
-const ADR1 = 'docs/architecture/adr/ARCH-001-choix-du-moteur-de-routage.md';
+const ADR1 = 'docs/architecture/adr/ARCH-003-reprise-jusqu-a-m1.md';
 const replace = (from, to) => (text) => {
   assert.ok(typeof from === 'string' ? text.includes(from) : from.test(text), `motif introuvable : ${from}`);
   return text.replace(from, to);
