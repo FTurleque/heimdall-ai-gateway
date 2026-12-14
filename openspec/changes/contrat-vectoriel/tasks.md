@@ -8,7 +8,7 @@
 
 ## 2. Contrat
 
-- [ ] 2.1 H-12 — Décrire l'opération, la signature et les erreurs dans `docs/api/heimdall.yaml`, avec exemples valides et invalides (VEC-01 à VEC-05). Dépend de : H-04. Source à fusionner : `contrat/vectors.yaml` et `contrat/exemples.json`. Preuve : `verify --only=openapi`
+- [x] 2.1 H-12 — Décrire l'opération, la signature et les erreurs dans `docs/api/heimdall.yaml`, avec exemples valides et invalides (VEC-01 à VEC-05). Dépend de : H-04. Preuve : [contrat](../../../docs/api/heimdall.yaml), [exemples](../../../docs/api/exemples.json), `verify --only=openapi`
 
 ## 3. Réalisation
 

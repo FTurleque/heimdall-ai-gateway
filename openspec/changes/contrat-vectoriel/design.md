@@ -12,34 +12,25 @@ Besoin : `proposal.md`. Invariant de lecture et d'écriture : `docs/etude/integr
 
 ## Composants et contrats
 
-[Proposition] Le contrat est décrit dans [`contrat/vectors.yaml`](contrat/vectors.yaml), avec ses [exemples valides et invalides](contrat/exemples.json). La tâche 2.1 le fusionne dans `docs/api/heimdall.yaml` après H-04 ; `POST /v1/summaries` ne change pas.
-
-| Élément | Contenu |
-| --- | --- |
-| Opération | `POST /v1/vectors`, jeton Bearer de l'application |
-| Demande | `texts` : 1 à 32 textes non blancs de 12 000 caractères au plus ; corps de 262 144 octets au plus ; aucune autre propriété |
-| Réponse 200 | `requestId`, `signature`, `vectors` dans l'ordre des textes |
-| Erreur | `requestId`, `code`, et `textIndex` pour `CONTEXT_LIMIT` seulement |
+[Proposition] L'opération `POST /v1/vectors`, sa demande, sa réponse, sa signature et ses erreurs sont décrites dans le [contrat OpenAPI](../../../docs/api/heimdall.yaml), avec leurs [exemples valides et invalides](../../../docs/api/exemples.json). Elle n'est pas réalisée ; `POST /v1/summaries` ne change pas.
 
 ### Signature
 
-| Champ | Contenu | Change quand |
-| --- | --- | --- |
-| `format` | `1`, version de la composition | un champ entre dans la signature ou en sort |
-| `model` | `sha256` du manifeste du modèle (`digest` de `/api/tags`) | les poids, le gabarit, les paramètres ou la licence du modèle changent |
-| `dimension` | nombre de composantes | le modèle change de taille de sortie |
-| `normalization` | `l2` : vecteurs de norme 1 | le service rend d'autres normes |
-| `preparation` | `raw-1` : le service transmet le texte tel qu'il l'a reçu | le service ajoute un préfixe, rogne ou normalise |
-| `engine` | version de référence du moteur, par exemple `ollama/0.32.0` | le moteur passe à une version non qualifiée équivalente |
-| `id` | `sha256` des six champs précédents | l'un d'eux change |
+Contenu de chaque champ : `VectorSignature` dans le [contrat](../../../docs/api/heimdall.yaml). Le condensé `model` est le `digest` du manifeste que rend `/api/tags`.
 
-`id` se calcule sur le texte UTF-8 formé de six lignes terminées par `\n`, dans cet ordre : `format=1`, `model=sha256:…`, `dimension=…`, `normalization=l2`, `preparation=raw-1`, `engine=ollama/…`. L'exemple de réponse du contrat donne un `id` calculé ainsi. Le client compare `id` et conserve les autres champs pour expliquer une différence.
+| Champ | Change quand |
+| --- | --- |
+| `format` | un champ entre dans la signature ou en sort |
+| `model` | les poids, le gabarit, les paramètres ou la licence du modèle changent |
+| `dimension` | le modèle change de taille de sortie |
+| `normalization` | le service rend d'autres normes |
+| `preparation` | le service ajoute un préfixe, rogne ou normalise |
+| `engine` | le moteur passe à une version non qualifiée équivalente |
+| `id` | l'un d'eux change |
+
+Le contrat fixe le calcul de `id`. Le client compare `id` et conserve les autres champs pour expliquer une différence.
 
 Le découpage et la distance appartiennent à l'index du client : il les ajoute à sa propre signature ([DATA-001](../../../docs/architecture/adr/DATA-001-compatibilite-vectorielle.md), proposé). Le préfixe de tâche qu'attendent certains modèles fait partie du texte envoyé : il relève de la même signature d'index.
-
-### Erreurs
-
-Statuts, codes et conditions : [`contrat/vectors.yaml`](contrat/vectors.yaml). Les codes sont ceux du contrat des résumés ; `textIndex` est le seul ajout, sur un schéma propre aux vecteurs.
 
 ## Flux et états
 
@@ -86,7 +77,7 @@ Le service annonce la signature ; l'application décide, car elle seule possède
 
 ## Sécurité et confidentialité
 
-Les textes peuvent contenir du code ou des documents privés : mêmes règles que les résumés, aucun contenu journalisé, boucle locale seulement, moteur démarré avec `OLLAMA_NO_CLOUD=1` (SEC-001, proposé). Une politique absente ou illisible, qui fixe le modèle et les versions de moteur équivalentes, refuse la demande. Un vecteur permet de retrouver une partie de son texte : il n'entre ni dans un journal ni dans un rapport.
+Les textes peuvent contenir du code ou des documents privés : mêmes règles que les résumés, aucun contenu journalisé, boucle locale seulement, moteur démarré avec `OLLAMA_NO_CLOUD=1` (SEC-001, proposé). Une politique absente ou illisible, qui fixe le modèle et les versions de moteur équivalentes, refuse la demande. Un vecteur est traité comme le texte dont il vient : il n'entre ni dans un journal ni dans un rapport.
 
 ## Concurrence et admission
 

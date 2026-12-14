@@ -1,10 +1,10 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.2.0  
+> **Version** : 1.3.0  
 > **LastUpdate** : 2026-12-14  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
-Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 porte sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
+Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
 
 ## R-01
 
@@ -115,6 +115,17 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 porte s
 | **Mitigation** | Arrêter la passerelle hors usage ; régler `heimdall.engine.keep-alive` |
 | **Propriétaire** | Exploitant |
 | **Échéance** | H-10 |
+
+## R-11
+
+| Attribut | Valeur |
+| --- | --- |
+| **Risque** | Mise à jour d'Ollama qui change l'espace vectoriel |
+| **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
+| **Signal précoce** | Version du moteur différente de la référence ; cosinus des textes témoins sous 0,999 ([mesure](../../benchmarks/m2/signature-vectorielle.md)) |
+| **Mitigation** | Version de référence du moteur dans la signature ; qualifier une version avant de la déployer ([DATA-001](../adr/DATA-001-compatibilite-vectorielle.md)) |
+| **Propriétaire** | Exploitant |
+| **Échéance** | M2 |
 
 ## D-01
 

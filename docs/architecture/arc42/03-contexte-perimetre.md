@@ -1,6 +1,6 @@
 # 3. Contexte et périmètre
 
-> **Version** : 1.3.0  
+> **Version** : 1.4.0  
 > **LastUpdate** : 2026-12-14  
 > **But** : Fixer la frontière du système et décrire ses échanges avec les acteurs et systèmes externes.
 
@@ -50,8 +50,8 @@ NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se déci
 | --- | --- | --- | --- | --- |
 | Exploitant | Configuration et sondes | vers HEIMDALL | Jetons, alias, limites | M1 |
 | ARGOS | Résumé d'un article | aller-retour | Texte, schéma de réponse facultatif, résumé | M1 |
-| MINOS | Vecteurs | aller-retour | Extraits de code, vecteurs | M2 |
-| JARVIS | Vecteurs et texte | aller-retour | Documents, questions | M2 |
+| MINOS | Vecteurs | aller-retour | Extraits de code, vecteurs et leur signature | M2 |
+| JARVIS | Vecteurs et texte | aller-retour | Documents, questions, vecteurs et leur signature | M2 |
 | NEXUS | Compression facultative du contexte | à décider | Contexte de code | M3 |
 | MORPHEUS | Aide facultative à la rédaction | à décider | Spécifications | M3 |
 | Ollama | Inférence | depuis HEIMDALL | Texte, résumé | M1 |
@@ -62,8 +62,10 @@ NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se déci
 | Interface | Protocole | Format | Authentification | Disponibilité attendue |
 | --- | --- | --- | --- | --- |
 | `POST /v1/summaries` | HTTP, boucle locale | JSON, 64 Kio au plus | Jeton porteur par application | `Non déterminé` ; le client supporte l'absence |
+| `POST /v1/vectors` (cible M2, sans code) | HTTP, boucle locale | JSON, 256 Kio au plus | Jeton porteur par application | `Non déterminé` |
 | `GET /health/live`, `GET /health/ready` | HTTP, boucle locale | Code de statut | Aucune | Celle du processus |
 | Ollama `POST /api/chat`, `POST /api/generate`, `GET /api/ps`, `GET /api/status` | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON, réponse bornée à 1 Mio | Aucune | Celle du poste |
+| Ollama `POST /api/embed`, `GET /api/tags`, `GET /api/version` (cible M2, sans code) | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON | Aucune | Celle du poste |
 
 Les appels directs que font aujourd'hui les clients sont décrits dans l'[étude d'intégration](../../etude/integration.md).
 
@@ -71,5 +73,5 @@ Les appels directs que font aujourd'hui les clients sont décrits dans l'[étude
 
 | Élément | Preuve | Question ouverte |
 | --- | --- | --- |
-| Contrat exposé | [OpenAPI](../../api/heimdall.yaml) | — |
+| Contrat | [OpenAPI](../../api/heimdall.yaml) ; la passerelle n'expose pas `POST /v1/vectors` | — |
 | Appel au moteur | `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/ollama/OllamaAdapter.java` | — |

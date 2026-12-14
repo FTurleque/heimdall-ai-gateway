@@ -22,7 +22,7 @@
 | Passerelle | Processus unique de HEIMDALL | §5, §7 |
 | Route | Association approuvée entre client, tâche, fournisseur et modèle | §8.2 |
 | Vecteur (embedding) | Représentation numérique d'une entrée | §3, §8.3 |
-| Signature d'index | Modèle, dimension, normalisation, préparation, version de référence du moteur, découpage et distance d'un index | DATA-001 |
+| Signature d'index | Modèle, dimension, normalisation, préparation, version de référence du moteur, découpage, préfixe de tâche et distance d'un index | DATA-001 |
 | Vecteur témoin | Vecteur d'un texte synthétique, recalculé pour qualifier une version du moteur | DATA-001 |
 | Digest | Empreinte identifiant un artefact précis | DATA-001 |
 | À froid, à chaud | Modèle non chargé, ou chargé et préchauffé | §10 |

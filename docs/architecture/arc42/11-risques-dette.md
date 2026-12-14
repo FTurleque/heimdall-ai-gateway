@@ -1,6 +1,6 @@
 # 11. Risques et dette technique
 
-> **Version** : 1.2.0  
+> **Version** : 1.3.0  
 > **LastUpdate** : 2026-12-14  
 > **But** : Prioriser les risques d'architecture et la dette technique assumée.
 
@@ -12,6 +12,7 @@ Signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux s
 | --- | --- | --- | --- | --- | --- | --- |
 | [R-01](../risks/register.md#r-01) | Service inutile : Ollama direct suffit | Moyenne | Élevé | Élevée | Propriétaire | H-10 |
 | [R-02](../risks/register.md#r-02) | Mémoire insuffisante sur 24 Go | Moyenne | Élevé | Élevée | Exploitant | H-10 |
+| [R-11](../risks/register.md#r-11) | Mise à jour d'Ollama qui change l'espace vectoriel | Moyenne | Élevé | Élevée | Exploitant | M2 |
 | [R-08](../risks/register.md#r-08) | Consigne parasite suivie par le modèle | Moyenne | Moyen | Moyenne | Développeur | H-10 |
 | [R-10](../risks/register.md#r-10) | Mémoire graphique retenue par la passerelle | Moyenne | Moyen | Moyenne | Exploitant | H-10 |
 | [R-03](../risks/register.md#r-03) | Indisponibilité centrale | Moyenne | Moyen | Moyenne | Responsable de l'application | H-08 |

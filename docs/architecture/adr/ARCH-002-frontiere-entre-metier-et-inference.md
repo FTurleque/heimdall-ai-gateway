@@ -66,7 +66,7 @@ Conserver les quotas par espace chez ARGOS. Exposer des opérations étroites et
 
 ### Automated Enforcement
 
-- Règle `contract-exposes-no-routing-choice` (avertissement) : le schéma d'entrée d'OpenAPI refuse les propriétés inconnues et ne déclare aucun choix de routage.
+- Règle `contract-exposes-no-routing-choice` (avertissement) : les schémas d'entrée d'OpenAPI refusent les propriétés inconnues et ne déclarent aucun choix de routage.
 - `ArchitectureTest` (ArchUnit) contrôle la direction des dépendances Java du prototype.
 
 ### Manual Enforcement

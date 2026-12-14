@@ -69,7 +69,7 @@ Associer à chaque index une signature composée de l'`id` rendu par le service,
 
 ### Automated Enforcement
 
-- Aucun : ce dépôt ne contient aucun code vectoriel.
+- Aucun : la passerelle n'a pas de code vectoriel. La comparaison entre versions du moteur se lance à la main (`docs/benchmarks/m2/comparer.mjs`).
 
 ### Manual Enforcement
 
