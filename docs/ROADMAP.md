@@ -9,8 +9,8 @@ Les jalons sont proposés dans leur ordre de dépendance. Chaque case correspond
 
 ## M0 — Choisir le périmètre
 
-- [ ] Comparer Ollama seul, LiteLLM, Portkey et une passerelle Quarkus sur le même scénario de résumé local. Relever dépendances, licences, coûts, mémoire au repos et latence. Preuve : [rapport M0](benchmarks/m0/rapport-m0.md) ; restent les heures et l’électricité.
-- [ ] Inventorier les contrats d’ARGOS, MINOS et JARVIS, notamment les modèles et dimensions des vecteurs existants. Contrats et signatures relevés dans le code ([analyse d’intégration](etude/integration.md#index-vectoriels--ce-que-le-code-permet-de-savoir)) ; contenu des index non lu.
+- [x] Comparer Ollama seul, LiteLLM, Portkey et une passerelle Quarkus sur le même scénario de résumé local. Relever dépendances, licences, coûts, mémoire au repos et latence. Preuve : [rapport M0](benchmarks/m0/rapport-m0.md) ; heures de travail et tarif d’électricité absents, non nécessaires à la décision (propriétaire, 14 décembre 2026).
+- [x] Inventorier les contrats d’ARGOS, MINOS et JARVIS, notamment les modèles et dimensions des vecteurs existants. Contrats et signatures relevés dans le code ([analyse d’intégration](etude/integration.md#index-vectoriels--ce-que-le-code-permet-de-savoir)) ; le contenu des index n’est pas lu, toute bascule se qualifie sur copie.
 - [x] Consigner dans un ADR le choix entre intégration, extension et développement spécifique. Aucun des trois : Ollama direct.
 
 ## M1 — Résumer un article avec Ollama

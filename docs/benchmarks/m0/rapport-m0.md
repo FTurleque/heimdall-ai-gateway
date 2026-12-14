@@ -75,7 +75,7 @@ L'extra `proxy` installe `litellm-enterprise`, sous [licence propriétaire](lice
 
 ### Portkey
 
-L'édition locale n'authentifie aucun client et ne limite pas les demandes : les jetons absents ou inconnus atteignent le moteur. Elle ne transmet pas la taille de contexte, à fixer côté Ollama. Dernière version publiée : 12 janvier 2026.
+L'édition locale n'authentifie aucun client et ne limite pas les demandes : les jetons absents ou inconnus atteignent le moteur. Elle ne transmet pas la taille de contexte, à fixer côté Ollama. Dernière version publiée : 12 janvier 2026. Le candidat s’installe avec `@hono/node-server` 2 et `zod` 4 forcés, les versions que demande le paquet ayant des failles connues ; les mesures de ce rapport portent sur ces versions demandées.
 
 ### Prototype Quarkus
 

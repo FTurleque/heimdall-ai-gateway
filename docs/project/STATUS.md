@@ -1,6 +1,6 @@
 # État du projet
 
-Au 14 décembre 2026. M0 et les contrôles CI sont fusionnés dans `main` ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)). Le travail M1 est sur une branche locale, ni publiée ni fusionnée.
+Au 14 décembre 2026. M0 et les contrôles CI sont fusionnés dans `main` ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)). Le travail M1 n'est pas fusionné dans `main`.
 
 | Étape | État | Preuve |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ Au 14 décembre 2026. M0 et les contrôles CI sont fusionnés dans `main` ([PR 1
 | H-01 — environnement et corpus | Terminé | [Manifeste](../benchmarks/m0/manifest.json) |
 | H-02 — banc d'essai | Terminé | [Banc](../benchmarks/README.md) |
 | H-03 — prototypes | Terminé | [Rapport M0](../benchmarks/m0/rapport-m0.md) |
-| H-09 — CI | En service sur les pull requests ; règle de branche à poser | [Contrôles](../developer/controles.md) |
+| H-09 — CI | Exigé sur `main` ; contrôles planifiés à prouver | [Contrôles](../developer/controles.md) |
 | M1 — H-04 à H-07 | Terminés | [Mesures M1](../benchmarks/m1/mesures-passerelle.md) |
 | M1 — H-08, H-10 | Non lancés | [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) |
 
