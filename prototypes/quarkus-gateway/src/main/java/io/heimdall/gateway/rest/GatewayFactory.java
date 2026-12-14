@@ -11,6 +11,7 @@ import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /** Assembles the plain Java objects from the configuration. */
 public class GatewayFactory {
@@ -25,8 +26,9 @@ public class GatewayFactory {
     @Singleton
     InferencePort inference(GatewayConfig config, ObjectMapper json) {
         GatewayConfig.Engine engine = config.engine();
-        return new OllamaAdapter(new OllamaAdapter.Settings(engine.url(), engine.model(), engine.instruction(),
-                engine.contextTokens(), engine.outputTokens(), engine.seed()), json);
+        return new OllamaAdapter(new OllamaAdapter.Settings(engine.url(), engine.allowedHosts().orElse(Set.of()), engine.model(),
+                engine.instruction(), engine.messageTemplate(), engine.contextTokens(), engine.outputTokens(), engine.seed(),
+                engine.keepAlive(), engine.loadTimeout()), json);
     }
 
     @Produces

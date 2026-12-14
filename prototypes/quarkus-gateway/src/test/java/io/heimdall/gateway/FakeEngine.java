@@ -19,17 +19,21 @@ import java.util.concurrent.Executors;
 public class FakeEngine implements QuarkusTestResourceLifecycleManager {
 
     static final String COMPLETE = "{\"message\":{\"content\":\"Trois faits conservés.\"},\"done\":true,\"done_reason\":\"stop\"}";
-    private static final String MODELS = "{\"models\":[{\"name\":\"other\"},{\"name\":\"approved-model\"}]}";
+    static final String LOADED = "{\"models\":[{\"name\":\"other\"},{\"name\":\"approved-model\"}]}";
+    static final String CLOUD_DISABLED = "{\"cloud\":{\"disabled\":true,\"source\":\"env\"}}";
 
     private HttpServer server;
 
     static void reset() {
         set("calls", "0");
+        set("loads", "0");
         set("status", "200");
         set("answer", COMPLETE);
         set("delay", "0");
-        set("models", MODELS);
+        set("loaded", LOADED);
+        set("cloud", CLOUD_DISABLED);
         set("body", "");
+        set("load", "");
     }
 
     static void set(String name, String value) {
@@ -40,8 +44,13 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         return System.getProperty("fake-engine." + name);
     }
 
+    /** Inference calls received; loads and probes are not counted. */
     static int calls() {
         return Integer.parseInt(get("calls"));
+    }
+
+    static int loads() {
+        return Integer.parseInt(get("loads"));
     }
 
     @Override
@@ -53,26 +62,38 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
             throw new IllegalStateException(e);
         }
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
-        server.createContext("/api/tags", exchange -> answer(exchange, get("models")));
+        server.createContext("/api/status", exchange -> answer(exchange, "200", get("cloud")));
+        server.createContext("/api/ps", exchange -> answer(exchange, "200", get("loaded")));
+        server.createContext("/api/generate", exchange -> {
+            set("load", read(exchange));
+            increment("loads");
+            answer(exchange, "200", "{\"done\":true,\"done_reason\":\"load\"}");
+        });
         server.createContext("/api/chat", exchange -> {
-            synchronized (FakeEngine.class) {
-                set("calls", String.valueOf(calls() + 1));
-            }
-            set("body", new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            increment("calls");
+            set("body", read(exchange));
             try {
                 Thread.sleep(Long.parseLong(get("delay")));
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            answer(exchange, get("answer"));
+            answer(exchange, get("status"), get("answer"));
         });
         server.start();
         return Map.of("heimdall.engine.url", "http://127.0.0.1:" + server.getAddress().getPort());
     }
 
-    private static void answer(HttpExchange exchange, String content) throws IOException {
+    private static synchronized void increment(String name) {
+        set(name, String.valueOf(Integer.parseInt(get(name)) + 1));
+    }
+
+    private static String read(HttpExchange exchange) throws IOException {
+        return new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+    }
+
+    private static void answer(HttpExchange exchange, String status, String content) throws IOException {
         byte[] body = content.getBytes(StandardCharsets.UTF_8);
-        exchange.sendResponseHeaders(Integer.parseInt(get("status")), body.length);
+        exchange.sendResponseHeaders(Integer.parseInt(status), body.length);
         try (OutputStream out = exchange.getResponseBody()) {
             out.write(body);
         }

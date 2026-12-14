@@ -1,0 +1,101 @@
+package io.heimdall.gateway;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.heimdall.gateway.application.ModelKeeper;
+import io.heimdall.gateway.domain.Answer;
+import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.OutputSchema;
+import io.heimdall.gateway.domain.SummaryFailure;
+import io.heimdall.gateway.ollama.OllamaAdapter;
+import java.net.URI;
+import java.time.Duration;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+
+/** Destination policy at start-up, and the loading of the model. */
+@Timeout(10)
+class EnginePolicyTest {
+
+    private static OllamaAdapter adapter(String url, String model, String template, String... allowedHosts) {
+        return new OllamaAdapter(new OllamaAdapter.Settings(URI.create(url), Set.of(allowedHosts), model, "instruction", template,
+                8192, 400, 42, Duration.ofMinutes(5), Duration.ofMinutes(5)), new ObjectMapper());
+    }
+
+    @Test
+    void acceptsLoopbackAndTheHostsTheOperatorNames() {
+        for (String url : new String[] {"http://127.0.0.1:11434", "http://localhost:11434", "http://[::1]:11434",
+                "http://127.1.2.3"}) {
+            assertDoesNotThrow(() -> adapter(url, "local:7b", "{text}"), url);
+        }
+        assertDoesNotThrow(() -> adapter("http://ollama:11434", "local:7b", "{text}", "ollama"));
+    }
+
+    @Test
+    void refusesToStartTowardsAnotherDestination() {
+        for (String url : new String[] {"http://ollama:11434", "http://192.168.1.10:11434", "https://api.example.invalid",
+                "http://127.0.0.1.example.invalid", "ftp://127.0.0.1", "http://user@127.0.0.1", "http://127.0.0.1?a=b",
+                "http://127.0.0.1#a", "//127.0.0.1:11434"}) {
+            assertThrows(IllegalStateException.class, () -> adapter(url, "local:7b", "{text}", "autre"), url);
+        }
+        for (String model : new String[] {"gpt-oss:120b-cloud", "kimi:cloud", "Kimi:CLOUD"}) {
+            assertThrows(IllegalStateException.class, () -> adapter("http://127.0.0.1:11434", model, "{text}"), model);
+        }
+    }
+
+    @Test
+    void refusesATemplateThatDoesNotHoldTheTextOnce() {
+        for (String template : new String[] {"sans texte", "{text} puis {text}"}) {
+            assertThrows(IllegalStateException.class, () -> adapter("http://127.0.0.1:11434", "local:7b", template), template);
+        }
+    }
+
+    @Test
+    void anUnreachableEngineIsNeitherReadyNorLoaded() {
+        OllamaAdapter adapter = adapter("http://127.0.0.1:1", "local:7b", "{text}");
+        assertFalse(adapter.ready());
+        assertThrows(SummaryFailure.class, adapter::load);
+        assertThrows(SummaryFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(3)));
+    }
+
+    @Test
+    void theKeeperRetriesUntilTheModelLoadsThenStops() throws InterruptedException {
+        AtomicInteger loads = new AtomicInteger();
+        CountDownLatch recovered = new CountDownLatch(4);
+        InferencePort engine = new InferencePort() {
+            @Override
+            public Answer summarize(String text, OutputSchema schema, Duration remaining) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public boolean ready() {
+                return false;
+            }
+
+            @Override
+            public void load() {
+                recovered.countDown();
+                if (loads.incrementAndGet() < 3) {
+                    throw new SummaryFailure(SummaryFailure.Code.UNAVAILABLE);
+                }
+            }
+        };
+        try (ModelKeeper keeper = new ModelKeeper(engine, Duration.ofMillis(5))) {
+            keeper.start();
+            assertTrue(recovered.await(5, TimeUnit.SECONDS));
+        }
+        Thread.sleep(50);
+        int afterClose = loads.get();
+        Thread.sleep(50);
+        assertTrue(loads.get() == afterClose, "the keeper went on after being closed");
+    }
+}
