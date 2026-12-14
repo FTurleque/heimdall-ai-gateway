@@ -45,6 +45,8 @@ function quarkus(id, { env, ...definition } = {}) {
       env: {
         HEIMDALL_PORT: String(ports.quarkus), HEIMDALL_ENGINE_URL: context.engine, HEIMDALL_ENGINE_MODEL: context.model,
         HEIMDALL_ENGINE_INSTRUCTION: context.prompt,
+        // Every path sends the engine the same message and context size: the gateway adds nothing of its own.
+        HEIMDALL_ENGINE_MESSAGE_TEMPLATE: '{text}', HEIMDALL_ENGINE_CONTEXT_TOKENS: String(parameters.contexte_jetons),
         HEIMDALL_CLIENTS_ARGOS_TOKEN: context.tokens.argos, HEIMDALL_CLIENTS_ARGOS_OPERATIONS: 'summary',
         HEIMDALL_CLIENTS_MORPHEUS_TOKEN: context.tokens.morpheus,
         ...env,
