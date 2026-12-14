@@ -33,7 +33,7 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 ## 8.5 Erreurs
 
 - **Réalisé** : corps `{requestId, code}`, dix codes publiés, statuts traduits dans `rest/FailureResponses.java`. Aucun message brut du moteur.
-- **Limite** : un envoi fragmenté de plus de 1 Mio reçoit 413 sans corps ([D-06](../risks/register.md#d-06)).
+- **Limite** : un envoi fragmenté de plus de 1 Mio reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
 
 ## 8.6 Résilience
 

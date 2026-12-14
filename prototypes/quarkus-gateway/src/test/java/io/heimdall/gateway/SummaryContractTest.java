@@ -183,13 +183,21 @@ class SummaryContractTest {
     void refusesAHugeDeclaredBodyWithTheContractError() throws IOException, InterruptedException {
         byte[] huge = ("{\"text\":\"" + "a".repeat(1_100_000) + "\"}").getBytes(StandardCharsets.UTF_8);
         try (HttpClient client = HttpClient.newHttpClient()) {
-            HttpResponse<String> declared = send(client, HttpRequest.BodyPublishers.ofByteArray(huge));
-            assertEquals(413, declared.statusCode());
-            assertTrue(declared.body().contains("\"TOO_LARGE\""), declared.body());
-            assertTrue(declared.body().contains("\"requestId\""), declared.body());
-            // A chunked body is cut by the server while it is read: it answers 413 without a body.
-            assertEquals(413, send(client, HttpRequest.BodyPublishers.ofInputStream(() -> new ByteArrayInputStream(huge)))
-                    .statusCode());
+            // Repeated: an answer lost to a connection reset does not show on every call.
+            for (int i = 0; i < 10; i++) {
+                HttpResponse<String> declared = send(client, HttpRequest.BodyPublishers.ofByteArray(huge));
+                assertEquals(413, declared.statusCode());
+                assertTrue(declared.body().contains("\"TOO_LARGE\""), declared.body());
+                assertTrue(declared.body().contains("\"requestId\""), declared.body());
+            }
+            // A chunked body is cut by the server while it is read: it answers 413 without a body, and the cut
+            // connection can lose that answer.
+            try {
+                assertEquals(413, send(client, HttpRequest.BodyPublishers.ofInputStream(() -> new ByteArrayInputStream(huge)))
+                        .statusCode());
+            } catch (IOException cut) {
+                // Refused all the same: the engine receives nothing, checked below.
+            }
         }
         assertEquals(0, FakeEngine.calls());
     }

@@ -164,7 +164,7 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 porte s
 
 | Attribut | Valeur |
 | --- | --- |
-| **Dette** | Réponse 413 sans corps JSON pour un envoi fragmenté de plus de 1 Mio |
+| **Dette** | Réponse 413 sans corps JSON, parfois perdue, pour un envoi fragmenté de plus de 1 Mio |
 | **Origine** | Limite du serveur HTTP, qui coupe pendant la lecture |
 | **Coût de portage** | Écart au contrat pour un client qui n'annonce pas la taille |
 | **Remboursement** | Borner la lecture dans la passerelle |

@@ -36,10 +36,9 @@ public class OversizedBody {
             context.next();
             return;
         }
-        // The unread body makes the connection unusable for another request.
+        // The body is read to its end and dropped: closing on unread bytes resets the connection, and the answer is lost.
+        context.request().handler(dropped -> { }).resume();
         context.response().setStatusCode(413).putHeader(HttpHeaderNames.CONTENT_TYPE, "application/json")
-                .putHeader(HttpHeaderNames.CONNECTION, "close")
-                .end("{\"requestId\":\"" + UUID.randomUUID() + "\",\"code\":\"" + Code.TOO_LARGE + "\"}")
-                .onComplete(sent -> context.request().connection().close());
+                .end("{\"requestId\":\"" + UUID.randomUUID() + "\",\"code\":\"" + Code.TOO_LARGE + "\"}");
     }
 }

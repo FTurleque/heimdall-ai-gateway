@@ -29,4 +29,4 @@ Signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux s
 | [D-02](../risks/register.md#d-02) | Inventions critiques non détectées automatiquement | Propriétaire | H-10 |
 | [D-03](../risks/register.md#d-03) | Contrôles non exécutés en CI | Développeur | H-09 |
 | [D-05](../risks/register.md#d-05) | Profil Compose décrit, jamais exécuté | Exploitant | H-10 |
-| [D-06](../risks/register.md#d-06) | 413 sans corps JSON pour un envoi fragmenté de plus de 1 Mio | Développeur | H-10 |
+| [D-06](../risks/register.md#d-06) | 413 sans corps JSON, parfois perdue, pour un envoi fragmenté de plus de 1 Mio | Développeur | H-10 |

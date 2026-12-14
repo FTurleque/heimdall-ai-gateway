@@ -60,7 +60,7 @@ paths:
         '413':
           description: >-
             Corps trop grand. Un corps envoyé par morceaux au-delà de 1 Mio est coupé par le serveur, qui répond 413
-            sans corps.
+            sans corps ; la coupure peut faire perdre cette réponse.
           content:
             application/json:
               schema:
