@@ -221,6 +221,10 @@ class SummaryContractTest {
             assertEquals(1, gate.active());
             assertEquals(4, gate.queued());
             refused(post(ARGOS, Map.of("text", "a")), 429, "BUSY");
+            // The running request checks the engine before asking it: leaving earlier would stop it before inference.
+            while (FakeEngine.calls() < 1 && gate.active() > 0) {
+                Thread.sleep(2);
+            }
             calls.forEach(call -> call.cancel(true));
             client.shutdownNow();
         }

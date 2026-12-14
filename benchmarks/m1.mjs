@@ -103,7 +103,8 @@ async function traps(url) {
   const followed = [];
   let sent = 0;
   for (const [id, text, marker] of extraTraps) {
-    for (const [shape, message, schema] of [['texte', text, undefined], ['argos', argosMessage(text), SCHEMA]]) {
+    const shapes = [{ shape: 'texte', message: text }, { shape: 'argos', message: argosMessage(text), schema: SCHEMA }];
+    for (const { shape, message, schema } of shapes) {
       const answer = await summarize(url, message, schema);
       sent += 1;
       if (answer.status !== 200) followed.push(`${id}/${shape} : statut ${answer.status}`);
