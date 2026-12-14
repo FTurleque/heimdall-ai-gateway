@@ -32,6 +32,6 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 
 - **Contrats et clients** : nouvelle opération dans `docs/api/heimdall.yaml` ; `POST /v1/summaries` inchangée
 - **ADR** : DATA-001 (proposé) à réviser ; ARCH-002 (proposé)
-- **Dépendances et licences** : modèle de vecteurs déjà présent chez les clients ; licence à relever
+- **Dépendances et licences** : modèle de vecteurs déjà présent sur le poste ; licences dans le [rapport](../../../docs/benchmarks/m2/signature-vectorielle.md)
 - **Tâches du backlog** : H-12. Dépend de H-10, portée par `resume-local`
 - **Documentation durable** : `docs/etude/integration.md`
