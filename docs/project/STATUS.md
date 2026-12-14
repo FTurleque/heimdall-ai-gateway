@@ -1,6 +1,6 @@
 # État du projet
 
-Au 14 décembre 2026. M0 et les contrôles CI sont fusionnés dans `main` ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)). Le travail M1 n'est pas fusionné dans `main`.
+Au 14 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)) et les tâches H-04 à H-07 de M1 ([PR 15](https://github.com/FTurleque/heimdall-ai-gateway/pull/15)) sont fusionnés dans `main`.
 
 | Étape | État | Preuve |
 | --- | --- | --- |
