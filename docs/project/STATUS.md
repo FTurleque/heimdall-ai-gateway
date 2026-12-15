@@ -8,7 +8,7 @@ Au 15 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | H-01 — environnement et corpus | Terminé | [Manifeste](../benchmarks/m0/manifest.json) |
 | H-02 — banc d'essai | Terminé | [Banc](../benchmarks/README.md) |
 | H-03 — prototypes | Terminé | [Rapport M0](../benchmarks/m0/rapport-m0.md) |
-| H-09 — CI | Exigé sur `main` ; contrôles planifiés en service ; Dependabot Python non prouvé | [Contrôles](../developer/controles.md) |
+| H-09 — CI | Réalisé et archivé : exigé sur `main`, contrôles planifiés en service | [Contrôles](../developer/controles.md) |
 | M1 — H-04 à H-07 | Terminés | [Mesures M1](../benchmarks/m1/mesures-passerelle.md) |
 | M1 — H-08, H-10 | Non lancés | [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) |
 

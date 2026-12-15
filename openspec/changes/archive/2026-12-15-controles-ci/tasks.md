@@ -9,13 +9,13 @@
 ## 2. Contrôles planifiés
 
 - [x] 2.1 H-09 — Écrire `.github/workflows/planifie.yml`. Fin : PIT, SBOM et OWASP Dependency-Check produisent un rapport ; une base absente fait échouer le travail. Preuve : [exécution](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/49364406905), trois rapports ; base indisponible vue en échec (HTTP 429) avant la clé
-- [ ] 2.2 H-09 — Configurer `.github/dependabot.yml`. Fin : quatre écosystèmes reconnus. Preuve : journal de Dependabot
+- [x] 2.2 H-09 — Configurer `.github/dependabot.yml`. Fin : quatre écosystèmes reconnus. Preuve : journaux de Dependabot pour Maven, npm et GitHub Actions ; pour Python, le graphe de dépendances liste 120 paquets PyPI dont `litellm` (limite de PR à 0, donc aucune exécution), accepté par le propriétaire le 15 décembre 2026
 
 ## 3. Clôture
 
-- [ ] 3.1 Mettre à jour `docs/project/TRACEABILITY.md`. Fin : chaque exigence a une ligne, les preuves manquantes sont nommées. Preuve : `verify --only=traceability`
-- [ ] 3.2 Reporter les informations durables du design dans `docs/developer/controles.md`. Preuve : page mise à jour
-- [ ] 3.3 Exécuter `scripts/foundation/verify`. Fin : sortie 0
+- [x] 3.1 Mettre à jour `docs/project/TRACEABILITY.md`. Fin : chaque exigence a une ligne, les preuves manquantes sont nommées. Preuve : `verify --only=traceability` ; le changement n'ajoute aucune exigence OpenSpec, donc aucune ligne
+- [x] 3.2 Reporter les informations durables du design dans `docs/developer/controles.md`. Preuve : page mise à jour
+- [x] 3.3 Exécuter `scripts/foundation/verify`. Fin : sortie 0
 
 ## Workflow follow-up
 
