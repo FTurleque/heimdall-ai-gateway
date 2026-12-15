@@ -1,6 +1,6 @@
 # État du projet
 
-Au 14 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)) et les tâches H-04 à H-07 de M1 ([PR 15](https://github.com/FTurleque/heimdall-ai-gateway/pull/15)) sont fusionnés dans `main`.
+Au 15 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)) et les tâches H-04 à H-07 de M1 ([PR 15](https://github.com/FTurleque/heimdall-ai-gateway/pull/15)) sont fusionnés dans `main`.
 
 | Étape | État | Preuve |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 - M2 : seul le cadrage du contrat vectoriel (H-12) est ouvert.
 - Besoin d'une passerelle non démontré : ARGOS, MINOS et JARVIS ont chacun leur Ollama, et seule ARGOS utilise le sien ([relevé](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)).
 - Consignes parasites : les deux articles piégés du corpus ne sont pas suivis, un essai ajouté sur dix l'est encore ([mesures](../benchmarks/m1/mesures-passerelle.md#consignes-parasites)).
-- Relecture humaine des résumés de la passerelle : par le propriétaire, avant H-10.
+- Relecture humaine des résumés de la passerelle : faite le 15 décembre 2026, aucune invention critique, la forme ARGOS atteint deux faits sur trois partout, la forme texte seul échoue sur 3 articles sur 12 ([relecture](../benchmarks/m1/relecture.md)).
 - H-08 et H-10 sont ouverts ; H-09 est réalisé sans passerelle ; H-11, H-13 à H-18 ne sont pas lancés ([suivi](../etude/backlog.md#suivi-openspec)).
 - ARCH-002, SEC-001 et DATA-001 restent proposés ; SEC-001 se tranche à H-10, avec l'exception d'hôte nommé pour Compose.
 - Heures de maintenance et tarif d'électricité : absents.
