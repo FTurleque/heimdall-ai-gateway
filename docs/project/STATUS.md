@@ -11,7 +11,7 @@ Au 15 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | H-09 — CI | Réalisé et archivé : exigé sur `main`, contrôles planifiés en service | [Contrôles](../developer/controles.md) |
 | M1 — H-04 à H-07 | Terminés | [Mesures M1](../benchmarks/m1/mesures-passerelle.md) |
 | M1 — H-08 | Terminé | [PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324) |
-| M1 — H-10 | Non lancé | [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) |
+| M1 — H-10 | Exécuté, non clos | [Synthèse](../benchmarks/m1/qualification.md) |
 
 ## Contrôles exécutés
 
@@ -19,7 +19,7 @@ Au 15 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | --- | --- |
 | `scripts/foundation/verify` sur un clone propre, Windows | Conforme ; dix contrôles |
 | Tests négatifs des fondations | 16 sur 16 |
-| Tests du banc | 26 sur 26 |
+| Tests du banc | 34 sur 34 |
 | `mvn verify -Pmutation`, Windows | 49 tests ; 107 mutants détectés sur 117 ; SpotBugs sans alerte |
 | Gitleaks 8.30.1 sur l'historique | Aucune fuite |
 | Vulnérabilités, par interrogation d'OSV | Prototype : aucune ; LiteLLM : 1 paquet ; Portkey : 2 paquets |
@@ -49,7 +49,7 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 - ARCH-002, SEC-001 et DATA-001 restent proposés ; SEC-001 se tranche à H-10, avec l'exception d'hôte nommé pour Compose.
 - H-10 exécuté sans être clos : Windows et Compose passent T01 à T04, T06 et T10 ; T05 reste partiel côté ARGOS, la recette avec ARGOS réelle et la preuve de non-sortie du conteneur restent indéterminées ([synthèse](../benchmarks/m1/qualification.md)).
 - Heures de maintenance et tarif d'électricité : absents.
-- ARGOS : retour arrière (T10) prouvé par tests côté ARGOS, quatre cas essayés sur la vraie passerelle en boucle locale (succès, jeton invalide, moteur arrêté, passerelle arrêtée). Sous Compose, avec un vrai modèle et face à un ARGOS en conteneur (adresse d'écoute) : non essayés, ils relèvent de H-10.
+- ARGOS : retour arrière (T10) prouvé par tests côté ARGOS, quatre cas essayés sur la vraie passerelle en boucle locale (succès, jeton invalide, moteur arrêté, passerelle arrêtée). Rejoué côté passerelle sur Windows et sous Compose (H-10, T10 prouvé). Avec ARGOS réelle, un vrai modèle et un ARGOS en conteneur : non essayés ; l'adaptateur d'ARGOS refuse `http` hors de la boucle locale ([synthèse](../benchmarks/m1/qualification.md#adresse-découte-face-à-un-argos-en-conteneur)).
 
 ## Reprendre
 
