@@ -6,6 +6,7 @@ GitHub Actions rejoue les commandes locales. [`controles.yml`](../../.github/wor
 | --- | :---: | :---: | :---: | :---: |
 | `scripts/foundation/verify` et ses tests négatifs | oui | oui | | oui |
 | `node --test "benchmarks/tests/*.test.mjs"` | oui | oui | | |
+| `node --test ".claude/hooks/tests/*.test.mjs"` : [garde-fous des assistants](../../.claude/README.md), job « Fondations » | oui | oui | | |
 | `mvn verify` : JUnit, ArchUnit, JaCoCo, SpotBugs | oui | oui | | oui |
 | `mvn verify -Pmutation` : PIT sur politique et admission | oui | | oui | |
 | `mvn package -Psbom` : CycloneDX | oui | | oui | oui |

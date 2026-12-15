@@ -77,4 +77,4 @@ Les hooks échouent ouverts : une erreur interne laisse passer l'action. Ils jug
 node --test ".claude/hooks/tests/*.test.mjs"
 ```
 
-Chaque règle a au moins un cas qui bloque et un cas qui laisse passer. Modifier un hook ou `settings.json` demande de rejouer ces tests ; ils ne tournent pas encore dans la CI.
+Chaque règle a au moins un cas qui bloque et un cas qui laisse passer. Modifier un hook ou `settings.json` demande de rejouer ces tests ; la CI les exécute à chaque pull request dans les jobs « Fondations », sous Windows et Linux.
