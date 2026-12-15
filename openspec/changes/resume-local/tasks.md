@@ -13,4 +13,4 @@ ARCH-003 ouvre les tâches 1.4 à 1.8 et 1.10. H-09 est suivie dans `openspec/ch
 - [x] 1.7 H-07 — Brancher le moteur retenu et normaliser les erreurs. T01 et T05 sur simulateur et moteur réel. Preuve : [mesures M1](../../../docs/benchmarks/m1/mesures-passerelle.md).
 - [ ] 1.8 H-08 — Tester le fournisseur ARGOS sous option désactivée par défaut. T05 et T10, preuve de collecte et de retour.
 - [ ] 1.9 H-09 — Installer les contrôles CI adaptés à la pile retenue. Rapports bloquants sur PR, essai de défaut volontaire sur branche dédiée.
-- [ ] 1.10 H-10 — Qualifier Windows puis Compose. T01–T06 et T10, rapport par profil, ARCH-002 et SEC-001 revus.
+- [ ] 1.10 H-10 — Qualifier Windows puis Compose. T01–T06 et T10, rapport par profil, ARCH-002 et SEC-001 revus. Exécutée sans être close : [synthèse](../../../docs/benchmarks/m1/qualification.md), à cocher quand T05 côté ARGOS, la recette avec ARGOS réelle et la première demande sous Compose sont prouvées.

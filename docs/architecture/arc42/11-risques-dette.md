@@ -1,7 +1,7 @@
 # 11. Risques et dette technique
 
-> **Version** : 1.3.0  
-> **LastUpdate** : 2026-12-14  
+> **Version** : 1.4.0  
+> **LastUpdate** : 2026-12-15  
 > **But** : Prioriser les risques d'architecture et la dette technique assumée.
 
 Signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux sont des estimations à valider par le propriétaire.
@@ -20,7 +20,7 @@ Signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux s
 | [R-05](../risks/register.md#r-05) | Données envoyées hors du poste | Faible | Élevé | Moyenne | Exploitant | H-10 |
 | [R-06](../risks/register.md#r-06) | Famine des petits clients | Moyenne | Moyen | Moyenne | Développeur | M2 |
 | [R-07](../risks/register.md#r-07) | Attente maximale trop courte | Faible | Moyen | Faible | Développeur | H-10 |
-| [R-09](../risks/register.md#r-09) | Premier chargement plus long que l'échéance | Faible | Moyen | Faible | Exploitant | H-10 |
+| [R-09](../risks/register.md#r-09) | Premier chargement plus long que l'échéance | Moyenne | Moyen | Moyen | Exploitant | Prochaine mise en service sous Compose |
 
 ## 11.2 Dette technique
 
@@ -29,5 +29,5 @@ Signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux s
 | [D-01](../risks/register.md#d-01) | Mesures faites sur un poste de 48 Go | Exploitant | H-10 |
 | [D-02](../risks/register.md#d-02) | Inventions critiques non détectées automatiquement | Propriétaire | H-10 |
 | [D-03](../risks/register.md#d-03) | Contrôles non exécutés en CI | Développeur | H-09 |
-| [D-05](../risks/register.md#d-05) | Profil Compose décrit, jamais exécuté | Exploitant | H-10 |
+| [D-05](../risks/register.md#d-05) | Sortie réseau du profil Compose non éprouvée par un essai | Exploitant | Première mise en service |
 | [D-06](../risks/register.md#d-06) | 413 sans corps JSON, parfois perdue, pour un envoi fragmenté de plus de 1 Mio | Développeur | H-10 |

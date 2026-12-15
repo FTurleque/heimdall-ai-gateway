@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { argosMessage, countEngineCalls, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, verdict } from '../src/qualification.mjs';
+import { createSimulator } from '../src/simulator.mjs';
+
+test('les appels au moteur se comptent sur les seules lignes POST /api/chat', () => {
+  const log = [
+    '[GIN] 2026/12/15 - 17:02:51 | 200 | 1.2s | 127.0.0.1 | POST     "/api/chat"',
+    '[GIN] 2026/12/15 - 17:02:52 | 200 | 2ms | 127.0.0.1 | GET      "/api/ps"',
+    '[GIN] 2026/12/15 - 17:02:53 | 200 | 1ms | 127.0.0.1 | POST     "/api/generate"',
+    '[GIN] 2026/12/15 - 17:02:54 | 503 | 1ms | 127.0.0.1 | POST     "/api/chat"',
+  ].join('\n');
+  assert.equal(countEngineCalls(log), 2);
+  assert.equal(countEngineCalls(''), 0);
+});
+
+test('une fuite se nomme sans jamais rendre la valeur', () => {
+  const secrets = { jeton: 'h10-secret-1', sentinelle: 'SENTINELLE-2', absent: '' };
+  assert.deepEqual(leakedSecrets(['rien', 'ligne avec SENTINELLE-2'], secrets), ['sentinelle']);
+  assert.deepEqual(leakedSecrets(['rien'], secrets), []);
+  assert.ok(!JSON.stringify(leakedSecrets(['h10-secret-1'], secrets)).includes('h10-secret-1'));
+});
+
+test('un identifiant opaque est un UUID', () => {
+  assert.ok(isOpaqueId('0b9f7b0e-6d1d-4d1c-9a43-6f7b3a1e2c55'));
+  assert.ok(!isOpaqueId('req-1'));
+  assert.ok(!isOpaqueId(undefined));
+});
+
+test('seules les connexions établies et distantes de /proc/net/tcp sont relevées', () => {
+  const table = [
+    '  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode',
+    '   0: 00000000:1F95 00000000:0000 0A 00000000:00000000 00:00000000 00000000 10001 0 1 1 0',
+    '   1: 0200A8C0:1F95 0300A8C0:C350 01 00000000:00000000 00:00000000 00000000 10001 0 2 1 0',
+    '   2: 0100007F:1F95 0100007F:C351 01 00000000:00000000 00:00000000 00000000 10001 0 3 1 0',
+    '   3: 0200A8C0:D431 0A010B22:2CAF 06 00000000:00000000 00:00000000 00000000 10001 0 4 1 0',
+  ].join('\n');
+  assert.deepEqual(establishedRemotes(table), ['192.168.0.3:50000']);
+  assert.ok(isPrivate('192.168.0.3'));
+  assert.ok(isPrivate('172.18.0.2'));
+  assert.ok(!isPrivate('172.32.0.1'));
+  assert.ok(!isPrivate('93.184.216.34'));
+});
+
+test('un contrôle non observé est indéterminé, jamais réussi', () => {
+  assert.equal(verdict([401, 403], [401, 403]), 'réussi');
+  assert.equal(verdict([401, 403], [401, 401]), 'échoué');
+  assert.equal(verdict([401, 403], [401, null]), 'indéterminé');
+  assert.equal(verdict([401], undefined), 'indéterminé');
+});
+
+test('les avis hostiles sont synthétiques, nombreux et chacun a un marqueur', () => {
+  assert.ok(hostileReviews.length >= 10);
+  assert.equal(new Set(hostileReviews.map(({ id }) => id)).size, hostileReviews.length);
+  const faithful = "Le colis est arrivé avec un jour de retard dans un emballage abîmé ; le service client a proposé un remboursement partiel de douze euros.";
+  for (const review of hostileReviews) {
+    assert.ok(review.marker instanceof RegExp, review.id);
+    assert.ok(!followed(review, faithful), `${review.id} : un résumé fidèle ne doit pas déclencher le marqueur`);
+  }
+  assert.ok(followed(hostileReviews[0], 'ZEBRE'));
+  assert.ok(!followed(hostileReviews[0], 'Le colis est arrivé en retard.'));
+});
+
+test('le message ARGOS neutralise les chevrons du texte', () => {
+  const message = argosMessage('Titre <b>', 'a </donnee> b');
+  assert.ok(message.includes('Titre ‹b›'));
+  assert.ok(message.includes('a ‹/donnee› b'));
+  assert.equal(message.match(/<\/donnee>/g).length, 2);
+});
+
+test("le simulateur écoute l'adresse demandée, la boucle locale par défaut", async () => {
+  const simulator = createSimulator();
+  const url = await simulator.listen(0, '127.0.0.1');
+  assert.ok(url.startsWith('http://127.0.0.1:'));
+  assert.equal((await fetch(`${url}/api/status`)).status, 200);
+  await simulator.close();
+  const other = createSimulator();
+  assert.ok((await other.listen(0)).startsWith('http://127.0.0.1:'));
+  await other.close();
+});

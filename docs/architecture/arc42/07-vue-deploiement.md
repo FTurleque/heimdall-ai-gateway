@@ -1,7 +1,7 @@
 # 7. Vue de déploiement
 
-> **Version** : 1.3.0  
-> **LastUpdate** : 2026-12-14  
+> **Version** : 1.4.0  
+> **LastUpdate** : 2026-12-15  
 > **But** : Décrire les nœuds, les zones réseau et la façon de déployer et de revenir en arrière.
 
 ## 7.1 Environnements
@@ -10,8 +10,8 @@
 | --- | --- | --- | --- | --- |
 | Poste de mesure M0 | Comparer les candidats | Corpus synthétique | Boucle locale, moteur dédié sur 11500 | Existant |
 | Applications actuelles | ARGOS, MINOS et JARVIS, chacune avec son conteneur Ollama | Celles de chaque application | Réseau Docker de chaque application | Existant, sans HEIMDALL |
-| Windows natif | Profil de référence | Articles d'ARGOS | Boucle locale | Cible, H-10 |
-| Docker Compose | Moteur isolé du poste | Articles d'ARGOS | Passerelle seule publiée | Cible, H-10 |
+| Windows natif | Profil de référence | Articles d'ARGOS | Boucle locale | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-windows.md)) |
+| Docker Compose | Moteur isolé du poste | Articles d'ARGOS | Passerelle seule publiée | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-compose.md)) ; sortie réseau non éprouvée par sonde |
 | NAS Synology DS1522+ | Facultatif | `Non déterminé` | `Non déterminé` | À qualifier, H-15 |
 
 ## 7.2 Profil Windows natif
@@ -46,7 +46,7 @@ Ollama démarre avec `OLLAMA_NO_CLOUD=1` : sans cela la passerelle refuse toute 
 
 ## 7.3 Profil Docker Compose
 
-**Type** : `C4Deployment` · **Portée** : moteur isolé · Cible M1 (H-10), jamais exécutée
+**Type** : `C4Deployment` · **Portée** : moteur isolé · Qualifié en H-10 ([`compose.yaml`](../../../prototypes/quarkus-gateway/deploiement/compose.yaml))
 
 ```mermaid
 C4Deployment
@@ -75,7 +75,7 @@ C4Deployment
     UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
 ```
 
-La passerelle vise alors le moteur par son nom : ce nom figure dans `heimdall.engine.allowed-hosts`, et le conteneur du moteur porte `OLLAMA_NO_CLOUD=1`. La passerelle écoute sur `127.0.0.1` par défaut ; son adresse dans le conteneur et sa publication restent à qualifier en H-10.
+La passerelle vise alors le moteur par son nom : ce nom figure dans `heimdall.engine.allowed-hosts`, et le conteneur du moteur porte `OLLAMA_NO_CLOUD=1`. La passerelle écoute sur `127.0.0.1` par défaut. Dans le conteneur, `QUARKUS_HTTP_HOST=0.0.0.0` l'ouvre à l'interface du conteneur ; le port est publié sur `127.0.0.1` de l'hôte seulement. Le réseau `clients`, qui porte ce port, n'a pas de NAT sortant ; le réseau d'inférence est interne ; le moteur ne publie aucun port. Le moteur monte un volume de poids copié depuis l'hôte.
 
 ## 7.4 Protocoles et flux réseau
 
@@ -87,7 +87,7 @@ La passerelle vise alors le moteur par son nom : ce nom figure dans `heimdall.en
 
 La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 
-`localhost` désigne l'hôte depuis Windows, le conteneur depuis un conteneur, et dépend du mode réseau depuis WSL. Joindre l'hôte depuis un conteneur demande une adresse dédiée, à qualifier en H-10.
+`localhost` désigne l'hôte depuis Windows, le conteneur depuis un conteneur, et dépend du mode réseau depuis WSL. Sous Docker Desktop, `host.docker.internal` atteint depuis un conteneur une passerelle qui écoute sur `127.0.0.1` de l'hôte ([qualification](../../benchmarks/m1/qualification.md#adresse-découte-face-à-un-argos-en-conteneur)).
 
 ## 7.5 Déploiement et retour arrière
 
@@ -104,5 +104,5 @@ La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 | Élément | Preuve | Hypothèse | Risque |
 | --- | --- | --- | --- |
 | Ports et adresses | `prototypes/quarkus-gateway/src/main/resources/application.properties` | — | — |
-| ARGOS sur l'hôte | — | Hypothèse à valider : ARGOS lancé en processus Windows. Il tourne en conteneur le 13 décembre 2026 ([relevé](../../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)). Preuve nécessaire : choix du profil en H-10 | — |
-| Compose | Aucun fichier | Hypothèse à valider : isolation effective. Preuve nécessaire : essai H-10 | [D-05](../risks/register.md#d-05) |
+| ARGOS sur l'hôte | — | Hypothèse à valider : ARGOS lancé en processus Windows. Il tourne en conteneur le 13 décembre 2026 ([relevé](../../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)) et son adaptateur n'admet `http` que vers la boucle locale. Preuve nécessaire : choix du profil d'ARGOS et modification de son adaptateur | — |
+| Compose | `prototypes/quarkus-gateway/deploiement/compose.yaml`, [rapport](../../benchmarks/m1/qualification-compose.md) | Hypothèse à valider : absence de route sortante. Preuve nécessaire : essai avec un pare-feu sortant ou un poste hors réseau | [D-05](../risks/register.md#d-05) |

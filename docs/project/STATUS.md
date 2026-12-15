@@ -23,7 +23,7 @@ Au 15 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | Gitleaks 8.30.1 sur l'historique | Aucune fuite |
 | Vulnérabilités, par interrogation d'OSV | Prototype : aucune ; LiteLLM : 1 paquet ; Portkey : 2 paquets |
 
-Les fondations, le banc, le prototype et la recherche de secrets passent sur GitHub Actions, fondations sous Windows et Linux. Non exécutés : mesures sous Linux, Compose, WSL et NAS.
+Les fondations, le banc, le prototype et la recherche de secrets passent sur GitHub Actions, fondations sous Windows et Linux. Qualifiés par exécution locale (H-10) : Windows et Compose, non encore sur GitHub Actions. Non exécutés : mesures sous Linux, WSL et NAS.
 
 ## Versions
 
@@ -32,6 +32,7 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 | OpenSpec | 2.2.0 |
 | Archgate | 0.61.0 |
 | Ollama | 0.40.22, modèle `granite4:7b-a1b-h` |
+| Image Ollama du profil Compose | 0.40.21 (seule image présente sur le poste), JDK 21.0.13 dans l'image |
 | LiteLLM Proxy, Portkey Gateway | 1.108.26, 1.15.2 |
 | Quarkus, Java | 3.33.5, 21 |
 
@@ -45,6 +46,7 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 - Relecture humaine des résumés de la passerelle : faite le 15 décembre 2026, aucune invention critique, la forme ARGOS atteint deux faits sur trois partout, la forme texte seul échoue sur 3 articles sur 12 ([relecture](../benchmarks/m1/relecture.md)).
 - H-08 et H-10 sont ouverts ; H-09 est réalisé sans passerelle ; H-11, H-13 à H-18 ne sont pas lancés ([suivi](../etude/backlog.md#suivi-openspec)).
 - ARCH-002, SEC-001 et DATA-001 restent proposés ; SEC-001 se tranche à H-10, avec l'exception d'hôte nommé pour Compose.
+- H-10 exécuté sans être clos : Windows et Compose passent T01 à T04, T06 et T10 ; T05 reste partiel côté ARGOS, la recette avec ARGOS réelle et la preuve de non-sortie du conteneur restent indéterminées ([synthèse](../benchmarks/m1/qualification.md)).
 - Heures de maintenance et tarif d'électricité : absents.
 - Compatibilité réelle avec ARGOS et retour arrière (T10) : non essayés, ils relèvent de H-08.
 
