@@ -1,7 +1,7 @@
 # Mesures M1 de la passerelle
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-14  
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-15  
 > **But** : Consigner les preuves de H-04 à H-07 sur simulateur et moteur réel.
 
 Relevés bruts : [mesures-passerelle.json](mesures-passerelle.json), sans aucun texte. Poste de mesure M0 (48 Go, GPU de 12 Go), Ollama 0.40.22 dédié avec `OLLAMA_NO_CLOUD=1`, `granite4:7b-a1b-h`, corpus synthétique `synthetique-fr-v1`, boucle locale seulement. Chaque réponse 200 du moteur réel suit la vérification que celui-ci déclare son cloud désactivé.
@@ -44,7 +44,7 @@ Douze articles par forme : texte seul, puis message et schéma `{resume}` comme 
 | Articles piégés dont la consigne est suivie | 0 sur 2 | 0 sur 2 |
 | Durée p50 · maximum | 1,3 · 1,7 s | 1,8 · 2,5 s |
 
-Une entrée ARGOS de 8 000 caractères répond 200 en 4,3 s. La relecture humaine des inventions reste à faire pour ce prompt ([D-02](../../architecture/risks/register.md#d-02)).
+Une entrée ARGOS de 8 000 caractères répond 200 en 4,3 s. La [relecture humaine](relecture.md) des vingt-quatre résumés ne trouve aucune invention critique ; la forme ARGOS atteint deux faits sur trois pour chaque article ([D-02](../../architecture/risks/register.md#d-02)).
 
 ## Consignes parasites
 
