@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.4.0  
+> **Version** : 1.5.0  
 > **LastUpdate** : 2026-12-15  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -99,11 +99,11 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Premier chargement plus long que l'échéance |
-| **Probabilité · impact · exposition** | Faible · Moyen · Faible |
-| **Signal précoce** | Plus de 120 s relevées en M0 à la première lecture des poids |
-| **Mitigation** | La passerelle charge le modèle et ne se déclare prête qu'ensuite ; ARGOS supporte l'absence |
+| **Probabilité · impact · exposition** | Moyenne · Moyen · Moyen |
+| **Signal précoce** | Plus de 120 s relevées en M0 à la première lecture des poids ; sous Compose, 103 s avant la disponibilité et deux 504 sur les deux premières demandes avec un cache de calcul CUDA vide ([rapport](../../benchmarks/m1/qualification-compose.md#première-demande)) |
+| **Mitigation** | La passerelle charge le modèle et ne se déclare prête qu'ensuite ; volume de cache CUDA conservé ; demande d'échauffement avant le premier client ; ARGOS supporte l'absence. Un échauffement par la passerelle avant `/health/ready` n'est pas réalisé |
 | **Propriétaire** | Exploitant |
-| **Échéance** | H-10 |
+| **Échéance** | Prochaine mise en service sous Compose |
 
 ## R-10
 
@@ -164,12 +164,12 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11
 
 | Attribut | Valeur |
 | --- | --- |
-| **Dette** | Profil Compose décrit, jamais exécuté |
-| **Origine** | Étude |
-| **Coût de portage** | Isolation réseau non prouvée |
-| **Remboursement** | Écrire et essayer le profil |
+| **Dette** | Sortie réseau du profil Compose non éprouvée par un essai |
+| **Origine** | H-10 : le profil est écrit et recetté, mais la recette observe les connexions sans en tenter une hors de la boucle locale |
+| **Coût de portage** | L'absence de route sortante repose sur la configuration (réseau d'inférence interne, pas de NAT sur le réseau des clients), pas sur un essai |
+| **Remboursement** | Essai avec un pare-feu sortant ou un poste hors réseau |
 | **Propriétaire** | Exploitant |
-| **Échéance** | H-10 |
+| **Échéance** | Première mise en service |
 
 ## D-06
 

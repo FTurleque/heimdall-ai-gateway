@@ -1,0 +1,172 @@
+# Profil Docker Compose de HEIMDALL (H-10) : la passerelle seule est publiée, sur la boucle locale de l'hôte.
+# Deux réseaux : « clients » porte le port publié, « inference » est interne et ne porte que le moteur.
+# Les profils « simulateur » et « negatif » ne servent qu'à la recette (benchmarks/h10.mjs compose).
+#
+#   docker compose -f prototypes/quarkus-gateway/deploiement/compose.yaml up -d --build
+name: heimdall
+
+x-durcissement: &durcissement
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: "no"
+
+x-passerelle: &passerelle
+  <<: *durcissement
+  image: heimdall-gateway:${HEIMDALL_VERSION:-local}
+  build:
+    context: ..
+    dockerfile: Dockerfile
+  read_only: true
+  tmpfs: ["/tmp"]
+  mem_limit: 1g
+
+services:
+  # Moteur : le cloud d'Ollama est désactivé, aucun port n'est publié, les poids viennent de l'hôte en lecture seule.
+  ollama:
+    <<: *durcissement
+    image: ollama/ollama:${HEIMDALL_OLLAMA_VERSION:-0.40.21}
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_HOST: "0.0.0.0:11434"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NOPRUNE: "1"
+      # Les noyaux compilés au premier démarrage sont gardés : sans cela le chauffage du modèle prend plus d'une minute.
+      CUDA_CACHE_PATH: /cuda/ComputeCache
+      CUDA_CACHE_MAXSIZE: "1073741824"
+    volumes:
+      - modeles:/root/.ollama/models
+      - cuda:/cuda
+    read_only: true
+    tmpfs: ["/tmp", "/root/.ollama"]
+    networks: [inference]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  heimdall:
+    <<: *passerelle
+    environment:
+      QUARKUS_HTTP_HOST: "0.0.0.0"
+      HEIMDALL_ENGINE_URL: http://ollama:11434
+      HEIMDALL_ENGINE_ALLOWED_HOSTS: ollama
+      HEIMDALL_CLIENTS_ARGOS_TOKEN: ${HEIMDALL_ARGOS_TOKEN:?jeton du client ARGOS}
+      HEIMDALL_CLIENTS_ARGOS_OPERATIONS: summary
+      HEIMDALL_CLIENTS_PROBE_TOKEN: ${HEIMDALL_PROBE_TOKEN:-sonde-sans-droit-a-remplacer}
+    ports: ["127.0.0.1:8085:8085"]
+    networks: [clients, inference]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8085/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Une fois : copie le modèle de l'hôte, monté en lecture seule, vers le volume du moteur. Rien n'est téléchargé.
+  #   docker compose -f ... --profile outils run --rm chargement-poids
+  chargement-poids:
+    <<: *durcissement
+    profiles: ["outils"]
+    image: node:24.18.0-bookworm-slim
+    command: ["node", "/outil/charger-poids.mjs", "/source", "/cible", "${HEIMDALL_MODEL:-granite4:7b-a1b-h}"]
+    volumes:
+      - ${HEIMDALL_MODELS_DIR:?répertoire des poids de l'hôte}:/source:ro
+      - modeles:/cible
+      - ./charger-poids.mjs:/outil/charger-poids.mjs:ro
+    networks: [inference]
+    cap_drop: [ALL]
+    user: root
+
+  # Recette seulement : faux moteur à délai fixe, sur le réseau interne, et passerelle qui lui est reliée.
+  simulateur:
+    <<: *durcissement
+    profiles: ["simulateur"]
+    image: node:24.18.0-bookworm-slim
+    command: ["node", "/bench/src/simulator.mjs", "--hote=0.0.0.0", "--port=11600", "--delai=20"]
+    volumes:
+      - ${HEIMDALL_BENCH_DIR:-../../../benchmarks}:/bench:ro
+    read_only: true
+    ports: ["127.0.0.1:11600:11600"]
+    networks: [clients, inference]
+
+  heimdall-sim:
+    <<: *passerelle
+    profiles: ["simulateur"]
+    environment:
+      QUARKUS_HTTP_HOST: "0.0.0.0"
+      HEIMDALL_ENGINE_URL: http://simulateur:11600
+      HEIMDALL_ENGINE_MODEL: simulateur
+      HEIMDALL_ENGINE_ALLOWED_HOSTS: simulateur
+      HEIMDALL_CLIENTS_ARGOS_TOKEN: ${HEIMDALL_ARGOS_TOKEN:?jeton du client ARGOS}
+      HEIMDALL_CLIENTS_ARGOS_OPERATIONS: summary
+    ports: ["127.0.0.1:8086:8085"]
+    networks: [clients, inference]
+    depends_on: [simulateur]
+
+  # Recette de la politique manquante : aucun client déclaré, et un moteur dont le cloud n'est pas désactivé.
+  heimdall-sans-client:
+    <<: *passerelle
+    profiles: ["negatif"]
+    environment:
+      QUARKUS_HTTP_HOST: "0.0.0.0"
+      HEIMDALL_ENGINE_URL: http://ollama:11434
+      HEIMDALL_ENGINE_ALLOWED_HOSTS: ollama
+    ports: ["127.0.0.1:18087:8085"]
+    networks: [clients, inference]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  ollama-cloud-actif:
+    <<: *durcissement
+    profiles: ["negatif"]
+    image: ollama/ollama:${HEIMDALL_OLLAMA_VERSION:-0.40.21}
+    environment:
+      OLLAMA_HOST: "0.0.0.0:11434"
+    tmpfs: ["/tmp", "/root/.ollama"]
+    networks: [inference]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  heimdall-cloud-actif:
+    <<: *passerelle
+    profiles: ["negatif"]
+    environment:
+      QUARKUS_HTTP_HOST: "0.0.0.0"
+      HEIMDALL_ENGINE_URL: http://ollama-cloud-actif:11434
+      HEIMDALL_ENGINE_ALLOWED_HOSTS: ollama-cloud-actif
+      HEIMDALL_CLIENTS_ARGOS_TOKEN: ${HEIMDALL_ARGOS_TOKEN:?jeton du client ARGOS}
+      HEIMDALL_CLIENTS_ARGOS_OPERATIONS: summary
+    ports: ["127.0.0.1:18088:8085"]
+    networks: [clients, inference]
+    depends_on:
+      ollama-cloud-actif:
+        condition: service_healthy
+
+volumes:
+  cuda:
+  # Poids du moteur, copiés une fois depuis l'hôte : un montage direct d'un disque Windows rend la première inférence trop lente.
+  modeles:
+
+networks:
+  # Pas de NAT sortant : le réseau qui porte le port publié ne donne aucune route vers l'extérieur.
+  clients:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+  inference:
+    internal: true

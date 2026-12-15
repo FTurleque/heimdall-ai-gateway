@@ -1,7 +1,7 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.2.0  
-> **LastUpdate** : 2026-12-14  
+> **Version** : 1.3.0  
+> **LastUpdate** : 2026-12-15  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
 Les scénarios 6.1 à 6.5 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est une cible sans code ; les noms sont ceux du [chapitre 3](03-contexte-perimetre.md).
@@ -197,4 +197,4 @@ Le lot entier, recherche de position comprise, occupe une place d'admission. L'a
 | Ordre des contrôles | `SummaryResource.java`, `SummarizeUseCase.java`, `OllamaAdapter.java` |
 | Refus et pannes | `SummaryContractTest`, `EnginePolicyTest`, [contrôles M0](../../benchmarks/m0/controls.json), [mesures M1](../../benchmarks/m1/mesures-passerelle.md) |
 | Chargement et disponibilité | `ModelKeeper.java`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md#disponibilité) |
-| Collecte poursuivie par ARGOS | Hypothèse à valider : essai T05 avec ARGOS (H-08) |
+| Collecte poursuivie par ARGOS | Hypothèse à valider : la collecte réelle d'ARGOS se poursuit passerelle arrêtée. Preuve nécessaire : collecte sur la pile d'ARGOS avec la passerelle arrêtée (ses tests `ParcoursHeimdallTest` la couvrent en simulation ; H-10 ne l'a pas exécutée) |

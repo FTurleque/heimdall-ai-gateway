@@ -47,6 +47,15 @@ Le banc démarre son propre Ollama sur `127.0.0.1:11500`, cloud désactivé. Il 
 
 `node benchmarks/m1.mjs`, après `mvn -f prototypes/quarkus-gateway/pom.xml package`, rejoue pannes, résumés, charge et disponibilité sur un moteur dédié. Résultats : [mesures M1](m1/mesures-passerelle.md).
 
+## Qualifier un profil (H-10)
+
+```powershell
+node benchmarks/h10.mjs windows
+node benchmarks/h10.mjs compose
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le profil `windows` démarre un Ollama dédié sur `127.0.0.1:11500` (variables du profil, cloud désactivé) et des passerelles locales. Le profil `compose` construit l'image, copie le modèle de l'hôte vers un volume (rien n'est téléchargé), démarre la pile de [`compose.yaml`](../../prototypes/quarkus-gateway/deploiement/compose.yaml) avec ses profils `simulateur` et `negatif`, puis l'arrête. Chaque exécution rejoue T01 à T06 et T10, des avis hostiles synthétiques, la réponse aux envois volumineux et les sondes d'adresse d'écoute depuis un conteneur. Rapports : [synthèse](m1/qualification.md), [Windows](m1/qualification-windows.md), [Compose](m1/qualification-compose.md) ; `qualification-<profil>.json` ne contient que des statuts, des compteurs et des durées. La variable `H10_AFFICHER=1` écrit dans la console seule les résumés des avis hostiles suivis, sans les conserver.
+
 ## Tester le banc
 
 ```powershell

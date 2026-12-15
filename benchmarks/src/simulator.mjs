@@ -106,9 +106,9 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
   return {
     stats: () => stats,
     configure: (changes) => { Object.assign(state, changes); reset(); },
-    listen: (port = 0) => new Promise((resolve, reject) => {
+    listen: (port = 0, host = '127.0.0.1') => new Promise((resolve, reject) => {
       server.once('error', reject);
-      server.listen(port, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}`));
+      server.listen(port, host, () => resolve(`http://${host}:${server.address().port}`));
     }),
     close: () => new Promise((resolve) => {
       server.close(resolve);
@@ -120,5 +120,6 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const option = (name, fallback) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
   const simulator = createSimulator({ delayMs: Number(option('delai', 200)), mode: option('mode', 'ok'), model: option('modele', 'simulateur') });
-  console.log(`Simulateur : ${await simulator.listen(Number(option('port', 11600)))}`);
+  // The host stays on loopback unless a container profile names the address of its isolated network.
+  console.log(`Simulateur : ${await simulator.listen(Number(option('port', 11600)), option('hote', '127.0.0.1'))}`);
 }
