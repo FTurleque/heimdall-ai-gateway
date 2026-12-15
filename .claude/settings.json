@@ -1,5 +1,17 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "extraKnownMarketplaces": {
+    "ai-toolkit-registry": {
+      "source": {
+        "source": "github",
+        "repo": "FTurleque/ai-toolkit-registry",
+        "ref": "f676fb29196874675ea264ae7da6cc7704e1ace1"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "code-supervisor@ai-toolkit-registry": true
+  },
   "permissions": {
     "allow": [
       "Bash(git status*)",

@@ -1,0 +1,16 @@
+{
+  "_doc": "Surcharges du plugin code-supervisor pour HEIMDALL (le reste vient de la configuration globale). llm.on_subagent_stop false : analyse statique seule a la fin d'un sous-agent, relecture par modele a la fin de l'agent principal. log_subdir : rapports et etat de session, dossier local auto-ignore. quiet_paths : releves et archives que le superviseur ne relit pas.",
+  "log_subdir": "docs/project/rapport-supervisor",
+  "llm": {
+    "on_subagent_stop": false,
+    "convention_files": [
+      "AGENTS.md",
+      ".claude/rules/java-prototype.md",
+      ".claude/rules/confidentialite-local.md"
+    ]
+  },
+  "quiet_paths": [
+    "docs/benchmarks/*/*.json",
+    "openspec/changes/archive/*"
+  ]
+}
