@@ -40,6 +40,12 @@ jobs:
         run: ./scripts/foundation/verify.${{ matrix.extension }}
       - name: Exécuter les tests négatifs
         run: node --test scripts/foundation/tests/negative.test.mjs
+      - name: Tester les garde-fous des assistants
+        # Node exits 0 when the pattern matches no file: ls fails first. Bash on both systems for that reason.
+        shell: bash
+        run: |
+          ls .claude/hooks/tests/*.test.mjs
+          node --test ".claude/hooks/tests/*.test.mjs"
 
   banc:
     name: Banc

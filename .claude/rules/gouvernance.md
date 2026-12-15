@@ -1,0 +1,35 @@
+# Gouvernance du projet
+
+Règles d'`AGENTS.md`, encodées pour les assistants. Source de vérité : [`AGENTS.md`](../../AGENTS.md), [`STATUS.md`](../../docs/project/STATUS.md), [ARCH-003](../../docs/architecture/adr/ARCH-003-reprise-jusqu-a-m1.md).
+
+## Supports
+
+Une exigence va dans OpenSpec, un arbitrage dans un ADR, une explication dans arc42, une mesure dans `docs/benchmarks/`. Les autres supports y renvoient (skill `heimdall-routage-documentaire`).
+
+## Décisions
+
+- Ne jamais accepter, remplacer ou supprimer un ADR sans décision écrite du propriétaire. Un ADR `Accepté` ne se réécrit pas : un nouvel ADR le remplace.
+- Un assistant peut rédiger un ADR au statut `Proposé`. Un ADR `Proposé` se cite comme proposition, jamais comme acquis.
+- Un arbitrage nécessaire pendant un travail devient une question au porteur, pas une décision silencieuse.
+- Le propriétaire autorise un changement d'ADR en listant son identifiant dans `HEIMDALL_ADR_DECISION` du fichier `.claude/settings.local.json` (non versionné) : les hooks le lèvent alors pour cet ADR seulement.
+
+## Jalons
+
+- Aucun code M2 avant la fin de H-10 (état de H-10 : `docs/project/STATUS.md`). Seul le cadrage du contrat vectoriel (H-12) avance : documents, OpenSpec, banc.
+- Rien de M3 sans un nouvel ADR accepté par le propriétaire.
+- Un changement OpenSpec ouvert cadre le travail ; il ne l'autorise pas. N'archiver que sur demande explicite du propriétaire.
+- Ne jamais exécuter `openspec init --scope project` : il crée des dossiers d'assistants dans le dépôt. Les skills OpenSpec et Archgate viennent du poste ; ne pas les dupliquer ici.
+
+## Vérité des résultats
+
+- Publier un contrôle non exécuté comme **indéterminé**. Une donnée absente ne vaut ni zéro ni réussite.
+- Ne pas affaiblir un contrôle pour qu'il passe.
+- Cocher une tâche seulement avec un lien vers sa preuve.
+
+## Questions au porteur
+
+Poser toutes les questions en une fois, au début, de façon interactive (`AskUserQuestion`, recommandation en premier avec « (Recommandé) »). Ensuite, décider ce qui est réversible et sans risque, consigner la décision, continuer. Une session ou un agent piloté ne pose rien : il renvoie ses questions au coordinateur. Une réponse du porteur est définitive.
+
+## Livraison
+
+`git push`, fusion de PR et toute modification d'ADR demandent une validation du porteur. Jamais de push direct sur `main`, jamais de `--no-verify`, jamais de fusion `--admin`.

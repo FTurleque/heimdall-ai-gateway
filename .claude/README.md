@@ -1,0 +1,80 @@
+# Configuration des assistants (Claude Code)
+
+Elle permet de faire évoluer HEIMDALL, de corriger ses bugs, de l'auditer et de le qualifier, avec les règles du dépôt ([`AGENTS.md`](../AGENTS.md)) appliquées par des agents, des skills, des rules et des hooks. Les skills `openspec-*`, `adr-*` et Archgate viennent du poste : ils ne sont pas dupliqués ici.
+
+## Utiliser le superviseur
+
+Le superviseur lit l'état du projet, vérifie les portes (H-10 avant tout code M2, ADR accepté avant M3, aucun ADR accepté ou remplacé sans le propriétaire), pose **toutes** ses questions en une fois, répartit le travail entre les agents spécialisés, fait relire par un agent indépendant et rend un verdict « Terminé » ou « Pas terminé ». Il n'écrit ni code ni document.
+
+| Façon | Commande |
+| --- | --- |
+| Dans la session courante | `/heimdall:superviser <objectif>` |
+| Session dédiée | `claude --agent heimdall-superviseur` |
+
+Un sous-agent ne peut pas en lancer d'autres : le superviseur orchestre donc depuis la session principale, jamais depuis un agent lancé par un autre.
+
+## Commandes
+
+| Commande | Usage |
+| --- | --- |
+| `/heimdall:superviser <objectif>` | Orchestre un objectif de bout en bout |
+| `/heimdall:statut` | Branche, PR, OpenSpec, état de H-10 et des portes, trois prochaines actions |
+| `/heimdall:evoluer <besoin>` | Exigence OpenSpec, développement test d'abord, relecture, documentation, contrôles |
+| `/heimdall:corriger <symptôme>` | Reproduction, cause racine, correctif minimal, non-régression |
+| `/heimdall:auditer [portée]` | Audit en lecture seule, constats prouvés |
+| `/heimdall:revue [PR ou branche]` | Relecture indépendante d'un diff |
+| `/heimdall:doc <sujet>` | arc42, diagrammes, OpenSpec, traçabilité |
+| `/heimdall:adr <décision>` | Filtre de pertinence puis brouillon d'ADR `Proposé` |
+| `/heimdall:qualifier <windows ou compose>` | Qualification d'un profil, recettes T01 à T10 |
+| `/heimdall:mesurer <m0, m1 ou test>` | Rejeu d'une mesure du banc |
+| `/heimdall:verifier [portée]` | Contrôles adaptés aux fichiers modifiés |
+| `/heimdall:ci [PR]` | Lecture et classement des échecs de la CI |
+| `/heimdall:pr [titre]` | Commits, branche, PR ; ne fusionne jamais |
+
+## Agents
+
+| Agent | Rôle | Modèle | Écrit |
+| --- | --- | --- | --- |
+| `heimdall-superviseur` | Orchestration, portes, questions groupées, compte rendu | opus | non |
+| `heimdall-developpeur` | Évolution, tests d'abord | sonnet | code et tests |
+| `heimdall-correcteur` | Bug : reproduction, cause, correctif | sonnet | code et tests |
+| `heimdall-auditeur` | Audit en lecture seule | opus | non |
+| `heimdall-relecteur` | Relecture indépendante | sonnet | non |
+| `heimdall-documentaliste` | arc42, OpenSpec, ADR `Proposé`, traçabilité | sonnet | documents |
+| `heimdall-qualification` | Qualifications et mesures, rapports de `docs/benchmarks/` | sonnet | rapports |
+| `heimdall-controleur` | Exécution des contrôles, lecture de la CI | haiku | non |
+
+## Skills
+
+`heimdall-routage-documentaire` (où écrire quoi, portes), `heimdall-verification` (contrôles par portée), `heimdall-correction-bug`, `heimdall-audit`, `heimdall-qualification-mesures`, `heimdall-pr-ci`.
+
+## Rules
+
+`arc42-architecture`, `gouvernance`, `confidentialite-local` et `langue-et-commits` s'appliquent partout ; les autres s'appliquent par chemin : `java-prototype`, `banc-et-mesures`, `openspec`, `documentation`, `ci-et-scripts`, `configuration-assistants`.
+
+## Garde-fous
+
+Les permissions de [`settings.json`](settings.json) autorisent la lecture et les contrôles locaux ; `git push`, fusion de PR, création de PR, archivage OpenSpec, appels HTTP et publication demandent une validation ; les poussées forcées, `--admin`, `--no-verify`, `openspec init --scope project` et la lecture des secrets sont refusés.
+
+| Hook | Événement | Effet |
+| --- | --- | --- |
+| `guard-bash.mjs` | Avant Bash et PowerShell | **Refuse** : push vers `main`, push forcé, `--no-verify`, `openspec init` hors scope global, `gh pr merge --admin`, suppression ou réécriture d'un ADR depuis le shell, appel à une API de modèle payante. **Demande** : `reset --hard`, `clean -f`, `openspec archive`, hôte HTTP hors boucle locale. **Avertit** : commit hors Conventional Commits |
+| `guard-paths.mjs` | Avant Edit, Write, MultiEdit | **Refuse** : réécriture d'un ADR figé, statut `Accepté` écrit par un assistant, fichiers de secrets, sorties générées, chemin personnel ou jeton dans le texte. **Demande** : changement archivé, configuration des assistants |
+| `post-edit.mjs` | Après Edit, Write, MultiEdit | **Avertit** : index des ADR, arc42 pour un fichier structurant, marqueur M2 avant la fin de H-10, marqueur M3, hôte non local, affectation qui ressemble à un secret |
+| `session-start.mjs` | Début de session | Rappel des portes et de l'état de H-10 |
+
+Les hooks échouent ouverts : une erreur interne laisse passer l'action. Ils jugent ce qui est énuméré ; les substitutions de commande, alias, `eval` et `xargs` ne sont pas suivis, d'où les permissions en première ligne.
+
+**Décision du propriétaire sur un ADR** : lister son identifiant dans `.claude/settings.local.json` (non versionné) lève les refus sur cet ADR seulement.
+
+```json
+{ "env": { "HEIMDALL_ADR_DECISION": "SEC-001" } }
+```
+
+## Vérifier cette configuration
+
+```powershell
+node --test ".claude/hooks/tests/*.test.mjs"
+```
+
+Chaque règle a au moins un cas qui bloque et un cas qui laisse passer. Modifier un hook ou `settings.json` demande de rejouer ces tests ; la CI les exécute à chaque pull request dans les jobs « Fondations », sous Windows et Linux.

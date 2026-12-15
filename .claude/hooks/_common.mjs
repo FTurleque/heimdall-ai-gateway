@@ -1,0 +1,88 @@
+// Shared helpers of the Claude Code hooks of HEIMDALL (Node.js, standard library only).
+//
+// Conduct rule: a hook never blocks work by accident. Any internal error (unreadable input, missing git,
+// timeout) lets the action through; only the explicit refusals written in the rules are emitted.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const PROTECTED_BRANCHES = ['main'];
+export const ADR_DIRECTORY = 'docs/architecture/adr';
+/** ADR statuses that freeze the decision text: only a new ADR changes it. */
+export const FROZEN_STATUSES = ['Accepté', 'Rejeté', 'Remplacé', 'Déprécié'];
+
+export function readEvent() {
+  try {
+    return JSON.parse(fs.readFileSync(0, 'utf8'));
+  } catch {
+    return {}; // absent or unreadable input: decide nothing
+  }
+}
+
+export function projectRoot() {
+  const fromEnvironment = process.env.CLAUDE_PROJECT_DIR;
+  return path.resolve(fromEnvironment || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
+}
+
+/** Repository-relative POSIX path of `filePath`, or null when it is outside the project. */
+export function repoRelative(filePath, cwd = '', root = projectRoot()) {
+  if (!filePath) return null;
+  const absolute = path.resolve(path.isAbsolute(filePath) ? filePath : path.join(cwd || root, filePath));
+  const relative = path.relative(root, absolute);
+  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) return null;
+  // A file of a linked worktree under the main checkout is judged by its path inside that worktree.
+  return relative.split(path.sep).join('/').replace(/^\.claude\/worktrees\/[^/]+\//, '');
+}
+
+/** Status word of an ADR (`**Statut : Accepté (date).**`), or null when the text declares none. */
+export function adrStatus(content) {
+  return /^\*\*Statut\s*:\s*([^\s(*.]+)/m.exec(content ?? '')?.[1] ?? null;
+}
+
+/** ADR identifiers the owner authorised to change, from `HEIMDALL_ADR_DECISION` (comma or space separated). */
+export function authorizedAdrs(environment = process.env) {
+  return (environment.HEIMDALL_ADR_DECISION ?? '').split(/[\s,;]+/).filter(Boolean).map((id) => id.toUpperCase());
+}
+
+/** State of H-10 read from the status page: `closed`, `open` or `unknown` (a missing datum is never `closed`). */
+export function h10State(root = projectRoot()) {
+  try {
+    const status = fs.readFileSync(path.join(root, 'docs/project/STATUS.md'), 'utf8');
+    const row = status.split(/\r?\n/).find((line) => /^\|[^|]*H-10[^|]*\|/.test(line));
+    if (!row) return { state: 'unknown', text: 'ligne H-10 absente de STATUS.md' };
+    const cell = row.split('|')[2]?.trim() ?? '';
+    return { state: /^Terminé/.test(cell) ? 'closed' : 'open', text: cell || 'état illisible' };
+  } catch {
+    return { state: 'unknown', text: 'STATUS.md illisible' };
+  }
+}
+
+/** PreToolUse decision (`deny` or `ask`) or context; null when the action passes silently. */
+export function preToolOutput(result) {
+  if (!result) return null;
+  const output = { hookEventName: 'PreToolUse' };
+  if (result.decision) {
+    output.permissionDecision = result.decision;
+    output.permissionDecisionReason = result.reason;
+  }
+  if (result.context?.length) output.additionalContext = result.context.join('\n');
+  return { hookSpecificOutput: output };
+}
+
+export function emit(payload) {
+  if (payload) process.stdout.write(JSON.stringify(payload));
+}
+
+export function additionalContext(eventName, lines) {
+  return lines.length ? { hookSpecificOutput: { hookEventName: eventName, additionalContext: lines.join('\n') } } : null;
+}
+
+/** Runs `main` and lets the action through on any internal error. */
+export function run(main) {
+  try {
+    main();
+  } catch {
+    // fail open: a broken hook must not stop the work
+  }
+  process.exitCode = 0; // no process.exit(): it may cut a pending write to a pipe
+}

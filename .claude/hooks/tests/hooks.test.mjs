@@ -1,0 +1,208 @@
+// Tests of the Claude Code hooks: each rule has at least one case that blocks and one that lets the action through.
+//   node --test ".claude/hooks/tests/*.test.mjs"
+// Fake secrets and personal paths are assembled at run time so that this file holds none (verify `privacy`).
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { adrStatus, h10State, repoRelative } from '../_common.mjs';
+import { commitMessage, evaluateCommand, splitCommands } from '../rules-bash.mjs';
+import { evaluateEdit, evaluatePostEdit } from '../rules-paths.mjs';
+
+const HOOKS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(HOOKS, '..', '..');
+const ADR = 'docs/architecture/adr';
+const ACCEPTED = `${ADR}/ARCH-003-reprise-jusqu-a-m1.md`;
+const PROPOSED = `${ADR}/SEC-001-traitement-local-et-acces-distant.md`;
+const env = (extra = {}) => ({ ...extra });
+
+const bash = (command, deps = {}, tool = 'Bash') => evaluateCommand({ tool_name: tool, tool_input: { command }, cwd: ROOT }, { branch: () => 'feat/x', environment: env(), ...deps });
+const verdict = (result) => result?.decision ?? null;
+const edit = (relative, input, environment = env()) => evaluateEdit({ tool_name: 'Edit', cwd: ROOT, tool_input: { file_path: path.join(ROOT, relative), ...input } }, { environment, root: ROOT });
+const post = (relative, input) => evaluatePostEdit({ tool_name: 'Write', cwd: ROOT, tool_input: { file_path: path.join(ROOT, relative), ...input } }, { root: ROOT });
+const statusLine = (relative) => /^\*\*Statut[^\n]*/m.exec(fs.readFileSync(path.join(ROOT, relative), 'utf8'))[0];
+
+test('Bash: push to main is refused, push of a topic branch passes', () => {
+  assert.equal(verdict(bash('git push origin main')), 'deny');
+  assert.equal(verdict(bash('git push origin HEAD:refs/heads/main')), 'deny');
+  assert.equal(verdict(bash('git push', { branch: () => 'main' })), 'deny');
+  assert.equal(verdict(bash('git push origin HEAD', { branch: () => 'main' })), 'deny');
+  assert.equal(bash('git push -u origin chore/configuration-ia'), null);
+  assert.equal(bash('git push', { branch: () => 'feat/x' }), null);
+});
+
+test('Bash: forced push and --no-verify are refused', () => {
+  assert.equal(verdict(bash('git push --force origin feat/x')), 'deny');
+  assert.equal(verdict(bash('git push -f origin feat/x')), 'deny');
+  assert.equal(verdict(bash('git push --force-with-lease origin feat/x')), 'ask');
+  assert.equal(verdict(bash('git commit --no-verify -m "fix: x"')), 'deny');
+  assert.equal(verdict(bash('git -C . commit -n -m "fix: x"')), 'deny');
+});
+
+test('Bash: a refused command hidden behind a wrapper, a chain or a shell is still judged', () => {
+  assert.equal(verdict(bash('rtk git push origin main')), 'deny');
+  assert.equal(verdict(bash('cd . && git push origin main')), 'deny');
+  assert.equal(verdict(bash('bash -c "git push --force origin feat/x"')), 'deny');
+  assert.equal(verdict(bash('git status; git push origin main', {}, 'PowerShell')), 'deny');
+});
+
+test('Bash: prose in a quoted message or a heredoc is not read as a command', () => {
+  assert.equal(bash('git commit -m "docs: expliquer pourquoi git push origin main est refusé"'), null);
+  const heredoc = 'git commit -m "$(cat <<\'EOF\'\ndocs(claude): décrire l\'usage\n\ngit push --force est refusé par le hook.\nEOF\n)"';
+  assert.equal(bash(heredoc), null);
+  const hereString = "git commit -m @'\ndocs(claude): décrire l'usage\n\ngit push --force\n'@";
+  assert.equal(bash(hereString, {}, 'PowerShell'), null);
+});
+
+test('Bash: a commit message that is not a Conventional Commit is reported, a conventional one is not', () => {
+  assert.match(bash('git commit -m "ajout des hooks"').context[0], /Conventional Commits/);
+  assert.equal(bash('git commit -m "feat(claude): ajouter le superviseur"'), null);
+  assert.equal(commitMessage('git commit -F message.txt'), null);
+  assert.equal(commitMessage('git commit -m "$(cat <<\'EOF\'\nci: corriger\n\ncorps\nEOF\n)"'), 'ci: corriger');
+});
+
+test('Bash: openspec init is refused outside the global scope', () => {
+  assert.equal(verdict(bash('openspec init --scope project')), 'deny');
+  assert.equal(verdict(bash('openspec init --tools claude')), 'deny');
+  assert.equal(verdict(bash('npm --prefix tools/foundation exec -- openspec init')), 'deny');
+  assert.equal(verdict(bash('openspec init --tools claude --scope global')), 'ask');
+  assert.equal(bash('openspec validate --all --strict'), null);
+  assert.equal(verdict(bash('openspec archive resume-local')), 'ask');
+});
+
+test('Bash: an ADR cannot be deleted, moved or rewritten from the shell', () => {
+  assert.equal(verdict(bash(`rm ${ACCEPTED}`)), 'deny');
+  assert.equal(verdict(bash(`git rm ${PROPOSED}`)), 'deny');
+  assert.equal(verdict(bash(`Remove-Item ${ADR}\\SEC-001-traitement-local-et-acces-distant.md`, {}, 'PowerShell')), 'deny');
+  assert.equal(verdict(bash('powershell -NoProfile -Command "Remove-Item docs\\architecture\\adr\\SEC-001-x.md"')), 'deny');
+  assert.equal(verdict(bash(`echo x > ${ACCEPTED}`)), 'deny');
+  assert.equal(verdict(bash(`sed -i s/a/b/ ${PROPOSED}`)), 'deny');
+  assert.equal(bash(`cat ${ACCEPTED} 2>&1`), null);
+  assert.equal(bash(`grep -n Statut ${ADR}/*.md > /dev/null`), null);
+  assert.equal(bash(`cp ${ACCEPTED} copie.md`), null);
+  assert.equal(bash(`sed -n 1,5p ${ACCEPTED}`), null);
+  assert.equal(bash(`rm ${ACCEPTED}`, { environment: { HEIMDALL_ADR_DECISION: 'ARCH-003' } }), null);
+});
+
+test('Bash: calls to a paid API are refused, other remote hosts are confirmed, loopback passes', () => {
+  assert.equal(verdict(bash('curl https://api.openai.com/v1/chat/completions')), 'deny');
+  assert.equal(verdict(bash('Invoke-RestMethod https://api.anthropic.com/v1/messages', {}, 'PowerShell')), 'deny');
+  assert.equal(verdict(bash('curl https://example.net/page')), 'ask');
+  assert.equal(bash('curl http://127.0.0.1:11434/api/tags'), null);
+  assert.equal(bash('curl -s http://localhost:8080/q/health'), null);
+  assert.equal(bash('curl http://[::1]:8080/q/health'), null);
+});
+
+test('Bash: destructive Git commands are confirmed, GitHub merge bypass is refused', () => {
+  assert.equal(verdict(bash('git reset --hard HEAD~1')), 'ask');
+  assert.equal(verdict(bash('git clean -fd')), 'ask');
+  assert.equal(verdict(bash('git restore .')), 'ask');
+  assert.equal(verdict(bash('gh pr merge 12 --admin --squash')), 'deny');
+  assert.equal(verdict(bash('gh api -X DELETE repos/o/r/git/refs/heads/x')), 'ask');
+  assert.equal(bash('gh pr checks 12'), null);
+  assert.equal(bash('git status --short'), null);
+});
+
+test('splitCommands: separators, quotes and comments', () => {
+  assert.deepEqual(splitCommands('git add . && git commit -m "a b"; echo ok | cat # git push'), [['git', 'add', '.'], ['git', 'commit', '-m', 'a b'], ['echo', 'ok'], ['cat']]);
+  assert.deepEqual(splitCommands("echo 'l''ADR'", true), [['echo', "l'ADR"]]);
+});
+
+test('Edit: an accepted ADR is not rewritten, with or without the owner decision', () => {
+  const old_string = statusLine(ACCEPTED);
+  assert.equal(verdict(edit(ACCEPTED, { old_string, new_string: `${old_string} Précision.` })), 'deny');
+  assert.equal(verdict(evaluateEdit({ tool_name: 'Write', cwd: ROOT, tool_input: { file_path: path.join(ROOT, ACCEPTED), content: 'x' } }, { environment: env(), root: ROOT })), 'deny');
+  assert.equal(edit(ACCEPTED, { old_string, new_string: `${old_string} Précision.` }, { HEIMDALL_ADR_DECISION: 'arch-003' }), null);
+});
+
+test('Edit: a proposed ADR can be edited, but never accepted by an assistant', () => {
+  const old_string = statusLine(PROPOSED);
+  assert.equal(edit(PROPOSED, { old_string, new_string: `${old_string} Complément.` }), null);
+  const accepted = old_string.replace('Proposé', 'Accepté');
+  assert.equal(verdict(edit(PROPOSED, { old_string, new_string: accepted })), 'deny');
+  assert.equal(edit(PROPOSED, { old_string, new_string: accepted }, { HEIMDALL_ADR_DECISION: 'SEC-001' }), null);
+  const created = evaluateEdit({ tool_name: 'Write', cwd: ROOT, tool_input: { file_path: path.join(ROOT, ADR, 'ARCH-099-essai.md'), content: '**Statut : Accepté (2026-12-15).**' } }, { environment: env(), root: ROOT });
+  assert.equal(verdict(created), 'deny');
+  const draft = evaluateEdit({ tool_name: 'Write', cwd: ROOT, tool_input: { file_path: path.join(ROOT, ADR, 'ARCH-099-essai.md'), content: '**Statut : Proposé (2026-12-15).**' } }, { environment: env(), root: ROOT });
+  assert.equal(draft, null);
+});
+
+test('Edit: secrets, generated output, personal paths and provider tokens are refused', () => {
+  assert.equal(verdict(edit('.env', { old_string: 'a', new_string: 'b' })), 'deny');
+  assert.equal(edit('.env.example', { old_string: 'a', new_string: 'b' }), null);
+  assert.equal(verdict(edit('prototypes/quarkus-gateway/target/classes/x.class', { old_string: 'a', new_string: 'b' })), 'deny');
+  const personalPath = ['C', ':\\', 'Users', '\\', 'someone', '\\notes'].join('');
+  assert.equal(verdict(edit('docs/etude/notes.md', { old_string: 'a', new_string: personalPath })), 'deny');
+  assert.equal(edit('docs/etude/notes.md', { old_string: 'a', new_string: 'C:\\Users\\<nom>\\notes' }), null);
+  const token = `gh${'p'}_${'a'.repeat(36)}`;
+  assert.equal(verdict(edit('docs/etude/notes.md', { old_string: 'a', new_string: `jeton ${token}` })), 'deny');
+  assert.equal(edit('docs/etude/notes.md', { old_string: 'a', new_string: 'jeton <jeton>' }), null);
+});
+
+test('Edit: archived changes and the assistants\' own configuration need a confirmation', () => {
+  assert.equal(verdict(edit('openspec/changes/archive/2026-12-14-m0-evaluation-passerelles/tasks.md', { old_string: 'a', new_string: 'b' })), 'ask');
+  assert.equal(verdict(edit('.claude/settings.json', { old_string: 'a', new_string: 'b' })), 'ask');
+  assert.equal(verdict(edit('.claude/hooks/rules-bash.mjs', { old_string: 'a', new_string: 'b' })), 'ask');
+  assert.equal(edit('.claude/agents/heimdall-developpeur.md', { old_string: 'a', new_string: 'b' }), null);
+  assert.equal(edit('README.md', { old_string: 'a', new_string: 'b' }), null);
+});
+
+test('PostToolUse: reminders for ADR, architecture files, gates, remote hosts and secrets', () => {
+  assert.match(post(PROPOSED, { content: 'x' }).join('\n'), /09-decisions\.md/);
+  assert.match(post('prototypes/quarkus-gateway/pom.xml', { content: '<project/>' }).join('\n'), /04-strategie-solution/);
+  assert.match(post('docs/api/heimdall.yaml', { content: 'openapi: 3.1.0' }).join('\n'), /contrat d'API/);
+  const state = h10State(ROOT);
+  const m2 = post('prototypes/quarkus-gateway/src/main/java/x/Embeddings.java', { content: 'class Embeddings { /* pgvector */ }' }).join('\n');
+  if (state.state === 'closed') assert.doesNotMatch(m2, /Marqueur M2/); else assert.match(m2, /Marqueur M2/);
+  assert.match(post('prototypes/quarkus-gateway/src/main/java/x/Budget.java', { content: 'class Budget { /* tarif */ }' }).join('\n'), /Marqueur M3/);
+  assert.match(post('prototypes/quarkus-gateway/src/main/resources/application.properties', { content: 'engine.url=https://llm.example.net/v1' }).join('\n'), /Hôte non local/);
+  assert.doesNotMatch(post('prototypes/quarkus-gateway/src/main/resources/application.properties', { content: 'engine.url=http://127.0.0.1:11434' }).join('\n'), /Hôte non local/);
+  assert.match(post('docs/etude/notes.md', { content: 'api_key = "abcdefghijklmnopqrstuv"' }).join('\n'), /secret/);
+  assert.deepEqual(post('docs/etude/notes.md', { content: 'rien à signaler' }), []);
+  assert.match(post('.claude/hooks/rules-bash.mjs', { content: '//' }).join('\n'), /node --test/);
+});
+
+test('Helpers: ADR status, relative paths, H-10 state', () => {
+  assert.equal(adrStatus('**Statut : Remplacé (2026-12-14).** Accepté le'), 'Remplacé');
+  assert.equal(adrStatus('rien'), null);
+  assert.equal(repoRelative(path.join(ROOT, '.claude', 'worktrees', 'autre', 'docs', 'a.md'), '', ROOT), 'docs/a.md');
+  assert.equal(repoRelative(path.join(ROOT, '..', 'ailleurs.md'), '', ROOT), null);
+  assert.ok(['closed', 'open', 'unknown'].includes(h10State(ROOT).state));
+  assert.equal(h10State(path.join(ROOT, 'inexistant')).state, 'unknown');
+});
+
+function runHook(script, event, environment = {}) {
+  return spawnSync(process.execPath, [path.join(HOOKS, script)], {
+    input: typeof event === 'string' ? event : JSON.stringify(event), encoding: 'utf8',
+    env: { ...process.env, HEIMDALL_ADR_DECISION: '', ...environment, CLAUDE_PROJECT_DIR: ROOT },
+  });
+}
+
+test('Protocol: a refusal is a PreToolUse JSON on stdout with exit code 0', () => {
+  const result = runHook('guard-bash.mjs', { tool_name: 'Bash', cwd: ROOT, tool_input: { command: 'git push --force origin feat/x' } });
+  assert.equal(result.status, 0);
+  const output = JSON.parse(result.stdout).hookSpecificOutput;
+  assert.equal(output.hookEventName, 'PreToolUse');
+  assert.equal(output.permissionDecision, 'deny');
+  assert.match(output.permissionDecisionReason, /forcé/);
+});
+
+test('Protocol: an allowed action prints nothing, an unreadable input lets the action through', () => {
+  const allowed = runHook('guard-bash.mjs', { tool_name: 'Bash', cwd: ROOT, tool_input: { command: 'git status' } });
+  assert.deepEqual([allowed.status, allowed.stdout], [0, '']);
+  const garbled = runHook('guard-paths.mjs', '{pas du json');
+  assert.deepEqual([garbled.status, garbled.stdout], [0, '']);
+  const edit = runHook('guard-paths.mjs', { tool_name: 'Edit', cwd: ROOT, tool_input: { file_path: path.join(ROOT, ACCEPTED), old_string: 'a', new_string: 'b' } });
+  assert.equal(JSON.parse(edit.stdout).hookSpecificOutput.permissionDecision, 'deny');
+});
+
+test('Protocol: the session briefing and the post-edit reminder are additional context', () => {
+  const start = JSON.parse(runHook('session-start.mjs', { hook_event_name: 'SessionStart' }).stdout).hookSpecificOutput;
+  assert.equal(start.hookEventName, 'SessionStart');
+  assert.match(start.additionalContext, /H-10/);
+  const reminder = JSON.parse(runHook('post-edit.mjs', { tool_name: 'Write', cwd: ROOT, tool_input: { file_path: path.join(ROOT, PROPOSED), content: 'x' } }).stdout).hookSpecificOutput;
+  assert.equal(reminder.hookEventName, 'PostToolUse');
+  assert.match(reminder.additionalContext, /09-decisions/);
+});
