@@ -1,7 +1,7 @@
 # Scénarios qualité
 
-> **Version** : 1.3.0  
-> **LastUpdate** : 2026-12-14  
+> **Version** : 1.4.0  
+> **LastUpdate** : 2026-12-15  
 > **But** : Détailler chaque scénario qualité avec ses sept attributs et son propriétaire.
 
 ## QS-01
@@ -17,7 +17,7 @@
 | **Seuil** | 0 |
 | **Méthode de vérification** | T05, T06 |
 | **Propriétaire** | Propriétaire du projet |
-| **État** | Non vérifié avec ARGOS. Passerelle : destination et cloud du moteur contrôlés par `EnginePolicyTest` et `SummaryContractTest` ; aucune connexion externe observée par échantillonnage en M0 |
+| **État** | Non vérifié avec ARGOS. Passerelle : destination et cloud du moteur contrôlés par `EnginePolicyTest` et `SummaryContractTest` ; aucune connexion non locale observée sur Windows et Compose, moteur actif puis arrêté (H-10, [Windows](../../benchmarks/m1/qualification-windows.md), [Compose](../../benchmarks/m1/qualification-compose.md)). Essai avec accès extérieur coupé : indéterminé ([D-05](../risks/register.md#d-05)) |
 | **Décision** | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) |
 
 ## QS-02
@@ -97,7 +97,7 @@
 | **Seuil** | 0 |
 | **Méthode de vérification** | T05 |
 | **Propriétaire** | Propriétaire du projet |
-| **État** | Partiel : passerelle vérifiée, ARGOS non essayé |
+| **État** | Partiel : passerelle vérifiée sur Windows et Compose (H-10), sans répétition ; collecte réelle d'ARGOS passerelle arrêtée non essayée (tests d'ARGOS en simulation seulement) |
 | **Décision** | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md) |
 
 ## QS-07
