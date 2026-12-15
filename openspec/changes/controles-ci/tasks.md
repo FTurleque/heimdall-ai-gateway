@@ -8,7 +8,7 @@
 
 ## 2. Contrôles planifiés
 
-- [ ] 2.1 H-09 — Écrire `.github/workflows/planifie.yml`. Fin : PIT, SBOM et OWASP Dependency-Check produisent un rapport ; une base absente fait échouer le travail. Preuve : exécution liée
+- [x] 2.1 H-09 — Écrire `.github/workflows/planifie.yml`. Fin : PIT, SBOM et OWASP Dependency-Check produisent un rapport ; une base absente fait échouer le travail. Preuve : [exécution](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/49364406905), trois rapports ; base indisponible vue en échec (HTTP 429) avant la clé
 - [ ] 2.2 H-09 — Configurer `.github/dependabot.yml`. Fin : quatre écosystèmes reconnus. Preuve : journal de Dependabot
 
 ## 3. Clôture
