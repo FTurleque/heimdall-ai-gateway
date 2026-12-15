@@ -4,7 +4,7 @@ Une ligne par exigence, dans les changements OpenSpec ouverts et dans `openspec/
 
 - **prouvé** : la preuve liée couvre tous les scénarios ; **partiel** : elle n'en couvre qu'une partie, ou seulement le prototype M0 ; **à faire** : aucune preuve.
 - « — » : sans objet. Les exigences du banc (`gateway-evaluation`) ne dépendent d'aucune décision acceptée.
-- Les exigences de `local-summary` visent M1. L’indisponibilité reste partielle tant qu’ARGOS n’est pas essayé (H-08).
+- Les exigences de `local-summary` visent M1. L’indisponibilité reste partielle : la poursuite de la collecte par ARGOS reste une [hypothèse à valider](../architecture/arc42/06-vue-execution.md).
 - Les exigences des jalons M2 et M3 sont cadrées, pas lancées : ARCH-003 n'ouvre que le cadrage du contrat vectoriel.
 
 | Capacité | Changement | Exigence | Scénario | arc42 | ADR | Tâche | Test | Preuve | Statut |
@@ -29,7 +29,7 @@ Une ligne par exigence, dans les changements OpenSpec ouverts et dans `openspec/
 | `local-summary` | resume-local | Consignes parasites | INJ-01 | 8 | ARCH-003 | H-07 | `benchmarks/m1.mjs` | [mesures M1](../benchmarks/m1/mesures-passerelle.md) | prouvé |
 | `local-summary` | resume-local | Indisponibilité | T05 | 6 | SEC-001 | H-07, H-08, H-10 | `SummaryContractTest`, `benchmarks/m1.mjs`, `benchmarks/h10.mjs` | [mesures M1](../benchmarks/m1/mesures-passerelle.md), [Windows](../benchmarks/m1/qualification-windows.md), [Compose](../benchmarks/m1/qualification-compose.md) | partiel |
 | `local-summary` | resume-local | Confidentialité | T06, LOC-01, LOC-02 | 8 | SEC-001 | H-05 | `SummaryContractTest`, `EnginePolicyTest` | [mesures M1](../benchmarks/m1/mesures-passerelle.md) | prouvé |
-| `local-summary` | resume-local | Réversibilité | T10 | 7 | ARCH-002 | H-08, H-10 | — | — | à faire |
+| `local-summary` | resume-local | Réversibilité | T10 | 7 | ARCH-002 | H-08, H-10 | `RetourOllamaTest`, `FournisseurModeleParTacheTest` (ARGOS) | [PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324) | partiel |
 | `client-isolation` | isolation-clients | ISO-01 — Quota isolé par application | T07 | 8 | ARCH-002 | H-11 | — | — | à faire |
 | `client-isolation` | isolation-clients | ISO-02 — Absence de famine | ISO-02-S1 | 8 | ARCH-002 | H-11 | — | — | à faire |
 | `client-isolation` | isolation-clients | ISO-03 — File bornée par application | ISO-03-S1 | 8 | ARCH-002 | H-11 | — | — | à faire |
