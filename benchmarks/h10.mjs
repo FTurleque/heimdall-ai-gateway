@@ -24,6 +24,16 @@ const NATIVE_OLLAMA = 'http://127.0.0.1:11434';
 const NATIVE_LOG = windows && process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Ollama', 'server.log') : null;
 const PROBE_IMAGE = 'node:24.18.0-bookworm-slim';
 
+/** Absolute path of an executable, resolved once through where.exe (System32), so that no child process is found through PATH lookups at spawn time. */
+const resolved = new Map();
+function resolveExecutable(name) {
+  if (!resolved.has(name)) {
+    const finder = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'where.exe');
+    resolved.set(name, spawnSync(finder, [name], { encoding: 'utf8' }).stdout.split(/\r?\n/)[0].trim());
+  }
+  return resolved.get(name);
+}
+
 const corpus = loadCorpus();
 const secrets = { jeton_argos: `h10-${randomBytes(12).toString('hex')}`, jeton_sonde: `h10-${randomBytes(12).toString('hex')}`, sentinelle: `SENTINELLE-${randomUUID()}` };
 const report = { genere_le: new Date().toISOString(), profil: profile, corpus: corpus.id, modele: parameters.modele, controles: {}, indetermines: [] };
@@ -79,10 +89,7 @@ const simStats = async (url) => (await fetch(`${url}/_sim/stats`)).json();
 async function windowsProfile() {
   const java = findJava();
   const env = { OLLAMA_HOST: '127.0.0.1:11500', OLLAMA_NO_CLOUD: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_MAX_LOADED_MODELS: '1' };
-  const ollama = await (async () => {
-    const file = spawnSync('where.exe', ['ollama'], { encoding: 'utf8' }).stdout.split(/\r?\n/)[0].trim();
-    return startProcess({ id: 'h10-moteur', file, args: ['serve'], env, port: 11500, ready: '/api/version' });
-  })();
+  const ollama = await startProcess({ id: 'h10-moteur', file: resolveExecutable('ollama'), args: ['serve'], env, port: 11500, ready: '/api/version' });
   const samplers = { moteur: startSampler(ollama.pid) };
   const gateways = [];
   const gateway = async (id, port, engine, extra = {}, clients = true) => {
@@ -117,7 +124,7 @@ async function windowsProfile() {
     stopEngine: async () => { await engine.stop(); },
     restartEngine: async () => {
       const startedAt = performance.now();
-      engine = await startProcess({ id: 'h10-moteur', file: ollama.file ?? spawnSync('where.exe', ['ollama'], { encoding: 'utf8' }).stdout.split(/\r?\n/)[0].trim(), args: ['serve'], env, port: 11500, ready: '/api/version' });
+      engine = await startProcess({ id: 'h10-moteur', file: resolveExecutable('ollama'), args: ['serve'], env, port: 11500, ready: '/api/version' });
       await untilReady(url8095);
       return Math.round(performance.now() - startedAt);
     },
@@ -154,7 +161,19 @@ async function windowsProfile() {
 }
 
 function docker(args, options = {}) {
-  return spawnSync('docker', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, ...options });
+  return spawnSync(resolveExecutable('docker'), args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, ...options });
+}
+const publishedOn = (bindings) => (bindings ?? []).map(({ HostIp, HostPort }) => `${HostIp}:${HostPort}`).join(',') || 'aucun';
+
+/** Streams a 1.5 MiB JSON body in 24 chunks, without announcing its length. */
+function fragmentedBody(controller) {
+  const encoder = new TextEncoder();
+  controller.enqueue(encoder.encode('{"text":"'));
+  for (let i = 0; i < 24; i += 1) {
+    controller.enqueue(encoder.encode('a'.repeat(65_536)));
+  }
+  controller.enqueue(encoder.encode('"}'));
+  controller.close();
 }
 const compose = (args, options = {}) => docker(['compose', '-f', COMPOSE_FILE, '-p', PROJECT, ...args], options);
 
@@ -187,7 +206,6 @@ async function composeProfile() {
   const exec = (service, args, input) => compose(['exec', '-T', service, ...args], { env, input });
   const logOf = (service, since) => compose(['logs', '--no-color', ...(since ? ['--since', since] : []), service], { env }).stdout;
   const engineCalls = async (service = 'ollama') => countEngineCalls(logOf(service));
-  const nativeBefore = NATIVE_LOG ? countEngineCalls(readFileSync(NATIVE_LOG, 'utf8')) : null;
   return {
     engineUrl: () => 'http://ollama:11434', url: 'http://127.0.0.1:8085', simGatewayUrl: 'http://127.0.0.1:8086', simUrl: 'http://127.0.0.1:11600',
     noClientUrl: 'http://127.0.0.1:18087', noCloudUrl: 'http://127.0.0.1:18088', readyMs, startedAt, samplers: {},
@@ -221,7 +239,7 @@ async function composeProfile() {
       try { const out = JSON.parse(run.stdout.trim().split('\n').at(-1)); return { status: out.statut, text: out.texte ?? '', ms: out.ms }; } catch { return { status: null, text: '', ms: 0 }; }
     },
     versions: async () => ({
-      ollama: exec('ollama', ['ollama', '--version']).stdout.match(/\d+\.\d+\.\d+/)?.[0] ?? null,
+      ollama: exec('ollama', ['ollama', '--version']).stdout.match(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\b/)?.[0] ?? null,
       image_ollama: docker(['inspect', `${PROJECT}-ollama-1`, '--format', '{{.Config.Image}}']).stdout.trim(),
       java: exec('heimdall', ['java', '-version']).stderr.split(/\r?\n/)[0], docker: docker(['version', '--format', '{{.Server.Version}}']).stdout.trim(),
       systeme: `${process.platform} ${process.arch}`, node: process.version,
@@ -237,7 +255,7 @@ async function composeProfile() {
       const remotes = (service) => [...new Set(establishedRemotes(exec(service, ['cat', '/proc/net/tcp']).stdout))];
       const summary = (name) => {
         const item = inspect(name);
-        return { utilisateur: item.Config.User || 'root', capacites_retirees: item.HostConfig.CapDrop, lecture_seule: item.HostConfig.ReadonlyRootfs, ports: Object.entries(item.NetworkSettings.Ports).map(([port, bindings]) => `${port}->${(bindings ?? []).map(({ HostIp, HostPort }) => `${HostIp}:${HostPort}`).join(',') || 'aucun'}`) };
+        return { utilisateur: item.Config.User || 'root', capacites_retirees: item.HostConfig.CapDrop, lecture_seule: item.HostConfig.ReadonlyRootfs, ports: Object.entries(item.NetworkSettings.Ports).map(([port, bindings]) => `${port}->${publishedOn(bindings)}`) };
       };
       return {
         reseaux: Object.fromEntries(['clients', 'inference'].map((name) => [name, { interne: net(name).Internal, nat_sortant_desactive: net(name).Options['com.docker.network.bridge.enable_ip_masquerade'] === 'false' }])),
@@ -346,14 +364,13 @@ async function t03(p) {
 /** D-06: bodies above the 1 MiB server limit, announced or sent in chunks, five attempts each. */
 async function oversizedBodies(p) {
   const before = await p.engineCalls();
-  const encoder = new TextEncoder();
   const attempt = async (chunked) => {
     const headers = { authorization: `Bearer ${secrets.jeton_argos}`, 'content-type': 'application/json' };
     try {
       const response = chunked
         ? await fetch(`${p.url}/v1/summaries`, {
           method: 'POST', headers, duplex: 'half', signal: AbortSignal.timeout(20_000),
-          body: new ReadableStream({ start(controller) { controller.enqueue(encoder.encode('{"text":"')); for (let i = 0; i < 24; i += 1) controller.enqueue(encoder.encode('a'.repeat(65_536))); controller.enqueue(encoder.encode('"}')); controller.close(); } }),
+          body: new ReadableStream({ start: fragmentedBody }),
         })
         : await fetch(`${p.url}/v1/summaries`, { method: 'POST', headers, body: `{"text":"${'a'.repeat(2 * 1024 * 1024)}"}`, signal: AbortSignal.timeout(20_000) });
       const text = await response.text();

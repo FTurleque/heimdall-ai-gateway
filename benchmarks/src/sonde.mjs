@@ -6,8 +6,16 @@ import { readFileSync } from 'node:fs';
 
 const [url, delay = '60000'] = process.argv.slice(2);
 const { hostname } = new URL(url);
-const local = /^(localhost|host\.docker\.internal|[a-z][a-z0-9-]*|127(\.\d{1,3}){3}|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})$/;
-if (!local.test(hostname)) throw new Error(`Destination refusée : ${hostname}`);
+const LOCAL_HOSTS = [
+  /^localhost$/,
+  /^host\.docker\.internal$/,
+  /^[a-z][a-z0-9-]*$/,
+  /^127(\.\d{1,3}){3}$/,
+  /^10(\.\d{1,3}){3}$/,
+  /^192\.168(\.\d{1,3}){2}$/,
+  /^172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2}$/,
+];
+if (!LOCAL_HOSTS.some((pattern) => pattern.test(hostname))) throw new Error(`Destination refusée : ${hostname}`);
 const body = process.stdin.isTTY ? '' : readFileSync(0, 'utf8');
 const startedAt = performance.now();
 try {
