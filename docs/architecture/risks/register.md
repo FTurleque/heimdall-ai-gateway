@@ -1,7 +1,7 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.3.0  
-> **LastUpdate** : 2026-12-14  
+> **Version** : 1.4.0  
+> **LastUpdate** : 2026-12-15  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
 Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
@@ -145,7 +145,7 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11
 | **Dette** | Inventions critiques non détectées automatiquement |
 | **Origine** | M0 |
 | **Coût de portage** | Relecture humaine à refaire si le modèle ou le prompt change |
-| **Remboursement** | Faite pour le prompt de M0 ([relecture](../../benchmarks/m0/relecture.md)) ; à faire pour celui de la passerelle |
+| **Remboursement** | Faite pour le prompt de M0 ([relecture](../../benchmarks/m0/relecture.md)) et pour celui de la passerelle ([relecture](../../benchmarks/m1/relecture.md)) ; à refaire si le modèle ou le prompt change |
 | **Propriétaire** | Propriétaire |
 | **Échéance** | H-10 |
 
