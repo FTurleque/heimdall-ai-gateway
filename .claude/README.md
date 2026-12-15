@@ -13,6 +13,15 @@ Le superviseur lit l'état du projet, vérifie les portes (H-10 avant tout code 
 
 Un sous-agent ne peut pas en lancer d'autres : le superviseur orchestre donc depuis la session principale, jamais depuis un agent lancé par un autre.
 
+## Relecture automatique du code
+
+Le plugin [`code-supervisor`](https://github.com/FTurleque/ai-toolkit-registry/tree/main/plugins/code-supervisor), activé par [`settings.json`](settings.json) et réglé par [`supervisor.config.json`](supervisor.config.json), relit le code écrit quand un agent rend la main et le renvoie corriger sur un constat `CRITICAL`. Il est distinct de l'agent `heimdall-superviseur`.
+
+- Fin de sous-agent : analyse statique, locale.
+- Fin de l'agent principal : analyse statique et relecture par modèle (`claude -p`), qui envoie le diff à Anthropic et consomme des jetons. C'est un outil de développement : la règle « aucun appel payant » porte sur la passerelle et ses recettes.
+- Les rapports vont dans `docs/project/rapport-supervisor/`, dossier local non versionné.
+- Il demande Python sur le poste. `SUPERVISOR_NO_LLM=1` coupe la relecture par modèle pour une exécution.
+
 ## Commandes
 
 | Commande | Usage |
