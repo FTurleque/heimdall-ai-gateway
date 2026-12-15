@@ -26,5 +26,6 @@ Toute évolution d'architecture met à jour le [dossier arc42](docs/architecture
 | Documentation, ADR, OpenSpec, contrat | `scripts/foundation/verify.ps1` ou `verify.sh` |
 | Banc | `node --test "benchmarks/tests/*.test.mjs"` |
 | Prototype | `mvn -f prototypes/quarkus-gateway/pom.xml verify` avec un JDK 21 |
+| Configuration des assistants (`.claude/`) | `node --test ".claude/hooks/tests/*.test.mjs"` |
 
-Détails : [guide du développeur](docs/developer/README.md).
+Détails : [guide du développeur](docs/developer/README.md). Agents, commandes `/heimdall:*`, rules et hooks : [`.claude/README.md`](.claude/README.md).

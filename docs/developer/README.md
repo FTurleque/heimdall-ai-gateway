@@ -7,6 +7,7 @@
 | Décrire l'architecture | [arc42](arc42.md) |
 | Savoir quel contrôle s'exécute, et quand | [Contrôles](controles.md) |
 | Rejouer les mesures | [Banc M0](../benchmarks/README.md) |
+| Utiliser les assistants (agents, commandes, hooks) | [Configuration Claude Code](../../.claude/README.md) |
 
 ## Installer et vérifier
 
