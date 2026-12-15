@@ -1,6 +1,6 @@
 # État du projet
 
-Au 15 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)) et les tâches H-04 à H-07 de M1 ([PR 15](https://github.com/FTurleque/heimdall-ai-gateway/pull/15)) sont fusionnés dans `main`.
+Au 15 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)) et les tâches H-04 à H-07 de M1 ([PR 15](https://github.com/FTurleque/heimdall-ai-gateway/pull/15)) sont fusionnés dans `main`. H-08 est fusionnée dans `main` d'ARGOS ([PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324)).
 
 | Étape | État | Preuve |
 | --- | --- | --- |
@@ -10,7 +10,8 @@ Au 15 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | H-03 — prototypes | Terminé | [Rapport M0](../benchmarks/m0/rapport-m0.md) |
 | H-09 — CI | Réalisé et archivé : exigé sur `main`, contrôles planifiés en service | [Contrôles](../developer/controles.md) |
 | M1 — H-04 à H-07 | Terminés | [Mesures M1](../benchmarks/m1/mesures-passerelle.md) |
-| M1 — H-08, H-10 | Non lancés | [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) |
+| M1 — H-08 | Terminé | [PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324) |
+| M1 — H-10 | Non lancé | [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) |
 
 ## Contrôles exécutés
 
@@ -43,10 +44,10 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 - Besoin d'une passerelle non démontré : ARGOS, MINOS et JARVIS ont chacun leur Ollama, et seule ARGOS utilise le sien ([relevé](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)).
 - Consignes parasites : les deux articles piégés du corpus ne sont pas suivis, un essai ajouté sur dix l'est encore ([mesures](../benchmarks/m1/mesures-passerelle.md#consignes-parasites)).
 - Relecture humaine des résumés de la passerelle : faite le 15 décembre 2026, aucune invention critique, la forme ARGOS atteint deux faits sur trois partout, la forme texte seul échoue sur 3 articles sur 12 ([relecture](../benchmarks/m1/relecture.md)).
-- H-08 et H-10 sont ouverts ; H-09 est réalisé sans passerelle ; H-11, H-13 à H-18 ne sont pas lancés ([suivi](../etude/backlog.md#suivi-openspec)).
+- H-10 est ouvert ; H-09 est réalisé sans passerelle ; H-11, H-13 à H-18 ne sont pas lancés ([suivi](../etude/backlog.md#suivi-openspec)).
 - ARCH-002, SEC-001 et DATA-001 restent proposés ; SEC-001 se tranche à H-10, avec l'exception d'hôte nommé pour Compose.
 - Heures de maintenance et tarif d'électricité : absents.
-- Compatibilité réelle avec ARGOS et retour arrière (T10) : non essayés, ils relèvent de H-08.
+- ARGOS : retour arrière (T10) prouvé par tests côté ARGOS, quatre cas essayés sur la vraie passerelle en boucle locale (succès, jeton invalide, moteur arrêté, passerelle arrêtée). Sous Compose, avec un vrai modèle et face à un ARGOS en conteneur (adresse d'écoute) : non essayés, ils relèvent de H-10.
 
 ## Reprendre
 

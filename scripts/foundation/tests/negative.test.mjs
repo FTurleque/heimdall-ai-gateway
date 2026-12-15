@@ -54,7 +54,7 @@ const CASES = [
   ['diagramme Mermaid invalide', 'mermaid', 'docs/architecture/arc42/05-vue-blocs.md', replace('```mermaid\n', '```mermaid\nflowchart LR\n  A[[[ --> \n')],
   ['lien relatif rompu', 'links', 'README.md', (text) => `${text}\n[absent](docs/absent.md)\n`],
   ['exigence absente de la matrice', 'traceability', 'docs/project/TRACEABILITY.md', replace(/^\| `gateway-evaluation`.*EVAL-01.*\n/m, '')],
-  ['statut prouvé sans preuve', 'traceability', 'docs/project/TRACEABILITY.md', (text) => text.replace(/^(\| `local-summary`.*Réversibilité.*)\| à faire \|$/m, '$1| prouvé |')],
+  ['statut prouvé sans preuve', 'traceability', 'docs/project/TRACEABILITY.md', (text) => text.replace(/^(\| `client-isolation`.*ISO-01.*)\| à faire \|$/m, '$1| prouvé |')],
   ['exemple OpenAPI contraire au contrat', 'openapi', 'docs/api/heimdall.yaml', replace('additionalProperties: false', 'additionalProperties: true')],
   ['chemin personnel publié', 'privacy', 'docs/project/STATUS.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
 ];
