@@ -3,6 +3,7 @@
 //   node docs/benchmarks/m2/comparer.mjs --work=<empty directory outside the sources>
 //     --source=<models directory or Docker volume> [--source=...]
 //     [--version=<image tag>]... [--model=<name:tag>]... [--out=<result file>]
+//     [--docker=<absolute path of the docker executable>]
 //
 // One ephemeral container per version, without any network: requests are sent from inside
 // the container to its own loopback. Model sources are mounted read-only and copied into the
@@ -21,17 +22,23 @@ const SOURCES = options('source');
 const VERSIONS = options('version').length ? options('version') : ['0.12.6', '0.32.0', '0.40.21'];
 const MODELS = options('model').length ? options('model')
   : ['nomic-embed-text:latest', 'bge-m3:latest', 'embeddinggemma:latest', 'qwen3-embedding:0.6b'];
+// Docker is run from a fixed location, never found through PATH.
+const DOCKER_LOCATIONS = process.platform === 'win32'
+  ? ['C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe']
+  : ['/usr/bin/docker', '/usr/local/bin/docker'];
+const DOCKER = options('docker')[0] ?? DOCKER_LOCATIONS.find((location) => fs.existsSync(location));
 const OUT = options('out')[0] ?? path.join(HERE, 'signature-vectorielle.json');
 const DEVICES = ['gpu', 'cpu'];
 const CONTAINER = 'heimdall-vec-compare';
 if (!WORK || SOURCES.length === 0) throw new Error('--work and at least one --source are required');
+if (!DOCKER || !path.isAbsolute(DOCKER)) throw new Error('docker not found at a fixed location: pass --docker=<absolute path>');
 // Subfolders of the work directory are deleted: it must not hold anything else.
 if (fs.existsSync(WORK) && fs.readdirSync(WORK).length > 0) throw new Error('--work must be empty');
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 
 function docker(args, { allowFailure = false } = {}) {
-  const result = spawnSync('docker', args, { encoding: 'utf8', maxBuffer: 256 << 20 });
+  const result = spawnSync(DOCKER, args, { encoding: 'utf8', maxBuffer: 256 << 20 });
   if (result.status !== 0 && !allowFailure) throw new Error(`docker ${args.join(' ')}: ${result.stderr}`);
   return result.stdout ?? '';
 }
@@ -119,7 +126,7 @@ function serve(device) {
   const env = device === 'cpu' ? ['-e', 'CUDA_VISIBLE_DEVICES=-1'] : [];
   docker(['exec', '-d', ...env, CONTAINER, 'bash', '-c', `exec ollama serve > /work/serve-${device}.log 2>&1`]);
   for (let attempt = 0; attempt < 120; attempt++) {
-    const probe = spawnSync('docker', ['exec', CONTAINER, 'perl', '/work/client.pl', 'GET', '/api/version', '-', '/work/probe'], { encoding: 'utf8' });
+    const probe = spawnSync(DOCKER, ['exec', CONTAINER, 'perl', '/work/client.pl', 'GET', '/api/version', '-', '/work/probe'], { encoding: 'utf8' });
     if (probe.status === 0) return;
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
   }
