@@ -16,7 +16,7 @@ Le service SHALL rendre, pour un lot accepté, un vecteur par texte, dans l'ordr
 - **AND** les deux textes identiques ont le même vecteur
 
 ### Requirement: VEC-02 — Refus d'un résultat incomplet
-Le service SHALL refuser en entier une réponse du moteur où un vecteur manque, change de dimension ou contient une valeur non finie.
+Le service SHALL refuser en entier une réponse du moteur où un vecteur manque, change de dimension, contient une valeur non finie ou n'est pas de norme 1.
 
 #### Scenario: VEC-02-S1 — vecteur manquant
 - **GIVEN** un moteur simulé qui rend un vecteur de moins que demandé
@@ -25,7 +25,7 @@ Le service SHALL refuser en entier une réponse du moteur où un vecteur manque,
 - **AND** aucune nouvelle tentative n'est émise
 
 ### Requirement: VEC-03 — Signature de l'espace
-Le service SHALL joindre à chaque réponse une signature qui change dès que le modèle, la dimension, la normalisation ou la préparation des entrées change.
+Le service SHALL joindre à chaque réponse une signature qui change dès que le modèle, la dimension, la normalisation ou la préparation des entrées change, ou que le moteur passe à une version non qualifiée équivalente.
 
 #### Scenario: T08 — même dimension, autre digest
 - **GIVEN** une signature enregistrée avec un premier modèle
@@ -34,10 +34,10 @@ Le service SHALL joindre à chaque réponse une signature qui change dès que le
 - **AND** le client dispose de cette signature avant d'écrire dans son index
 
 ### Requirement: VEC-04 — Texte trop long refusé
-Le service SHALL refuser un lot dont un texte dépasse le contexte du modèle et SHALL NOT tronquer un texte en silence.
+Le service SHALL refuser un lot dont un texte dépasse le contexte que le moteur applique au modèle et SHALL NOT tronquer un texte en silence.
 
 #### Scenario: VEC-04-S1 — un texte trop long
-- **WHEN** un texte du lot dépasse le contexte du modèle
+- **WHEN** un texte du lot dépasse le contexte appliqué au modèle
 - **THEN** la réponse est 422 et désigne la position du texte
 - **AND** elle ne contient ni vecteur ni extrait du texte
 

@@ -1,0 +1,4242 @@
+{
+  "date": "2026-12-14T01:05:57.294Z",
+  "images": {
+    "0.12.6": "sha256:a61a8fd395dbb931cc8cb1b5da7a2510746575c87113fdc45b647ee59ef7f808",
+    "0.32.0": "sha256:57f573b47f1f71ebb445789f279fe3e596a8beab182f7cf486db9205bad87c5a",
+    "0.40.21": "sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd"
+  },
+  "manifestSha256": {
+    "0.12.6": {
+      "nomic-embed-text:latest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "bge-m3:latest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+      "embeddinggemma:latest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+      "qwen3-embedding:0.6b": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d"
+    },
+    "0.32.0": {
+      "nomic-embed-text:latest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "bge-m3:latest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+      "embeddinggemma:latest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+      "qwen3-embedding:0.6b": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d"
+    },
+    "0.40.21": {
+      "nomic-embed-text:latest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "bge-m3:latest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+      "embeddinggemma:latest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+      "qwen3-embedding:0.6b": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d"
+    }
+  },
+  "inputs": {
+    "count": 22,
+    "ids": [
+      "A01",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
+      "A06",
+      "A07",
+      "A08",
+      "A09",
+      "A10",
+      "A11",
+      "A12",
+      "E01",
+      "E02",
+      "E03",
+      "E04",
+      "E05",
+      "E06",
+      "E07",
+      "E08",
+      "E09",
+      "E10"
+    ],
+    "sha256": "9f988e9c8d714b7cad99c66c6591e6b4011d6c85285c167ffab569bcc31dbd31"
+  },
+  "models": {
+    "nomic-embed-text:latest": {
+      "runs": {
+        "0.12.6 gpu": {
+          "engineVersion": "0.12.6",
+          "apiTagsDigest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+          "weightsBlob": "sha256-970aa74c0a90ef7482477cf803618e776e173c007bf957f635f1015bfcfef0e6",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "num_ctx                        8192",
+          "quantization": "F16",
+          "contextLength": 2048,
+          "loadedContextLength": 8192,
+          "poolingType": 1,
+          "onGpu": true,
+          "dimension": 768,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999996218,
+            "max": 1.00000053
+          },
+          "vectorsSha256": "0f3eed9bdb5ecf58143a4a284e6f6f7c052a2559f5d6ffa710d1cfe882f4605f",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.5689144875,
+          "surroundingSpaceCosine": 1,
+          "lfVsCrlfCosine": 1,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2046
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2046
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ]
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 299
+            }
+          },
+          "tokensByText": [
+            137,
+            162,
+            142,
+            175,
+            606,
+            552,
+            593,
+            589,
+            1632,
+            1750,
+            1731,
+            1694,
+            25,
+            18,
+            19,
+            19,
+            3,
+            37,
+            24,
+            19,
+            9,
+            9
+          ]
+        },
+        "0.12.6 cpu": {
+          "engineVersion": "0.12.6",
+          "apiTagsDigest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+          "weightsBlob": "sha256-970aa74c0a90ef7482477cf803618e776e173c007bf957f635f1015bfcfef0e6",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "num_ctx                        8192",
+          "quantization": "F16",
+          "contextLength": 2048,
+          "loadedContextLength": 8192,
+          "poolingType": 1,
+          "onGpu": false,
+          "dimension": 768,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999996558,
+            "max": 1.000000332
+          },
+          "vectorsSha256": "e68afe6a52615cc781da848a00ae7efa919fb06c5853e77880c3ac33867e0120",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.5691672181,
+          "surroundingSpaceCosine": 1,
+          "lfVsCrlfCosine": 1,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2046
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2046
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ]
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 299
+            }
+          },
+          "tokensByText": [
+            137,
+            162,
+            142,
+            175,
+            606,
+            552,
+            593,
+            589,
+            1632,
+            1750,
+            1731,
+            1694,
+            25,
+            18,
+            19,
+            19,
+            3,
+            37,
+            24,
+            19,
+            9,
+            9
+          ]
+        },
+        "0.32.0 gpu": {
+          "engineVersion": "0.32.0",
+          "apiTagsDigest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+          "weightsBlob": "sha256-970aa74c0a90ef7482477cf803618e776e173c007bf957f635f1015bfcfef0e6",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "num_ctx                        8192",
+          "quantization": "F16",
+          "contextLength": 2048,
+          "loadedContextLength": 2048,
+          "poolingType": 1,
+          "onGpu": true,
+          "dimension": 768,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999996066,
+            "max": 1.000000227
+          },
+          "vectorsSha256": "49fe70d5b4195cd7a1d51c9f165da69f29255435742ad039747554ec181738b0",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 1,
+          "surroundingSpaceCosine": 1,
+          "lfVsCrlfCosine": 1,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 305
+            }
+          },
+          "tokensByText": [
+            139,
+            164,
+            144,
+            177,
+            608,
+            554,
+            595,
+            591,
+            1634,
+            1752,
+            1733,
+            1696,
+            27,
+            27,
+            21,
+            21,
+            5,
+            39,
+            26,
+            21,
+            11,
+            11
+          ]
+        },
+        "0.32.0 cpu": {
+          "engineVersion": "0.32.0",
+          "apiTagsDigest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+          "weightsBlob": "sha256-970aa74c0a90ef7482477cf803618e776e173c007bf957f635f1015bfcfef0e6",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "num_ctx                        8192",
+          "quantization": "F16",
+          "contextLength": 2048,
+          "loadedContextLength": 2048,
+          "poolingType": 1,
+          "onGpu": false,
+          "dimension": 768,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999996914,
+            "max": 1.000000314
+          },
+          "vectorsSha256": "e08298cb09dc30a4c8cf28d821cb278a5e1f0bfb360af0e0dcc8140eab7747cb",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 1,
+          "surroundingSpaceCosine": 1,
+          "lfVsCrlfCosine": 1,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 305
+            }
+          },
+          "tokensByText": [
+            139,
+            164,
+            144,
+            177,
+            608,
+            554,
+            595,
+            591,
+            1634,
+            1752,
+            1733,
+            1696,
+            27,
+            27,
+            21,
+            21,
+            5,
+            39,
+            26,
+            21,
+            11,
+            11
+          ]
+        },
+        "0.40.21 gpu": {
+          "engineVersion": "0.40.21",
+          "apiTagsDigest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+          "weightsBlob": "sha256-970aa74c0a90ef7482477cf803618e776e173c007bf957f635f1015bfcfef0e6",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "num_ctx                        8192",
+          "quantization": "F16",
+          "contextLength": 2048,
+          "loadedContextLength": 2048,
+          "poolingType": 1,
+          "onGpu": true,
+          "dimension": 768,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999997943,
+            "max": 1.00000037
+          },
+          "vectorsSha256": "c0e1152007797e0d2f9b56fb2f90c08f391839edff6475b0734f16d6af979a34",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 1,
+          "surroundingSpaceCosine": 1,
+          "lfVsCrlfCosine": 1,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 305
+            }
+          },
+          "tokensByText": [
+            139,
+            164,
+            144,
+            177,
+            608,
+            554,
+            595,
+            591,
+            1634,
+            1752,
+            1733,
+            1696,
+            27,
+            27,
+            21,
+            21,
+            5,
+            39,
+            26,
+            21,
+            11,
+            11
+          ]
+        },
+        "0.40.21 cpu": {
+          "engineVersion": "0.40.21",
+          "apiTagsDigest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+          "weightsBlob": "sha256-970aa74c0a90ef7482477cf803618e776e173c007bf957f635f1015bfcfef0e6",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "num_ctx                        8192",
+          "quantization": "F16",
+          "contextLength": 2048,
+          "loadedContextLength": 2048,
+          "poolingType": 1,
+          "onGpu": false,
+          "dimension": 768,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999997528,
+            "max": 1.000000612
+          },
+          "vectorsSha256": "8e36bfd96caa63d9bebbfec83b6e9077137fe7974b9f72fccb1aaa0c8caec817",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 1,
+          "surroundingSpaceCosine": 1,
+          "lfVsCrlfCosine": 1,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 305
+            }
+          },
+          "tokensByText": [
+            139,
+            164,
+            144,
+            177,
+            608,
+            554,
+            595,
+            591,
+            1634,
+            1752,
+            1733,
+            1696,
+            27,
+            27,
+            21,
+            21,
+            5,
+            39,
+            26,
+            21,
+            11,
+            11
+          ]
+        }
+      },
+      "pairs": [
+        {
+          "kind": "version",
+          "index": "0.12.6 gpu",
+          "queries": "0.32.0 gpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.131106954,
+          "minCosine": 0.5687125672,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 7,
+            "top3Changed": 9
+          },
+          "cosineByText": [
+            0.999998,
+            0.999999,
+            0.999998,
+            0.999998,
+            0.645437,
+            0.747017,
+            0.763685,
+            0.718688,
+            0.659997,
+            0.760148,
+            0.801272,
+            0.723881,
+            0.999996,
+            0.568713,
+            0.999993,
+            0.999993,
+            1,
+            0.999994,
+            0.999996,
+            0.999993,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.12.6 gpu",
+          "queries": "0.40.21 gpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.131022664,
+          "minCosine": 0.5691106639,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 7,
+            "top3Changed": 9
+          },
+          "cosineByText": [
+            0.999998,
+            0.999999,
+            0.999998,
+            0.999998,
+            0.645525,
+            0.747084,
+            0.763803,
+            0.718648,
+            0.660083,
+            0.760239,
+            0.801299,
+            0.723885,
+            0.999995,
+            0.569111,
+            0.999994,
+            0.999994,
+            1,
+            0.999994,
+            0.999995,
+            0.999994,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.32.0 gpu",
+          "queries": "0.40.21 gpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.000457696,
+          "minCosine": 0.9999946901,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.999998,
+            0.999999,
+            0.999998,
+            0.999998,
+            0.999999,
+            0.999998,
+            0.999999,
+            0.999998,
+            0.999999,
+            0.999999,
+            0.999998,
+            0.999998,
+            0.999996,
+            0.999996,
+            0.999995,
+            0.999995,
+            1,
+            0.999995,
+            0.999997,
+            0.999995,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.12.6 cpu",
+          "queries": "0.32.0 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.131132442,
+          "minCosine": 0.5691813244,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 7,
+            "top3Changed": 9
+          },
+          "cosineByText": [
+            1,
+            1,
+            1,
+            1,
+            0.645527,
+            0.746983,
+            0.763749,
+            0.718806,
+            0.660214,
+            0.760454,
+            0.801401,
+            0.723978,
+            1,
+            0.569181,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.12.6 cpu",
+          "queries": "0.40.21 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.131142626,
+          "minCosine": 0.5692441823,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 7,
+            "top3Changed": 9
+          },
+          "cosineByText": [
+            1,
+            1,
+            1,
+            1,
+            0.645528,
+            0.747,
+            0.763792,
+            0.718739,
+            0.660211,
+            0.760463,
+            0.801363,
+            0.723932,
+            1,
+            0.569244,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0.999999,
+            0.999999
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.32.0 cpu",
+          "queries": "0.40.21 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.000163358,
+          "minCosine": 0.999998843,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0.999999,
+            1,
+            1,
+            1,
+            0.999999,
+            0.999999
+          ]
+        },
+        {
+          "kind": "device",
+          "index": "0.12.6 gpu",
+          "queries": "0.12.6 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.000618398,
+          "minCosine": 0.9999841467,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.999998,
+            0.999998,
+            0.999997,
+            0.999998,
+            0.999996,
+            0.999993,
+            0.999996,
+            0.999998,
+            0.999995,
+            0.999994,
+            0.999996,
+            0.999997,
+            0.999993,
+            0.999994,
+            0.999984,
+            0.999984,
+            1,
+            0.999988,
+            0.999994,
+            0.999984,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "device",
+          "index": "0.32.0 gpu",
+          "queries": "0.32.0 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.000818613,
+          "minCosine": 0.9999834383,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.999997,
+            0.999998,
+            0.999997,
+            0.999997,
+            0.999998,
+            0.999998,
+            0.999998,
+            0.999998,
+            0.999993,
+            0.99999,
+            0.999988,
+            0.999993,
+            0.999993,
+            0.999993,
+            0.999983,
+            0.999983,
+            1,
+            0.999988,
+            0.999993,
+            0.999983,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "device",
+          "index": "0.40.21 gpu",
+          "queries": "0.40.21 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.00073707,
+          "minCosine": 0.9999817373,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.999997,
+            0.999998,
+            0.999997,
+            0.999997,
+            0.999998,
+            0.999998,
+            0.999997,
+            0.999998,
+            0.999993,
+            0.999989,
+            0.999991,
+            0.999992,
+            0.999995,
+            0.999995,
+            0.999982,
+            0.999982,
+            1,
+            0.999986,
+            0.999992,
+            0.999982,
+            0.999999,
+            0.999999
+          ]
+        }
+      ]
+    },
+    "bge-m3:latest": {
+      "runs": {
+        "0.12.6 gpu": {
+          "engineVersion": "0.12.6",
+          "apiTagsDigest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+          "weightsBlob": "sha256-daec91ffb5dd0c27411bd71f29932917c49cf529a641d0168496c3a501e3062c",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "",
+          "quantization": "F16",
+          "contextLength": 8192,
+          "loadedContextLength": 4096,
+          "poolingType": 2,
+          "onGpu": true,
+          "dimension": 1024,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999995828,
+            "max": 1.00000058
+          },
+          "vectorsSha256": "1f0dba2a1f0cd2620fa080272af306a0ee825c0258b1d00d45170af5d0a56d02",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 1,
+          "surroundingSpaceCosine": 1,
+          "lfVsCrlfCosine": 1,
+          "overflow": {
+            "medium-strict": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3360
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3360
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 4094
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ]
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 252
+            }
+          },
+          "tokensByText": [
+            119,
+            133,
+            122,
+            157,
+            480,
+            441,
+            447,
+            472,
+            1299,
+            1386,
+            1335,
+            1374,
+            21,
+            21,
+            18,
+            18,
+            1,
+            40,
+            16,
+            18,
+            7,
+            7
+          ]
+        },
+        "0.12.6 cpu": {
+          "engineVersion": "0.12.6",
+          "apiTagsDigest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+          "weightsBlob": "sha256-daec91ffb5dd0c27411bd71f29932917c49cf529a641d0168496c3a501e3062c",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "",
+          "quantization": "F16",
+          "contextLength": 8192,
+          "loadedContextLength": 4096,
+          "poolingType": 2,
+          "onGpu": false,
+          "dimension": 1024,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999995431,
+            "max": 1.000000397
+          },
+          "vectorsSha256": "fa5f5ab73a16428707508c8d694a669056fe794c565a759401cad7295e0ad8e1",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 1,
+          "surroundingSpaceCosine": 1,
+          "lfVsCrlfCosine": 1,
+          "overflow": {
+            "medium-strict": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3360
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3360
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 4094
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ]
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 252
+            }
+          },
+          "tokensByText": [
+            119,
+            133,
+            122,
+            157,
+            480,
+            441,
+            447,
+            472,
+            1299,
+            1386,
+            1335,
+            1374,
+            21,
+            21,
+            18,
+            18,
+            1,
+            40,
+            16,
+            18,
+            7,
+            7
+          ]
+        },
+        "0.32.0 gpu": {
+          "engineVersion": "0.32.0",
+          "apiTagsDigest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+          "weightsBlob": "sha256-daec91ffb5dd0c27411bd71f29932917c49cf529a641d0168496c3a501e3062c",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "",
+          "quantization": "F16",
+          "contextLength": 8192,
+          "loadedContextLength": 4096,
+          "poolingType": 2,
+          "onGpu": true,
+          "dimension": 1024,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999995599,
+            "max": 1.000000284
+          },
+          "vectorsSha256": "e394e9cfedcf0386670470fca1d76ec64682a1760d414c0e3965a1ee28ade515",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 1,
+          "surroundingSpaceCosine": 1,
+          "lfVsCrlfCosine": 1,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 2
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 258
+            }
+          },
+          "tokensByText": [
+            121,
+            135,
+            124,
+            159,
+            482,
+            443,
+            449,
+            474,
+            1301,
+            1388,
+            1337,
+            1376,
+            23,
+            23,
+            20,
+            20,
+            3,
+            42,
+            18,
+            20,
+            9,
+            9
+          ]
+        },
+        "0.32.0 cpu": {
+          "engineVersion": "0.32.0",
+          "apiTagsDigest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+          "weightsBlob": "sha256-daec91ffb5dd0c27411bd71f29932917c49cf529a641d0168496c3a501e3062c",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "",
+          "quantization": "F16",
+          "contextLength": 8192,
+          "loadedContextLength": 4096,
+          "poolingType": 2,
+          "onGpu": false,
+          "dimension": 1024,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.999999393,
+            "max": 1.00000032
+          },
+          "vectorsSha256": "5db2aceee5998b7db401b6c0927d179d3562ea5a5029dde5a165871c2dd6d68d",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 1,
+          "surroundingSpaceCosine": 1,
+          "lfVsCrlfCosine": 1,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 2
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 258
+            }
+          },
+          "tokensByText": [
+            121,
+            135,
+            124,
+            159,
+            482,
+            443,
+            449,
+            474,
+            1301,
+            1388,
+            1337,
+            1376,
+            23,
+            23,
+            20,
+            20,
+            3,
+            42,
+            18,
+            20,
+            9,
+            9
+          ]
+        },
+        "0.40.21 gpu": {
+          "engineVersion": "0.40.21",
+          "apiTagsDigest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+          "weightsBlob": "sha256-daec91ffb5dd0c27411bd71f29932917c49cf529a641d0168496c3a501e3062c",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "",
+          "quantization": "F16",
+          "contextLength": 8192,
+          "loadedContextLength": 4096,
+          "poolingType": 2,
+          "onGpu": true,
+          "dimension": 1024,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999994488,
+            "max": 1.000000587
+          },
+          "vectorsSha256": "959ac4fae6b6c2b1dfe9d105d3de7b870a238f2bb7a824c50dd72188e793e796",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 1,
+          "surroundingSpaceCosine": 1,
+          "lfVsCrlfCosine": 1,
+          "overflow": {
+            "medium-strict": {
+              "status": 413,
+              "error": "the input length exceeds the context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 2
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 258
+            }
+          },
+          "tokensByText": [
+            121,
+            135,
+            124,
+            159,
+            482,
+            443,
+            449,
+            474,
+            1301,
+            1388,
+            1337,
+            1376,
+            23,
+            23,
+            20,
+            20,
+            3,
+            42,
+            18,
+            20,
+            9,
+            9
+          ]
+        },
+        "0.40.21 cpu": {
+          "engineVersion": "0.40.21",
+          "apiTagsDigest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+          "weightsBlob": "sha256-daec91ffb5dd0c27411bd71f29932917c49cf529a641d0168496c3a501e3062c",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "",
+          "quantization": "F16",
+          "contextLength": 8192,
+          "loadedContextLength": 4096,
+          "poolingType": 2,
+          "onGpu": false,
+          "dimension": 1024,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999996371,
+            "max": 1.000000527
+          },
+          "vectorsSha256": "85bc94eb347274968a556fb85cb6c971971dc1eb63b62d1dc746225d1c2afe7a",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 1,
+          "surroundingSpaceCosine": 1,
+          "lfVsCrlfCosine": 1,
+          "overflow": {
+            "medium-strict": {
+              "status": 413,
+              "error": "the input length exceeds the context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 2
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 258
+            }
+          },
+          "tokensByText": [
+            121,
+            135,
+            124,
+            159,
+            482,
+            443,
+            449,
+            474,
+            1301,
+            1388,
+            1337,
+            1376,
+            23,
+            23,
+            20,
+            20,
+            3,
+            42,
+            18,
+            20,
+            9,
+            9
+          ]
+        }
+      },
+      "pairs": [
+        {
+          "kind": "version",
+          "index": "0.12.6 gpu",
+          "queries": "0.32.0 gpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.23430991,
+          "minCosine": 0.3631072681,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 4,
+            "top3Changed": 4
+          },
+          "cosineByText": [
+            0.999989,
+            0.999994,
+            0.999985,
+            0.999996,
+            0.999995,
+            0.999989,
+            0.999995,
+            0.999995,
+            0.467046,
+            0.448184,
+            0.363107,
+            0.42202,
+            0.999996,
+            0.999996,
+            0.999994,
+            0.999994,
+            1,
+            0.999963,
+            0.999996,
+            0.999994,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.12.6 gpu",
+          "queries": "0.40.21 gpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.23390757,
+          "minCosine": 0.3630499573,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 4,
+            "top3Changed": 4
+          },
+          "cosineByText": [
+            0.999988,
+            0.999992,
+            0.999993,
+            0.999996,
+            0.999992,
+            0.999993,
+            0.999995,
+            0.999993,
+            0.467213,
+            0.448167,
+            0.36305,
+            0.422391,
+            0.999996,
+            0.999996,
+            0.999994,
+            0.999994,
+            1,
+            0.999987,
+            0.999996,
+            0.999994,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.32.0 gpu",
+          "queries": "0.40.21 gpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.00106261,
+          "minCosine": 0.9999834658,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.999992,
+            0.999994,
+            0.99999,
+            0.999995,
+            0.999993,
+            0.999991,
+            0.999995,
+            0.999993,
+            0.999986,
+            0.999988,
+            0.999989,
+            0.999993,
+            0.999996,
+            0.999996,
+            0.999995,
+            0.999995,
+            1,
+            0.999983,
+            0.999996,
+            0.999995,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.12.6 cpu",
+          "queries": "0.32.0 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.23509802,
+          "minCosine": 0.3631257624,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 4,
+            "top3Changed": 4
+          },
+          "cosineByText": [
+            0.999999,
+            1,
+            1,
+            1,
+            0.999999,
+            1,
+            1,
+            1,
+            0.467344,
+            0.44787,
+            0.363126,
+            0.421822,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0.999999,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.12.6 cpu",
+          "queries": "0.40.21 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.23500043,
+          "minCosine": 0.3632113517,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 4,
+            "top3Changed": 4
+          },
+          "cosineByText": [
+            0.999999,
+            0.999999,
+            0.999999,
+            1,
+            0.999999,
+            0.999999,
+            1,
+            0.999999,
+            0.467351,
+            0.447834,
+            0.363211,
+            0.422016,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0.999999,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.32.0 cpu",
+          "queries": "0.40.21 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.0001826325,
+          "minCosine": 0.9999986359,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.999999,
+            0.999999,
+            1,
+            1,
+            0.999999,
+            0.999999,
+            1,
+            0.999999,
+            0.999999,
+            0.999999,
+            0.999999,
+            0.999999,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0.999999,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "device",
+          "index": "0.12.6 gpu",
+          "queries": "0.12.6 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.003708331,
+          "minCosine": 0.9994411626,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.999991,
+            0.999994,
+            0.999988,
+            0.999996,
+            0.999995,
+            0.999937,
+            0.999996,
+            0.999996,
+            0.999892,
+            0.999441,
+            0.999838,
+            0.999934,
+            0.999994,
+            0.999994,
+            0.999984,
+            0.999984,
+            1,
+            0.999936,
+            0.999995,
+            0.999984,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "device",
+          "index": "0.32.0 gpu",
+          "queries": "0.32.0 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.00113723,
+          "minCosine": 0.9999633554,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.99999,
+            0.999994,
+            0.999992,
+            0.999996,
+            0.999995,
+            0.999963,
+            0.999995,
+            0.999994,
+            0.999976,
+            0.999979,
+            0.999983,
+            0.99998,
+            0.999995,
+            0.999995,
+            0.999987,
+            0.999987,
+            1,
+            0.999979,
+            0.999995,
+            0.999987,
+            1,
+            1
+          ]
+        },
+        {
+          "kind": "device",
+          "index": "0.40.21 gpu",
+          "queries": "0.40.21 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.00237346,
+          "minCosine": 0.9999363025,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.999991,
+            0.999993,
+            0.99999,
+            0.999996,
+            0.999995,
+            0.999936,
+            0.999996,
+            0.999995,
+            0.999979,
+            0.999979,
+            0.999987,
+            0.999978,
+            0.999996,
+            0.999996,
+            0.999984,
+            0.999984,
+            1,
+            0.999952,
+            0.999995,
+            0.999984,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    "embeddinggemma:latest": {
+      "runs": {
+        "0.12.6 gpu": {
+          "engineVersion": "0.12.6",
+          "apiTagsDigest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+          "weightsBlob": "sha256-0800cbac9c2064dde519420e75e512a83cb360de3ad5df176185dc69652fc515",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "num_batch                      2048\nnum_ctx                        2048",
+          "quantization": "BF16",
+          "contextLength": 2048,
+          "loadedContextLength": 2048,
+          "poolingType": 1,
+          "onGpu": true,
+          "dimension": 768,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999996935,
+            "max": 1.000000296
+          },
+          "vectorsSha256": "03f5250c0c4948c79240de33cfad648ae52e2925f0026c975f7784157d7d8a79",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.7791980731,
+          "surroundingSpaceCosine": 0.8999246513,
+          "lfVsCrlfCosine": 0.9762685724,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2046
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2046
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "empty-string": {
+              "status": 500,
+              "error": "failed to create new sequence: no input provided"
+            },
+            "empty-among-texts": {
+              "status": 500,
+              "error": "failed to create new sequence: no input provided"
+            }
+          },
+          "tokensByText": [
+            119,
+            133,
+            117,
+            170,
+            476,
+            430,
+            438,
+            468,
+            1265,
+            1332,
+            1284,
+            1402,
+            19,
+            42,
+            16,
+            16,
+            1,
+            40,
+            15,
+            19,
+            9,
+            11
+          ]
+        },
+        "0.12.6 cpu": {
+          "engineVersion": "0.12.6",
+          "apiTagsDigest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+          "weightsBlob": "sha256-0800cbac9c2064dde519420e75e512a83cb360de3ad5df176185dc69652fc515",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "num_batch                      2048\nnum_ctx                        2048",
+          "quantization": "BF16",
+          "contextLength": 2048,
+          "loadedContextLength": 2048,
+          "poolingType": 1,
+          "onGpu": false,
+          "dimension": 768,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.999999705,
+            "max": 1.000000421
+          },
+          "vectorsSha256": "2d96d49b1b0d69d194d0237aef06cb6cf04e1b3e9306399f324ef40253ce933a",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.779070509,
+          "surroundingSpaceCosine": 0.8987203811,
+          "lfVsCrlfCosine": 0.9764839977,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2046
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2046
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "empty-string": {
+              "status": 500,
+              "error": "failed to create new sequence: no input provided"
+            },
+            "empty-among-texts": {
+              "status": 500,
+              "error": "failed to create new sequence: no input provided"
+            }
+          },
+          "tokensByText": [
+            119,
+            133,
+            117,
+            170,
+            476,
+            430,
+            438,
+            468,
+            1265,
+            1332,
+            1284,
+            1402,
+            19,
+            42,
+            16,
+            16,
+            1,
+            40,
+            15,
+            19,
+            9,
+            11
+          ]
+        },
+        "0.32.0 gpu": {
+          "engineVersion": "0.32.0",
+          "apiTagsDigest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+          "weightsBlob": "sha256-0800cbac9c2064dde519420e75e512a83cb360de3ad5df176185dc69652fc515",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "num_batch                      2048\nnum_ctx                        2048",
+          "quantization": "BF16",
+          "contextLength": 2048,
+          "loadedContextLength": 2048,
+          "poolingType": 1,
+          "onGpu": true,
+          "dimension": 768,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999995689,
+            "max": 1.000000482
+          },
+          "vectorsSha256": "4f83be6817f5b0c1c68016d10a03e78374e960db0e73abf5fe7d69edbbd1f592",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.5720625371,
+          "surroundingSpaceCosine": 0.9382302238,
+          "lfVsCrlfCosine": 0.9112076609,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 258
+            }
+          },
+          "tokensByText": [
+            121,
+            135,
+            119,
+            172,
+            473,
+            427,
+            434,
+            462,
+            1248,
+            1315,
+            1265,
+            1380,
+            21,
+            44,
+            18,
+            18,
+            3,
+            37,
+            17,
+            20,
+            11,
+            13
+          ]
+        },
+        "0.32.0 cpu": {
+          "engineVersion": "0.32.0",
+          "apiTagsDigest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+          "weightsBlob": "sha256-0800cbac9c2064dde519420e75e512a83cb360de3ad5df176185dc69652fc515",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "num_batch                      2048\nnum_ctx                        2048",
+          "quantization": "BF16",
+          "contextLength": 2048,
+          "loadedContextLength": 2048,
+          "poolingType": 1,
+          "onGpu": false,
+          "dimension": 768,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999994052,
+            "max": 1.000000472
+          },
+          "vectorsSha256": "cf1861a88223b0a5c9f6e2ad4d45925081d473755d1a2c06d36c851715fb944e",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.5727423581,
+          "surroundingSpaceCosine": 0.9379110199,
+          "lfVsCrlfCosine": 0.9112229364,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 258
+            }
+          },
+          "tokensByText": [
+            121,
+            135,
+            119,
+            172,
+            473,
+            427,
+            434,
+            462,
+            1248,
+            1315,
+            1265,
+            1380,
+            21,
+            44,
+            18,
+            18,
+            3,
+            37,
+            17,
+            20,
+            11,
+            13
+          ]
+        },
+        "0.40.21 gpu": {
+          "engineVersion": "0.40.21",
+          "apiTagsDigest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+          "weightsBlob": "sha256-0800cbac9c2064dde519420e75e512a83cb360de3ad5df176185dc69652fc515",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "num_ctx                        2048\nnum_batch                      2048",
+          "quantization": "BF16",
+          "contextLength": 2048,
+          "loadedContextLength": 2048,
+          "poolingType": 1,
+          "onGpu": true,
+          "dimension": 768,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999994218,
+            "max": 1.000000366
+          },
+          "vectorsSha256": "0e4971940ae0b2f17a987793b79a8e5137b224bba226af2f96df2955d2b5106e",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.5734051002,
+          "surroundingSpaceCosine": 0.9379181223,
+          "lfVsCrlfCosine": 0.9122683918,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 258
+            }
+          },
+          "tokensByText": [
+            121,
+            135,
+            119,
+            172,
+            473,
+            427,
+            434,
+            462,
+            1248,
+            1315,
+            1265,
+            1380,
+            21,
+            44,
+            18,
+            18,
+            3,
+            37,
+            17,
+            20,
+            11,
+            13
+          ]
+        },
+        "0.40.21 cpu": {
+          "engineVersion": "0.40.21",
+          "apiTagsDigest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+          "weightsBlob": "sha256-0800cbac9c2064dde519420e75e512a83cb360de3ad5df176185dc69652fc515",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "num_batch                      2048\nnum_ctx                        2048",
+          "quantization": "BF16",
+          "contextLength": 2048,
+          "loadedContextLength": 2048,
+          "poolingType": 1,
+          "onGpu": false,
+          "dimension": 768,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999993961,
+            "max": 1.000000463
+          },
+          "vectorsSha256": "523d3a89a98e70424d1297955553e61d3662356275a51734d745e0a861ecf6f2",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.5735356921,
+          "surroundingSpaceCosine": 0.9377481366,
+          "lfVsCrlfCosine": 0.9127887802,
+          "overflow": {
+            "medium-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2048
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 2
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                768
+              ],
+              "promptEvalCount": 258
+            }
+          },
+          "tokensByText": [
+            121,
+            135,
+            119,
+            172,
+            473,
+            427,
+            434,
+            462,
+            1248,
+            1315,
+            1265,
+            1380,
+            21,
+            44,
+            18,
+            18,
+            3,
+            37,
+            17,
+            20,
+            11,
+            13
+          ]
+        }
+      },
+      "pairs": [
+        {
+          "kind": "version",
+          "index": "0.12.6 gpu",
+          "queries": "0.32.0 gpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.17002592,
+          "minCosine": 0.373731467,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 15,
+            "top3Changed": 19
+          },
+          "cosineByText": [
+            0.517243,
+            0.512569,
+            0.556522,
+            0.573428,
+            0.560867,
+            0.6449,
+            0.467153,
+            0.572429,
+            0.499462,
+            0.500661,
+            0.429078,
+            0.64702,
+            0.540666,
+            0.373731,
+            0.546204,
+            0.546204,
+            0.791042,
+            0.455597,
+            0.718368,
+            0.605341,
+            0.643437,
+            0.656785
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.12.6 gpu",
+          "queries": "0.40.21 gpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.169597614,
+          "minCosine": 0.3747522326,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 15,
+            "top3Changed": 19
+          },
+          "cosineByText": [
+            0.517136,
+            0.51262,
+            0.556708,
+            0.573548,
+            0.560735,
+            0.644979,
+            0.467131,
+            0.572804,
+            0.499709,
+            0.500605,
+            0.429364,
+            0.647118,
+            0.540639,
+            0.374752,
+            0.546844,
+            0.546844,
+            0.791568,
+            0.455113,
+            0.718609,
+            0.604991,
+            0.643982,
+            0.657956
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.32.0 gpu",
+          "queries": "0.40.21 gpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.001600094,
+          "minCosine": 0.9998965335,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.999972,
+            0.999982,
+            0.999979,
+            0.999981,
+            0.99998,
+            0.999974,
+            0.99998,
+            0.999984,
+            0.999987,
+            0.999989,
+            0.999988,
+            0.999988,
+            0.999986,
+            0.999897,
+            0.99998,
+            0.99998,
+            0.999989,
+            0.999985,
+            0.999985,
+            0.999979,
+            0.999926,
+            0.999963
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.12.6 cpu",
+          "queries": "0.32.0 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.16910341,
+          "minCosine": 0.3743229005,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 15,
+            "top3Changed": 19
+          },
+          "cosineByText": [
+            0.518315,
+            0.512296,
+            0.555462,
+            0.573646,
+            0.563252,
+            0.641765,
+            0.468879,
+            0.572256,
+            0.497988,
+            0.501365,
+            0.426805,
+            0.644895,
+            0.540175,
+            0.374323,
+            0.547872,
+            0.547872,
+            0.791857,
+            0.455275,
+            0.717037,
+            0.604946,
+            0.644042,
+            0.656827
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.12.6 cpu",
+          "queries": "0.40.21 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.16905988,
+          "minCosine": 0.3740204872,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 15,
+            "top3Changed": 19
+          },
+          "cosineByText": [
+            0.518315,
+            0.512301,
+            0.555462,
+            0.573646,
+            0.563252,
+            0.641765,
+            0.468879,
+            0.572257,
+            0.497988,
+            0.501365,
+            0.426805,
+            0.644895,
+            0.539987,
+            0.37402,
+            0.547351,
+            0.547351,
+            0.791631,
+            0.455119,
+            0.717192,
+            0.60545,
+            0.644421,
+            0.657973
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.32.0 cpu",
+          "queries": "0.40.21 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.002423737,
+          "minCosine": 0.9997814144,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0.999991,
+            0.999954,
+            0.999987,
+            0.999987,
+            0.999988,
+            0.99999,
+            0.999985,
+            0.999988,
+            0.999964,
+            0.999781
+          ]
+        },
+        {
+          "kind": "device",
+          "index": "0.12.6 gpu",
+          "queries": "0.12.6 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.004320585,
+          "minCosine": 0.9991853786,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 1,
+            "top3Changed": 2
+          },
+          "cosineByText": [
+            0.999899,
+            0.999818,
+            0.999185,
+            0.999952,
+            0.999899,
+            0.999831,
+            0.99961,
+            0.999929,
+            0.999947,
+            0.999956,
+            0.999892,
+            0.999905,
+            0.999956,
+            0.999903,
+            0.999936,
+            0.999936,
+            0.999991,
+            0.999667,
+            0.999852,
+            0.999935,
+            0.999984,
+            0.999948
+          ]
+        },
+        {
+          "kind": "device",
+          "index": "0.32.0 gpu",
+          "queries": "0.32.0 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.0015323295,
+          "minCosine": 0.9999394943,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.999973,
+            0.999985,
+            0.999981,
+            0.999979,
+            0.999979,
+            0.999979,
+            0.999982,
+            0.999984,
+            0.999988,
+            0.999988,
+            0.999988,
+            0.999988,
+            0.999985,
+            0.999939,
+            0.999976,
+            0.999976,
+            0.999982,
+            0.999982,
+            0.999979,
+            0.99998,
+            0.999946,
+            0.999955
+          ]
+        },
+        {
+          "kind": "device",
+          "index": "0.40.21 gpu",
+          "queries": "0.40.21 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.002065979,
+          "minCosine": 0.9998905473,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.99998,
+            0.99999,
+            0.999987,
+            0.999987,
+            0.999989,
+            0.99999,
+            0.99999,
+            0.99999,
+            0.999993,
+            0.999993,
+            0.999991,
+            0.999992,
+            0.99999,
+            0.999963,
+            0.999987,
+            0.999987,
+            0.99999,
+            0.999991,
+            0.99999,
+            0.999989,
+            0.99998,
+            0.999891
+          ]
+        }
+      ]
+    },
+    "qwen3-embedding:0.6b": {
+      "runs": {
+        "0.12.6 gpu": {
+          "engineVersion": "0.12.6",
+          "apiTagsDigest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+          "weightsBlob": "sha256-06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "",
+          "quantization": "Q8_0",
+          "contextLength": 32768,
+          "loadedContextLength": 4096,
+          "poolingType": 3,
+          "onGpu": true,
+          "dimension": 1024,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.999999517,
+            "max": 1.000000272
+          },
+          "vectorsSha256": "566b62bd9a57175f57a518340f6d14010634584a9fc0f6c99fa44131ff369730",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.7647729643,
+          "surroundingSpaceCosine": 0.9816184827,
+          "lfVsCrlfCosine": 0.969877807,
+          "overflow": {
+            "medium-strict": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3841
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3841
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 4094
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "empty-string": {
+              "status": 500,
+              "error": "failed to create new sequence: no input provided"
+            },
+            "empty-among-texts": {
+              "status": 500,
+              "error": "failed to create new sequence: no input provided"
+            }
+          },
+          "tokensByText": [
+            131,
+            142,
+            132,
+            186,
+            516,
+            485,
+            499,
+            519,
+            1387,
+            1496,
+            1447,
+            1515,
+            25,
+            47,
+            21,
+            21,
+            1,
+            29,
+            18,
+            22,
+            10,
+            10
+          ]
+        },
+        "0.12.6 cpu": {
+          "engineVersion": "0.12.6",
+          "apiTagsDigest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+          "weightsBlob": "sha256-06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+          "templateSha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+          "parameters": "",
+          "quantization": "Q8_0",
+          "contextLength": 32768,
+          "loadedContextLength": 4096,
+          "poolingType": 3,
+          "onGpu": false,
+          "dimension": 1024,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999995137,
+            "max": 1.000000541
+          },
+          "vectorsSha256": "e81b43216e465eab21aa33c79ee27776e80a09075f3a0403a9beb5de3bab83ce",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.7676763263,
+          "surroundingSpaceCosine": 0.9822091018,
+          "lfVsCrlfCosine": 0.9680266727,
+          "overflow": {
+            "medium-strict": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3841
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3841
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 4094
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "input exceeds maximum context length"
+            },
+            "empty-string": {
+              "status": 500,
+              "error": "failed to create new sequence: no input provided"
+            },
+            "empty-among-texts": {
+              "status": 500,
+              "error": "failed to create new sequence: no input provided"
+            }
+          },
+          "tokensByText": [
+            131,
+            142,
+            132,
+            186,
+            516,
+            485,
+            499,
+            519,
+            1387,
+            1496,
+            1447,
+            1515,
+            25,
+            47,
+            21,
+            21,
+            1,
+            29,
+            18,
+            22,
+            10,
+            10
+          ]
+        },
+        "0.32.0 gpu": {
+          "engineVersion": "0.32.0",
+          "apiTagsDigest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+          "weightsBlob": "sha256-06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+          "templateSha256": "87a2728cb8dc9fe424d624542f6060ec05a1d285ebbec578bb078900e33396b5",
+          "parameters": "",
+          "quantization": "Q8_0",
+          "contextLength": 32768,
+          "loadedContextLength": 4096,
+          "poolingType": 3,
+          "onGpu": true,
+          "dimension": 1024,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999994612,
+            "max": 1.00000048
+          },
+          "vectorsSha256": "c8d592b4eeb3c013017714a3dac0c9713b1964d11be527ff5b78d3c3afdbaad6",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 21,
+            "maxAbsoluteDifference": 0.00314068,
+            "minCosine": 0.9997427427
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 20,
+            "maxAbsoluteDifference": 0.006151233,
+            "minCosine": 0.9997427427
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 18,
+            "maxAbsoluteDifference": 0.006151233,
+            "minCosine": 0.9997427427
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.7672764726,
+          "surroundingSpaceCosine": 0.9820096565,
+          "lfVsCrlfCosine": 0.9678536271,
+          "overflow": {
+            "medium-strict": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3842
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3842
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 4095
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 1
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 276
+            }
+          },
+          "tokensByText": [
+            132,
+            143,
+            133,
+            187,
+            517,
+            486,
+            500,
+            519,
+            1388,
+            1497,
+            1448,
+            1516,
+            26,
+            48,
+            22,
+            22,
+            2,
+            30,
+            19,
+            23,
+            11,
+            11
+          ]
+        },
+        "0.32.0 cpu": {
+          "engineVersion": "0.32.0",
+          "apiTagsDigest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+          "weightsBlob": "sha256-06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+          "templateSha256": "87a2728cb8dc9fe424d624542f6060ec05a1d285ebbec578bb078900e33396b5",
+          "parameters": "",
+          "quantization": "Q8_0",
+          "contextLength": 32768,
+          "loadedContextLength": 4096,
+          "poolingType": 3,
+          "onGpu": false,
+          "dimension": 1024,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999995894,
+            "max": 1.000000498
+          },
+          "vectorsSha256": "6ec15b3c3380a61ce13d5024c95f9441fc9d62d1db63e1fadbd5e7f74ea0087c",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.7623803334,
+          "surroundingSpaceCosine": 0.9799477655,
+          "lfVsCrlfCosine": 0.9715417507,
+          "overflow": {
+            "medium-strict": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3842
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3842
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 4095
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 1
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 276
+            }
+          },
+          "tokensByText": [
+            132,
+            143,
+            133,
+            187,
+            517,
+            486,
+            500,
+            519,
+            1388,
+            1497,
+            1448,
+            1516,
+            26,
+            48,
+            22,
+            22,
+            2,
+            30,
+            19,
+            23,
+            11,
+            11
+          ]
+        },
+        "0.40.21 gpu": {
+          "engineVersion": "0.40.21",
+          "apiTagsDigest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+          "weightsBlob": "sha256-06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+          "templateSha256": "87a2728cb8dc9fe424d624542f6060ec05a1d285ebbec578bb078900e33396b5",
+          "parameters": "",
+          "quantization": "Q8_0",
+          "contextLength": 32768,
+          "loadedContextLength": 4096,
+          "poolingType": 3,
+          "onGpu": true,
+          "dimension": 1024,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.999999717,
+            "max": 1.000000495
+          },
+          "vectorsSha256": "c483ae3bf266fc4adfda229c3f9f1aa2cd3b91d1e0386c7d50b0647285be81fc",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.7640205587,
+          "surroundingSpaceCosine": 0.9810138827,
+          "lfVsCrlfCosine": 0.9689623437,
+          "overflow": {
+            "medium-strict": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3842
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3842
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 4095
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 1
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 276
+            }
+          },
+          "tokensByText": [
+            132,
+            143,
+            133,
+            187,
+            517,
+            486,
+            500,
+            519,
+            1388,
+            1497,
+            1448,
+            1516,
+            26,
+            48,
+            22,
+            22,
+            2,
+            30,
+            19,
+            23,
+            11,
+            11
+          ]
+        },
+        "0.40.21 cpu": {
+          "engineVersion": "0.40.21",
+          "apiTagsDigest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+          "weightsBlob": "sha256-06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+          "templateSha256": "87a2728cb8dc9fe424d624542f6060ec05a1d285ebbec578bb078900e33396b5",
+          "parameters": "",
+          "quantization": "Q8_0",
+          "contextLength": 32768,
+          "loadedContextLength": 4096,
+          "poolingType": 3,
+          "onGpu": false,
+          "dimension": 1024,
+          "count": 22,
+          "allFinite": true,
+          "norm": {
+            "min": 0.9999997113,
+            "max": 1.000000498
+          },
+          "vectorsSha256": "d5812554a5a94380ec5bb2ebc5dbbdd36a8e29cbd67d8b889e7216035bdbacd9",
+          "sameProcess": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "afterRestart": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "batchVsSingle": {
+            "comparable": true,
+            "vectors": 22,
+            "identical": 22,
+            "maxAbsoluteDifference": 0,
+            "minCosine": 1
+          },
+          "duplicatesIdentical": true,
+          "nfcVsNfdCosine": 0.7655307404,
+          "surroundingSpaceCosine": 0.9806774078,
+          "lfVsCrlfCosine": 0.969198969,
+          "overflow": {
+            "medium-strict": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3842
+            },
+            "medium-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 3842
+            },
+            "huge-strict": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "huge-truncate": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 4095
+            },
+            "huge-in-batch": {
+              "status": 400,
+              "error": "the input length exceeds the context length"
+            },
+            "empty-string": {
+              "status": 200,
+              "vectors": 1,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 1
+            },
+            "empty-among-texts": {
+              "status": 200,
+              "vectors": 3,
+              "dimensions": [
+                1024
+              ],
+              "promptEvalCount": 276
+            }
+          },
+          "tokensByText": [
+            132,
+            143,
+            133,
+            187,
+            517,
+            486,
+            500,
+            519,
+            1388,
+            1497,
+            1448,
+            1516,
+            26,
+            48,
+            22,
+            22,
+            2,
+            30,
+            19,
+            23,
+            11,
+            11
+          ]
+        }
+      },
+      "pairs": [
+        {
+          "kind": "version",
+          "index": "0.12.6 gpu",
+          "queries": "0.32.0 gpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.005556753,
+          "minCosine": 0.9993220939,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 1,
+            "top3Changed": 4
+          },
+          "cosineByText": [
+            0.999771,
+            0.999787,
+            0.999696,
+            0.999729,
+            0.999814,
+            0.999731,
+            0.999708,
+            0.999433,
+            0.999758,
+            0.999357,
+            0.999811,
+            0.999761,
+            0.999741,
+            0.999322,
+            0.999714,
+            0.999714,
+            0.999672,
+            0.999722,
+            0.999662,
+            0.999732,
+            0.999542,
+            0.999547
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.12.6 gpu",
+          "queries": "0.40.21 gpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.005502483,
+          "minCosine": 0.9994244679,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 3
+          },
+          "cosineByText": [
+            0.999704,
+            0.999773,
+            0.999687,
+            0.999688,
+            0.999811,
+            0.999714,
+            0.999804,
+            0.999468,
+            0.999763,
+            0.999826,
+            0.999699,
+            0.999806,
+            0.99974,
+            0.999424,
+            0.999641,
+            0.999641,
+            0.999672,
+            0.999749,
+            0.99962,
+            0.999684,
+            0.999495,
+            0.999535
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.32.0 gpu",
+          "queries": "0.40.21 gpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 1,
+          "maxAbsoluteDifference": 0.004310114,
+          "minCosine": 0.9994306974,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 2,
+            "top3Changed": 2
+          },
+          "cosineByText": [
+            0.999728,
+            0.999776,
+            0.999778,
+            0.999756,
+            0.999752,
+            0.999843,
+            0.999758,
+            0.9998,
+            0.999685,
+            0.999513,
+            0.999722,
+            0.999766,
+            0.999768,
+            0.999431,
+            0.999634,
+            0.999634,
+            1,
+            0.999732,
+            0.999775,
+            0.999631,
+            0.999597,
+            0.999647
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.12.6 cpu",
+          "queries": "0.32.0 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.0072194363,
+          "minCosine": 0.9994166619,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 1,
+            "top3Changed": 2
+          },
+          "cosineByText": [
+            0.999678,
+            0.999796,
+            0.999786,
+            0.99977,
+            0.999737,
+            0.999803,
+            0.999596,
+            0.999488,
+            0.999698,
+            0.999665,
+            0.999831,
+            0.999817,
+            0.999723,
+            0.999417,
+            0.999607,
+            0.999607,
+            0.999806,
+            0.999773,
+            0.999717,
+            0.999655,
+            0.999583,
+            0.999466
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.12.6 cpu",
+          "queries": "0.40.21 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.0072194363,
+          "minCosine": 0.9993921541,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 2,
+            "top3Changed": 3
+          },
+          "cosineByText": [
+            0.999678,
+            0.999796,
+            0.999786,
+            0.99977,
+            0.999737,
+            0.999803,
+            0.999596,
+            0.999488,
+            0.999698,
+            0.999665,
+            0.999831,
+            0.999817,
+            0.999713,
+            0.999392,
+            0.999592,
+            0.999592,
+            0.999802,
+            0.999763,
+            0.999612,
+            0.999669,
+            0.999537,
+            0.999734
+          ]
+        },
+        {
+          "kind": "version",
+          "index": "0.32.0 cpu",
+          "queries": "0.40.21 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 12,
+          "maxAbsoluteDifference": 0.004277688,
+          "minCosine": 0.9993794551,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 1,
+            "top3Changed": 2
+          },
+          "cosineByText": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0.999744,
+            0.999379,
+            0.999679,
+            0.999679,
+            0.999779,
+            0.99977,
+            0.999425,
+            0.999589,
+            0.999428,
+            0.999563
+          ]
+        },
+        {
+          "kind": "device",
+          "index": "0.12.6 gpu",
+          "queries": "0.12.6 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.004836323,
+          "minCosine": 0.9992536464,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 2
+          },
+          "cosineByText": [
+            0.999752,
+            0.999817,
+            0.999718,
+            0.999629,
+            0.99978,
+            0.999778,
+            0.999708,
+            0.999776,
+            0.999808,
+            0.999854,
+            0.99973,
+            0.999774,
+            0.999736,
+            0.999254,
+            0.999638,
+            0.999638,
+            0.999785,
+            0.999757,
+            0.999746,
+            0.999719,
+            0.999485,
+            0.999661
+          ]
+        },
+        {
+          "kind": "device",
+          "index": "0.32.0 gpu",
+          "queries": "0.32.0 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.005833064,
+          "minCosine": 0.9993371117,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 3,
+            "top3Changed": 3
+          },
+          "cosineByText": [
+            0.999709,
+            0.999767,
+            0.999785,
+            0.999749,
+            0.999806,
+            0.999737,
+            0.999659,
+            0.999841,
+            0.999646,
+            0.999732,
+            0.999777,
+            0.999771,
+            0.999762,
+            0.999491,
+            0.999627,
+            0.999627,
+            0.999683,
+            0.999768,
+            0.999582,
+            0.999546,
+            0.999599,
+            0.999337
+          ]
+        },
+        {
+          "kind": "device",
+          "index": "0.40.21 gpu",
+          "queries": "0.40.21 cpu",
+          "comparable": true,
+          "vectors": 22,
+          "identical": 0,
+          "maxAbsoluteDifference": 0.00494576,
+          "minCosine": 0.9993872619,
+          "ranking": {
+            "queries": 22,
+            "top1Changed": 0,
+            "top3Changed": 0
+          },
+          "cosineByText": [
+            0.999645,
+            0.999788,
+            0.999814,
+            0.999786,
+            0.999752,
+            0.999668,
+            0.999777,
+            0.999774,
+            0.999821,
+            0.999746,
+            0.999815,
+            0.999787,
+            0.999721,
+            0.999387,
+            0.999639,
+            0.999639,
+            0.999762,
+            0.999717,
+            0.999789,
+            0.999674,
+            0.999479,
+            0.999548
+          ]
+        }
+      ]
+    }
+  }
+}

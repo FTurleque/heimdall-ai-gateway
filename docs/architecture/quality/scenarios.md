@@ -1,6 +1,6 @@
 # Scénarios qualité
 
-> **Version** : 1.2.0  
+> **Version** : 1.3.0  
 > **LastUpdate** : 2026-12-14  
 > **But** : Détailler chaque scénario qualité avec ses sept attributs et son propriétaire.
 
@@ -58,7 +58,7 @@
 | --- | --- |
 | **Type** | Changement |
 | **Qualité** | Confidentialité |
-| **Stimulus** | Le modèle est remplacé par un autre de même dimension |
+| **Stimulus** | Le modèle est remplacé par un autre de même dimension, ou le moteur passe à une version non qualifiée |
 | **Environnement** | Index existant chez MINOS ou JARVIS |
 | **Réponse attendue** | Bascule refusée avant écriture |
 | **Mesure** | Écritures dans l'index initial |

@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.1.0  
+> **Version** : 1.2.0  
 > **LastUpdate** : 2026-12-14  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -23,16 +23,19 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 ## 8.3 Données
 
 - **Réalisé** : aucun texte, jeton ou résumé n'est conservé. Les tests et les mesures utilisent un corpus synthétique.
-- **Cible M2** : chaque index vectoriel porte une signature versionnée. Décision : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
+- **Cible M2** : chaque index vectoriel porte une signature versionnée, comparée avant toute lecture et toute écriture. La version de référence du moteur en fait partie : deux versions d'Ollama peuvent produire des espaces différents pour les mêmes poids ([mesure](../../benchmarks/m2/signature-vectorielle.md)). Décision : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
+- **Cible M2** : un vecteur est traité comme le texte dont il vient ; il n'entre ni dans un journal ni dans un rapport.
 
 ## 8.4 Interfaces et versionnement
 
 - **Réalisé** : contrat [OpenAPI](../../api/heimdall.yaml), version dans le chemin `/v1`. La réponse porte `summary`, ou `output` quand la demande porte `responseSchema`.
+- **Cible M2** : `POST /v1/vectors`, décrite dans le même contrat et non réalisée. Ses schémas portent le préfixe `Vector` ; les codes d'erreur sont communs aux deux opérations.
 - **Limite** : règle de dépréciation `Non déterminé`.
 
 ## 8.5 Erreurs
 
 - **Réalisé** : corps `{requestId, code}`, dix codes publiés, statuts traduits dans `rest/FailureResponses.java`. Aucun message brut du moteur.
+- **Cible M2** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long.
 - **Limite** : un envoi fragmenté de plus de 1 Mio reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
 
 ## 8.6 Résilience

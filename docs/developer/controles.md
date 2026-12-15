@@ -18,7 +18,7 @@ Pas de serveur SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un 
 
 ## Contrôles de pull request
 
-« Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype » et « Secrets ». Ces noms sont ceux qu'exige la règle de la branche `main` : renommer un job impose de modifier la règle. Aucun secret n'est lu.
+« Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype » et « Secrets ». Ces noms sont ceux qu'exige la règle de la branche `main` : renommer un job impose de modifier la règle. Aucun secret n'est lu. Gitleaks lit `.gitleaks.toml` : la seule exception écarte les `apiTagsDigest` de `docs/benchmarks/m2/signature-vectorielle.json`, condensés publics de manifestes de modèles que la règle `generic-api-key` prend pour des clés.
 
 ## Essai des défauts volontaires
 

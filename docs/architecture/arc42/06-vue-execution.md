@@ -1,10 +1,10 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.1.0  
+> **Version** : 1.2.0  
 > **LastUpdate** : 2026-12-14  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
-Les scénarios décrivent la passerelle de `prototypes/quarkus-gateway/`. Les noms sont ceux du [chapitre 5](05-vue-blocs.md).
+Les scénarios 6.1 à 6.5 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est une cible sans code ; les noms sont ceux du [chapitre 3](03-contexte-perimetre.md).
 
 ## 6.1 Scénario nominal — résumer un article
 
@@ -152,6 +152,43 @@ Une panne du chargement est journalisée quand l'état change, sans contenu.
 ## 6.5 Abandon du client
 
 En file, la demande est retirée. Pendant l'appel, la passerelle interrompt le transport vers Ollama et rend le permis à la fin locale du traitement. Une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
+
+## 6.6 Cible M2 — calculer des vecteurs
+
+**Déclencheur** : une application envoie un lot de textes. **Effet** : un vecteur par texte et la signature de leur espace, ou aucun vecteur. **Reprise** : aucune répétition. Contrat : [OpenAPI](../../api/heimdall.yaml). Composition de la signature : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
+
+**Type** : `sequenceDiagram` · **Portée** : cible, lot accepté
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant minos as MINOS
+    participant heimdall as HEIMDALL
+    participant ollama as Ollama
+
+    minos->>heimdall: POST /v1/vectors, lot de textes
+    heimdall->>ollama: GET /api/tags et GET /api/version
+    heimdall->>ollama: POST /api/embed, truncate=false
+    alt Un texte dépasse le contexte
+        ollama-->>heimdall: Erreur sans position
+        heimdall->>ollama: Soumet les textes un à un, dans l'ordre
+        heimdall-->>minos: 422 CONTEXT_LIMIT et position
+    else Vecteurs rendus
+        ollama-->>heimdall: Vecteurs
+        heimdall->>ollama: Relit /api/tags et /api/version
+        heimdall->>heimdall: Contrôle condensé, version, nombre, dimension, finitude et norme
+        alt Contrôles réussis
+            heimdall-->>minos: 200 avec vectors et signature
+            minos->>minos: Compare signature.id à celui de son index
+        else Modèle ou moteur remplacé
+            heimdall-->>minos: 503 UNAVAILABLE
+        else Résultat incomplet
+            heimdall-->>minos: 502 BAD_RESPONSE
+        end
+    end
+```
+
+Le lot entier, recherche de position comprise, occupe une place d'admission. L'application refuse toute lecture et toute écriture quand `signature.id` diffère de celui de son index.
 
 ### Traçabilité
 

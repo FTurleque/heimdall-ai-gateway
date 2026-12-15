@@ -70,7 +70,7 @@ Désactiver le cloud Ollama en M1. En M3, exiger une permission positive par cli
 
 ### Manual Enforcement
 
-- Vérifier `OLLAMA_NO_CLOUD` dans le journal du moteur : la passerelle ne le contrôle pas.
+- La passerelle refuse toute inférence quand le moteur ne déclare pas son cloud désactivé. Cette déclaration n'est pas une barrière réseau : vérifier `OLLAMA_NO_CLOUD` dans le journal du moteur.
 
 ### Validation de la décision
 

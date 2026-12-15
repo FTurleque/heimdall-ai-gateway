@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HEIMDALL — pilote local proposé
-  version: 0.2.0
+  version: 0.3.0
 servers:
   - url: http://127.0.0.1:8085
 paths:
@@ -101,6 +101,128 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Failure'
+  /v1/vectors:
+    post:
+      operationId: embed
+      description: >-
+        Décrite, pas encore réalisée : la passerelle ne l'expose pas. Vecteurs calculés localement pour un lot de
+        textes, avec la signature de leur espace.
+        Le vecteur de rang i correspond au texte de rang i (VEC-01). Le lot réussit en entier
+        ou échoue en entier (VEC-02). Aucun texte n'est tronqué (VEC-04). Le serveur choisit
+        le modèle (VEC-05). Corps UTF-8 limité à 262144 octets. Aucun repli, aucune reprise.
+      security:
+        - clientToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VectorInput'
+            example:
+              texts:
+                - Une bibliothèque municipale ouvre samedi.
+                - Les inscriptions sont gratuites.
+      responses:
+        '200':
+          description: >-
+            Un vecteur par texte, dans l'ordre reçu, de la dimension annoncée par la signature,
+            composé de nombres finis. Les vecteurs de l'exemple sont raccourcis à trois
+            composantes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VectorResult'
+              example:
+                requestId: 7c1d36d9-089b-469d-836c-443cb22a8cdc
+                signature:
+                  id: sha256:0e74ab8e152a40b29e6cbbf4597011807a7dcde8a7e32615a5750130178fd983
+                  format: 1
+                  model: sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f
+                  dimension: 3
+                  normalization: l2
+                  preparation: raw-1
+                  engine: ollama/0.32.0
+                vectors:
+                  - [0.6, 0.8, 0.0]
+                  - [0.0, 0.6, 0.8]
+        '400':
+          description: >-
+            INVALID_INPUT : corps illisible, liste absente, vide ou de plus de 32 textes, texte blanc ou de plus de
+            12 000 caractères, propriété inconnue dont model, url ou dimensions. Aucune inférence (VEC-05).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VectorFailure'
+        '401':
+          description: 'UNAUTHENTICATED : jeton absent ou invalide.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VectorFailure'
+        '403':
+          description: 'FORBIDDEN : application sans droit sur les vecteurs.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VectorFailure'
+        '413':
+          description: >-
+            TOO_LARGE : corps de plus de 262144 octets. Un corps envoyé par
+            morceaux au-delà de 1 Mio est coupé par le serveur, qui répond 413 sans corps ; la coupure peut faire
+            perdre cette réponse.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VectorFailure'
+        '415':
+          description: 'UNSUPPORTED_MEDIA : type de média autre que JSON.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VectorFailure'
+        '422':
+          description: >-
+            CONTEXT_LIMIT : un texte dépasse le contexte appliqué au modèle. textIndex désigne le
+            premier texte concerné, à partir de zéro. Aucun vecteur ni extrait (VEC-04).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VectorFailure'
+              example:
+                requestId: 7c1d36d9-089b-469d-836c-443cb22a8cdc
+                code: CONTEXT_LIMIT
+                textIndex: 1
+        '429':
+          description: 'BUSY : file pleine, attente maximale dépassée ou quota saturé.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VectorFailure'
+        '502':
+          description: >-
+            BAD_RESPONSE : vecteur manquant ou en trop, dimension différente, valeur non
+            finie, norme différente de 1, réponse illisible. Aucun vecteur rendu (VEC-02).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VectorFailure'
+              example:
+                requestId: 7c1d36d9-089b-469d-836c-443cb22a8cdc
+                code: BAD_RESPONSE
+        '503':
+          description: >-
+            UNAVAILABLE : moteur ou modèle indisponible, cloud du moteur non désactivé, ou
+            modèle ou moteur remplacé pendant la demande (VEC-03).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VectorFailure'
+        '504':
+          description: 'TIMEOUT : échéance dépassée.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VectorFailure'
   /health/live:
     get:
       operationId: live
@@ -214,6 +336,10 @@ components:
           pattern: '\S'
         output:
           type: object
+    ErrorCode:
+      description: Codes d'erreur stables, communs aux deux opérations.
+      type: string
+      enum: [INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, TOO_LARGE, UNSUPPORTED_MEDIA, CONTEXT_LIMIT, BUSY, BAD_RESPONSE, UNAVAILABLE, TIMEOUT]
     Failure:
       type: object
       additionalProperties: false
@@ -223,5 +349,104 @@ components:
           type: string
           format: uuid
         code:
+          $ref: '#/components/schemas/ErrorCode'
+    VectorInput:
+      type: object
+      additionalProperties: false
+      required: [texts]
+      properties:
+        texts:
+          type: array
+          minItems: 1
+          maxItems: 32
+          items:
+            type: string
+            minLength: 1
+            maxLength: 12000
+            pattern: '\S'
+    VectorSignature:
+      description: >-
+        Identité d'un espace vectoriel. Deux vecteurs se comparent seulement si leurs
+        signatures portent le même id (VEC-03). L'application y ajoute son découpage, son
+        préfixe de tâche et sa distance dans la signature de son index.
+      type: object
+      additionalProperties: false
+      required: [id, format, model, dimension, normalization, preparation, engine]
+      properties:
+        id:
+          description: >-
+            Seul champ à comparer. sha256 du texte UTF-8 formé de six lignes, chacune terminée par un saut de ligne,
+            dans cet ordre : format=1, model=…, dimension=…, normalization=…, preparation=…, engine=…, avec les valeurs
+            des champs de la signature.
           type: string
-          enum: [INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, TOO_LARGE, UNSUPPORTED_MEDIA, CONTEXT_LIMIT, BUSY, BAD_RESPONSE, UNAVAILABLE, TIMEOUT]
+          pattern: '^sha256:[0-9a-f]{64}$'
+        format:
+          description: Version de la composition de la signature.
+          type: integer
+          const: 1
+        model:
+          description: Condensé du manifeste du modèle, pas son nom.
+          type: string
+          pattern: '^sha256:[0-9a-f]{64}$'
+        dimension:
+          type: integer
+          minimum: 1
+        normalization:
+          type: string
+          enum: [l2]
+        preparation:
+          description: >-
+            Version de ce que le service fait au texte avant le moteur. raw-1 : aucun préfixe,
+            aucun rognage, aucune normalisation Unicode.
+          type: string
+          minLength: 1
+          maxLength: 80
+        engine:
+          description: >-
+            Version de référence du moteur pour cet espace. Une version non qualifiée
+            équivalente porte son propre numéro, donc un autre id. Valeur opaque pour le client.
+          type: string
+          pattern: '^[a-z0-9-]+/[0-9A-Za-z.+-]+$'
+          maxLength: 80
+    VectorResult:
+      type: object
+      additionalProperties: false
+      required: [requestId, signature, vectors]
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        signature:
+          $ref: '#/components/schemas/VectorSignature'
+        vectors:
+          type: array
+          minItems: 1
+          maxItems: 32
+          items:
+            type: array
+            minItems: 1
+            items:
+              type: number
+    VectorFailure:
+      type: object
+      additionalProperties: false
+      required: [requestId, code]
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        textIndex:
+          type: integer
+          minimum: 0
+          maximum: 31
+      if:
+        properties:
+          code:
+            const: CONTEXT_LIMIT
+      then:
+        required: [textIndex]
+      else:
+        not:
+          required: [textIndex]

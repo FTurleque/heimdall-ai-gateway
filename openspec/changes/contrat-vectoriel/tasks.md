@@ -2,13 +2,13 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-12 — **(manuelle, propriétaire)** Accepter un nouvel ADR qui remplace ARCH-001. Fin : deux applications utilisent un même moteur, relevé à l'appui. Preuve : statut et date dans `docs/architecture/adr/`
-- [ ] 1.2 H-12 — Comparer les vecteurs de deux versions d'Ollama, à modèle égal, sur le corpus synthétique. Fin : composition de la signature tranchée. Preuve : rapport dans `docs/benchmarks/`
-- [ ] 1.3 H-12 — **(manuelle, propriétaire)** Réviser DATA-001. Dépend de : 1.2. Preuve : statut et date dans l'ADR
+- [ ] 1.1 H-12 — **(manuelle, propriétaire)** Relever que deux applications utilisent un même moteur. Fin : relevé à l'appui. Preuve : rapport dans `docs/benchmarks/`
+- [x] 1.2 H-12 — Comparer les vecteurs de deux versions d'Ollama, à modèle égal, sur le corpus synthétique. Fin : composition de la signature tranchée. Preuve : [rapport](../../../docs/benchmarks/m2/signature-vectorielle.md)
+- [x] 1.3 H-12 — **(manuelle, propriétaire)** Réviser DATA-001. Dépend de : 1.2. Preuve : [DATA-001](../../../docs/architecture/adr/DATA-001-compatibilite-vectorielle.md), statut « Proposé » et date
 
 ## 2. Contrat
 
-- [ ] 2.1 H-12 — Décrire l'opération, la signature et les erreurs dans `docs/api/heimdall.yaml`, avec exemples valides et invalides (VEC-01 à VEC-05). Preuve : `verify --only=openapi`
+- [x] 2.1 H-12 — Décrire l'opération, la signature et les erreurs dans `docs/api/heimdall.yaml`, avec exemples valides et invalides (VEC-01 à VEC-05). Dépend de : H-04. Preuve : [contrat](../../../docs/api/heimdall.yaml), [exemples](../../../docs/api/exemples.json), `verify --only=openapi`
 
 ## 3. Réalisation
 

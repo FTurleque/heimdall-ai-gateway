@@ -1,0 +1,13 @@
+title = "HEIMDALL"
+
+[extend]
+useDefault = true
+
+# Model manifest digests are public SHA-256 values, not credentials. The generic-api-key
+# rule takes the apiTagsDigest property of the M2 measure for a key.
+[[allowlists]]
+description = "Digests of model manifests in the M2 measure"
+condition = "AND"
+paths = ['''^docs/benchmarks/m2/signature-vectorielle\.json$''']
+regexTarget = "line"
+regexes = ['''"apiTagsDigest": "[0-9a-f]{64}"''']

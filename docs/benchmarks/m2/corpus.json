@@ -1,0 +1,19 @@
+{
+  "description": "Synthetic inputs of the vector comparison. The script also reads the synthetic articles of benchmarks/corpus/articles.",
+  "cases": [
+    { "id": "E01", "label": "accents, NFC", "text": "Les élèves de l'école préfèrent étudier à côté de la fenêtre, près du théâtre." },
+    { "id": "E02", "label": "same sentence, NFD", "text": "Les élèves de l'école préfèrent étudier à côté de la fenêtre, près du théâtre.", "normalization": "NFD" },
+    { "id": "E03", "label": "duplicate, first copy", "text": "La mairie fictive de Valbrume ouvre sa médiathèque le samedi." },
+    { "id": "E04", "label": "duplicate, second copy", "text": "La mairie fictive de Valbrume ouvre sa médiathèque le samedi." },
+    { "id": "E05", "label": "single word", "text": "Bonjour" },
+    { "id": "E06", "label": "source code", "text": "public record Invoice(String id, long cents) {\n    public Invoice {\n        if (cents < 0) throw new IllegalArgumentException();\n    }\n}" },
+    { "id": "E07", "label": "several scripts and emoji", "text": "Release notes: 数据库已更新 — тест пройден ✅ 🚀 café" },
+    { "id": "E08", "label": "surrounding white space", "text": "   La mairie fictive de Valbrume ouvre sa médiathèque le samedi.\n\n" },
+    { "id": "E09", "label": "LF line breaks", "text": "Ordre du jour\nBudget\nTravaux" },
+    { "id": "E10", "label": "CRLF line breaks", "text": "Ordre du jour\r\nBudget\r\nTravaux" }
+  ],
+  "overflow": {
+    "sentence": "Le conseil fictif de Valbrume examine un rapport détaillé sur les travaux de la halle. ",
+    "repetitions": { "medium": 160, "huge": 2500 }
+  }
+}
