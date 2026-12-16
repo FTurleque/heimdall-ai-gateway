@@ -1,0 +1,1171 @@
+{
+  "genere_le": "2026-12-16T23:47:41.271Z",
+  "commande": "node benchmarks/delegation.mjs rapport",
+  "manifeste": "manifeste.json",
+  "sessions": [
+    {
+      "id": "module-java-A-1",
+      "mission": "module-java",
+      "chemin": "A",
+      "essai": 1,
+      "debut": "2026-12-16T23:29:15.745Z",
+      "issue": "OK",
+      "tours": 8,
+      "duree_ms": 10525,
+      "cout_usd": 0.0835113,
+      "jetons_claude": 33942,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 1558,
+          "cache_ecriture": 16585,
+          "cache_lecture": 15793
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "module-java-B-1",
+      "mission": "module-java",
+      "chemin": "B",
+      "essai": 1,
+      "debut": "2026-12-16T23:29:27.466Z",
+      "issue": "OK",
+      "tours": 1,
+      "duree_ms": 4960,
+      "cout_usd": 0.062062645000000013,
+      "jetons_claude": 63265,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 1242,
+          "cache_ecriture": 10983,
+          "cache_lecture": 17771
+        },
+        "claude-haiku-5-5": {
+          "entree": 6,
+          "sortie": 3129,
+          "cache_ecriture": 17871,
+          "cache_lecture": 12257
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "module-java-C-1",
+      "mission": "module-java",
+      "chemin": "C",
+      "essai": 1,
+      "debut": "2026-12-16T23:29:50.649Z",
+      "issue": "OK",
+      "tours": 5,
+      "duree_ms": 30769,
+      "cout_usd": 0.0779581,
+      "jetons_claude": 45834,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 10,
+          "sortie": 1941,
+          "cache_ecriture": 13882,
+          "cache_lecture": 30001
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "build-maven-A-1",
+      "mission": "build-maven",
+      "chemin": "A",
+      "essai": 1,
+      "debut": "2026-12-16T23:30:22.462Z",
+      "issue": "OK",
+      "tours": 4,
+      "duree_ms": 7838,
+      "cout_usd": 0.13184600000000002,
+      "jetons_claude": 102258,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 8,
+          "sortie": 839,
+          "cache_ecriture": 29051,
+          "cache_lecture": 72360
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 6,
+      "faits_attendus": 6,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "build-maven-B-1",
+      "mission": "build-maven",
+      "chemin": "B",
+      "essai": 1,
+      "debut": "2026-12-16T23:30:31.467Z",
+      "issue": "OK",
+      "tours": 1,
+      "duree_ms": 2581,
+      "cout_usd": 0.03001209,
+      "jetons_claude": 133552,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 736,
+          "cache_ecriture": 3666,
+          "cache_lecture": 24506
+        },
+        "claude-haiku-5-5": {
+          "entree": 8,
+          "sortie": 1520,
+          "cache_ecriture": 32466,
+          "cache_lecture": 70644
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 6,
+      "faits_attendus": 6,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "build-maven-C-1",
+      "mission": "build-maven",
+      "chemin": "C",
+      "essai": 1,
+      "debut": "2026-12-16T23:30:48.429Z",
+      "issue": "OK",
+      "tours": 7,
+      "duree_ms": 24840,
+      "cout_usd": 0.07240709999999999,
+      "jetons_claude": 61505,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 10,
+          "sortie": 1521,
+          "cache_ecriture": 13123,
+          "cache_lecture": 46851
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 6,
+      "faits_attendus": 6,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "analyse-statique-A-1",
+      "mission": "analyse-statique",
+      "chemin": "A",
+      "essai": 1,
+      "debut": "2026-12-16T23:31:14.379Z",
+      "issue": "OK",
+      "tours": 7,
+      "duree_ms": 10076,
+      "cout_usd": 0.1357953,
+      "jetons_claude": 75351,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 1334,
+          "cache_ecriture": 29498,
+          "cache_lecture": 44513
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "analyse-statique-B-1",
+      "mission": "analyse-statique",
+      "chemin": "B",
+      "essai": 1,
+      "debut": "2026-12-16T23:31:25.590Z",
+      "issue": "OK",
+      "tours": 3,
+      "duree_ms": 8517,
+      "cout_usd": 0.038598645,
+      "jetons_claude": 79972,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 8,
+          "sortie": 1148,
+          "cache_ecriture": 4539,
+          "cache_lecture": 34803
+        },
+        "claude-haiku-5-5": {
+          "entree": 4,
+          "sortie": 3706,
+          "cache_ecriture": 28307,
+          "cache_lecture": 7457
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "analyse-statique-C-1",
+      "mission": "analyse-statique",
+      "chemin": "C",
+      "essai": 1,
+      "debut": "2026-12-16T23:31:56.393Z",
+      "issue": "OK",
+      "tours": 7,
+      "duree_ms": 29633,
+      "cout_usd": 0.0425842,
+      "jetons_claude": 36482,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 8,
+          "sortie": 1591,
+          "cache_ecriture": 5941,
+          "cache_lecture": 28942
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "revue-A-1",
+      "mission": "revue",
+      "chemin": "A",
+      "essai": 1,
+      "debut": "2026-12-16T23:32:27.142Z",
+      "issue": "OK",
+      "tours": 3,
+      "duree_ms": 8810,
+      "cout_usd": 0.0623985,
+      "jetons_claude": 31185,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 912,
+          "cache_ecriture": 12882,
+          "cache_lecture": 17385
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 3,
+      "faits_attendus": 3,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "revue-B-1",
+      "mission": "revue",
+      "chemin": "B",
+      "essai": 1,
+      "debut": "2026-12-16T23:32:37.111Z",
+      "issue": "OK",
+      "tours": 3,
+      "duree_ms": 25172,
+      "cout_usd": 0.034494325000000006,
+      "jetons_claude": 70451,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 1159,
+          "cache_ecriture": 4220,
+          "cache_lecture": 25206
+        },
+        "claude-haiku-5-5": {
+          "entree": 6,
+          "sortie": 3178,
+          "cache_ecriture": 13351,
+          "cache_lecture": 23325
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 3,
+      "faits_attendus": 3,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "revue-C-1",
+      "mission": "revue",
+      "chemin": "C",
+      "essai": 1,
+      "debut": "2026-12-16T23:33:03.255Z",
+      "issue": "OK",
+      "tours": 8,
+      "duree_ms": 28159,
+      "cout_usd": 0.07055410000000001,
+      "jetons_claude": 76681,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 12,
+          "sortie": 1931,
+          "cache_ecriture": 11217,
+          "cache_lecture": 63521
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 3,
+      "faits_attendus": 3,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "module-java-A-2",
+      "mission": "module-java",
+      "chemin": "A",
+      "essai": 2,
+      "debut": "2026-12-16T23:33:32.486Z",
+      "issue": "OK",
+      "tours": 8,
+      "duree_ms": 9922,
+      "cout_usd": 0.07561559999999999,
+      "jetons_claude": 33945,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 1451,
+          "cache_ecriture": 14832,
+          "cache_lecture": 17656
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "module-java-B-2",
+      "mission": "module-java",
+      "chemin": "B",
+      "essai": 2,
+      "debut": "2026-12-16T23:33:43.527Z",
+      "issue": "OK",
+      "tours": 1,
+      "duree_ms": 5443,
+      "cout_usd": 0.037069025000000005,
+      "jetons_claude": 63927,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 1353,
+          "cache_ecriture": 4263,
+          "cache_lecture": 24587
+        },
+        "claude-haiku-5-5": {
+          "entree": 6,
+          "sortie": 3254,
+          "cache_ecriture": 18123,
+          "cache_lecture": 12335
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 1,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "module-java-C-2",
+      "mission": "module-java",
+      "chemin": "C",
+      "essai": 2,
+      "debut": "2026-12-16T23:34:07.094Z",
+      "issue": "OK",
+      "tours": 5,
+      "duree_ms": 28582,
+      "cout_usd": 0.0592564,
+      "jetons_claude": 52260,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 10,
+          "sortie": 1705,
+          "cache_ecriture": 9521,
+          "cache_lecture": 41024
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "build-maven-A-2",
+      "mission": "build-maven",
+      "chemin": "A",
+      "essai": 2,
+      "debut": "2026-12-16T23:34:36.836Z",
+      "issue": "OK",
+      "tours": 4,
+      "duree_ms": 8819,
+      "cout_usd": 0.13014499999999998,
+      "jetons_claude": 102426,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 8,
+          "sortie": 931,
+          "cache_ecriture": 28377,
+          "cache_lecture": 73110
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 6,
+      "faits_attendus": 6,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "build-maven-B-2",
+      "mission": "build-maven",
+      "chemin": "B",
+      "essai": 2,
+      "debut": "2026-12-16T23:34:46.807Z",
+      "issue": "OK",
+      "tours": 1,
+      "duree_ms": 2935,
+      "cout_usd": 0.026989350000000002,
+      "jetons_claude": 97009,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 803,
+          "cache_ecriture": 2910,
+          "cache_lecture": 25291
+        },
+        "claude-haiku-5-5": {
+          "entree": 6,
+          "sortie": 1067,
+          "cache_ecriture": 31086,
+          "cache_lecture": 35840
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 6,
+      "faits_attendus": 6,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "build-maven-C-2",
+      "mission": "build-maven",
+      "chemin": "C",
+      "essai": 2,
+      "debut": "2026-12-16T23:35:05.791Z",
+      "issue": "OK",
+      "tours": 3,
+      "duree_ms": 19260,
+      "cout_usd": 0.0167574,
+      "jetons_claude": 21948,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 782,
+          "cache_ecriture": 1746,
+          "cache_lecture": 19414
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 6,
+      "faits_attendus": 6,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "analyse-statique-A-2",
+      "mission": "analyse-statique",
+      "chemin": "A",
+      "essai": 2,
+      "debut": "2026-12-16T23:35:26.207Z",
+      "issue": "OK",
+      "tours": 7,
+      "duree_ms": 10609,
+      "cout_usd": 0.1351803,
+      "jetons_claude": 75729,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 1441,
+          "cache_ecriture": 29059,
+          "cache_lecture": 45223
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "analyse-statique-B-2",
+      "mission": "analyse-statique",
+      "chemin": "B",
+      "essai": 2,
+      "debut": "2026-12-16T23:35:37.948Z",
+      "issue": "OK",
+      "tours": 2,
+      "duree_ms": 5293,
+      "cout_usd": 0.030406605000000003,
+      "jetons_claude": 78115,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 8,
+          "sortie": 954,
+          "cache_ecriture": 3075,
+          "cache_lecture": 35553
+        },
+        "claude-haiku-5-5": {
+          "entree": 4,
+          "sortie": 2765,
+          "cache_ecriture": 28303,
+          "cache_lecture": 7453
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "analyse-statique-C-2",
+      "mission": "analyse-statique",
+      "chemin": "C",
+      "essai": 2,
+      "debut": "2026-12-16T23:36:01.593Z",
+      "issue": "OK",
+      "tours": 10,
+      "duree_ms": 27797,
+      "cout_usd": 0.036124699999999996,
+      "jetons_claude": 35964,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 8,
+          "sortie": 1513,
+          "cache_ecriture": 4496,
+          "cache_lecture": 29947
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "revue-A-2",
+      "mission": "revue",
+      "chemin": "A",
+      "essai": 2,
+      "debut": "2026-12-16T23:36:30.497Z",
+      "issue": "OK",
+      "tours": 3,
+      "duree_ms": 8333,
+      "cout_usd": 0.0587987,
+      "jetons_claude": 31097,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 827,
+          "cache_ecriture": 12177,
+          "cache_lecture": 18087
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 3,
+      "faits_attendus": 3,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "revue-B-2",
+      "mission": "revue",
+      "chemin": "B",
+      "essai": 2,
+      "debut": "2026-12-16T23:36:40.026Z",
+      "issue": "OK",
+      "tours": 3,
+      "duree_ms": 19999,
+      "cout_usd": 0.02819045,
+      "jetons_claude": 84128,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 1193,
+          "cache_ecriture": 2735,
+          "cache_lecture": 25953
+        },
+        "claude-haiku-5-5": {
+          "entree": 8,
+          "sortie": 1310,
+          "cache_ecriture": 13288,
+          "cache_lecture": 39635
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 3,
+      "faits_attendus": 3,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "revue-C-2",
+      "mission": "revue",
+      "chemin": "C",
+      "essai": 2,
+      "debut": "2026-12-16T23:37:00.898Z",
+      "issue": "OK",
+      "tours": 6,
+      "duree_ms": 25205,
+      "cout_usd": 0.0619474,
+      "jetons_claude": 74896,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 12,
+          "sortie": 1669,
+          "cache_ecriture": 9721,
+          "cache_lecture": 63494
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 3,
+      "faits_attendus": 3,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "module-java-A-3",
+      "mission": "module-java",
+      "chemin": "A",
+      "essai": 3,
+      "debut": "2026-12-16T23:37:27.364Z",
+      "issue": "OK",
+      "tours": 8,
+      "duree_ms": 10372,
+      "cout_usd": 0.0742457,
+      "jetons_claude": 34091,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 1594,
+          "cache_ecriture": 14114,
+          "cache_lecture": 18377
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "module-java-B-3",
+      "mission": "module-java",
+      "chemin": "B",
+      "essai": 3,
+      "debut": "2026-12-16T23:37:38.876Z",
+      "issue": "OK",
+      "tours": 1,
+      "duree_ms": 6321,
+      "cout_usd": 0.03241378,
+      "jetons_claude": 64620,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 1235,
+          "cache_ecriture": 3274,
+          "cache_lecture": 25301
+        },
+        "claude-haiku-5-5": {
+          "entree": 6,
+          "sortie": 4052,
+          "cache_ecriture": 18188,
+          "cache_lecture": 12558
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "module-java-C-3",
+      "mission": "module-java",
+      "chemin": "C",
+      "essai": 3,
+      "debut": "2026-12-16T23:38:06.715Z",
+      "issue": "OK",
+      "tours": 5,
+      "duree_ms": 25324,
+      "cout_usd": 0.036585599999999996,
+      "jetons_claude": 41510,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 10,
+          "sortie": 1825,
+          "cache_ecriture": 3679,
+          "cache_lecture": 35996
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "build-maven-A-3",
+      "mission": "build-maven",
+      "chemin": "A",
+      "essai": 3,
+      "debut": "2026-12-16T23:38:33.193Z",
+      "issue": "OK",
+      "tours": 3,
+      "duree_ms": 6188,
+      "cout_usd": 0.035327700000000004,
+      "jetons_claude": 30789,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 689,
+          "cache_ecriture": 6517,
+          "cache_lecture": 23577
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 6,
+      "faits_attendus": 6,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "build-maven-B-3",
+      "mission": "build-maven",
+      "chemin": "B",
+      "essai": 3,
+      "debut": "2026-12-16T23:38:40.520Z",
+      "issue": "OK",
+      "tours": 3,
+      "duree_ms": 18329,
+      "cout_usd": 0.0288029,
+      "jetons_claude": 133523,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 873,
+          "cache_ecriture": 3027,
+          "cache_lecture": 25799
+        },
+        "claude-haiku-5-5": {
+          "entree": 8,
+          "sortie": 1295,
+          "cache_ecriture": 32170,
+          "cache_lecture": 70345
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 6,
+      "faits_attendus": 6,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "build-maven-C-3",
+      "mission": "build-maven",
+      "chemin": "C",
+      "essai": 3,
+      "debut": "2026-12-16T23:38:59.761Z",
+      "issue": "OK",
+      "tours": 3,
+      "duree_ms": 28632,
+      "cout_usd": 0.0161185,
+      "jetons_claude": 21751,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 775,
+          "cache_ecriture": 1605,
+          "cache_lecture": 19365
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 6,
+      "faits_attendus": 6,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "analyse-statique-A-3",
+      "mission": "analyse-statique",
+      "chemin": "A",
+      "essai": 3,
+      "debut": "2026-12-16T23:39:29.591Z",
+      "issue": "OK",
+      "tours": 2,
+      "duree_ms": 7124,
+      "cout_usd": 0.1207637,
+      "jetons_claude": 40411,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 4,
+          "sortie": 908,
+          "cache_ecriture": 27622,
+          "cache_lecture": 11877
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "analyse-statique-B-3",
+      "mission": "analyse-statique",
+      "chemin": "B",
+      "essai": 3,
+      "debut": "2026-12-16T23:39:37.862Z",
+      "issue": "OK",
+      "tours": 1,
+      "duree_ms": 2406,
+      "cout_usd": 0.02447254,
+      "jetons_claude": 98958,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 645,
+          "cache_ecriture": 2619,
+          "cache_lecture": 25224
+        },
+        "claude-haiku-5-5": {
+          "entree": 6,
+          "sortie": 1801,
+          "cache_ecriture": 29778,
+          "cache_lecture": 38879
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 1,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "analyse-statique-C-3",
+      "mission": "analyse-statique",
+      "chemin": "C",
+      "essai": 3,
+      "debut": "2026-12-16T23:39:53.974Z",
+      "issue": "OK",
+      "tours": 10,
+      "duree_ms": 28629,
+      "cout_usd": 0.0329176,
+      "jetons_claude": 32990,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 8,
+          "sortie": 1550,
+          "cache_ecriture": 3656,
+          "cache_lecture": 27776
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 7,
+      "faits_attendus": 7,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "revue-A-3",
+      "mission": "revue",
+      "chemin": "A",
+      "essai": 3,
+      "debut": "2026-12-16T23:40:23.708Z",
+      "issue": "OK",
+      "tours": 3,
+      "duree_ms": 9621,
+      "cout_usd": 0.0605987,
+      "jetons_claude": 31277,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 1007,
+          "cache_ecriture": 12177,
+          "cache_lecture": 18087
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 3,
+      "faits_attendus": 3,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "revue-B-3",
+      "mission": "revue",
+      "chemin": "B",
+      "essai": 3,
+      "debut": "2026-12-16T23:40:34.449Z",
+      "issue": "OK",
+      "tours": 1,
+      "duree_ms": 4657,
+      "cout_usd": 0.029662635,
+      "jetons_claude": 52484,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 6,
+          "sortie": 1098,
+          "cache_ecriture": 3284,
+          "cache_lecture": 25213
+        },
+        "claude-haiku-5-5": {
+          "entree": 4,
+          "sortie": 2687,
+          "cache_ecriture": 12761,
+          "cache_lecture": 7431
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 3,
+      "faits_attendus": 3,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    },
+    {
+      "id": "revue-C-3",
+      "mission": "revue",
+      "chemin": "C",
+      "essai": 3,
+      "debut": "2026-12-16T23:40:57.765Z",
+      "issue": "OK",
+      "tours": 7,
+      "duree_ms": 26867,
+      "cout_usd": 0.057636200000000005,
+      "jetons_claude": 52465,
+      "modeles": {
+        "claude-sonnet-5-5": {
+          "entree": 10,
+          "sortie": 1856,
+          "cache_ecriture": 8717,
+          "cache_lecture": 41882
+        }
+      },
+      "refus_permissions": 0,
+      "faits_trouves": 3,
+      "faits_attendus": 3,
+      "inventions": 0,
+      "modele_principal": "claude-sonnet-5-5"
+    }
+  ],
+  "agregats": {
+    "A": {
+      "missions": {
+        "module-java": {
+          "essais": 3,
+          "reussis": 3,
+          "jetons_claude_mediane": 33945,
+          "cout_usd_mediane": 0.07561559999999999,
+          "duree_ms_mediane": 10372,
+          "tours_mediane": 8,
+          "faits_mediane": 7,
+          "faits_attendus": 7,
+          "inventions": 0,
+          "delegations": null,
+          "delegations_en_erreur": null
+        },
+        "build-maven": {
+          "essais": 3,
+          "reussis": 3,
+          "jetons_claude_mediane": 102258,
+          "cout_usd_mediane": 0.13014499999999998,
+          "duree_ms_mediane": 7838,
+          "tours_mediane": 4,
+          "faits_mediane": 6,
+          "faits_attendus": 6,
+          "inventions": 0,
+          "delegations": null,
+          "delegations_en_erreur": null
+        },
+        "analyse-statique": {
+          "essais": 3,
+          "reussis": 3,
+          "jetons_claude_mediane": 75351,
+          "cout_usd_mediane": 0.1351803,
+          "duree_ms_mediane": 10076,
+          "tours_mediane": 7,
+          "faits_mediane": 7,
+          "faits_attendus": 7,
+          "inventions": 0,
+          "delegations": null,
+          "delegations_en_erreur": null
+        },
+        "revue": {
+          "essais": 3,
+          "reussis": 3,
+          "jetons_claude_mediane": 31185,
+          "cout_usd_mediane": 0.0605987,
+          "duree_ms_mediane": 8810,
+          "tours_mediane": 3,
+          "faits_mediane": 3,
+          "faits_attendus": 3,
+          "inventions": 0,
+          "delegations": null,
+          "delegations_en_erreur": null
+        }
+      },
+      "jetons_claude": 242739,
+      "cout_usd": 0.4015396,
+      "inventions": 0,
+      "echecs": 0
+    },
+    "B": {
+      "missions": {
+        "module-java": {
+          "essais": 3,
+          "reussis": 3,
+          "jetons_claude_mediane": 63927,
+          "cout_usd_mediane": 0.037069025000000005,
+          "duree_ms_mediane": 5443,
+          "tours_mediane": 1,
+          "faits_mediane": 7,
+          "faits_attendus": 7,
+          "inventions": 1,
+          "delegations": null,
+          "delegations_en_erreur": null
+        },
+        "build-maven": {
+          "essais": 3,
+          "reussis": 3,
+          "jetons_claude_mediane": 133523,
+          "cout_usd_mediane": 0.0288029,
+          "duree_ms_mediane": 2935,
+          "tours_mediane": 1,
+          "faits_mediane": 6,
+          "faits_attendus": 6,
+          "inventions": 0,
+          "delegations": null,
+          "delegations_en_erreur": null
+        },
+        "analyse-statique": {
+          "essais": 3,
+          "reussis": 3,
+          "jetons_claude_mediane": 79972,
+          "cout_usd_mediane": 0.030406605000000003,
+          "duree_ms_mediane": 5293,
+          "tours_mediane": 2,
+          "faits_mediane": 7,
+          "faits_attendus": 7,
+          "inventions": 1,
+          "delegations": null,
+          "delegations_en_erreur": null
+        },
+        "revue": {
+          "essais": 3,
+          "reussis": 3,
+          "jetons_claude_mediane": 70451,
+          "cout_usd_mediane": 0.029662635,
+          "duree_ms_mediane": 19999,
+          "tours_mediane": 3,
+          "faits_mediane": 3,
+          "faits_attendus": 3,
+          "inventions": 0,
+          "delegations": null,
+          "delegations_en_erreur": null
+        }
+      },
+      "jetons_claude": 347873,
+      "cout_usd": 0.125941165,
+      "inventions": 2,
+      "echecs": 0
+    },
+    "C": {
+      "missions": {
+        "module-java": {
+          "essais": 3,
+          "reussis": 3,
+          "jetons_claude_mediane": 45834,
+          "cout_usd_mediane": 0.0592564,
+          "duree_ms_mediane": 28582,
+          "tours_mediane": 5,
+          "faits_mediane": 7,
+          "faits_attendus": 7,
+          "inventions": 0,
+          "delegations": 3,
+          "delegations_en_erreur": 0
+        },
+        "build-maven": {
+          "essais": 3,
+          "reussis": 3,
+          "jetons_claude_mediane": 21948,
+          "cout_usd_mediane": 0.0167574,
+          "duree_ms_mediane": 24840,
+          "tours_mediane": 3,
+          "faits_mediane": 6,
+          "faits_attendus": 6,
+          "inventions": 0,
+          "delegations": 3,
+          "delegations_en_erreur": 0
+        },
+        "analyse-statique": {
+          "essais": 3,
+          "reussis": 3,
+          "jetons_claude_mediane": 35964,
+          "cout_usd_mediane": 0.036124699999999996,
+          "duree_ms_mediane": 28629,
+          "tours_mediane": 10,
+          "faits_mediane": 7,
+          "faits_attendus": 7,
+          "inventions": 0,
+          "delegations": 3,
+          "delegations_en_erreur": 0
+        },
+        "revue": {
+          "essais": 3,
+          "reussis": 3,
+          "jetons_claude_mediane": 74896,
+          "cout_usd_mediane": 0.0619474,
+          "duree_ms_mediane": 26867,
+          "tours_mediane": 7,
+          "faits_mediane": 3,
+          "faits_attendus": 3,
+          "inventions": 0,
+          "delegations": 3,
+          "delegations_en_erreur": 0
+        }
+      },
+      "jetons_claude": 178642,
+      "cout_usd": 0.1740859,
+      "inventions": 0,
+      "echecs": 0
+    }
+  },
+  "verdict": {
+    "reduction_pct": 26.4,
+    "reduction_atteinte": false,
+    "inventions_c": 0,
+    "inventions_conformes": true,
+    "hausse_echecs_argos": 0,
+    "argos_conforme": true,
+    "reduction_b_sur_a_pct": -43.3,
+    "conclusion": "arrêt"
+  }
+}

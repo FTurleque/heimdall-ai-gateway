@@ -1,0 +1,40 @@
+{
+  "genere_le": "2026-12-16T23:47:10.154Z",
+  "commande": "node benchmarks/delegation.mjs charge-mixte",
+  "parametres": {
+    "demandes": 20,
+    "intervalle_ms": 6000,
+    "delai_client_ms": 90000,
+    "prechauffage": 2
+  },
+  "moteur": {
+    "modele": "granite4:7b-a1b-h",
+    "empreinte": "566b725534ea0e9824f844abe6a78e1ab6f7357f1efb549be94908cb681513bb",
+    "parallele": 1,
+    "contexte": 16384
+  },
+  "sans_delegation": {
+    "demandes": 20,
+    "reussies": 20,
+    "echecs": 0,
+    "echecs_par_code": {},
+    "p50_ms": 1133,
+    "p95_ms": 1792,
+    "max_ms": 1792
+  },
+  "avec_delegation": {
+    "demandes": 20,
+    "reussies": 20,
+    "echecs": 0,
+    "echecs_par_code": {},
+    "p50_ms": 2496,
+    "p95_ms": 7648,
+    "max_ms": 9059
+  },
+  "delegations": {
+    "nombre": 13,
+    "en_erreur": 0,
+    "duree_ms_mediane": 9510
+  },
+  "hausse_echecs": 0
+}
