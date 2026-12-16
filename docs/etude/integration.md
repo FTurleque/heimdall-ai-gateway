@@ -59,7 +59,7 @@ Ce que l'adaptateur de H-08 doit faire, d'après le code d'ARGOS à la révision
 | Activation | Désactivé par défaut ; retour par configuration (T10) |
 | Moteur | Le conteneur Ollama d'ARGOS démarre avec `OLLAMA_NO_CLOUD=1` et, en réseau Docker, son nom figure dans `heimdall.engine.allowed-hosts` |
 
-Adresse d'écoute, qualifiée en H-10 ([synthèse](../benchmarks/m1/qualification.md#adresse-découte-face-à-un-argos-en-conteneur)) : sous Docker Desktop, un conteneur atteint par `host.docker.internal` une passerelle qui écoute sur `127.0.0.1` de l'hôte, et une passerelle en conteneur est atteinte par le réseau `clients`. Mais l'adaptateur d'ARGOS n'accepte `http` que vers `127.0.0.1`, `localhost` ou `[::1]` : un ARGOS en conteneur ne joint la passerelle, en clair, par aucune de ces deux adresses. La modification relève d'ARGOS, dans une PR distincte.
+Adresse d'écoute, qualifiée en H-10 ([synthèse](../benchmarks/m1/qualification.md#adresse-découte-face-à-un-argos-en-conteneur)) : sous Docker Desktop, un conteneur atteint par `host.docker.internal` une passerelle qui écoute sur `127.0.0.1` de l'hôte, et une passerelle en conteneur est atteinte par le réseau `clients`. L'adaptateur d'ARGOS accepte `http` vers la boucle locale et vers les hôtes déclarés dans `ARGOS_IA_HEIMDALL_HOTES_HTTP` ; un ARGOS en conteneur face à la passerelle n'est pas essayé.
 
 ## Vecteurs — invariant de lecture et d'écriture
 

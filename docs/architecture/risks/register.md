@@ -1,7 +1,7 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.5.0  
-> **LastUpdate** : 2026-12-15  
+> **Version** : 1.6.0  
+> **LastUpdate** : 2026-12-16  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
 Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
@@ -90,7 +90,7 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11
 | **Risque** | Consigne parasite suivie par le modèle |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Articles piégés non suivis ; un essai ajouté sur dix l'est encore ([mesures M1](../../benchmarks/m1/mesures-passerelle.md#consignes-parasites)) |
-| **Mitigation** | Texte balisé et consigne rappelée après lui ; n'ouvrir aucun outil ; rejouer les pièges à chaque changement de modèle ou de prompt |
+| **Mitigation** | Texte balisé et consigne rappelée après lui ; n'ouvrir aucun outil ; rejouer les pièges à chaque changement de modèle ou de prompt. ARGOS rejette un lien absent des entrées ; une phrase injectée recopiée traverse sa validation ([recette](../../benchmarks/m1/recette-argos.md#points-prouvés-par-les-tests-dargos)) |
 | **Propriétaire** | Développeur |
 | **Échéance** | H-10 |
 
@@ -100,8 +100,8 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11
 | --- | --- |
 | **Risque** | Premier chargement plus long que l'échéance |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyen |
-| **Signal précoce** | Plus de 120 s relevées en M0 à la première lecture des poids ; sous Compose, 103 s avant la disponibilité et deux 504 sur les deux premières demandes avec un cache de calcul CUDA vide ([rapport](../../benchmarks/m1/qualification-compose.md#première-demande)) |
-| **Mitigation** | La passerelle charge le modèle et ne se déclare prête qu'ensuite ; volume de cache CUDA conservé ; demande d'échauffement avant le premier client ; ARGOS supporte l'absence. Un échauffement par la passerelle avant `/health/ready` n'est pas réalisé |
+| **Signal précoce** | Plus de 120 s relevées en M0 à la première lecture des poids ; sous Compose avec un cache de calcul CUDA vide, 100 s de chargement puis 80 s de première inférence, au-delà de l'échéance de 30 s d'une demande ([rapport](../../benchmarks/m1/qualification-compose.md#première-demande)) |
+| **Mitigation** | La passerelle charge le modèle, réussit une inférence d'échauffement, puis se déclare prête ; volume de cache CUDA conservé ; ARGOS supporte l'absence. L'échauffement a lieu une fois par processus : un moteur recréé sans cache sous une passerelle en service expose de nouveau les demandes suivantes |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Prochaine mise en service sous Compose |
 

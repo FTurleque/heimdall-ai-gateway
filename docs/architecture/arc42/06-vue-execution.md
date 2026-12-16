@@ -202,4 +202,4 @@ Le lot entier, recherche de position comprise, occupe une place d'admission. L'a
 | Ordre des contrôles | `SummaryResource.java`, `SummarizeUseCase.java`, `OllamaAdapter.java` |
 | Refus et pannes | `SummaryContractTest`, `EnginePolicyTest`, [contrôles M0](../../benchmarks/m0/controls.json), [mesures M1](../../benchmarks/m1/mesures-passerelle.md) |
 | Chargement et disponibilité | `ModelKeeper.java`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md#disponibilité) |
-| Collecte poursuivie par ARGOS | Hypothèse à valider : la collecte réelle d'ARGOS se poursuit passerelle arrêtée. Preuve nécessaire : collecte sur la pile d'ARGOS avec la passerelle arrêtée (ses tests `ParcoursHeimdallTest` la couvrent en simulation ; H-10 ne l'a pas exécutée) |
+| Collecte poursuivie par ARGOS | [Recette avec ARGOS](../../benchmarks/m1/recette-argos.md) : passerelle arrêtée, une ARGOS d'essai collecte, crée les impacts et l'alerte, sans appeler un autre moteur ; l'installation du porteur n'est pas essayée |
