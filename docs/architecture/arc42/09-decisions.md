@@ -1,10 +1,10 @@
 # 9. Décisions d'architecture
 
-> **Version** : 1.3.0  
-> **LastUpdate** : 2026-12-14  
+> **Version** : 1.4.0  
+> **LastUpdate** : 2026-12-16  
 > **But** : Indexer les décisions d'architecture tracées et leurs relations de remplacement.
 
-Seul index du registre [`docs/architecture/adr/`](../adr/), lu aussi par Archgate. Les anciens identifiants ont une [table de correspondance](../../adr/README.md).
+Seul index du registre [`docs/architecture/adr/`](../adr/), lu aussi par Archgate.
 
 | ID | Titre | Domaine | Statut | Date | Remplace | Remplacé par |
 | --- | --- | --- | --- | --- | --- | --- |
