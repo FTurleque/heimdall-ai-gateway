@@ -30,9 +30,11 @@ Un modèle accessible sur un serveur local peut dépendre de services distants. 
 
 ## Decision
 
-**Statut : Proposé (2026-12-13).** Décideur : propriétaire du projet.
+**Statut : Accepté (2026-12-17).** Décideur : propriétaire du projet. L'acceptation porte sur M1 ; l'engagement de M3 reste proposé.
 
-Désactiver le cloud Ollama en M1. En M3, exiger une permission positive par client, tâche, catégorie de données et fournisseur. Appliquer la politique la plus restrictive.
+Désactiver le cloud Ollama en M1. Le moteur se trouve sur la boucle locale, ou sur un hôte nommé d'un réseau de conteneurs interne, sans route sortante, dont le nom figure dans une liste d'hôtes admis.
+
+**Proposé pour M3, hors de l'acceptation** : exiger une permission positive par client, tâche, catégorie de données et fournisseur, et appliquer la politique la plus restrictive.
 
 ## Do's and Don'ts
 
@@ -41,11 +43,15 @@ Désactiver le cloud Ollama en M1. En M3, exiger une permission positive par cli
 - Refuser quand la politique est absente ou illisible.
 - Démarrer le moteur avec `OLLAMA_NO_CLOUD=1`.
 - Garder une adresse de boucle locale comme valeur par défaut du moteur.
+- Joindre un moteur extérieur à la machine ou au conteneur de la passerelle seulement par un hôte nommé d'un réseau interne.
+- Garder le trafic en clair (`http`) sur la boucle locale ou un réseau interne.
 
 ### Don't
 
 - Basculer vers un service distant parce que le moteur local est en panne ou saturé.
 - Déduire une autorisation de l'absence de règle.
+- Publier le port du moteur.
+- Mettre un jeton dans un fichier versionné.
 
 ## Consequences
 
@@ -56,6 +62,7 @@ Désactiver le cloud Ollama en M1. En M3, exiger une permission positive par cli
 ### Negative
 
 - Une panne du moteur réduit la disponibilité des résumés.
+- Sous Compose, le jeton d'un client est lisible par quiconque pilote Docker sur le poste.
 
 ### Neutral
 
@@ -66,7 +73,7 @@ Désactiver le cloud Ollama en M1. En M3, exiger une permission positive par cli
 
 ### Automated Enforcement
 
-- Règle `engine-defaults-to-loopback` (avertissement) : la configuration du prototype ne désigne par défaut que la boucle locale. Elle devient bloquante à l'acceptation.
+- Règle `engine-defaults-to-loopback` : la configuration du prototype ne désigne par défaut que la boucle locale.
 
 ### Manual Enforcement
 
@@ -74,7 +81,7 @@ Désactiver le cloud Ollama en M1. En M3, exiger une permission positive par cli
 
 ### Validation de la décision
 
-- Acceptation : essais sans accès extérieur, avec politique absente et moteur arrêté (T06).
+- Acceptation : essais avec politique absente et moteur arrêté (T06), connexions observées. L'essai avec accès extérieur coupé est une dette suivie ([D-05](../risks/register.md#d-05)).
 - Remise en cause : premier besoin distant documenté, ou changement du mode local d'Ollama.
 
 ## References

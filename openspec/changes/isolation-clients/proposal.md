@@ -24,14 +24,14 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 
 ## Hors périmètre
 
-- Quotas par espace ou par utilisateur : ils restent chez les applications (ARCH-002, proposé).
+- Quotas par espace ou par utilisateur : ils restent chez les applications (ARCH-002).
 - Budgets en argent : changement `acces-distant`.
 - Priorité entre tâches urgentes et lots.
 
 ## Impact
 
 - **Contrats et clients** : nouveau motif de refus dans `docs/api/heimdall.yaml` ; aucun champ ajouté à la demande
-- **ADR** : ARCH-002 (proposé)
+- **ADR** : ARCH-002
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-11. Dépend de H-10, portée par `resume-local`
 - **Documentation durable** : `docs/architecture/arc42/08-concepts-transverses.md`

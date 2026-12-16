@@ -35,7 +35,7 @@ T01 à T10 sont définies dans `docs/etude/validation.md` ; M1 exige T01–T06 e
 2. **Statuts** : réussi, échoué, partiel, indéterminé. Un prérequis absent (JDK 21, Docker, modèle) donne « indéterminé ».
 3. **Absent n'est pas zéro** : une colonne que le candidat ne restitue pas reste vide.
 4. **Simulé et réel séparés** ; échecs et délais dépassés à part ; un p95 ne se déduit pas de quelques démarrages à froid ; `sorties_externes` est un échantillonnage, « zéro » n'exclut pas une connexion brève.
-5. **Décision** : un résultat qui ferait trancher un ADR (par exemple SEC-001) est signalé au propriétaire, avec la preuve ; l'ADR reste `Proposé`.
+5. **Décision** : un résultat qui ferait trancher un ADR (par exemple DATA-001) est signalé au propriétaire, avec la preuve ; l'ADR reste `Proposé`.
 6. **État** : `STATUS.md` ne reprend que des conclusions liées à leur rapport.
 
 ## Avant de lancer

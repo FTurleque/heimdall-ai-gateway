@@ -130,7 +130,7 @@ export function evaluatePostEdit(event, { root = projectRoot() } = {}) {
       let host;
       try { host = new URL(url).hostname; } catch { continue; }
       if (!LOCAL_HOSTS.test(host)) {
-        lines.push(`Hôte non local (${host}) écrit dans ${relative} : aucune destination hors boucle locale ni bascule distante implicite (SEC-001, proposé). Retirer ou justifier par un ADR.`);
+        lines.push(`Hôte non local (${host}) écrit dans ${relative} : aucune destination hors boucle locale ni bascule distante implicite (SEC-001). Retirer ou justifier par un ADR.`);
         break;
       }
     }

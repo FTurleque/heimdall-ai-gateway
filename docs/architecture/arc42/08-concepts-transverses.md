@@ -1,7 +1,7 @@
 # 8. Concepts transverses
 
-> **Version** : 1.3.0  
-> **LastUpdate** : 2026-12-16  
+> **Version** : 1.4.0  
+> **LastUpdate** : 2026-12-17  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
 Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Cible** : proposé, sans code.
@@ -10,7 +10,7 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 
 - **Réalisé** : un jeton porteur par application. `domain/ClientPolicy.java` compare son empreinte SHA-256 et vérifie l'opération permise.
 - **Limite** : aucune rotation ni révocation à chaud.
-- **Décision** : [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé.
+- **Décision** : [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md).
 
 ## 8.2 Sécurité
 
@@ -20,7 +20,7 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 - **Réalisé** : l'instruction de l'opération de résumé part dans un message `system`, vers un modèle de base sans instruction intégrée.
 - **Cible** : chaque profil de JARVIS Watchtower déclare `prompt_strategy`. Un profil `EMBEDDED` reçoit un appel sans instruction ni option de génération, borné par le contexte que déclare son manifeste. Un modèle de base reçoit la seule instruction de HEIMDALL ; un profil `INJECTED` publié, la seule instruction de référence de Watchtower. Une stratégie absente, ou leur cumul, est refusée avant inférence. Décision : [ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md), accepté.
 - **Limites** : le modèle peut suivre une consigne parasite ([R-08](../risks/register.md#r-08)). Le cloud désactivé est la déclaration du moteur, pas une barrière réseau.
-- **Décision** : [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md), proposé.
+- **Décision** : [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) ; son engagement pour M3 reste proposé.
 
 ## 8.3 Données
 
