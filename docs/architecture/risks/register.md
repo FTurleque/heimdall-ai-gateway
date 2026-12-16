@@ -1,7 +1,7 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.6.0  
-> **LastUpdate** : 2026-12-16  
+> **Version** : 1.7.0  
+> **LastUpdate** : 2026-12-17  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
 Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
@@ -13,7 +13,7 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11
 | **Risque** | Service inutile : Ollama direct suffit |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
 | **Signal précoce** | Chaque application a son propre moteur, seule ARGOS utilise le sien, et quatre de ses sept tâches ne sont pas des résumés |
-| **Mitigation** | Accepté par choix du propriétaire ; remise en cause à H-10 ([ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md)) |
+| **Mitigation** | Accepté par choix du propriétaire ; il prévoit une deuxième application, MINOS ou JARVIS, pour les vecteurs : le critère de remise en cause d'[ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) à H-10 n'est pas atteint |
 | **Propriétaire** | Propriétaire |
 | **Échéance** | H-10 |
 

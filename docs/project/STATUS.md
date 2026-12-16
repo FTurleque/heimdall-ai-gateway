@@ -1,6 +1,6 @@
 # État du projet
 
-Au 16 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)) et les tâches H-04 à H-07 de M1 ([PR 15](https://github.com/FTurleque/heimdall-ai-gateway/pull/15)) sont fusionnés dans `main`. H-08 est fusionnée dans `main` d'ARGOS ([PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324)).
+Au 17 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)) et les tâches H-04 à H-07 de M1 ([PR 15](https://github.com/FTurleque/heimdall-ai-gateway/pull/15)) sont fusionnés dans `main`. H-08 est fusionnée dans `main` d'ARGOS ([PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324)).
 
 | Étape | État | Preuve |
 | --- | --- | --- |
@@ -45,7 +45,8 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 - Besoin d'une passerelle non démontré : ARGOS, MINOS et JARVIS ont chacun leur Ollama, et seule ARGOS utilise le sien ([relevé](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)).
 - Consignes parasites : les deux articles piégés du corpus ne sont pas suivis, un essai ajouté sur dix l'est encore ([mesures](../benchmarks/m1/mesures-passerelle.md#consignes-parasites)).
 - Relecture humaine des résumés de la passerelle : faite le 15 décembre 2026, aucune invention critique, la forme ARGOS atteint deux faits sur trois partout, la forme texte seul échoue sur 3 articles sur 12 ([relecture](../benchmarks/m1/relecture.md)).
-- H-11, H-13 à H-18 ne sont pas lancés ([suivi](../etude/backlog.md#suivi-openspec)) ; la remise en cause d'ARCH-003 à H-10 attend le propriétaire.
+- Le propriétaire prévoit une deuxième application, MINOS ou JARVIS, pour les vecteurs (réponse du 17 décembre 2026) : le critère de remise en cause d'[ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) à H-10 n'est pas atteint.
+- H-11, H-13 à H-18 ne sont pas lancés ([suivi](../etude/backlog.md#suivi-openspec)).
 - ARCH-002, SEC-001 et DATA-001 restent proposés ; SEC-001 attend la décision du propriétaire, avec l'exception d'hôte nommé pour Compose ([revue](../benchmarks/m1/revue-adr.md)).
 - H-10 : la non-sortie réseau du conteneur, la mémoire de 24 Go et l'installation d'ARGOS du porteur restent indéterminées ([synthèse](../benchmarks/m1/qualification.md#indéterminé)).
 - Heures de maintenance et tarif d'électricité : absents.
