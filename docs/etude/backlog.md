@@ -25,7 +25,7 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
-**État** — H-01 et H-02 sont terminés. H-03 est clos (ARCH-001, puis [relecture des résumés](../benchmarks/m0/relecture.md)). [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) ouvre H-04 à H-08, H-10 et le cadrage de H-12. H-04 à H-07 sont terminés. H-10 est exécuté sur Windows et sous Compose sans être clos ([synthèse](../benchmarks/m1/qualification.md)). Suivi : [état du projet](../project/STATUS.md), [tâches M0](../../openspec/changes/archive/2026-12-14-m0-evaluation-passerelles/tasks.md).
+**État** — H-01 et H-02 sont terminés. H-03 est clos (ARCH-001, puis [relecture des résumés](../benchmarks/m0/relecture.md)). [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) ouvre H-04 à H-08, H-10 et le cadrage de H-12. H-04 à H-09 sont terminés. H-10 est exécuté sur Windows et sous Compose sans être clos ([synthèse](../benchmarks/m1/qualification.md)). Suivi : [état du projet](../project/STATUS.md), [tâches M0](../../openspec/changes/archive/2026-12-14-m0-evaluation-passerelles/tasks.md).
 
 ## Suivi OpenSpec
 
