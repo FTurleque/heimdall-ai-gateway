@@ -8,7 +8,7 @@ description: Livrer un travail de HEIMDALL — branche thématique, commits Conv
 ## Avant de commiter
 
 1. Les contrôles de la portée sont passés (skill `heimdall-verification`) ; ceux qui n'ont pu être lancés sont notés « indéterminés ».
-2. `git status --short` : seuls les fichiers du sujet sont ajoutés, nommés un par un (pas `git add -A`). Aucun fichier de `.claude/settings.local.json`, de `.claude/agent-memory/`, de `.cache/`, de `benchmarks/work/`.
+2. `git status --short` : seuls les fichiers du sujet sont ajoutés, nommés un par un (pas `git add -A`). Aucun fichier de `.claude/settings.local.json`, de `.cache/`, de `benchmarks/work/`.
 3. Aucun jeton, chemin personnel, contenu métier ni résumé dans le diff (`verify --only=privacy`).
 
 ## Branche et commits
