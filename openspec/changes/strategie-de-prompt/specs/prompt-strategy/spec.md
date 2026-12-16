@@ -12,7 +12,7 @@ Le service SHALL refuser au chargement un manifeste de profil dont `prompt_strat
 #### Scenario: PRS-01-S1 — stratégie absente
 - **GIVEN** un manifeste synthétique sans `prompt_strategy`
 - **WHEN** le service charge les profils
-- **THEN** le profil est refusé avec le motif `MANIFEST_INVALID`
+- **THEN** le profil est refusé au chargement, avec le motif interne `MANIFEST_INVALID`, absent du contrat HTTP
 - **AND** aucune demande ne l'atteint
 
 #### Scenario: PRS-01-S2 — valeur inconnue
@@ -27,20 +27,6 @@ Pour un profil `EMBEDDED`, le service MUST envoyer au moteur une demande sans me
 - **WHEN** une demande autorisée l'appelle
 - **THEN** le corps ne contient que des messages de rôle `user`
 - **AND** il ne contient ni `system` ni `template`
-
-### Requirement: PRS-07 — Paramètres d'un profil EMBEDDED respectés
-Pour un profil `EMBEDDED`, le service MUST n'envoyer aucune option de génération, et SHALL refuser par 422 une demande dont la borne d'entrée et la sortie réservée dépassent `num_ctx` ou `num_predict` lus dans le manifeste.
-
-#### Scenario: PRS-07-S1 — aucune option envoyée
-- **GIVEN** un profil `EMBEDDED` et un faux moteur qui enregistre le corps reçu
-- **WHEN** une demande autorisée l'appelle
-- **THEN** le corps ne contient pas de champ `options`
-
-#### Scenario: PRS-07-S2 — demande trop longue pour le profil
-- **GIVEN** un manifeste synthétique qui déclare un `num_ctx` réduit
-- **WHEN** une demande dont la borne dépasse ce contexte est soumise
-- **THEN** la réponse est 422 avec le code `CONTEXT_LIMIT`
-- **AND** aucune inférence n'a lieu
 
 ### Requirement: PRS-03 — Une seule instruction pour INJECTED
 Pour un profil `INJECTED` ou un modèle de base, le service SHALL envoyer sa propre instruction comme unique message `system`, et SHALL se déclarer non prêt si le runtime porte déjà une instruction système.
@@ -79,3 +65,17 @@ L'opération de résumé SHALL appliquer la stratégie `INJECTED` sur le modèle
 - **WHEN** un client autorisé demande un résumé
 - **THEN** la réponse est 200
 - **AND** le corps envoyé au moteur est identique, octet pour octet, à la référence enregistrée avant le changement
+
+### Requirement: PRS-07 — Paramètres d'un profil EMBEDDED respectés
+Pour un profil `EMBEDDED`, le service MUST n'envoyer aucune option de génération, et SHALL refuser par 422 une demande dont la borne d'entrée et la sortie réservée dépassent `num_ctx` ou `num_predict` lus dans le manifeste.
+
+#### Scenario: PRS-07-S1 — aucune option envoyée
+- **GIVEN** un profil `EMBEDDED` et un faux moteur qui enregistre le corps reçu
+- **WHEN** une demande autorisée l'appelle
+- **THEN** le corps ne contient pas de champ `options`
+
+#### Scenario: PRS-07-S2 — demande trop longue pour le profil
+- **GIVEN** un manifeste synthétique qui déclare un `num_ctx` réduit
+- **WHEN** une demande dont la borne dépasse ce contexte est soumise
+- **THEN** la réponse est 422 avec le code `CONTEXT_LIMIT`
+- **AND** aucune inférence n'a lieu
