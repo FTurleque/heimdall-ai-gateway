@@ -31,7 +31,7 @@ Le script supprime le volume de cache CUDA au départ, copie les poids, démarre
 
 ## Première demande
 
-La passerelle charge le modèle, lance une inférence d'échauffement sur un texte fixe, puis se déclare prête (exigence RDY-02). Avec un cache de calcul CUDA vide, le chargement dure 100 s et l'échauffement 80 s : la passerelle est prête après 191 s et la première demande réussit en 200 en 0,9 s. Une inférence de 80 s dépasse l'échéance de 30 s d'une demande : c'est le risque R-09 ([registre](../../architecture/risks/register.md#r-09)), que l'échauffement couvre. Le moteur redémarré avec le volume `cuda` conservé donne une passerelle prête en 15,5 s. Ces durées sont des mesures uniques. Voir [exploitation](../../etude/exploitation.md#docker-compose--profil-isolé).
+La passerelle charge le modèle, lance une inférence d'échauffement sur un texte fixe, puis se déclare prête (exigence RDY-02). Avec un cache de calcul CUDA vide, le chargement dure 100 s et l'échauffement 80 s : la passerelle est prête après 191 s et la première demande réussit en 200 en 0,9 s. Une inférence de 80 s dépasse l'échéance de 30 s d'une demande : c'est le risque R-09 ([registre](../../architecture/risks/register.md#r-09)), que l'échauffement couvre. Le moteur redémarré avec le volume `cuda` conservé donne une passerelle prête en 15,5 s. Ces durées sont des mesures uniques ; au-delà d'une minute, le journal du moteur les donne à la seconde près. Voir [exploitation](../../etude/exploitation.md#docker-compose--profil-isolé).
 
 ## Résultats
 

@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-16  
 > **But** : Synthétiser H-10, dire ce qui est prouvé et ce qui reste indéterminé.
 
-**Verdict : terminé.** T01 à T04, T06 et T10 passent sur les deux profils. La première demande réussit sous Compose avec un cache de calcul vide. La recette avec ARGOS passe, T05 compris. Les points listés sous [Indéterminé](#indéterminé) ne sont pas couverts.
+**Verdict : terminé**, au sens de la tâche 1.10. T01 à T04, T06 et T10 passent sur les deux profils. La première demande réussit sous Compose avec un cache de calcul vide. La recette avec ARGOS passe, T05 compris. Les points listés sous [Indéterminé](#indéterminé) ne sont pas couverts.
 
 Rapports : [Windows](qualification-windows.md), [Compose](qualification-compose.md), [recette avec ARGOS](recette-argos.md). Revue des décisions : [ARCH-002 et SEC-001](revue-adr.md). Corpus synthétique `synthetique-fr-v1`, boucle locale seulement, aucun appel payant, aucun résumé ni jeton conservé.
 
