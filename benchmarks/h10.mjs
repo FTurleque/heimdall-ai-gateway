@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parameters, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
-import { findJava, startProcess, startSampler } from './src/processes.mjs';
-import { ARGOS_SCHEMA, argosMessage, countEngineCalls, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, verdict } from './src/qualification.mjs';
+import { findJava, resolveExecutable, startProcess, startSampler } from './src/processes.mjs';
+import { ARGOS_SCHEMA, argosMessage, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, verdict } from './src/qualification.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { percentile } from './src/stats.mjs';
 
@@ -23,16 +23,6 @@ const PROJECT = 'heimdall';
 const NATIVE_OLLAMA = 'http://127.0.0.1:11434';
 const NATIVE_LOG = windows && process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Ollama', 'server.log') : null;
 const PROBE_IMAGE = 'node:24.18.0-bookworm-slim';
-
-/** Absolute path of an executable, resolved once through where.exe (System32), so that no child process is found through PATH lookups at spawn time. */
-const resolved = new Map();
-function resolveExecutable(name) {
-  if (!resolved.has(name)) {
-    const finder = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'where.exe');
-    resolved.set(name, spawnSync(finder, [name], { encoding: 'utf8' }).stdout.split(/\r?\n/)[0].trim());
-  }
-  return resolved.get(name);
-}
 
 const corpus = loadCorpus();
 const secrets = { jeton_argos: `h10-${randomBytes(12).toString('hex')}`, jeton_sonde: `h10-${randomBytes(12).toString('hex')}`, sentinelle: `SENTINELLE-${randomUUID()}` };
@@ -109,15 +99,18 @@ async function windowsProfile() {
   samplers.passerelle = startSampler(real.pid);
   const startedAt = performance.now();
   const readyMs = await untilReady(real.url);
+  const startupRequests = engineRequests(ollama.output());
   const sim = await gateway('h10-passerelle-sim', 8096, simUrl, { model: parameters.modele_simule });
   const noClient = await gateway('h10-passerelle-sans-client', 8097, ollama.url, {}, false);
   const noCloud = await gateway('h10-passerelle-cloud-actif', 8098, NATIVE_OLLAMA);
+  // Each gateway warms the engine up once: wait for it, or that call would count in a measured window.
+  for (const url of [sim.url, noClient.url]) await untilReady(url);
   const nativeBefore = NATIVE_LOG ? countEngineCalls(readFileSync(NATIVE_LOG, 'utf8')) : null;
   let engine = ollama;
   const url8095 = real.url;
   return {
     engineUrl: () => engine.url, url: real.url, simGatewayUrl: sim.url, simUrl, noClientUrl: noClient.url, noCloudUrl: noCloud.url,
-    readyMs, startedAt, samplers,
+    readyMs, startupRequests, startedAt, samplers,
     engineCalls: async () => countEngineCalls(readFileSync(engine.logFile, 'utf8')),
     nativeCalls: async () => (NATIVE_LOG ? countEngineCalls(readFileSync(NATIVE_LOG, 'utf8')) - nativeBefore : null),
     logs: async () => [...gateways, engine].map(({ logFile }) => readFileSync(logFile, 'utf8')),
@@ -190,25 +183,37 @@ async function composeProfile() {
     HEIMDALL_MODELS_DIR: join(process.env.USERPROFILE ?? '', '.ollama', 'models').replaceAll('\\', '/'), HEIMDALL_BENCH_DIR: join(repoDir, 'benchmarks').replaceAll('\\', '/'),
   };
   const up = (services, profiles = []) => compose([...profiles.flatMap((name) => ['--profile', name]), 'up', '-d', '--build', ...services], { env });
+  const allProfiles = ['simulateur', 'negatif'];
   compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans'], { env });
   // A first start has an empty compute cache: the volume of the previous run is dropped so that the report shows it.
   docker(['volume', 'rm', `${PROJECT}_cuda`]);
   const loading = compose(['--profile', 'outils', 'run', '--rm', '-T', 'chargement-poids'], { env });
   if (loading.status !== 0) throw new Error(`Le chargement des poids a échoué : ${loading.stderr.slice(-400)}`);
   const startedAt = performance.now();
-  const started = up([], ['simulateur', 'negatif']);
+  // Engine and gateway alone first: their readiness time is the one of a deployment.
+  const started = up(['ollama', 'heimdall']);
   const stopAll = () => compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans'], { env });
   if (started.status !== 0) {
     stopAll();
     throw new Error(`docker compose up a échoué : ${started.stderr.slice(-600)}`);
   }
   const readyMs = await untilReady('http://127.0.0.1:8085').catch((error) => { stopAll(); throw error; });
+  const startupRequests = engineRequests(compose(['logs', '--no-color', 'ollama'], { env }).stdout);
+  const others = up([], allProfiles);
+  if (others.status !== 0) {
+    stopAll();
+    throw new Error(`docker compose up a échoué : ${others.stderr.slice(-600)}`);
+  }
+  // Each gateway warms the engine up once: wait for it, or that call would count in a measured window.
+  for (const url of ['http://127.0.0.1:8086', 'http://127.0.0.1:18087']) {
+    await untilReady(url).catch((error) => { stopAll(); throw error; });
+  }
   const exec = (service, args, input) => compose(['exec', '-T', service, ...args], { env, input });
   const logOf = (service, since) => compose(['logs', '--no-color', ...(since ? ['--since', since] : []), service], { env }).stdout;
   const engineCalls = async (service = 'ollama') => countEngineCalls(logOf(service));
   return {
     engineUrl: () => 'http://ollama:11434', url: 'http://127.0.0.1:8085', simGatewayUrl: 'http://127.0.0.1:8086', simUrl: 'http://127.0.0.1:11600',
-    noClientUrl: 'http://127.0.0.1:18087', noCloudUrl: 'http://127.0.0.1:18088', readyMs, startedAt, samplers: {},
+    noClientUrl: 'http://127.0.0.1:18087', noCloudUrl: 'http://127.0.0.1:18088', readyMs, startupRequests, startedAt, samplers: {},
     engineCalls, nativeCalls: async () => engineCalls('ollama-cloud-actif'),
     logs: async () => ['heimdall', 'heimdall-sim', 'heimdall-sans-client', 'heimdall-cloud-actif', 'ollama', 'simulateur'].map((service) => logOf(service)),
     sockets: async () => ({
@@ -506,6 +511,7 @@ try {
   report.versions = await p.versions();
   report.disponibilite = { prete_apres_ms: p.readyMs, ...(await p.loaded()) };
   record('disponibilite', report.disponibilite);
+  record('demarrage_du_moteur', p.startupRequests);
   record('premieres_demandes', await firstRequests(p));
   record('T01', await t01(p));
   const hostileResult = await hostile(p);

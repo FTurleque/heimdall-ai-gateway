@@ -1,7 +1,7 @@
 # 2. Contraintes
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-13  
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-16  
 > **But** : Recenser ce qui limite les choix d'architecture et distinguer l'imposé du préféré.
 
 **Imposée** : non négociable sans arbitrage du propriétaire. **Préférence** : révisable par un ADR.
@@ -42,5 +42,5 @@
 
 | Élément | Preuve | Hypothèse | Question ouverte | Risque |
 | --- | --- | --- | --- | --- |
-| C-03 | [Manifeste](../../benchmarks/m0/manifest.json) : mesures sur 48 Go | Hypothèse à valider : la mémoire mesurée tient aussi sur 24 Go. Preuve nécessaire : essai H-10 | — | [R-02](../risks/register.md#r-02) |
+| C-03 | [Manifeste](../../benchmarks/m0/manifest.json) : mesures sur 48 Go | Hypothèse à valider : la mémoire mesurée tient aussi sur 24 Go. Preuve nécessaire : essai sur un poste de 24 Go (non fait en H-10) | — | [R-02](../risks/register.md#r-02) |
 | Licence de HEIMDALL | — | — | Laquelle choisir ? | — |

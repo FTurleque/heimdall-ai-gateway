@@ -1,7 +1,7 @@
 # 7. Vue de déploiement
 
-> **Version** : 1.4.0  
-> **LastUpdate** : 2026-12-15  
+> **Version** : 1.5.0  
+> **LastUpdate** : 2026-12-16  
 > **But** : Décrire les nœuds, les zones réseau et la façon de déployer et de revenir en arrière.
 
 ## 7.1 Environnements
@@ -104,5 +104,5 @@ La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 | Élément | Preuve | Hypothèse | Risque |
 | --- | --- | --- | --- |
 | Ports et adresses | `prototypes/quarkus-gateway/src/main/resources/application.properties` | — | — |
-| ARGOS sur l'hôte | — | Hypothèse à valider : ARGOS lancé en processus Windows. Il tourne en conteneur le 13 décembre 2026 ([relevé](../../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)) et son adaptateur n'admet `http` que vers la boucle locale. Preuve nécessaire : choix du profil d'ARGOS et modification de son adaptateur | — |
+| ARGOS sur l'hôte | — | La [recette](../../benchmarks/m1/recette-argos.md) lance ARGOS en processus Windows. Hypothèse à valider : un ARGOS en conteneur joint la passerelle par un hôte déclaré dans `ARGOS_IA_HEIMDALL_HOTES_HTTP`. Preuve nécessaire : essai sur ce profil d'ARGOS | — |
 | Compose | `prototypes/quarkus-gateway/deploiement/compose.yaml`, [rapport](../../benchmarks/m1/qualification-compose.md) | Hypothèse à valider : absence de route sortante. Preuve nécessaire : essai avec un pare-feu sortant ou un poste hors réseau | [D-05](../risks/register.md#d-05) |

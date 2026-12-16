@@ -1,0 +1,102 @@
+{
+  "genere_le": "2026-12-16T21:53:32.900Z",
+  "commande": "ARGOS_DIR=<dépôt ARGOS> node benchmarks/recette-argos.mjs",
+  "modele": "granite4:7b-a1b-h",
+  "limites_memoire": {
+    "passerelle": "-Xmx256m",
+    "argos": "-Xmx512m",
+    "keycloak": "1g"
+  },
+  "controles": {
+    "resume_alerte": {
+      "etat_resume": "DISPONIBLE",
+      "resume_present": true
+    },
+    "resume_actualite": {
+      "etat": "DISPONIBLE",
+      "methode": "IA_V4",
+      "texte_present": true
+    },
+    "appels_ia_passerelle_active": [
+      {
+        "tache": "resume-actualite",
+        "fournisseur": "HEIMDALL",
+        "issue": "PRODUIT",
+        "nombre": 1
+      },
+      {
+        "tache": "resume-alerte",
+        "fournisseur": "HEIMDALL",
+        "issue": "PRODUIT",
+        "nombre": 1
+      },
+      {
+        "tache": "resume-avis",
+        "fournisseur": "HEIMDALL",
+        "issue": "PRODUIT",
+        "nombre": 1
+      }
+    ],
+    "journal_passerelle": {
+      "demandes": 3,
+      "issues": {
+        "OK": 3
+      }
+    },
+    "trois_resumes": {
+      "verdict": "réussi"
+    },
+    "T05_collecte_passerelle_arretee": {
+      "avis_lu_sur_la_source": true,
+      "impacts": [
+        "E2E-CHAINE-0001:OUVERT",
+        "E2E-CHAINE-0002:OUVERT"
+      ],
+      "alerte": {
+        "etat_resume": "INDISPONIBLE",
+        "resume_present": false
+      },
+      "actualite": {
+        "etat": "INDISPONIBLE",
+        "methode": "EXTRAIT_V1",
+        "texte_present": true
+      },
+      "appels_ia_nouveaux": [
+        {
+          "tache": "resume-actualite",
+          "fournisseur": "HEIMDALL",
+          "issue": "INDISPONIBLE",
+          "nombre": 1
+        },
+        {
+          "tache": "resume-alerte",
+          "fournisseur": "HEIMDALL",
+          "issue": "INDISPONIBLE",
+          "nombre": 1
+        },
+        {
+          "tache": "resume-avis",
+          "fournisseur": "HEIMDALL",
+          "issue": "INDISPONIBLE",
+          "nombre": 1
+        }
+      ],
+      "appels_ollama_direct": 0,
+      "verdict": "réussi"
+    },
+    "demandes_recues_par_le_moteur": 4,
+    "connexions_non_locales_argos": 0,
+    "fuite_du_jeton": []
+  },
+  "versions": {
+    "heimdall": "3c7add7e08e9ff5c75134ecdaa49407a6d94bf73",
+    "argos": "5f3802997d99a5e296b08387b3c60258c7144627",
+    "ollama": "0.40.22"
+  },
+  "empreintes": {
+    "passerelle": "3301cc790b2001ef4705c3724d7ee6d7e6cef5e831d05b0ae7dd486fd5572d17",
+    "argos": "12d18f1d5383cc2ddc76513b0920c4474e4be58156e45a604fcbdfb7f560dd0f"
+  },
+  "fuites": [],
+  "indetermines": []
+}

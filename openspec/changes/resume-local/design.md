@@ -24,7 +24,7 @@ POST /v1/summaries avec jeton Bearer par application. Le client fournit `text` e
 
 **Compteurs.** Après H-08 ; le journal par demande suffit au pilote.
 
-**Disponibilité.** La passerelle charge le modèle au démarrage et prolonge son maintien toutes les 30 s (`keep_alive` de 5 min). `/health/ready` répond 200 quand `/api/ps` le montre chargé.
+**Disponibilité.** La passerelle charge le modèle au démarrage et prolonge son maintien toutes les 30 s (`keep_alive` de 5 min). Après le premier chargement, elle résume un texte fixe synthétique en occupant la place active, dans le délai de chargement (5 min) : la première inférence d'un moteur dont le cache de calcul est vide dépasse l'échéance d'une demande. Un échec est retenté au cycle suivant. `/health/ready` répond 200 quand cet échauffement a réussi et que `/api/ps` montre le modèle chargé.
 
 Codes 400/401/403/413/415/422/429/502/503/504 associés respectivement à INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, TOO_LARGE, UNSUPPORTED_MEDIA, CONTEXT_LIMIT, BUSY, BAD_RESPONSE, UNAVAILABLE, TIMEOUT.
 
@@ -32,7 +32,7 @@ Codes 400/401/403/413/415/422/429/502/503/504 associés respectivement à INVALI
 
 1 traitement actif, 4 en file FIFO, 10 s d’attente maximale, 30 s au total depuis réception, connexion plafonnée à 2 s dans le temps restant. Attente en file épuisée = 429. Échéance globale = 504. Fixer pour le pilote ARGOS une échéance inférieure à son délai client, marge réseau comprise. [Mesures](../../../docs/benchmarks/m1/mesures-passerelle.md) : la pire file observée attend 8,5 s.
 
-Le modèle reste en mémoire graphique tant que la passerelle tourne, puis 5 min. La vérification du cloud exige un Ollama qui expose `/api/status` et démarré avec `OLLAMA_NO_CLOUD=1`. Une consigne glissée en note à l'assistant est encore suivie dans un essai ajouté sur dix.
+Le modèle reste en mémoire graphique tant que la passerelle tourne, puis 5 min. L'échauffement a lieu une fois par processus : un moteur recréé sans son cache de calcul pendant que la passerelle tourne n'est pas réchauffé. La vérification du cloud exige un Ollama qui expose `/api/status` et démarré avec `OLLAMA_NO_CLOUD=1`. Une consigne glissée en note à l'assistant est encore suivie dans un essai ajouté sur dix.
 
 ## Migration Plan
 

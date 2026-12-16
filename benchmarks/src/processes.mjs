@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -30,6 +30,17 @@ export const portOpen = (port) => new Promise((resolve) => {
   socket.once('error', () => resolve(false));
 });
 
+const resolvedExecutables = new Map();
+
+/** Absolute path of an executable, resolved once, so that no child process is found through PATH lookups at spawn time. */
+export function resolveExecutable(name) {
+  if (!resolvedExecutables.has(name)) {
+    const finder = windows ? join(process.env.SystemRoot ?? String.raw`C:\Windows`, 'System32', 'where.exe') : '/usr/bin/which';
+    resolvedExecutables.set(name, spawnSync(finder, [name], { encoding: 'utf8' }).stdout.split(/\r?\n/)[0].trim());
+  }
+  return resolvedExecutables.get(name);
+}
+
 /** Starts a process owned by the bench, with its output kept in the ignored work directory. */
 export async function startProcess({ id, file, args, env, port, ready, timeoutMs = 120_000 }) {
   if (await portOpen(port)) throw new Error(`Le port ${port} est déjà occupé : ${id} n'est pas démarré`);
@@ -37,6 +48,9 @@ export async function startProcess({ id, file, args, env, port, ready, timeoutMs
   mkdirSync(join(workDir, 'logs'), { recursive: true });
   mkdirSync(cwd, { recursive: true });
   const logFile = join(workDir, 'logs', `${id}.log`);
+  // The log file keeps every run; the output of this run starts after what it already holds.
+  const offset = existsSync(logFile) ? statSync(logFile).size : 0;
+  const output = () => readFileSync(logFile).subarray(offset).toString('utf8');
   const log = createWriteStream(logFile, { flags: 'a' });
   const startedAt = performance.now();
   const child = spawn(file, args, { cwd, env: cleanEnvironment(env), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: !windows });
@@ -62,7 +76,7 @@ export async function startProcess({ id, file, args, env, port, ready, timeoutMs
     }
     await sleep(25);
   }
-  return { id, pid: child.pid, url, logFile, cwd, demarrage_ms: performance.now() - startedAt, stop: () => stopTree(child, log) };
+  return { id, pid: child.pid, url, logFile, output, cwd, demarrage_ms: performance.now() - startedAt, stop: () => stopTree(child, log) };
 }
 
 /** Stops only the tree of a process started by the bench. */

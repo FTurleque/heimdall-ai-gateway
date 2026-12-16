@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { argosMessage, countEngineCalls, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, verdict } from '../src/qualification.mjs';
+import { aiCallRows, argosMessage, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, verdict } from '../src/qualification.mjs';
 import { createSimulator } from '../src/simulator.mjs';
 
 test('les appels au moteur se comptent sur les seules lignes POST /api/chat', () => {
@@ -12,6 +12,31 @@ test('les appels au moteur se comptent sur les seules lignes POST /api/chat', ()
   ].join('\n');
   assert.equal(countEngineCalls(log), 2);
   assert.equal(countEngineCalls(''), 0);
+});
+
+test('les chargements et inférences du moteur se relèvent avec leur statut et leur durée', () => {
+  const log = [
+    'heimdall-ollama-1  | [GIN] 2026/12/15 - 17:02:51 | 200 |         1m43s |      172.20.0.3 | POST     "/api/generate"',
+    'heimdall-ollama-1  | [GIN] 2026/12/15 - 17:02:52 | 200 |         2.5ms |      172.20.0.3 | GET      "/api/ps"',
+    'heimdall-ollama-1  | [GIN] 2026/12/15 - 17:04:54 | 500 |       2m0.25s |      172.20.0.3 | POST     "/api/chat"',
+    '[GIN] 2026/12/15 - 17:05:00 | 200 |    342.1556ms |       127.0.0.1 | POST     "/api/chat"',
+    '[GIN] 2026/12/15 - 17:05:01 | 200 |      512.4µs |       127.0.0.1 | POST     "/api/generate"',
+  ].join('\n');
+  assert.deepEqual(engineRequests(log), [
+    { route: 'generate', statut: 200, duree_ms: 103000 },
+    { route: 'chat', statut: 500, duree_ms: 120250 },
+    { route: 'chat', statut: 200, duree_ms: 343 },
+    { route: 'generate', statut: 200, duree_ms: 1 },
+  ]);
+  assert.deepEqual(engineRequests(''), []);
+});
+
+test('le journal des appels IA d’ARGOS se lit ligne par ligne', () => {
+  assert.deepEqual(aiCallRows('resume-alerte|HEIMDALL|PRODUIT|2\r\nresume-avis|HEIMDALL|INDISPONIBLE|1\n'), [
+    { tache: 'resume-alerte', fournisseur: 'HEIMDALL', issue: 'PRODUIT', nombre: 2 },
+    { tache: 'resume-avis', fournisseur: 'HEIMDALL', issue: 'INDISPONIBLE', nombre: 1 },
+  ]);
+  assert.deepEqual(aiCallRows(''), []);
 });
 
 test('une fuite se nomme sans jamais rendre la valeur', () => {

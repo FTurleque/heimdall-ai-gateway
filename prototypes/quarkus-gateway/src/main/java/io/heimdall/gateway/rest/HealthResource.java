@@ -1,6 +1,6 @@
 package io.heimdall.gateway.rest;
 
-import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.application.ModelKeeper;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -10,10 +10,10 @@ import jakarta.ws.rs.core.Response;
 @Path("/health")
 public class HealthResource {
 
-    private final InferencePort inference;
+    private final ModelKeeper keeper;
 
-    public HealthResource(InferencePort inference) {
-        this.inference = inference;
+    public HealthResource(ModelKeeper keeper) {
+        this.keeper = keeper;
     }
 
     @GET
@@ -26,6 +26,6 @@ public class HealthResource {
     @Path("/ready")
     @RunOnVirtualThread
     public Response ready() {
-        return Response.status(inference.ready() ? 200 : 503).build();
+        return Response.status(keeper.ready() ? 200 : 503).build();
     }
 }

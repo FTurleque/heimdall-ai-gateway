@@ -1,6 +1,7 @@
 package io.heimdall.gateway.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.heimdall.gateway.application.ModelKeeper;
 import io.heimdall.gateway.application.SummarizeUseCase;
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Client;
@@ -29,6 +30,12 @@ public class GatewayFactory {
         return new OllamaAdapter(new OllamaAdapter.Settings(engine.url(), engine.allowedHosts().orElse(Set.of()), engine.model(),
                 engine.instruction(), engine.messageTemplate(), engine.contextTokens(), engine.outputTokens(), engine.seed(),
                 engine.keepAlive(), engine.loadTimeout()), json);
+    }
+
+    @Produces
+    @Singleton
+    ModelKeeper modelKeeper(GatewayConfig config, AdmissionGate gate, InferencePort inference) {
+        return new ModelKeeper(inference, gate, config.engine().refreshPeriod(), config.engine().loadTimeout());
     }
 
     @Produces

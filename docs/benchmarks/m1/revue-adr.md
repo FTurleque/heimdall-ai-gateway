@@ -1,10 +1,10 @@
 # Revue d'ARCH-002 et de SEC-001 à la fin de M1
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-15  
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-16  
 > **But** : Relire ARCH-002 et SEC-001 avec les preuves de H-10 et proposer leur révision au propriétaire.
 
-[ARCH-002](../../architecture/adr/ARCH-002-frontiere-entre-metier-et-inference.md) et [SEC-001](../../architecture/adr/SEC-001-traitement-local-et-acces-distant.md) restent **Proposé**. Cette revue ne modifie ni l'un ni l'autre : elle liste ce que les preuves soutiennent, ce qu'elles ne soutiennent pas et le texte que le propriétaire peut adopter. Preuves : [Windows](qualification-windows.md), [Compose](qualification-compose.md), [synthèse](qualification.md).
+[ARCH-002](../../architecture/adr/ARCH-002-frontiere-entre-metier-et-inference.md) et [SEC-001](../../architecture/adr/SEC-001-traitement-local-et-acces-distant.md) restent **Proposé**. Cette revue ne modifie ni l'un ni l'autre : elle liste ce que les preuves soutiennent, ce qu'elles ne soutiennent pas et le texte que le propriétaire peut adopter. Preuves : [Windows](qualification-windows.md), [Compose](qualification-compose.md), [recette avec ARGOS](recette-argos.md), [synthèse](qualification.md).
 
 ## ARCH-002 — Frontière entre métier et inférence
 
@@ -16,7 +16,7 @@
 | Retour arrière par option de configuration | T10 côté passerelle : la passerelle coupée, le chemin direct répond et le moteur reçoit une seule demande ; une demande en vol n'est pas renvoyée. Côté ARGOS : `RetourOllamaTest`, non rejoué ici. | Soutenu côté passerelle, partiel côté ARGOS |
 | « Le résumé et le calcul de vecteurs » | Seul le résumé existe. `POST /v1/vectors` est proposé dans le contrat, non réalisé ; DATA-001 reste proposé. | **Non soutenu** : la décision engage une opération sans preuve |
 | Règle `contract-exposes-no-routing-choice` | Avertissement aujourd'hui ; bloquante à l'acceptation. | À activer avec la décision |
-| Validation « mode dégradé ARGOS (T01, T03, T05, T10) » | T01, T03, T10 prouvés. T05 : la collecte réelle d'ARGOS sans passerelle n'est pas essayée. | Partiel |
+| Validation « mode dégradé ARGOS (T01, T03, T05, T10) » | T01, T03, T10 prouvés sur la passerelle ; T05 prouvé avec une ARGOS d'essai, collecte réelle et passerelle arrêtée. | Soutenu |
 
 **Deux écarts que le texte actuel ne dit pas.**
 
@@ -29,7 +29,7 @@
 - *Do's* : ajouter « Accepter un schéma de sortie du client seulement dans le sous-ensemble fermé et borné du contrat (aucune référence, 4 096 octets, cinq niveaux) ».
 - *Consequences / Negative* : ajouter « Une application dont certaines tâches ont leurs propres consignes garde un chemin direct pour elles (ARGOS : quatre tâches sur sept) ».
 - *Compliance* : garder la règle `contract-exposes-no-routing-choice` et la rendre bloquante à l'acceptation.
-- *Validation* : T05 reste à compléter par la collecte réelle d'ARGOS ; le préciser plutôt que de laisser croire qu'il est prouvé.
+- *Validation* : T05 est prouvé avec une ARGOS d'essai ; préciser que l'installation d'ARGOS du porteur n'est pas essayée.
 
 **Recommandation** : accepter ARCH-002 restreint au résumé, avec ces ajustements.
 
@@ -48,7 +48,7 @@
 
 - L'exception d'hôte nommé de Compose (STATUS : « SEC-001 se tranche à H-10, avec l'exception d'hôte nommé ») existe dans le code (`EngineAddress`) mais pas dans l'ADR. Elle n'est sûre que si le nom désigne un conteneur d'un réseau Docker interne.
 - Le jeton d'un client passe par une variable d'environnement : `docker inspect` le montre à quiconque pilote Docker sur le poste. Les logs et les réponses ne le contiennent pas (balayage des journaux : aucune fuite).
-- La passerelle écoute en clair. ARGOS refuse `http` hors de la boucle locale : un ARGOS en conteneur ne peut pas joindre la passerelle sans une modification d'ARGOS ([synthèse](qualification.md#modifications-dargos)).
+- La passerelle écoute en clair. ARGOS n'accepte `http` hors de la boucle locale que vers un hôte déclaré ([synthèse](qualification.md#adresse-découte-face-à-un-argos-en-conteneur)).
 
 **Modification proposée** (l'ADR n'est pas modifié) :
 

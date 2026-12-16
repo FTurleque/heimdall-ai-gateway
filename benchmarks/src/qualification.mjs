@@ -4,6 +4,27 @@
 /** Counts the inference requests an Ollama log shows: one GIN line per `POST /api/chat`. */
 export const countEngineCalls = (log) => (log.match(/\|\s*POST\s+"\/api\/chat"/g) ?? []).length;
 
+const UNIT_MS = { h: 3_600_000, m: 60_000, s: 1000, ms: 1, 'µs': 0.001 };
+
+/** Milliseconds of a Go duration such as `1m43s`, `342.1ms` or `512.4µs`. */
+const milliseconds = (duration) => {
+  // Splitting on the units alternates values and units, in one pass over the text.
+  const parts = duration.split(/(ms|µs|h|m|s)/);
+  let total = 0;
+  for (let index = 0; index + 1 < parts.length; index += 2) total += Number(parts[index]) * UNIT_MS[parts[index + 1]];
+  return total;
+};
+
+/** Loads and inferences of an Ollama access log, in order, rounded up to the millisecond. */
+export const engineRequests = (log) => [...log.matchAll(/\|\s*(\d{3})\s*\|\s*(\S+)\s*\|[^|\n]*\|\s*POST\s+"\/api\/(generate|chat)"/g)]
+  .map(([, status, duration, route]) => ({ route, statut: Number(status), duree_ms: Math.ceil(milliseconds(duration)) }));
+
+/** Rows of `tache|fournisseur|issue|nombre`, as `psql -t -A` prints the AI call journal of ARGOS. */
+export const aiCallRows = (output) => output.split(/\r?\n/).filter(Boolean).map((line) => {
+  const [tache, fournisseur, issue, count] = line.split('|');
+  return { tache, fournisseur, issue, nombre: Number(count) };
+});
+
 /** Names of the secrets found in any of the texts. Values are never returned. */
 export function leakedSecrets(texts, secrets) {
   return Object.entries(secrets).filter(([, value]) => value && texts.some((text) => text.includes(value))).map(([name]) => name);
