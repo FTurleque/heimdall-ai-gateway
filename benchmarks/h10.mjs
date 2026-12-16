@@ -99,7 +99,7 @@ async function windowsProfile() {
   samplers.passerelle = startSampler(real.pid);
   const startedAt = performance.now();
   const readyMs = await untilReady(real.url);
-  const startupRequests = engineRequests(readFileSync(ollama.logFile, 'utf8'));
+  const startupRequests = engineRequests(ollama.output());
   const sim = await gateway('h10-passerelle-sim', 8096, simUrl, { model: parameters.modele_simule });
   const noClient = await gateway('h10-passerelle-sans-client', 8097, ollama.url, {}, false);
   const noCloud = await gateway('h10-passerelle-cloud-actif', 8098, NATIVE_OLLAMA);
