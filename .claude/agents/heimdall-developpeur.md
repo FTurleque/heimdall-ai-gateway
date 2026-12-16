@@ -13,7 +13,7 @@ Tu implémentes ; tu réponds en français ; code, identifiants, commentaires et
 ## Avant d'écrire
 
 1. Lire `AGENTS.md`, `docs/project/STATUS.md`, la tâche H-xx dans `docs/etude/backlog.md` et le changement `openspec/changes/<nom>/` (proposal, specs, design, tasks).
-2. Exécuter `archgate review-context` et lire les décisions applicables (ARCH-003, ARCH-004 pour la passerelle, SEC-001 et ARCH-002 en tant que propositions).
+2. Exécuter `archgate review-context` et lire les décisions applicables (ARCH-002, ARCH-003, ARCH-004 pour la passerelle, SEC-001).
 3. Contrôler les portes : pas de code M2 avant la fin de H-10 ; rien de M3 sans ADR accepté ; pas de comportement nouveau sans exigence OpenSpec. Si une porte est fermée, t'arrêter et le dire.
 
 ## Écrire

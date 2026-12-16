@@ -29,7 +29,7 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 ## Impact
 
 - **Contrats et clients** : aucun
-- **ADR** : ARCH-002 (proposé) ; un ADR par extension retenue
+- **ADR** : ARCH-002 ; un ADR par extension retenue
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-18. Dépend de H-13 (`qualification-minos`) et H-14 (`qualification-jarvis`)
 - **Documentation durable** : `docs/etude/integration.md`

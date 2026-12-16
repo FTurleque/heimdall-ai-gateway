@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-17  
 > **But** : Relire ARCH-002 et SEC-001 avec les preuves de H-10 et consigner la décision du propriétaire.
 
-Le propriétaire accepte [ARCH-002](../../architecture/adr/ARCH-002-frontiere-entre-metier-et-inference.md), limité au résumé, et [SEC-001](../../architecture/adr/SEC-001-traitement-local-et-acces-distant.md) pour M1, avec les ajustements ci-dessous (réponse du 17 décembre 2026). Leur texte porte ces ajustements ; leur statut reste **Proposé** tant que la modification du statut n'est pas autorisée par `HEIMDALL_ADR_DECISION`. Preuves : [Windows](qualification-windows.md), [Compose](qualification-compose.md), [recette avec ARGOS](recette-argos.md), [synthèse](qualification.md).
+Le propriétaire accepte [ARCH-002](../../architecture/adr/ARCH-002-frontiere-entre-metier-et-inference.md), limité au résumé, et [SEC-001](../../architecture/adr/SEC-001-traitement-local-et-acces-distant.md) pour M1, avec les ajustements ci-dessous (réponse du 17 décembre 2026). Les deux sont au statut **Accepté** et leur texte porte ces ajustements. Preuves : [Windows](qualification-windows.md), [Compose](qualification-compose.md), [recette avec ARGOS](recette-argos.md), [synthèse](qualification.md).
 
 ## ARCH-002 — Frontière entre métier et inférence
 

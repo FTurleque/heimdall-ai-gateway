@@ -34,7 +34,7 @@ Aucune.
 ## Impact
 
 - **Contrats et clients** : aucun ; `docs/api/heimdall.yaml` inchangé
-- **ADR** : ARCH-003 (accepté) borne la construction à M1 et attend à H-10 une deuxième application ; ARCH-002 et SEC-001 sont des [Proposition]
+- **ADR** : ARCH-003 (accepté) borne la construction à M1 et attend à H-10 une deuxième application ; ARCH-002 et SEC-001 sont acceptés
 - **Dépendances et licences** : aucune dépendance de la passerelle ; l'adaptateur de mesure vit dans `benchmarks/`
 - **Tâches du backlog** : H-19, à autoriser par le propriétaire. La mesure de partage utilise la passerelle de H-10
 - **Documentation durable** : `docs/benchmarks/`

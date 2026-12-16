@@ -31,7 +31,7 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 ## Impact
 
 - **Contrats et clients** : aucun champ ajouté ; le client ne choisit pas le fournisseur
-- **ADR** : SEC-001 (proposé), à accepter au préalable ; un ADR pour le choix du fournisseur
+- **ADR** : la partie M3 de SEC-001 (proposée), à accepter au préalable ; un ADR pour le choix du fournisseur
 - **Dépendances et licences** : API du fournisseur retenu ; conditions d'utilisation et de conservation à relever
 - **Tâches du backlog** : H-17. Dépend de H-16 (`acces-distant`)
 - **Documentation durable** : `docs/etude/exploitation.md`

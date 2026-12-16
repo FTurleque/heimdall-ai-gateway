@@ -30,9 +30,11 @@ Un modèle accessible sur un serveur local peut dépendre de services distants. 
 
 ## Decision
 
-**Statut : Proposé (2026-12-13).** Décideur : propriétaire du projet.
+**Statut : Accepté (2026-12-17).** Décideur : propriétaire du projet. L'acceptation porte sur M1 ; l'engagement de M3 reste proposé.
 
-Désactiver le cloud Ollama en M1. Le moteur se trouve sur la boucle locale, ou sur un hôte nommé d'un réseau de conteneurs interne, sans route sortante, dont le nom figure dans une liste d'hôtes admis. En M3, exiger une permission positive par client, tâche, catégorie de données et fournisseur. Appliquer la politique la plus restrictive.
+Désactiver le cloud Ollama en M1. Le moteur se trouve sur la boucle locale, ou sur un hôte nommé d'un réseau de conteneurs interne, sans route sortante, dont le nom figure dans une liste d'hôtes admis.
+
+**Proposé pour M3, hors de l'acceptation** : exiger une permission positive par client, tâche, catégorie de données et fournisseur, et appliquer la politique la plus restrictive.
 
 ## Do's and Don'ts
 
@@ -71,7 +73,7 @@ Désactiver le cloud Ollama en M1. Le moteur se trouve sur la boucle locale, ou 
 
 ### Automated Enforcement
 
-- Règle `engine-defaults-to-loopback` (avertissement) : la configuration du prototype ne désigne par défaut que la boucle locale. Elle devient bloquante à l'acceptation.
+- Règle `engine-defaults-to-loopback` : la configuration du prototype ne désigne par défaut que la boucle locale.
 
 ### Manual Enforcement
 

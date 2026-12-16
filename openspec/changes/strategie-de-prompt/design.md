@@ -56,7 +56,7 @@ Le cumul de configuration (PRS-04) est refusé avant ce flux, au démarrage.
 
 ## Sécurité et confidentialité
 
-Une instruction intégrée n'est jamais journalisée ni recopiée dans un rapport. Le refus de PRS-04 nomme l'opération et le profil, jamais le texte. Le client ne choisit ni profil ni stratégie (ARCH-002, proposé).
+Une instruction intégrée n'est jamais journalisée ni recopiée dans un rapport. Le refus de PRS-04 nomme l'opération et le profil, jamais le texte. Le client ne choisit ni profil ni stratégie (ARCH-002).
 
 ## Concurrence et admission
 

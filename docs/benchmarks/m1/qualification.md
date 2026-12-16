@@ -79,7 +79,7 @@ La recette avec ARGOS a ses propres [prérequis](recette-argos.md#rejouer).
 | Réseau `clients` sans traduction d'adresse sortante, `inference` interne | Docker Desktop ne publie pas de port depuis un réseau interne |
 | Ports 18087 et 18088 pour les passerelles négatives | 8088 est tenu par le conteneur ARGOS du porteur |
 | Sonde de sortie réseau non lancée | Elle viserait une destination hors de la boucle locale |
-| ARCH-002 et SEC-001 laissés « Proposé » | Seul le propriétaire décide |
+| ARCH-002 et SEC-001 non modifiés par la qualification | Seul le propriétaire décide ([revue](revue-adr.md)) |
 
 ## Suites
 

@@ -30,7 +30,7 @@ Les applications ont déjà leurs quotas et leurs règles de continuité. Les d�
 
 ## Decision
 
-**Statut : Proposé (2026-12-13).** Décideur : propriétaire du projet.
+**Statut : Accepté (2026-12-17).** Décideur : propriétaire du projet.
 
 Conserver les quotas par espace chez ARGOS. Exposer des opérations étroites et versionnées, avec identité serveur et erreurs stables. L'opération exposée est le résumé ; le calcul de vecteurs est proposé séparément ([DATA-001](DATA-001-compatibilite-vectorielle.md), H-12) et ne devient une opération exposée qu'avec sa propre décision. Ne pas exposer une URL libre ni relayer arbitrairement le protocole fournisseur.
 
@@ -68,7 +68,7 @@ Conserver les quotas par espace chez ARGOS. Exposer des opérations étroites et
 
 ### Automated Enforcement
 
-- Règle `contract-exposes-no-routing-choice` (avertissement) : les schémas d'entrée d'OpenAPI refusent les propriétés inconnues et ne déclarent aucun choix de routage.
+- Règle `contract-exposes-no-routing-choice` : les schémas d'entrée d'OpenAPI refusent les propriétés inconnues et ne déclarent aucun choix de routage.
 - `ArchitectureTest` (ArchUnit) contrôle la direction des dépendances Java du prototype.
 
 ### Manual Enforcement
@@ -82,6 +82,6 @@ Conserver les quotas par espace chez ARGOS. Exposer des opérations étroites et
 
 ## References
 
-- [Contrat proposé](../../api/heimdall.yaml) · [Intégration des clients](../../etude/integration.md) · Changement OpenSpec `contrat-vectoriel`
+- [Contrat](../../api/heimdall.yaml) · [Intégration des clients](../../etude/integration.md) · Changement OpenSpec `contrat-vectoriel`
 - Vue : [§3](../arc42/03-contexte-perimetre.md) · Scénarios : [QS-06](../quality/scenarios.md#qs-06), [QS-08](../quality/scenarios.md#qs-08)
 - Remplace : — · Remplacé par : —

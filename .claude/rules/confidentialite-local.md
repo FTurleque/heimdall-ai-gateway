@@ -1,6 +1,6 @@
 # Confidentialité et traitement local
 
-Source de vérité : [SEC-001](../../docs/architecture/adr/SEC-001-traitement-local-et-acces-distant.md) (proposé), [ARCH-003](../../docs/architecture/adr/ARCH-003-reprise-jusqu-a-m1.md), contrôle `privacy` de `scripts/foundation/verify.mjs`.
+Source de vérité : [SEC-001](../../docs/architecture/adr/SEC-001-traitement-local-et-acces-distant.md), [ARCH-003](../../docs/architecture/adr/ARCH-003-reprise-jusqu-a-m1.md), contrôle `privacy` de `scripts/foundation/verify.mjs`.
 
 - **Aucun contenu métier, jeton ni résumé** dans un journal, un rapport, un test, un exemple ou un commit. Le corpus est synthétique ; les données publiées sont des statuts, des compteurs et des durées.
 - **Valeurs fictives évidentes** pour tout secret d'exemple (`<jeton>`) ; jamais un secret réel ni un chemin personnel (`C:\Users\<nom>`, `/home/<nom>`), même en commentaire.
