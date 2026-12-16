@@ -18,7 +18,7 @@ Au 17 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | Contrôle | Résultat |
 | --- | --- |
 | `scripts/foundation/verify` sur un clone propre, Windows | Conforme ; dix contrôles |
-| Tests négatifs des fondations | 16 sur 16 |
+| Tests négatifs des fondations | 17 sur 17 |
 | Tests du banc | 37 sur 37 |
 | `mvn verify -Pmutation`, Windows | 53 tests ; 113 mutants détectés sur 124 ; SpotBugs sans alerte |
 | Gitleaks 8.30.1 sur l'historique | Aucune fuite |
