@@ -34,9 +34,8 @@ Thumbs.db
 .archgate/rules.d.ts
 docs/architecture/rules.d.ts
 
-# Assistants : réglages et mémoires propres au poste
+# Assistants : réglages propres au poste
 .claude/settings.local.json
-.claude/agent-memory/
 /.claude/worktrees/
 
 # Outils épinglés et espaces de travail reconstruits par les scripts
