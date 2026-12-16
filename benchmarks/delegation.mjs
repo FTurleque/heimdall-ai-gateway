@@ -189,23 +189,32 @@ async function chargeMixte() {
     let count = 0;
     while (!stopping) {
       const mission = missions[count % missions.length];
-      const adapter = createAdapter({ engineUrl: engine.url, engineLog: engine.logFile, model: SETTINGS.modele_local, root: join(root, mission.id), statsFile: callsFile, session: `charge-${count}` });
+      const adapter = createAdapter({
+        engineUrl: engine.url, engineLog: engine.logFile, model: SETTINGS.modele_local,
+        root: join(root, mission.id), statsFile: callsFile, session: `charge-${count}`,
+      });
       try {
         await adapter.delegate({ fichiers: Object.keys(mission.fichiers), consigne: mission.consigne });
         succeeded += 1;
       } catch (error) {
         lastError = error;
-        // A failed delegation adds no engine load: wait for a real deadline so that the summary flow keeps running.
+        // A failed delegation adds no engine load: the loop sleeps one second so that timers and the summary flow keep running.
         await sleep(1000);
       }
       count += 1;
     }
   })();
-  await sleep(5000);
-  const mixte = await flow(gateway.url, token, articles);
-  stopping = true;
-  await delegations;
-  if (succeeded === 0) throw new Error(`Aucune délégation réussie pendant la charge mixte : mesure invalide (${lastError?.message ?? 'cause inconnue'})`);
+  let mixte;
+  try {
+    await sleep(5000);
+    mixte = await flow(gateway.url, token, articles);
+  } finally {
+    stopping = true;
+    await delegations;
+  }
+  if (succeeded === 0) {
+    throw new Error(`Aucune délégation réussie pendant la charge mixte : mesure invalide (${lastError?.message ?? 'cause inconnue'})`);
+  }
   console.log(`Résumés avec délégations : ${mixte.reussies}/${mixte.demandes}, p95 ${mixte.p95_ms} ms`);
   const calls = readJsonLines(callsFile);
   writePublished(MIXED, {
@@ -238,7 +247,7 @@ function rapport() {
     { id, mission, chemin, essai, debut, issue, tours, duree_ms, cout_usd, jetons_claude, modeles, refus_permissions, faits_trouves, faits_attendus, inventions, modele_principal }));
   writePublished(join(OUT, 'resultats.json'), { genere_le: new Date().toISOString(), commande: 'node benchmarks/delegation.mjs rapport', manifeste: 'manifeste.json', sessions: published, agregats: byPath, verdict: result });
   const lines = ['# Synthèse générée — étude de délégation (H-19)', '', `Générée par \`node benchmarks/delegation.mjs rapport\` le ${new Date().toISOString().slice(0, 10)}. Mesures brutes : [resultats.json](resultats.json). Ne pas modifier à la main.`, '',
-    '## Par chemin', '', '| Chemin | Jetons Claude (somme des médianes) | Coût USD (somme des médianes) | Inventions critiques | Sessions en échec |', '| --- | ---: | ---: | ---: | ---: |',
+    '## Par chemin', '', '| Chemin | Jetons Claude (somme des médianes) | Coût USD (somme des médianes) | Inventions détectées (automatique) | Sessions en échec |', '| --- | ---: | ---: | ---: | ---: |',
     ...PATHS.map((p) => `| ${p} | ${cell(byPath[p].jetons_claude)} | ${cell(byPath[p].cout_usd === null ? null : Math.round(byPath[p].cout_usd * 100) / 100)} | ${cell(byPath[p].inventions)} | ${byPath[p].echecs} |`), '',
     '## Par mission', '', '| Mission | Chemin | Réussies | Jetons Claude (médiane) | Durée médiane (s) | Tours (médiane) | Faits (médiane / attendus) | Inventions | Délégations (erreurs) |', '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'];
   for (const { id } of missions) {
