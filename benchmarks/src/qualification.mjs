@@ -7,8 +7,13 @@ export const countEngineCalls = (log) => (log.match(/\|\s*POST\s+"\/api\/chat"/g
 const UNIT_MS = { h: 3_600_000, m: 60_000, s: 1000, ms: 1, 'µs': 0.001 };
 
 /** Milliseconds of a Go duration such as `1m43s`, `342.1ms` or `512.4µs`. */
-const milliseconds = (duration) => [...duration.matchAll(/([\d.]+)(ms|µs|h|m|s)/g)]
-  .reduce((total, [, value, unit]) => total + Number(value) * UNIT_MS[unit], 0);
+const milliseconds = (duration) => {
+  // Splitting on the units alternates values and units, in one pass over the text.
+  const parts = duration.split(/(ms|µs|h|m|s)/);
+  let total = 0;
+  for (let index = 0; index + 1 < parts.length; index += 2) total += Number(parts[index]) * UNIT_MS[parts[index + 1]];
+  return total;
+};
 
 /** Loads and inferences of an Ollama access log, in order, rounded up to the millisecond. */
 export const engineRequests = (log) => [...log.matchAll(/\|\s*(\d{3})\s*\|\s*(\S+)\s*\|[^|\n]*\|\s*POST\s+"\/api\/(generate|chat)"/g)]
