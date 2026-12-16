@@ -67,6 +67,7 @@ for (const [name, check, file, change] of CASES) {
     else {
       const changed = change(original ?? '');
       assert.notEqual(changed, original, 'la modification est sans effet');
+      fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, changed);
     }
     try {

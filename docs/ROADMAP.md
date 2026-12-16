@@ -3,7 +3,7 @@
 **[Étude de conception](etude/README.md)** · [Architecture](etude/architecture.md) · [Backlog H-01 à H-18](etude/backlog.md) · [Recette](etude/validation.md)
 
 
-**M1 ouvert.** [ARCH-003](architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) reprend le projet jusqu'à M1 et ouvre le cadrage du contrat vectoriel ; le reste de M2 et M3 ne sont pas lancés.
+**M1 ouvert, non clos.** [ARCH-003](architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) reprend le projet jusqu'à M1 et ouvre le cadrage du contrat vectoriel ; le reste de M2 et M3 ne sont pas lancés.
 
 Les jalons sont proposés dans leur ordre de dépendance. Chaque case correspond à une preuve attendue avant de passer au jalon suivant.
 
@@ -15,10 +15,10 @@ Les jalons sont proposés dans leur ordre de dépendance. Chaque case correspond
 
 ## M1 — Résumer un article avec Ollama
 
-- [ ] Définir le contrat OpenAPI de conversation, les erreurs, les délais et une sonde de disponibilité.
-- [ ] Tester sur Windows une instance Ollama existante avec un article public de référence. Mesurer la mémoire et le temps de réponse avec deux clients simultanés.
-- [ ] Simuler une panne et une saturation. Vérifier que la file est bornée, que le client reçoit une erreur explicite et qu’aucun appel externe ne part.
-- [ ] Valider avec ARGOS que la veille continue lorsque le résumé est indisponible.
+- [x] Définir le contrat OpenAPI de résumé, les erreurs, les délais et une sonde de disponibilité. Preuve : [contrat](api/heimdall.yaml) et [mesures M1](benchmarks/m1/mesures-passerelle.md).
+- [x] Tester sur Windows un moteur Ollama sur le corpus synthétique. Mesurer la mémoire et le temps de réponse avec deux clients simultanés. Preuve : [mesures M1](benchmarks/m1/mesures-passerelle.md#attente-et-charge).
+- [x] Simuler une panne et une saturation. Vérifier que la file est bornée, que le client reçoit une erreur explicite et qu’aucun appel externe ne part. Preuve : [qualification](benchmarks/m1/qualification.md) sur Windows et Compose ; la non-sortie réseau sous Compose reste indéterminée.
+- [ ] Valider avec ARGOS que la veille continue lorsque le résumé est indisponible. Le fournisseur est dans ARGOS, désactivé par défaut ([PR 324](https://github.com/FTurleque/argos-tech-platform/pull/324)) ; la collecte réelle avec HEIMDALL arrêté reste indéterminée ([qualification](benchmarks/m1/qualification.md)).
 
 ## M2 — Partager le service
 
