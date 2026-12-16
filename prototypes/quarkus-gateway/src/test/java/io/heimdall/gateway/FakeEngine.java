@@ -2,6 +2,7 @@ package io.heimdall.gateway;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import io.heimdall.gateway.application.ModelKeeper;
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -44,7 +45,7 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         return System.getProperty("fake-engine." + name);
     }
 
-    /** Inference calls received; loads and probes are not counted. */
+    /** Inference calls of requests received; loads, probes and the warm-up are not counted. */
     static int calls() {
         return Integer.parseInt(get("calls"));
     }
@@ -70,8 +71,14 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
             answer(exchange, "200", "{\"done\":true,\"done_reason\":\"load\"}");
         });
         server.createContext("/api/chat", exchange -> {
+            String request = read(exchange);
+            // Answered at once and apart: the warm-up happens once, whatever the behaviour a test asks for.
+            if (request.contains(ModelKeeper.WARM_UP_TEXT)) {
+                answer(exchange, "200", COMPLETE);
+                return;
+            }
             increment("calls");
-            set("body", read(exchange));
+            set("body", request);
             try {
                 Thread.sleep(Long.parseLong(get("delay")));
             } catch (InterruptedException e) {

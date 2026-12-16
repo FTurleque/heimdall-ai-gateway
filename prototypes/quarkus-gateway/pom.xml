@@ -190,6 +190,7 @@
                 <param>io.heimdall.gateway.SummarizeUseCaseTest</param>
                 <param>io.heimdall.gateway.OutputSchemaTest</param>
                 <param>io.heimdall.gateway.EnginePolicyTest</param>
+                <param>io.heimdall.gateway.ModelKeeperTest</param>
               </targetTests>
               <mutationThreshold>75</mutationThreshold>
               <timestampedReports>false</timestampedReports>

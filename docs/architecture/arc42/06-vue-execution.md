@@ -1,7 +1,7 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.3.0  
-> **LastUpdate** : 2026-12-15  
+> **Version** : 1.4.0  
+> **LastUpdate** : 2026-12-16  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
 Les scénarios 6.1 à 6.5 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est une cible sans code ; les noms sont ceux du [chapitre 3](03-contexte-perimetre.md).
@@ -117,7 +117,7 @@ sequenceDiagram
 
 **Contexte** : démarrage du poste. **Bonne fin** : `/health/ready` répond 200. **Point de non-retour** : aucun, le service ne modifie aucune donnée.
 
-**Type** : `sequenceDiagram` · **Portée** : chargement du modèle et sondes
+**Type** : `sequenceDiagram` · **Portée** : chargement, échauffement du modèle et sondes
 
 ```mermaid
 sequenceDiagram
@@ -133,21 +133,26 @@ sequenceDiagram
         modelKeeper->>ollamaAdapter: Demande le chargement
         ollamaAdapter->>ollama: GET /api/status
         ollamaAdapter->>ollama: POST /api/generate, keep_alive 5 min
+        opt Échauffement non encore réussi
+            modelKeeper->>ollamaAdapter: Demande le résumé d'un texte fixe
+            ollamaAdapter->>ollama: POST /api/chat
+        end
     end
     exploitant->>healthResource: GET /health/live
     healthResource-->>exploitant: 200, processus actif
     exploitant->>healthResource: GET /health/ready
-    healthResource->>ollamaAdapter: Vérifie le modèle
+    healthResource->>modelKeeper: Demande la disponibilité
+    modelKeeper->>ollamaAdapter: Vérifie le modèle
     ollamaAdapter->>ollama: GET /api/status puis GET /api/ps
-    alt Modèle chargé et cloud désactivé
+    alt Échauffement réussi, modèle chargé et cloud désactivé
         ollama-->>ollamaAdapter: Liste contenant le modèle
         healthResource-->>exploitant: 200
-    else Modèle non chargé, cloud actif ou moteur arrêté
+    else Échauffement non réussi, modèle non chargé, cloud actif ou moteur arrêté
         healthResource-->>exploitant: 503
     end
 ```
 
-Une panne du chargement est journalisée quand l'état change, sans contenu.
+Une panne du chargement ou de l'échauffement est journalisée quand l'état change, sans contenu. L'échauffement occupe la place active : une demande arrivée pendant ce temps attend en file.
 
 ## 6.5 Abandon du client
 

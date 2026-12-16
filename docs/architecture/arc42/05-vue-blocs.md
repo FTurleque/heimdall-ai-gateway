@@ -1,7 +1,7 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.3.0  
-> **LastUpdate** : 2026-12-14  
+> **Version** : 1.4.0  
+> **LastUpdate** : 2026-12-16  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
 Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md).
@@ -64,7 +64,7 @@ C4Component
         Component(inferencePort, "«interface» InferencePort", "Java", "Contrat d'inférence du domaine")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
         Component(outputSchema, "OutputSchema", "Java", "Borne le schéma de réponse et vérifie la sortie")
-        Component(modelKeeper, "ModelKeeper", "Java", "Garde le modèle chargé")
+        Component(modelKeeper, "ModelKeeper", "Java", "Charge, échauffe et garde le modèle")
     }
 
     System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
@@ -75,10 +75,11 @@ C4Component
     Rel(summarizeUseCase, clientPolicy, "Vérifie le droit")
     Rel(summarizeUseCase, admissionGate, "Demande une place")
     Rel(summarizeUseCase, inferencePort, "Demande un résumé")
-    Rel(healthResource, inferencePort, "Vérifie le modèle chargé")
+    Rel(healthResource, modelKeeper, "Demande la disponibilité")
     Rel(summaryResource, outputSchema, "Construit le schéma")
     Rel(ollamaAdapter, outputSchema, "Vérifie la sortie")
-    Rel(modelKeeper, inferencePort, "Demande le chargement")
+    Rel(modelKeeper, inferencePort, "Charge, échauffe et vérifie")
+    Rel(modelKeeper, admissionGate, "Occupe la place active")
     Rel(ollamaAdapter, inferencePort, "Implémente")
     Rel(ollamaAdapter, ollama, "Appelle", "HTTP/JSON")
 
@@ -92,13 +93,13 @@ C4Component
 | Composant | Dépendances | Code source (`prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
 | --- | --- | --- |
 | SummaryResource | SummarizeUseCase, OutputSchema | `rest/SummaryResource.java`, erreurs dans `rest/FailureResponses.java`, refus d'un corps trop grand dans `rest/OversizedBody.java` |
-| HealthResource | InferencePort | `rest/HealthResource.java` |
+| HealthResource | ModelKeeper | `rest/HealthResource.java` |
 | SummarizeUseCase | ClientPolicy, AdmissionGate, InferencePort | `application/SummarizeUseCase.java` |
 | ClientPolicy | JDK | `domain/ClientPolicy.java` |
 | AdmissionGate | JDK | `domain/AdmissionGate.java` |
 | InferencePort | JDK | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
 | OutputSchema | JDK | `domain/OutputSchema.java` |
-| ModelKeeper | InferencePort | `application/ModelKeeper.java` |
+| ModelKeeper | InferencePort, AdmissionGate | `application/ModelKeeper.java` |
 | OllamaAdapter | InferencePort, Ollama | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java` |
 
 `rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java` ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, et lance `ModelKeeper`.
@@ -140,6 +141,8 @@ classDiagram
         +accepts(value) boolean
     }
     class ModelKeeper {
+        +start() void
+        +ready() boolean
         +close() void
     }
     class OllamaAdapter {

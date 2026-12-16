@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.ModelKeeper;
+import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.OutputSchema;
@@ -73,7 +74,7 @@ class EnginePolicyTest {
         InferencePort engine = new InferencePort() {
             @Override
             public Answer summarize(String text, OutputSchema schema, Duration remaining) {
-                throw new UnsupportedOperationException();
+                return new Answer.Text("warm-up");
             }
 
             @Override
@@ -89,7 +90,7 @@ class EnginePolicyTest {
                 }
             }
         };
-        try (ModelKeeper keeper = new ModelKeeper(engine, Duration.ofMillis(5))) {
+        try (ModelKeeper keeper = new ModelKeeper(engine, new AdmissionGate(1, 0), Duration.ofMillis(5), Duration.ofSeconds(1))) {
             keeper.start();
             assertTrue(recovered.await(5, TimeUnit.SECONDS));
         }

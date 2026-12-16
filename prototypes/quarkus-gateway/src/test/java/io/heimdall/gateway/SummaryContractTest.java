@@ -299,8 +299,13 @@ class SummaryContractTest {
     }
 
     @Test
-    void isReadyOnceTheModelIsLoaded() {
+    void isReadyOnceTheModelIsLoadedAndWarmedUp() throws InterruptedException {
         given().get("/health/live").then().statusCode(200);
+        // The warm-up runs in the background after start-up.
+        long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+        while (given().get("/health/ready").statusCode() != 200 && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
         given().get("/health/ready").then().statusCode(200);
         FakeEngine.set("loaded", "{\"models\":[{\"name\":\"other\"}]}");
         given().get("/health/ready").then().statusCode(503);

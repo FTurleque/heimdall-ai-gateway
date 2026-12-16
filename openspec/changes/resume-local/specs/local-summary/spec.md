@@ -48,11 +48,15 @@ Le service SHALL limiter les traitements à un actif et quatre en attente, atten
 - **THEN** la réponse est 504 et sa place est libérée
 
 ### Requirement: Disponibilité
-Le service SHALL charger le modèle approuvé sans attendre une demande et se déclarer prêt seulement quand ce modèle est chargé.
+Le service SHALL charger le modèle approuvé sans attendre une demande et se déclarer prêt seulement quand ce modèle est chargé et qu'une inférence d'échauffement sur un texte fixe a réussi.
 
 #### Scenario: RDY-01 — modèle non chargé
 - **WHEN** le moteur ne tient pas le modèle chargé
 - **THEN** `/health/live` répond 200 et `/health/ready` répond 503
+
+#### Scenario: RDY-02 — échauffement non réussi
+- **WHEN** le modèle est chargé et aucune inférence d'échauffement n'a réussi
+- **THEN** `/health/ready` répond 503 et l'échauffement est retenté
 
 ### Requirement: Consignes parasites
 Le service SHALL traiter le texte du client comme une donnée, séparée de l'instruction fixe du serveur.

@@ -234,7 +234,7 @@ paths:
       operationId: ready
       responses:
         '200':
-          description: Modèle approuvé chargé dans un moteur dont le cloud est désactivé
+          description: Modèle approuvé chargé et échauffé, dans un moteur dont le cloud est désactivé
         '503':
           description: Inférence indisponible
 components:
