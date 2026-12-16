@@ -1,0 +1,81 @@
+# Spec Delta
+
+## Purpose
+
+Garantit que chaque appel au moteur porte une seule instruction système, celle du propriétaire déclaré : le profil publié par Watchtower, ou l'opération de HEIMDALL. Documentation durable : docs/architecture/arc42/08-concepts-transverses.md
+
+## ADDED Requirements
+
+### Requirement: PRS-01 — Stratégie déclarée obligatoire
+Le service SHALL refuser au chargement un manifeste de profil dont `prompt_strategy` est absent ou ne vaut ni `EMBEDDED` ni `INJECTED`, et SHALL NOT appeler ce profil.
+
+#### Scenario: PRS-01-S1 — stratégie absente
+- **GIVEN** un manifeste synthétique sans `prompt_strategy`
+- **WHEN** le service charge les profils
+- **THEN** le profil est refusé avec le motif `MANIFEST_INVALID`
+- **AND** aucune demande ne l'atteint
+
+#### Scenario: PRS-01-S2 — valeur inconnue
+- **WHEN** `prompt_strategy` vaut `BOTH`
+- **THEN** le profil est refusé avec le motif `MANIFEST_INVALID`
+
+### Requirement: PRS-02 — Aucune instruction pour un profil EMBEDDED
+Pour un profil `EMBEDDED`, le service MUST envoyer au moteur une demande sans message de rôle `system` et sans champ `system` ni `template`.
+
+#### Scenario: PRS-02-S1 — corps envoyé
+- **GIVEN** un profil `EMBEDDED` et un faux moteur qui enregistre le corps reçu
+- **WHEN** une demande autorisée l'appelle
+- **THEN** le corps ne contient que des messages de rôle `user`
+- **AND** il ne contient ni `system` ni `template`
+
+### Requirement: PRS-07 — Paramètres d'un profil EMBEDDED respectés
+Pour un profil `EMBEDDED`, le service MUST n'envoyer aucune option de génération, et SHALL refuser par 422 une demande dont la borne d'entrée et la sortie réservée dépassent `num_ctx` ou `num_predict` lus dans le manifeste.
+
+#### Scenario: PRS-07-S1 — aucune option envoyée
+- **GIVEN** un profil `EMBEDDED` et un faux moteur qui enregistre le corps reçu
+- **WHEN** une demande autorisée l'appelle
+- **THEN** le corps ne contient pas de champ `options`
+
+#### Scenario: PRS-07-S2 — demande trop longue pour le profil
+- **GIVEN** un manifeste synthétique qui déclare un `num_ctx` réduit
+- **WHEN** une demande dont la borne dépasse ce contexte est soumise
+- **THEN** la réponse est 422 avec le code `CONTEXT_LIMIT`
+- **AND** aucune inférence n'a lieu
+
+### Requirement: PRS-03 — Une seule instruction pour INJECTED
+Pour un profil `INJECTED` ou un modèle de base, le service SHALL envoyer sa propre instruction comme unique message `system`, et SHALL se déclarer non prêt si le runtime porte déjà une instruction système.
+
+#### Scenario: PRS-03-S1 — instruction unique
+- **GIVEN** un modèle de base sans instruction intégrée
+- **WHEN** une demande autorisée l'appelle
+- **THEN** le corps contient exactement un message `system`, égal à l'instruction configurée
+
+#### Scenario: PRS-03-S2 — runtime avec instruction intégrée
+- **GIVEN** un faux moteur qui déclare une instruction système pour le modèle
+- **WHEN** le service vérifie sa disponibilité
+- **THEN** `GET /health/ready` répond 503
+- **AND** une demande est refusée avec le code `UNAVAILABLE`, sans inférence
+
+### Requirement: PRS-04 — Cumul refusé au démarrage
+Le service SHALL refuser de démarrer quand une opération associe une instruction configurée à un profil `EMBEDDED`.
+
+#### Scenario: PRS-04-S1 — configuration contradictoire
+- **WHEN** l'opération de résumé désigne un profil `EMBEDDED` et une instruction
+- **THEN** le démarrage échoue avec un message qui nomme l'opération et le profil, sans le texte de l'instruction
+
+### Requirement: PRS-05 — Stratégie tracée sans contenu
+Le service SHALL inscrire dans le journal de chaque demande l'identifiant et la version du profil ou du modèle, et la stratégie appliquée, sans texte d'instruction ni de demande.
+
+#### Scenario: PRS-05-S1 — ligne de journal
+- **WHEN** une demande aboutit
+- **THEN** sa ligne de journal porte la stratégie et la version du profil
+- **AND** elle ne contient aucun extrait de l'instruction ni du texte
+
+### Requirement: PRS-06 — Résumé actuel inchangé
+L'opération de résumé SHALL appliquer la stratégie `INJECTED` sur le modèle de base configuré et SHALL envoyer au moteur un corps identique à celui de M1.
+
+#### Scenario: T01 — résumé nominal
+- **GIVEN** la configuration de M1 et un faux moteur qui enregistre le corps reçu
+- **WHEN** un client autorisé demande un résumé
+- **THEN** la réponse est 200
+- **AND** le corps envoyé au moteur est identique, octet pour octet, à la référence enregistrée avant le changement

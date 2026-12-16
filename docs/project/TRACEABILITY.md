@@ -59,3 +59,10 @@ Une ligne par exigence, dans les changements OpenSpec ouverts et dans `openspec/
 | `remote-provider` | adaptateur-distant | RMT-03 — Plafond de la demande | RMT-03-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
 | `remote-provider` | adaptateur-distant | RMT-04 — Rapprochement des dépenses | RMT-04-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
 | `remote-provider` | adaptateur-distant | RMT-05 — Secret du fournisseur protégé | RMT-05-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
+| `prompt-strategy` | strategie-de-prompt | PRS-01 — Stratégie déclarée obligatoire | PRS-01-S1, PRS-01-S2 | 8 | ARCH-005 | H-20 | — | — | à faire |
+| `prompt-strategy` | strategie-de-prompt | PRS-02 — Aucune instruction pour un profil EMBEDDED | PRS-02-S1 | 8 | ARCH-005 | H-20 | — | — | à faire |
+| `prompt-strategy` | strategie-de-prompt | PRS-07 — Paramètres d'un profil EMBEDDED respectés | PRS-07-S1, PRS-07-S2 | 8 | ARCH-005 | H-20 | — | — | à faire |
+| `prompt-strategy` | strategie-de-prompt | PRS-03 — Une seule instruction pour INJECTED | PRS-03-S1, PRS-03-S2 | 8 | ARCH-005 | H-20 | — | — | à faire |
+| `prompt-strategy` | strategie-de-prompt | PRS-04 — Cumul refusé au démarrage | PRS-04-S1 | 8 | ARCH-005 | H-20 | — | — | à faire |
+| `prompt-strategy` | strategie-de-prompt | PRS-05 — Stratégie tracée sans contenu | PRS-05-S1 | 8 | ARCH-005 | H-20 | — | — | à faire |
+| `prompt-strategy` | strategie-de-prompt | PRS-06 — Résumé actuel inchangé | T01 | 8 | ARCH-005 | H-20 | — | — | à faire |
