@@ -5,13 +5,14 @@ githubCopilot:
 context: |
   Rédiger les artefacts en français. Garder en anglais les marqueurs OpenSpec, les identifiants,
   les commentaires de code et la Javadoc.
-  HEIMDALL est arrêté à M0 : banc de mesure et prototype seulement, aucune API livrée.
-  ARCH-001 (accepté) garde Ollama direct : M1 à M3 exigent un nouvel ADR accepté.
+  ARCH-003 (accepté, remplace ARCH-001) ouvre M1 : passerelle Quarkus étroite, une opération de résumé.
+  H-10 est exécuté sans être clos : aucun code M2 avant sa fin ; seul le cadrage du contrat vectoriel (H-12) avance.
+  Rien de M3 sans un nouvel ADR accepté par le propriétaire. État daté : docs/project/STATUS.md.
   Le profil de référence est un PC Windows sans NAS ; Docker et Synology sont facultatifs.
   Traitement local par défaut ; aucune bascule distante implicite (SEC-001, proposé).
   Aucun contenu métier, jeton ou corps de requête dans le dépôt, les journaux ou les rapports.
   Statut de chaque ADR : docs/architecture/arc42/09-decisions.md. Citer un ADR proposé comme [Proposition], jamais comme acquis.
-  Suivi opérationnel : docs/etude/backlog.md (H-01 à H-18), docs/project/TRACEABILITY.md.
+  Suivi opérationnel : docs/etude/backlog.md (H-01 à H-20), docs/project/TRACEABILITY.md.
   Chemins cités depuis la racine du dépôt, en code, dans openspec/changes/ : l'archivage déplace les dossiers.
 
 rules:

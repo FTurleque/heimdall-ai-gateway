@@ -22,6 +22,8 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 | H-16 | M3 | Définir politique distante et réservation transactionnelle | 11 | T06 et T09 avec fournisseur simulé |
 | H-17 | M3 | Qualifier un adaptateur distant explicitement autorisé | 16 | Tarif versionné, plafond et rapprochement vérifiés |
 | H-18 | M3 | Arbitrer interface web et extensions NEXUS et MORPHEUS | 13,14 | Décision séparée par usage avec preuve de bénéfice et mode autonome |
+| H-19 | Étude | Mesurer la délégation locale depuis Claude Code | 10 | Rapport A, B, C et charge mixte, décision de poursuite ou d'arrêt |
+| H-20 | M1+ | Appliquer la stratégie de prompt des profils | 10 | PRS-01 à PRS-07 prouvés |
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
@@ -44,5 +46,7 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-16 | [acces-distant](../../openspec/changes/acces-distant/tasks.md) | Après H-11 et SEC-001 accepté |
 | H-17 | [adaptateur-distant](../../openspec/changes/adaptateur-distant/tasks.md) | Après H-16 |
 | H-18 | [arbitrage-extensions](../../openspec/changes/arbitrage-extensions/tasks.md) | Après H-13 et H-14 |
+| H-19 | [etude-delegation-locale](../../openspec/changes/etude-delegation-locale/tasks.md), proposé | Sur autorisation du propriétaire ; aucune opération de passerelle |
+| H-20 | [strategie-de-prompt](../../openspec/changes/strategie-de-prompt/tasks.md), proposé | Après H-10 |
 
 **Ordre de départ** — H-01, H-02 puis H-03. Après arbitrage, H-09 peut progresser en parallèle de H-04. Reporter tout engagement de délai jusqu’à l’inventaire des dépendances et des intervenants.
