@@ -1,5 +1,5 @@
 {
-  "genere_le": "2026-12-16T23:47:41.271Z",
+  "genere_le": "2026-12-16T23:51:04.721Z",
   "commande": "node benchmarks/delegation.mjs rapport",
   "manifeste": "manifeste.json",
   "sessions": [

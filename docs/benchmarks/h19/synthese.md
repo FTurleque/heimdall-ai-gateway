@@ -4,7 +4,7 @@ Générée par `node benchmarks/delegation.mjs rapport` le 2026-12-16. Mesures b
 
 ## Par chemin
 
-| Chemin | Jetons Claude (somme des médianes) | Coût USD (somme des médianes) | Inventions critiques | Sessions en échec |
+| Chemin | Jetons Claude (somme des médianes) | Coût USD (somme des médianes) | Inventions détectées (automatique) | Sessions en échec |
 | --- | ---: | ---: | ---: | ---: |
 | A | 242739 | 0.4 | 0 | 0 |
 | B | 347873 | 0.13 | 2 | 0 |

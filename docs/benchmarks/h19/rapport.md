@@ -26,10 +26,10 @@ Médianes des trois essais, sommées sur les quatre missions.
 | Chemin | Jetons Claude | Coût (USD) | Faits trouvés | Inventions détectées |
 | --- | ---: | ---: | --- | ---: |
 | A — Claude seul | 242 739 | 0,40 | tous, sur les 36 sessions | 0 |
-| B — sous-agent Haiku | 347 873 | 0,13 | tous | 2, fausses alertes |
+| B — sous-agent Haiku | 347 873 | 0,13 | tous | 2, fausses alertes après examen |
 | C — délégation à Ollama | 178 642 | 0,17 | tous | 0 |
 
-- **Selon la métrique retenue, C est le plus sobre**. Il ne gagne nettement que sur les fichiers volumineux, le build Maven et le rapport d'analyse, qu'il n'a plus à lire. Sur le module Java et la revue, il consomme plus de jetons que A : Claude revérifie ce que la synthèse locale décrit mal.
+- **Selon la métrique retenue, C est le plus sobre**. Il ne gagne nettement que sur les fichiers volumineux, le build Maven et le rapport d'analyse, que Claude ne lit pas lui-même sur ce chemin. Sur le module Java et la revue, il consomme plus de jetons que A : Claude revérifie ce que la synthèse locale décrit mal.
 - **En coût, B est le moins cher**. B compte plus de jetons que A, car le sous-agent lit tout, mais ces jetons sont facturés au tarif de Haiku. B coûte 0,13 USD contre 0,17 pour C et 0,40 pour A, sans modèle local ni code serveur. C'est le cas prévu par la décision D1 du design : le gain recherché est atteint sans rien construire.
 - **La variance est forte** : la même mission sur le même chemin a coûté de 30 789 à 102 426 jetons sur A, selon que Claude cherche avec `Grep` ou lit tout le journal. Trois essais donnent une médiane, pas un intervalle.
 
@@ -41,7 +41,7 @@ Le détecteur d'inventions compte toute classe ou tout fichier cité qui n'exist
 
 La relecture humaine des réponses de C (DEL-03) reste **indéterminée** : les réponses sont conservées dans `benchmarks/work/delegation/brut/`, non publiées.
 
-Avant la campagne, un appel direct de l'adaptateur a montré une synthèse locale incomplète. Sur la revue, elle relevait un seul défaut sur trois ; sur le build, un seul test en échec sur deux. Sur C, Claude retrouve ces faits en vérifiant lui-même : C demande 3 à 10 tours, contre 1 à 3 pour B. Une partie du gain de C se reperd donc dans cette vérification.
+Sur C, Claude demande 3 à 10 tours, contre 1 à 3 pour B. **Hypothèse à valider** : la synthèse locale omet des faits que Claude retrouve en vérifiant lui-même, et une partie du gain de C se reperd dans cette vérification. Preuve nécessaire : un relevé des faits présents dans les synthèses de l'adaptateur, que la campagne ne conserve pas.
 
 ## Partage du moteur avec ARGOS (DEL-06)
 
@@ -50,13 +50,15 @@ Avant la campagne, un appel direct de l'adaptateur a montré une synthèse local
 | Résumés seuls | 20 / 20 | 1,1 s | 1,8 s | 1,8 s |
 | Avec délégations en continu | 20 / 20 | 2,5 s | 7,6 s | 9,1 s |
 
-Le flux envoie un résumé toutes les 6 secondes à la passerelle, construite depuis `e9259e5` et réglée par défaut (attente 10 s, total 30 s). Pendant la seconde phase, 13 délégations s'exécutent sans erreur, avec une durée médiane de 9,5 s.
+Le flux envoie un résumé toutes les 6 secondes à la passerelle, construite depuis une branche dont `prototypes/` est identique à `main` (`ea58650`), avec ses réglages par défaut (attente 10 s, total 30 s). L'empreinte du jar n'est pas publiée. Pendant la seconde phase, 13 délégations s'exécutent sans erreur, avec une durée médiane de 9,5 s.
 
-Aucun résumé n'échoue, mais la latence au p95 est multipliée par quatre. La file d'admission de la passerelle ne voit pas les délégations, qui appellent le moteur en direct : avec des délégations plus longues ou concurrentes, l'attente dépasserait les bornes de la passerelle.
+Aucun résumé n'échoue, mais la latence au p95 est multipliée par quatre. La file d'admission de la passerelle ne voit pas les délégations, qui appellent le moteur en direct. **Hypothèse à valider** : avec des délégations plus longues ou concurrentes, l'attente dépasserait les bornes de la passerelle. Preuve nécessaire : une charge mixte avec plusieurs délégations simultanées.
 
 ## Limites
 
 - Quatre missions synthétiques et courtes, un seul poste équipé d'une RTX 3060 de 12 Gio, un seul modèle Claude.
+- Le chemin B mesure le seul sous-agent Haiku. Les hooks de filtrage prévus par le design ne s'y appliquent pas : les missions n'autorisent aucune commande dont la sortie serait à filtrer. B pourrait donc faire mieux ; la conclusion n'en dépend pas, car A est le meilleur des deux en jetons.
+- Le détecteur d'inventions ne voit que les classes et les fichiers cités ; un défaut inventé sur une classe existante lui échappe. La colonne « Inventions détectées » de la synthèse générée compte ses signalements bruts.
 - La métrique compte la lecture du cache comme les autres jetons ; le coût en tient compte, la métrique non. Les deux vues mènent à la même conclusion : C n'atteint pas le seuil en jetons et coûte plus que B.
 - Pour B, la durée restituée par Claude Code ne couvre pas toujours le travail du sous-agent : la durée d'API est plus longue. Les durées ne servent à aucun critère.
 - `granite4:7b-a1b-h` est le seul modèle qualifié du poste. Un modèle de code plus capable pourrait réduire les vérifications de Claude ; il n'a pas été mesuré.
