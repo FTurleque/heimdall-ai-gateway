@@ -52,7 +52,7 @@ Le cumul de configuration (PRS-04) est refusé avant ce flux, au démarrage.
 - **D3** — La stratégie se lit au démarrage et lors du contrôle de disponibilité, pas à chaque demande.
 - **D4** — Un profil `EMBEDDED` reçoit un corps sans `options` : température, seed, contexte et longueur de sortie sont ceux que Watchtower a qualifiés. La borne d'entrée de `OllamaAdapter` s'applique avec `num_ctx` et `num_predict` du manifeste au lieu de la configuration de HEIMDALL (décision du propriétaire, 16 décembre 2026).
 - **D5** — Un profil `INJECTED` publié par Watchtower n'est appelé qu'avec l'instruction de référence qui l'a qualifié. Une opération qui a besoin d'une autre instruction appelle un modèle de base.
-- ADR lié : [ARCH-005](../../../docs/architecture/adr/ARCH-005-strategie-de-prompt-des-profils.md), proposé.
+- ADR lié : [ARCH-005](../../../docs/architecture/adr/ARCH-005-strategie-de-prompt-des-profils.md), accepté.
 
 ## Sécurité et confidentialité
 

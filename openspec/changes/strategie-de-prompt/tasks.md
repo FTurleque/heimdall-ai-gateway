@@ -2,13 +2,13 @@
 
 ## 1. Décision
 
-- [ ] 1.1 H-20 — Faire accepter ARCH-005 par le propriétaire. Fin : statut accepté dans `docs/architecture/arc42/09-decisions.md`
+- [x] 1.1 H-20 — Faire accepter ARCH-005 par le propriétaire. Fin : statut accepté. Preuve : [index des décisions](../../../docs/architecture/arc42/09-decisions.md)
 - [ ] 1.2 H-20 — Publier `prompt_strategy` dans le contrat des manifestes de Watchtower (décision 0009 de Watchtower). Fin : manifeste d'Alfred déclaré `EMBEDDED`
 
 ## 2. Non-régression
 
 - [ ] 2.1 H-20 — Enregistrer le corps de référence du résumé avant tout changement (PRS-06). Dépend de : fin de H-10. Preuve : `mvn -f prototypes/quarkus-gateway/pom.xml verify`
-- [ ] 2.2 H-20 — Écrire les tests de PRS-01 à PRS-05 et PRS-07 sur faux moteur, d'abord en échec. Dépend de : 2.1, 1.1. Preuve : rapport Surefire
+- [ ] 2.2 H-20 — Écrire les tests de PRS-01 à PRS-05 et PRS-07 sur faux moteur, d'abord en échec. Dépend de : 2.1. Preuve : rapport Surefire
 
 ## 3. Réalisation
 

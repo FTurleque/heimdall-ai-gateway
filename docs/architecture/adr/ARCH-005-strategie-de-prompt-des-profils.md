@@ -32,7 +32,7 @@ Cette décision est partagée : Watchtower la reprend dans sa décision 0009 pou
 
 ## Decision
 
-**Statut : Proposé (2026-12-16).** Décideur : propriétaire du projet.
+**Statut : Accepté (2026-12-16).** Décideur : propriétaire du projet.
 
 Le prompt système d'un profil publié par Watchtower vit dans son `Modelfile`. Watchtower reste propriétaire de son comportement, de son versionnement et de sa qualification. HEIMDALL garde le prompt de ses propres opérations quand il appelle un modèle de base.
 
