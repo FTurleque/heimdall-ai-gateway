@@ -6,7 +6,7 @@
 
 Changement : `openspec/changes/etude-delegation-locale` (DEL-01 à DEL-06). Manifeste gelé avant la mesure : [manifeste.json](manifeste.json). Tableaux générés : [synthese.md](synthese.md). Relevés : [resultats.json](resultats.json), [charge-mixte.json](charge-mixte.json). Aucun texte de mission, de réponse ni de jeton n'est publié.
 
-**Résultat** : selon les seuils fixés par le propriétaire le 16 décembre 2026, la conclusion est l'**arrêt**. Le chemin C réduit les jetons Claude de 26,4 % par rapport au meilleur des chemins A et B, sous le seuil de 30 %. Les deux autres critères sont tenus : aucune invention critique sur C et aucun échec de résumé ARGOS en plus. La décision de poursuivre ou d'arrêter reste celle du propriétaire (tâche 2.3).
+**Résultat** : selon les seuils fixés par le propriétaire le 16 décembre 2026, la conclusion est l'**arrêt**. Le chemin C réduit les jetons Claude de 26,4 % par rapport au meilleur des chemins A et B, sous le seuil de 30 %. Les deux autres critères sont tenus : aucune invention critique sur C et aucun échec de résumé ARGOS en plus. Le propriétaire a retenu l'arrêt le 17 décembre 2026 : aucune délégation n'est construite.
 
 ## Conditions
 

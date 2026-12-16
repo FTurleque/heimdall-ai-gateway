@@ -10,7 +10,7 @@
 
 - [x] 2.1 H-19 — Mesurer les chemins A, B et C (DEL-01, DEL-03, DEL-05). Dépend de : 1.1 à 1.3. Preuve : [rapport H-19](../../../docs/benchmarks/h19/rapport.md)
 - [x] 2.2 H-19 — Mesurer la charge mixte avec la passerelle (DEL-06). Dépend de : 2.1. Preuve : [charge mixte](../../../docs/benchmarks/h19/charge-mixte.json)
-- [ ] 2.3 H-19 — Conclure : poursuite ou arrêt, selon les seuils. Fin : décision du propriétaire ; une poursuite ouvre un ADR
+- [x] 2.3 H-19 — Conclure : poursuite ou arrêt, selon les seuils. Fin : décision du propriétaire ; une poursuite ouvre un ADR. Preuve : arrêt retenu par le propriétaire le 2026-12-17, [rapport H-19](../../../docs/benchmarks/h19/rapport.md)
 
 ## 3. Clôture
 
