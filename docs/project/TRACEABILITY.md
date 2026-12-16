@@ -59,6 +59,12 @@ Une ligne par exigence, dans les changements OpenSpec ouverts et dans `openspec/
 | `remote-provider` | adaptateur-distant | RMT-03 — Plafond de la demande | RMT-03-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
 | `remote-provider` | adaptateur-distant | RMT-04 — Rapprochement des dépenses | RMT-04-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
 | `remote-provider` | adaptateur-distant | RMT-05 — Secret du fournisseur protégé | RMT-05-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
+| `delegation-evaluation` | etude-delegation-locale | DEL-01 — Mêmes missions pour chaque chemin | DEL-01-S1, DEL-01-S2 | 10 | ARCH-003 | H-19 | — | — | à faire |
+| `delegation-evaluation` | etude-delegation-locale | DEL-02 — Seuils fixés avant la mesure | DEL-02-S1 | 10 | ARCH-003 | H-19 | — | — | à faire |
+| `delegation-evaluation` | etude-delegation-locale | DEL-03 — Qualité jugée contre une référence | DEL-03-S1 | 10 | — | H-19 | — | — | à faire |
+| `delegation-evaluation` | etude-delegation-locale | DEL-04 — Contenu gardé sur le poste | DEL-04-S1 | 8 | SEC-001 | H-19 | — | — | à faire |
+| `delegation-evaluation` | etude-delegation-locale | DEL-05 — Rapport sans contenu | DEL-05-S1 | 8 | — | H-19 | — | — | à faire |
+| `delegation-evaluation` | etude-delegation-locale | DEL-06 — Effet du partage sur ARGOS | DEL-06-S1 | 6 | ARCH-003 | H-19 | — | — | à faire |
 | `prompt-strategy` | strategie-de-prompt | PRS-01 — Stratégie déclarée obligatoire | PRS-01-S1, PRS-01-S2 | 8 | ARCH-005 | H-20 | — | — | à faire |
 | `prompt-strategy` | strategie-de-prompt | PRS-02 — Aucune instruction pour un profil EMBEDDED | PRS-02-S1 | 8 | ARCH-005 | H-20 | — | — | à faire |
 | `prompt-strategy` | strategie-de-prompt | PRS-07 — Paramètres d'un profil EMBEDDED respectés | PRS-07-S1, PRS-07-S2 | 8 | ARCH-005 | H-20 | — | — | à faire |
