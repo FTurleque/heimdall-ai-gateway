@@ -183,12 +183,21 @@ async function chargeMixte() {
   for (const mission of missions) stageMission(join(root, mission.id), mission);
   const callsFile = join(WORK, 'charge-delegations.jsonl');
   let stopping = false;
+  let succeeded = 0;
+  let lastError = null;
   const delegations = (async () => {
     let count = 0;
     while (!stopping) {
       const mission = missions[count % missions.length];
       const adapter = createAdapter({ engineUrl: engine.url, engineLog: engine.logFile, model: SETTINGS.modele_local, root: join(root, mission.id), statsFile: callsFile, session: `charge-${count}` });
-      await adapter.delegate({ fichiers: Object.keys(mission.fichiers), consigne: mission.consigne }).catch(() => null);
+      try {
+        await adapter.delegate({ fichiers: Object.keys(mission.fichiers), consigne: mission.consigne });
+        succeeded += 1;
+      } catch (error) {
+        lastError = error;
+        // A failed delegation adds no engine load: wait for a real deadline so that the summary flow keeps running.
+        await sleep(1000);
+      }
       count += 1;
     }
   })();
@@ -196,6 +205,7 @@ async function chargeMixte() {
   const mixte = await flow(gateway.url, token, articles);
   stopping = true;
   await delegations;
+  if (succeeded === 0) throw new Error(`Aucune délégation réussie pendant la charge mixte : mesure invalide (${lastError?.message ?? 'cause inconnue'})`);
   console.log(`Résumés avec délégations : ${mixte.reussies}/${mixte.demandes}, p95 ${mixte.p95_ms} ms`);
   const calls = readJsonLines(callsFile);
   writePublished(MIXED, {
@@ -209,7 +219,11 @@ async function chargeMixte() {
 
 // --- Report -------------------------------------------------------------------------------------------------------
 
-const cell = (value) => (value === null || value === undefined ? 'indéterminé' : String(value));
+const cell = (value) => {
+  if (value === null || value === undefined) return 'indéterminé';
+  if (typeof value === 'boolean') return value ? 'oui' : 'non';
+  return String(value);
+};
 
 function rapport() {
   const manifest = readJson(MANIFEST);
