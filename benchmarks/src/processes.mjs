@@ -30,6 +30,17 @@ export const portOpen = (port) => new Promise((resolve) => {
   socket.once('error', () => resolve(false));
 });
 
+const resolvedExecutables = new Map();
+
+/** Absolute path of an executable, resolved once, so that no child process is found through PATH lookups at spawn time. */
+export function resolveExecutable(name) {
+  if (!resolvedExecutables.has(name)) {
+    const finder = windows ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'where.exe') : '/usr/bin/which';
+    resolvedExecutables.set(name, spawnSync(finder, [name], { encoding: 'utf8' }).stdout.split(/\r?\n/)[0].trim());
+  }
+  return resolvedExecutables.get(name);
+}
+
 /** Starts a process owned by the bench, with its output kept in the ignored work directory. */
 export async function startProcess({ id, file, args, env, port, ready, timeoutMs = 120_000 }) {
   if (await portOpen(port)) throw new Error(`Le port ${port} est déjà occupé : ${id} n'est pas démarré`);
