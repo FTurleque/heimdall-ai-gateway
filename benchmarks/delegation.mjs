@@ -1,4 +1,4 @@
-// Local delegation study (H-19, OpenSpec change etude-delegation-locale).
+// Local delegation study (H-19, specification openspec/specs/delegation-evaluation).
 //   node benchmarks/delegation.mjs manifeste      freezes missions, thresholds, paths and versions
 //   node benchmarks/delegation.mjs mesurer        runs the Claude Code sessions of paths A, B and C (resumable)
 //   node benchmarks/delegation.mjs charge-mixte   measures ARGOS summaries through the gateway with and without delegations
@@ -32,8 +32,8 @@ const PORTS = { moteur: 11520, passerelle: 8095 };
 const ADAPTER = join(import.meta.dirname, 'src', 'delegation', 'adapter.mjs');
 const STOP = join(workDir, 'ARRET');
 const MINIMUM_FREE_BYTES = 2 * 2 ** 30;
-// The owner's thresholds, decided on 2026-12-16 (design.md of etude-delegation-locale, D4).
-const THRESHOLDS = { date: '2026-12-16', source: 'openspec/changes/etude-delegation-locale/design.md', reduction_min_pct: 30, inventions_critiques_max: 0, hausse_echecs_argos_max: 0 };
+// The owner's thresholds, decided on 2026-12-16 (decision D4 of the archived change etude-delegation-locale).
+const THRESHOLDS = { date: '2026-12-16', source: 'openspec/changes/archive/2026-12-17-etude-delegation-locale/design.md', reduction_min_pct: 30, inventions_critiques_max: 0, hausse_echecs_argos_max: 0 };
 
 const running = [];
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
@@ -77,7 +77,7 @@ async function manifeste() {
   const engine = await startEngine();
   const manifest = {
     genere_le: new Date().toISOString(),
-    tache: 'H-19', changement: 'openspec/changes/etude-delegation-locale',
+    tache: 'H-19', changement: 'openspec/changes/archive/2026-12-17-etude-delegation-locale',
     autorisation: 'Sessions Claude Code headless autorisées par le propriétaire le 2026-12-17 : 3 essais, modèle par défaut du poste, granite4:7b-a1b-h pour le chemin C',
     seuils: THRESHOLDS,
     metrique: METRIC,
