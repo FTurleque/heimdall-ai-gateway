@@ -33,7 +33,13 @@ const ADAPTER = join(import.meta.dirname, 'src', 'delegation', 'adapter.mjs');
 const STOP = join(workDir, 'ARRET');
 const MINIMUM_FREE_BYTES = 2 * 2 ** 30;
 // The owner's thresholds, decided on 2026-12-16 (decision D4 of the archived change etude-delegation-locale).
-const THRESHOLDS = { date: '2026-12-16', source: 'openspec/changes/archive/2026-12-17-etude-delegation-locale/design.md', reduction_min_pct: 30, inventions_critiques_max: 0, hausse_echecs_argos_max: 0 };
+const THRESHOLDS = {
+  date: '2026-12-16',
+  source: 'openspec/changes/archive/2026-12-17-etude-delegation-locale/design.md',
+  reduction_min_pct: 30,
+  inventions_critiques_max: 0,
+  hausse_echecs_argos_max: 0,
+};
 
 const running = [];
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
