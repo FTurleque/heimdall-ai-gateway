@@ -1,7 +1,7 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.4.0  
-> **LastUpdate** : 2026-12-16  
+> **Version** : 1.5.0  
+> **LastUpdate** : 2026-12-17  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
 Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md).
@@ -65,6 +65,8 @@ C4Component
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
         Component(outputSchema, "OutputSchema", "Java", "Borne le schéma de réponse et vérifie la sortie")
         Component(modelKeeper, "ModelKeeper", "Java", "Charge, échauffe et garde le modèle")
+        Component(modelProfile, "ModelProfile", "Java", "Désigne le modèle appelé et le propriétaire de son instruction")
+        Component(manifestReader, "«adapter» ManifestReader", "Jackson YAML", "Lit le manifeste d'un profil de Watchtower")
     }
 
     System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
@@ -82,6 +84,8 @@ C4Component
     Rel(modelKeeper, admissionGate, "Occupe la place active")
     Rel(ollamaAdapter, inferencePort, "Implémente")
     Rel(ollamaAdapter, ollama, "Appelle", "HTTP/JSON")
+    Rel(ollamaAdapter, modelProfile, "Construit les messages selon la stratégie")
+    Rel(manifestReader, modelProfile, "Produit")
 
     UpdateRelStyle(summarizeUseCase, admissionGate, $offsetX="-50", $offsetY="45")
     UpdateRelStyle(summarizeUseCase, inferencePort, $offsetX="-50", $offsetY="45")
@@ -100,15 +104,17 @@ C4Component
 | InferencePort | JDK | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
 | OutputSchema | JDK | `domain/OutputSchema.java` |
 | ModelKeeper | InferencePort, AdmissionGate | `application/ModelKeeper.java` |
-| OllamaAdapter | InferencePort, Ollama | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java` |
+| OllamaAdapter | InferencePort, ModelProfile, Ollama | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java` |
+| ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java` |
+| ManifestReader | ModelProfile, Jackson YAML | `watchtower/ManifestReader.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java` ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, et lance `ModelKeeper`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, et lance `ModelKeeper`.
 
 Les compteurs par client, opération et issue viennent après H-08 ; le journal par demande en tient lieu.
 
 ## 5.3 Niveau 3 — Code
 
-**Type** : UML `classDiagram` · **Portée** : admission, schéma de réponse et port d'inférence
+**Type** : UML `classDiagram` · **Portée** : admission, schéma de réponse, port d'inférence et stratégie de prompt
 
 ```mermaid
 classDiagram
@@ -148,6 +154,17 @@ classDiagram
     class OllamaAdapter {
         <<adapter>>
     }
+    class ModelProfile {
+        +messages(instruction, user) List~ChatMessage~
+        +sendsOptions() boolean
+        +acceptsRuntime(carriesInstruction) boolean
+        +requireInstructionOwner(operation, instructionSet)
+    }
+    class PromptStrategy {
+        <<enumeration>>
+        EMBEDDED
+        INJECTED
+    }
     SummarizeUseCase --> ClientPolicy : vérifie le droit
     SummarizeUseCase --> AdmissionGate : demande une place
     SummarizeUseCase --> InferencePort : demande un résumé
@@ -156,6 +173,8 @@ classDiagram
     InferencePort --> Answer : renvoie
     InferencePort --> OutputSchema : reçoit
     ModelKeeper --> InferencePort : charge le modèle
+    OllamaAdapter --> ModelProfile : construit les messages
+    ModelProfile --> PromptStrategy : déclare
 ```
 
 | Paquet | Dépendances permises, contrôlées par `ArchitectureTest` |

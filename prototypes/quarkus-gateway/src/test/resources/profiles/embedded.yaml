@@ -1,0 +1,11 @@
+# Synthetic profile whose runtime carries its own instruction.
+schema_version: 1
+id: essai-embedded
+version: 0.1.0
+runtime:
+  provider: ollama
+  model_name: approved-model
+prompt_strategy: EMBEDDED
+generation:
+  num_ctx: 4096
+  num_predict: 256

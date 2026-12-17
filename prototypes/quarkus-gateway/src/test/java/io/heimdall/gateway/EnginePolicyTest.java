@@ -10,11 +10,13 @@ import io.heimdall.gateway.application.ModelKeeper;
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.SummaryFailure;
 import io.heimdall.gateway.ollama.OllamaAdapter;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -27,8 +29,8 @@ import org.junit.jupiter.api.Timeout;
 class EnginePolicyTest {
 
     private static OllamaAdapter adapter(String url, String model, String template, String... allowedHosts) {
-        return new OllamaAdapter(new OllamaAdapter.Settings(URI.create(url), Set.of(allowedHosts), model, "instruction", template,
-                8192, 400, 42, Duration.ofMinutes(5), Duration.ofMinutes(5)), new ObjectMapper());
+        return new OllamaAdapter(new OllamaAdapter.Settings(URI.create(url), Set.of(allowedHosts), ModelProfile.base(model, 8192, 400),
+                Optional.of("instruction"), template, 42, Duration.ofMinutes(5), Duration.ofMinutes(5)), new ObjectMapper());
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.SummarizeUseCase;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
+import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.SummaryFailure;
 import io.heimdall.gateway.domain.SummaryFailure.Code;
@@ -42,10 +43,13 @@ public class SummaryResource {
 
     private final SummarizeUseCase useCase;
     private final ObjectMapper json;
+    /** Model, version and prompt strategy of every request (PRS-05); identifiers only, never an instruction. */
+    private final String model;
 
-    public SummaryResource(SummarizeUseCase useCase, ObjectMapper json) {
+    public SummaryResource(SummarizeUseCase useCase, ObjectMapper json, ModelProfile profile) {
         this.useCase = useCase;
         this.json = json;
+        this.model = "profile=" + profile.id() + " version=" + profile.version() + " strategy=" + profile.strategy();
     }
 
     @POST
@@ -60,16 +64,16 @@ public class SummaryResource {
             client = useCase.authorize(bearer(authorization));
             Input input = input(body);
             SummarizeUseCase.Summary summary = useCase.execute(input.text(), input.schema(), receivedAt);
-            LOG.infof("summary client=%s outcome=OK queued_ms=%d engine_ms=%d", client.alias(), summary.queued().toMillis(),
-                    summary.engine().toMillis());
+            LOG.infof("summary client=%s %s outcome=OK queued_ms=%d engine_ms=%d", client.alias(), model,
+                    summary.queued().toMillis(), summary.engine().toMillis());
             return Response.ok(result(requestId, summary.answer()))
                     .header("Server-Timing", "queue;dur=" + millis(summary.queued()) + ", engine;dur=" + millis(summary.engine()))
                     .build();
         } catch (SummaryFailure failure) {
-            LOG.infof("summary client=%s outcome=%s", client == null ? "unknown" : client.alias(), failure.code());
+            LOG.infof("summary client=%s %s outcome=%s", client == null ? "unknown" : client.alias(), model, failure.code());
             return FailureResponses.of(failure.code(), requestId);
         } catch (InterruptedException e) {
-            LOG.infof("summary client=%s outcome=CANCELLED", client == null ? "unknown" : client.alias());
+            LOG.infof("summary client=%s %s outcome=CANCELLED", client == null ? "unknown" : client.alias(), model);
             return Response.status(CLIENT_CLOSED_REQUEST).build();
         }
     }
