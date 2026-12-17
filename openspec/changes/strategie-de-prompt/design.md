@@ -56,7 +56,7 @@ Le cumul de configuration (PRS-04) est refusé avant ce flux, au démarrage.
 - **D6** — La passerelle lit le manifeste publié par Watchtower plutôt qu'une copie de ses champs (décision du propriétaire, 17 décembre 2026) ; la dépendance YAML relève d'ARCH-006.
 - **D7** — Un runtime `EMBEDDED` doit porter une instruction : sans elle, la stratégie déclarée est fausse et le service se déclare non prêt. La longueur de cette instruction, lue par `/api/show`, entre dans la borne d'entrée ; son texte n'est ni conservé ni journalisé.
 - **D8** — Pour un profil `EMBEDDED`, la passerelle garde le gabarit de message de l'opération, qui délimite le texte du client dans le message `user`, et son `keep_alive`, qui n'est pas une option de génération.
-- **D9** — Le corps de référence de PRS-06 se compare champ pour champ : `Map.of` ne fixe pas l'ordre des clés d'une exécution à l'autre.
+- **D9** — Le corps de référence de PRS-06 se compare champ pour champ : `Map.of` ne fixe pas l'ordre des clés d'une exécution à l'autre. Assouplissement de « octet pour octet » validé par le propriétaire le 17 décembre 2026.
 - ADR lié : [ARCH-005](../../../docs/architecture/adr/ARCH-005-strategie-de-prompt-des-profils.md), accepté.
 
 ## Sécurité et confidentialité
