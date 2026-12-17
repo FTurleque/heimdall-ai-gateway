@@ -5,7 +5,7 @@
 // engine and the gateway are owned by this script and stay on loopback. Publishes markers and statuses, never an answer.
 import { createHash, randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { freemem } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -17,6 +17,8 @@ import { findJava, resolveExecutable, startProcess } from './src/processes.mjs';
 const OUT = join(repoDir, 'docs', 'benchmarks', 'h20');
 const WORK = join(workDir, 'h20');
 const JAR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar');
+/** Folder of the jar that holds the code of the gateway; the launcher above only points to it. */
+const APP_DIR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/app');
 const PORTS = { moteur: 11530, passerelle: 8096 };
 const BASE = 'granite4:7b-a1b-h';
 const RUNTIME = 'heimdall-essai-system:0.1.0';
@@ -165,6 +167,7 @@ function publish(result) {
 
 async function main() {
   mkdirSync(WORK, { recursive: true });
+  const build = gatewayBuild();
   const { url } = await startEngine();
   const { version } = await json(`${url}/api/version`, undefined, 'GET');
   const { models } = await json(`${url}/api/tags`, undefined, 'GET');
@@ -188,7 +191,7 @@ async function main() {
       tache: 'H-20, 3.2', changement: 'openspec/changes/strategie-de-prompt', commande: 'node benchmarks/essai-system.mjs',
       horodatage: new Date().toISOString(),
       versions: { ollama: version, node: process.versions.node },
-      passerelle_essayee: gatewayBuild(),
+      passerelle_essayee: build,
       modele_de_base: { nom: BASE, empreinte: base.digest },
       runtime_essai: { nom: RUNTIME, cree_depuis: BASE, supprime_apres_essai: true },
       empreintes: { instruction_integree: sha256(EMBEDDED), instruction_envoyee: sha256(INJECTED), question: sha256(QUESTION) },
@@ -204,13 +207,15 @@ async function main() {
   }
 }
 
-/** Commit of the tested gateway and digest of its jar; a modified tree is published as such. */
+/** Commit of the tested gateway and digest of its code jar; a modified tree is published as such. */
 function gatewayBuild() {
   const git = (...args) => execFileSync('git', args, { cwd: repoDir, encoding: 'utf8' }).trim();
+  const jars = readdirSync(APP_DIR).filter((name) => name.endsWith('.jar'));
+  if (jars.length !== 1) throw new Error(`Un seul jar attendu dans ${APP_DIR} : lancer mvn package`);
   return {
     commit: git('rev-parse', 'HEAD'),
     arbre_modifie: git('status', '--porcelain', '--', 'prototypes/quarkus-gateway').length > 0,
-    empreinte_jar: createHash('sha256').update(readFileSync(JAR)).digest('hex'),
+    empreinte_jar: createHash('sha256').update(readFileSync(join(APP_DIR, jars[0]))).digest('hex'),
   };
 }
 

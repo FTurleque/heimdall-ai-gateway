@@ -8,7 +8,7 @@ Tâche 3.2 du changement [`strategie-de-prompt`](../../../openspec/changes/strat
 
 ## Méthode
 
-Commande : `node benchmarks/essai-system.mjs`, après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Résultat publié : [`essai-system.json`](essai-system.json), qui porte l'horodatage, les versions, l'empreinte du modèle de base et celles des instructions.
+Commande : `node benchmarks/essai-system.mjs`, après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Résultat publié : [`essai-system.json`](essai-system.json), qui porte l'horodatage, les versions, l'empreinte du modèle de base, celles des instructions, ainsi que le commit et l'empreinte du jar de la passerelle essayée (`passerelle_essayee`).
 
 - **Moteur** : Ollama 0.40.22 dédié sur `127.0.0.1:11530`, cloud désactivé. Rien n'est téléchargé.
 - **Runtime d'essai** : `heimdall-essai-system:0.1.0`, créé par `/api/create` depuis `granite4:7b-a1b-h` avec une instruction intégrée synthétique qui demande de répondre « ALPHA ». Il est supprimé en fin d'essai, interruption comprise.
