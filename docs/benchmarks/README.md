@@ -67,6 +67,14 @@ node benchmarks/delegation.mjs rapport
 
 `manifeste` gèle les seuils du propriétaire, les quatre missions synthétiques, les chemins et les versions dans [`h19/manifeste.json`](h19/manifeste.json) ; il refuse d'écraser un manifeste existant. `mesurer` lance des sessions Claude Code headless (`claude -p`), chacune dans un répertoire neuf sous `benchmarks/work/delegation/`, sans les réglages, hooks, plugins ni serveurs MCP du poste. Ces sessions sont payantes et envoient les missions synthétiques à Anthropic : elles ne se lancent que sur autorisation du propriétaire. Le chemin C passe par l'adaptateur de mesure (`benchmarks/src/delegation/adapter.mjs`), un serveur MCP local qui lit les fichiers et interroge un Ollama dédié sur `127.0.0.1:11520`, cloud désactivé. `charge-mixte` envoie des résumés à la passerelle (après `mvn -f prototypes/quarkus-gateway/pom.xml package`) sans puis avec des délégations sur le même moteur. Relancer `mesurer` reprend aux sessions manquantes ; une mission, un paramètre ou un adaptateur modifié bloque la reprise. Résultats : [rapport H-19](h19/rapport.md).
 
+## Vérifier la stratégie de prompt sur moteur réel (H-20)
+
+```powershell
+node benchmarks/essai-system.mjs
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre un Ollama dédié sur `127.0.0.1:11530`, cloud désactivé, crée depuis `granite4:7b-a1b-h` un runtime d'essai à instruction intégrée synthétique, puis le supprime, interruption comprise. Il compare l'appel direct avec et sans message `system`, puis lance la passerelle en profil `EMBEDDED` et en `INJECTED` sur ce runtime. Le résultat ne garde que des marqueurs et des statuts. Résultats : [rapport H-20](h20/rapport.md).
+
 ## Tester le banc
 
 ```powershell
