@@ -46,7 +46,7 @@ Le chemin C et la passerelle partagent le moteur pendant la mesure DEL-06 ; les 
 
 - **D1** — Comparer aux moyens propres de Claude Code (B), pas seulement à Claude seul : un gain obtenu sans modèle local ni code serveur rendrait la construction inutile.
 - **D2** — Ne pas mesurer un chemin « à travers la passerelle » : elle n'a aucune opération de développement, et en écrire une sort d'ARCH-003 (accepté). DEL-06 mesure le seul apport qu'elle aurait en plus, l'admission commune.
-- **D3** — La lecture des fichiers reste du côté de l'adaptateur. [Proposition] La passerelle ne reçoit que du texte, jamais un chemin (ARCH-002, proposé).
+- **D3** — La lecture des fichiers reste du côté de l'adaptateur. [Proposition] La passerelle ne reçoit que du texte, jamais un chemin (ARCH-002).
 - **D4** — Seuils de poursuite (DEL-02), retenus par le propriétaire le 16 décembre 2026 : au moins 30 % de jetons Claude en moins que le meilleur des chemins A et B, aucune invention critique, aucune hausse des échecs de résumé ARGOS. Ils entrent dans le manifeste de la première campagne.
 - **D5** — Arrêt, retenu par le propriétaire le 17 décembre 2026 sur le [rapport H-19](../../../docs/benchmarks/h19/rapport.md) : le chemin C réduit les jetons Claude de 26,4 %, sous le seuil, et coûte plus que le sous-agent Haiku. Aucune délégation n'est construite et aucun ADR n'est ouvert.
 

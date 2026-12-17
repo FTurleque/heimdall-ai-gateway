@@ -35,11 +35,11 @@ Chaque règle vit à côté de sa décision, dans `<PRÉFIXE>-<NNN>-<slug>.rules
 
 | Décision | Règles | Gravité |
 | --- | --- | --- |
-| SEC-001 | Adresse par défaut du moteur en boucle locale | avertissement |
-| ARCH-002 | Aucun choix de modèle, d'URL ou de priorité dans le contrat | avertissement |
+| SEC-001 | Adresse par défaut du moteur en boucle locale | erreur |
+| ARCH-002 | Aucun choix de modèle, d'URL ou de priorité dans le contrat | erreur |
 | GEN-001 | Identifiant, titre, statut, sections, unicité du registre, références | erreur |
 
-Une décision proposée n'est pas une politique : ses règles restent en avertissement jusqu'à son acceptation. Celles de GEN-001, accepté, bloquent. Les frontières entre paquets Java sont vérifiées par ArchUnit, pas ici.
+Une décision proposée n'est pas une politique : ses règles restent en avertissement jusqu'à son acceptation. Les règles d'une décision acceptée bloquent. Les frontières entre paquets Java sont vérifiées par ArchUnit, pas ici.
 
 Ne pas ajouter de hook global. Les fichiers `rules.d.ts`, régénérés par la CLI, sont ignorés par Git.
 

@@ -13,7 +13,7 @@ Les audits ne modifient rien. Pour la conformité aux ADR et la cohérence docum
 | --- | --- | --- |
 | Décisions | `docs/architecture/arc42/09-decisions.md`, `docs/architecture/adr/` | `archgate check`, `verify --only=registry,rules` ; statut annoncé = statut du fichier ; aucun ADR accepté sans décision écrite |
 | Contrat | `docs/api/heimdall.yaml`, `docs/api/exemples.json` | `verify --only=openapi` ; champs inconnus refusés ; schéma JSON borné, aucune référence externe |
-| Politique locale | SEC-001 (proposé), ARCH-003 | adresse du moteur en boucle locale ; aucun modèle, URL, fournisseur ni identité acceptés dans une demande ; aucune bascule distante |
+| Politique locale | SEC-001, ARCH-003 | adresse du moteur en boucle locale ; aucun modèle, URL, fournisseur ni identité acceptés dans une demande ; aucune bascule distante |
 | Confidentialité | `verify --only=privacy`, Gitleaks (CI) | aucun jeton, chemin personnel, contenu métier ni résumé dans le code, les tests, journaux et rapports |
 | Prototype | `prototypes/quarkus-gateway/` | `mvn verify` (JDK 21) : JUnit, ArchUnit (ARCH-004), JaCoCo, SpotBugs ; mutation PIT sur politique et admission |
 | Banc | `benchmarks/`, `docs/benchmarks/` | `node --test` ; mesures simulées et réelles séparées ; données absentes laissées vides |

@@ -15,7 +15,7 @@ const HOOKS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = path.resolve(HOOKS, '..', '..');
 const ADR = 'docs/architecture/adr';
 const ACCEPTED = `${ADR}/ARCH-003-reprise-jusqu-a-m1.md`;
-const PROPOSED = `${ADR}/SEC-001-traitement-local-et-acces-distant.md`;
+const PROPOSED = `${ADR}/DATA-001-compatibilite-vectorielle.md`;
 const env = (extra = {}) => ({ ...extra });
 
 const bash = (command, deps = {}, tool = 'Bash') => evaluateCommand({ tool_name: tool, tool_input: { command }, cwd: ROOT }, { branch: () => 'feat/x', environment: env(), ...deps });
@@ -122,7 +122,7 @@ test('Edit: a proposed ADR can be edited, but never accepted by an assistant', (
   assert.equal(edit(PROPOSED, { old_string, new_string: `${old_string} Complément.` }), null);
   const accepted = old_string.replace('Proposé', 'Accepté');
   assert.equal(verdict(edit(PROPOSED, { old_string, new_string: accepted })), 'deny');
-  assert.equal(edit(PROPOSED, { old_string, new_string: accepted }, { HEIMDALL_ADR_DECISION: 'SEC-001' }), null);
+  assert.equal(edit(PROPOSED, { old_string, new_string: accepted }, { HEIMDALL_ADR_DECISION: 'DATA-001' }), null);
   const created = evaluateEdit({ tool_name: 'Write', cwd: ROOT, tool_input: { file_path: path.join(ROOT, ADR, 'ARCH-099-essai.md'), content: '**Statut : Accepté (2026-12-15).**' } }, { environment: env(), root: ROOT });
   assert.equal(verdict(created), 'deny');
   const draft = evaluateEdit({ tool_name: 'Write', cwd: ROOT, tool_input: { file_path: path.join(ROOT, ADR, 'ARCH-099-essai.md'), content: '**Statut : Proposé (2026-12-15).**' } }, { environment: env(), root: ROOT });

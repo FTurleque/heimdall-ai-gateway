@@ -9,7 +9,7 @@ context: |
   H-10 est exécuté sans être clos : aucun code M2 avant sa fin ; seul le cadrage du contrat vectoriel (H-12) avance.
   Rien de M3 sans un nouvel ADR accepté par le propriétaire. État daté : docs/project/STATUS.md.
   Le profil de référence est un PC Windows sans NAS ; Docker et Synology sont facultatifs.
-  Traitement local par défaut ; aucune bascule distante implicite (SEC-001, proposé).
+  Traitement local par défaut ; aucune bascule distante implicite (SEC-001).
   Aucun contenu métier, jeton ou corps de requête dans le dépôt, les journaux ou les rapports.
   Statut de chaque ADR : docs/architecture/arc42/09-decisions.md. Citer un ADR proposé comme [Proposition], jamais comme acquis.
   Suivi opérationnel : docs/etude/backlog.md (H-01 à H-20), docs/project/TRACEABILITY.md.

@@ -2,7 +2,7 @@
 
 ## Context
 
-Règle de destination : SEC-001 (proposé). [Existant vérifié] Le prototype ne stocke rien ; un budget en argent impose une mémoire durable.
+Règle de destination : SEC-001, dont la partie M3 est proposée. [Existant vérifié] Le prototype ne stocke rien ; un budget en argent impose une mémoire durable.
 
 ## Goals / Non-Goals
 
@@ -40,7 +40,7 @@ Un doute garde l'argent réservé : un refus de trop vaut mieux qu'une dépense 
 
 ## Decisions
 
-- **D1 — Refus par défaut**, sans règle implicite (SEC-001, proposé).
+- **D1 — Refus par défaut**, sans règle implicite (SEC-001, partie M3 proposée).
 - **D2 — Réserver le coût maximal**, puis corriger. Écarté : compter après coup, qui laisse deux demandes simultanées dépasser le budget.
 - **D3 — Route fixée avant l'appel au moteur.** Une panne ne la change pas : le repli distant n'a pas de chemin dans le code.
 - **D4 — Stockage du registre par ADR**, déjà annoncé dans `docs/architecture/arc42/09-decisions.md`.

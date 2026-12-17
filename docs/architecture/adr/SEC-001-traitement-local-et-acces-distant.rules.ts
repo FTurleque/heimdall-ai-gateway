@@ -7,17 +7,16 @@ export default {
   rules: {
     "engine-defaults-to-loopback": {
       description: "Every engine URL shipped in the prototype configuration defaults to loopback",
-      // The decision is proposed: the rule informs until the owner accepts it.
-      severity: "warning",
+      severity: "error",
       async check(ctx) {
         const matches = await ctx.grep(SETTINGS, /^[^#]*https?:\/\//);
         if (matches.length === 0) {
-          ctx.report.warning({ message: "No engine URL found: the rule cannot verify the default destination.", file: SETTINGS });
+          ctx.report.violation({ message: "No engine URL found: the rule cannot verify the default destination.", file: SETTINGS });
         }
         for (const match of matches) {
           for (const [url] of match.content.matchAll(/https?:\/\/[^\s}"]+/g)) {
             if (!LOOPBACK.test(url)) {
-              ctx.report.warning({ message: `Default destination ${url} is not loopback.`, file: SETTINGS, line: match.line });
+              ctx.report.violation({ message: `Default destination ${url} is not loopback.`, file: SETTINGS, line: match.line });
             }
           }
         }

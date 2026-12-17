@@ -19,7 +19,7 @@ Au 17 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | Contrôle | Résultat |
 | --- | --- |
 | `scripts/foundation/verify` sur un clone propre, Windows | Conforme ; dix contrôles |
-| Tests négatifs des fondations | 16 sur 16 |
+| Tests négatifs des fondations | 17 sur 17 |
 | Tests du banc | 49 sur 49 |
 | `mvn verify -Pmutation`, Windows | 53 tests ; 113 mutants détectés sur 124 ; SpotBugs sans alerte |
 | Gitleaks 8.30.1 sur l'historique | Aucune fuite |
@@ -46,8 +46,9 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 - Besoin d'une passerelle non démontré : ARGOS, MINOS et JARVIS ont chacun leur Ollama, et seule ARGOS utilise le sien ([relevé](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)).
 - Consignes parasites : les deux articles piégés du corpus ne sont pas suivis, un essai ajouté sur dix l'est encore ([mesures](../benchmarks/m1/mesures-passerelle.md#consignes-parasites)).
 - Relecture humaine des résumés de la passerelle : faite le 15 décembre 2026, aucune invention critique, la forme ARGOS atteint deux faits sur trois partout, la forme texte seul échoue sur 3 articles sur 12 ([relecture](../benchmarks/m1/relecture.md)).
-- H-11, H-13 à H-18 ne sont pas lancés ([suivi](../etude/backlog.md#suivi-openspec)) ; la remise en cause d'ARCH-003 à H-10 attend le propriétaire.
-- ARCH-002, SEC-001 et DATA-001 restent proposés ; SEC-001 attend la décision du propriétaire, avec l'exception d'hôte nommé pour Compose ([revue](../benchmarks/m1/revue-adr.md)).
+- Le propriétaire prévoit une deuxième application, MINOS ou JARVIS, pour les vecteurs (réponse du 17 décembre 2026) : le critère de remise en cause d'[ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) à H-10 n'est pas atteint.
+- [ARCH-002](../architecture/adr/ARCH-002-frontiere-entre-metier-et-inference.md) et [SEC-001](../architecture/adr/SEC-001-traitement-local-et-acces-distant.md) sont acceptés le 17 décembre 2026 ; l'engagement de SEC-001 pour M3 et DATA-001 restent proposés.
+- H-11, H-13 à H-18 ne sont pas lancés ([suivi](../etude/backlog.md#suivi-openspec)).
 - H-10 : la non-sortie réseau du conteneur, la mémoire de 24 Go et l'installation d'ARGOS du porteur restent indéterminées ([synthèse](../benchmarks/m1/qualification.md#indéterminé)).
 - Heures de maintenance et tarif d'électricité : absents.
 - ARGOS : retour arrière (T10) prouvé par tests côté ARGOS et rejoué côté passerelle sur Windows et Compose ; recette avec un modèle réel et passerelle arrêtée prouvée sur une ARGOS d'essai ([rapport](../benchmarks/m1/recette-argos.md)). Un ARGOS en conteneur face à la passerelle n'est pas essayé.

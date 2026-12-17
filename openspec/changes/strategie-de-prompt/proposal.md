@@ -33,7 +33,7 @@ Aucune : le résumé garde ses exigences ; PRS-06 prouve qu'il ne change pas.
 
 ## Impact
 
-- **Contrats et clients** : aucun changement de `docs/api/heimdall.yaml` ; le client ne choisit ni profil ni stratégie (ARCH-002, proposé)
+- **Contrats et clients** : aucun changement de `docs/api/heimdall.yaml` ; le client ne choisit ni profil ni stratégie (ARCH-002)
 - **ADR** : ARCH-005 (accepté), partagé avec la décision 0009 de Watchtower ; ARCH-003 (accepté) borne le code à la fin de H-10
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-20. Code après H-10

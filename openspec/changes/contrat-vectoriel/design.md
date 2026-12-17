@@ -77,7 +77,7 @@ Le service annonce la signature ; l'application décide, car elle seule possède
 
 ## Sécurité et confidentialité
 
-Les textes peuvent contenir du code ou des documents privés : mêmes règles que les résumés, aucun contenu journalisé, boucle locale seulement, moteur démarré avec `OLLAMA_NO_CLOUD=1` (SEC-001, proposé). Une politique absente ou illisible, qui fixe le modèle et les versions de moteur équivalentes, refuse la demande. Un vecteur est traité comme le texte dont il vient : il n'entre ni dans un journal ni dans un rapport.
+Les textes peuvent contenir du code ou des documents privés : mêmes règles que les résumés, aucun contenu journalisé, boucle locale seulement, moteur démarré avec `OLLAMA_NO_CLOUD=1` (SEC-001). Une politique absente ou illisible, qui fixe le modèle et les versions de moteur équivalentes, refuse la demande. Un vecteur est traité comme le texte dont il vient : il n'entre ni dans un journal ni dans un rapport.
 
 ## Concurrence et admission
 

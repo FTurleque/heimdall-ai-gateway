@@ -32,7 +32,7 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 ## Impact
 
 - **Contrats et clients** : codes de refus pour politique et budget dans `docs/api/heimdall.yaml`
-- **ADR** : SEC-001 (proposé) à soumettre au propriétaire ; un ADR à écrire pour le stockage des budgets
+- **ADR** : la partie M3 de SEC-001 (proposée) à soumettre au propriétaire ; un ADR à écrire pour le stockage des budgets
 - **Dépendances et licences** : un stockage transactionnel, à choisir par ADR
 - **Tâches du backlog** : H-16. Dépend de H-11 (`isolation-clients`)
 - **Documentation durable** : `docs/architecture/arc42/08-concepts-transverses.md`

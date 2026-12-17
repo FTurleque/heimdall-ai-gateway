@@ -81,15 +81,23 @@ for (const [name, check, file, change] of CASES) {
   });
 }
 
-test('une règle d’avertissement signale un choix de modèle par le client', () => {
-  const target = path.join(COPY, 'docs/api/heimdall.yaml');
-  const original = fs.readFileSync(target, 'utf8');
-  fs.writeFileSync(target, original.replace(/^( +)text:\n/m, '$1model:\n$1  type: string\n$1text:\n'));
-  try {
-    const { code, output } = verify('rules');
-    assert.equal(code, 0, output);
-    assert.match(output, /avertissement .*contract-exposes-no-routing-choice.*"model"/);
-  } finally {
-    fs.writeFileSync(target, original);
-  }
-});
+/** [name, file, change, message]: the blocking rule of an accepted decision rejects the change and names it. */
+const DECISION_RULES = [
+  ['choix de modèle offert au client', 'docs/api/heimdall.yaml', replace(/^( +)text:\n/m, '$1model:\n$1  type: string\n$1text:\n'), /contract-exposes-no-routing-choice.*"model"/],
+  ['moteur par défaut hors de la boucle locale', 'prototypes/quarkus-gateway/src/main/resources/application.properties', replace('127.0.0.1:11434', 'moteur.example.invalid:11434'), /engine-defaults-to-loopback.*not loopback/],
+];
+
+for (const [name, file, change, message] of DECISION_RULES) {
+  test(`règle bloquante : ${name}`, () => {
+    const target = path.join(COPY, file);
+    const original = fs.readFileSync(target, 'utf8');
+    fs.writeFileSync(target, change(original));
+    try {
+      const { code, output } = verify('rules');
+      assert.equal(code, 1, output);
+      assert.match(output, message);
+    } finally {
+      fs.writeFileSync(target, original);
+    }
+  });
+}

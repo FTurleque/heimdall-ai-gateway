@@ -1,7 +1,7 @@
 # 4. Stratégie de solution
 
-> **Version** : 1.3.0  
-> **LastUpdate** : 2026-12-14  
+> **Version** : 1.4.0  
+> **LastUpdate** : 2026-12-17  
 > **But** : Exposer les principes, le style de décomposition et les mécanismes qui servent les objectifs qualité.
 
 [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) retient une passerelle Quarkus étroite jusqu'à M1. Ce chapitre décrit la passerelle de `prototypes/quarkus-gateway/`.
@@ -10,10 +10,10 @@
 
 | # | Principe | Conséquence concrète | Décision |
 | --- | --- | --- | --- |
-| 1 | Local par défaut | Aucun repli distant implicite | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md), proposé |
-| 2 | Contrat étroit | Le client envoie un texte et, au plus, un schéma JSON borné ; il ne choisit ni modèle ni route | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé ; [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
+| 1 | Local par défaut | Aucun repli distant implicite | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) |
+| 2 | Contrat étroit | Le client envoie un texte et, au plus, un schéma JSON borné ; il ne choisit ni modèle ni route | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md) ; [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
 | 3 | Refus avant dépense | Identité, validation et admission précèdent l'appel au moteur | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
-| 4 | Échec franc | Aucune répétition automatique | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé |
+| 4 | Échec franc | Aucune répétition automatique | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md) |
 
 ## 4.2 Style de décomposition
 

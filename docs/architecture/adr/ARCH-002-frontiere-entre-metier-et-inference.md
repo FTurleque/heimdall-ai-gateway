@@ -30,9 +30,9 @@ Les applications ont déjà leurs quotas et leurs règles de continuité. Les d�
 
 ## Decision
 
-**Statut : Proposé (2026-12-13).** Décideur : propriétaire du projet.
+**Statut : Accepté (2026-12-17).** Décideur : propriétaire du projet.
 
-Conserver les quotas par espace chez ARGOS. Exposer des opérations étroites et versionnées, le résumé et le calcul de vecteurs, avec identité serveur et erreurs stables. Ne pas exposer une URL libre ni relayer arbitrairement le protocole fournisseur.
+Conserver les quotas par espace chez ARGOS. Exposer des opérations étroites et versionnées, avec identité serveur et erreurs stables. L'opération exposée est le résumé ; le calcul de vecteurs est proposé séparément ([DATA-001](DATA-001-compatibilite-vectorielle.md), H-12) et ne devient une opération exposée qu'avec sa propre décision. Ne pas exposer une URL libre ni relayer arbitrairement le protocole fournisseur.
 
 ## Do's and Don'ts
 
@@ -40,6 +40,7 @@ Conserver les quotas par espace chez ARGOS. Exposer des opérations étroites et
 
 - Déduire le client du jeton et la route de la politique serveur.
 - Refuser toute propriété inconnue du corps.
+- Accepter un schéma de sortie du client seulement dans le sous-ensemble fermé et borné du contrat : aucune référence, 4 096 octets, cinq niveaux.
 
 ### Don't
 
@@ -56,6 +57,7 @@ Conserver les quotas par espace chez ARGOS. Exposer des opérations étroites et
 
 - Chaque client maintient un adaptateur.
 - Le schéma JSON facultatif d'ARGOS élargit le contrat ([ARCH-003](ARCH-003-reprise-jusqu-a-m1.md)).
+- Une application dont certaines tâches ont leurs propres consignes garde un chemin direct pour elles : quatre tâches sur sept pour ARGOS.
 
 ### Neutral
 
@@ -66,7 +68,7 @@ Conserver les quotas par espace chez ARGOS. Exposer des opérations étroites et
 
 ### Automated Enforcement
 
-- Règle `contract-exposes-no-routing-choice` (avertissement) : les schémas d'entrée d'OpenAPI refusent les propriétés inconnues et ne déclarent aucun choix de routage.
+- Règle `contract-exposes-no-routing-choice` : les schémas d'entrée d'OpenAPI refusent les propriétés inconnues et ne déclarent aucun choix de routage.
 - `ArchitectureTest` (ArchUnit) contrôle la direction des dépendances Java du prototype.
 
 ### Manual Enforcement
@@ -75,11 +77,11 @@ Conserver les quotas par espace chez ARGOS. Exposer des opérations étroites et
 
 ### Validation de la décision
 
-- Acceptation : tests de contrat et mode dégradé ARGOS (T01, T03, T05, T10).
+- Acceptation : tests de contrat et mode dégradé ARGOS (T01, T03, T05, T10). T05 se prouve avec une ARGOS d'essai ([recette](../../benchmarks/m1/recette-argos.md)) ; l'installation d'ARGOS du porteur n'est pas essayée.
 - Remise en cause : plusieurs clients dont le contrat étroit ne couvre pas le besoin.
 
 ## References
 
-- [Contrat proposé](../../api/heimdall.yaml) · [Intégration des clients](../../etude/integration.md) · Changement OpenSpec `contrat-vectoriel`
+- [Contrat](../../api/heimdall.yaml) · [Intégration des clients](../../etude/integration.md) · Changement OpenSpec `contrat-vectoriel`
 - Vue : [§3](../arc42/03-contexte-perimetre.md) · Scénarios : [QS-06](../quality/scenarios.md#qs-06), [QS-08](../quality/scenarios.md#qs-08)
 - Remplace : — · Remplacé par : —

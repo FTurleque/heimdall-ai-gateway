@@ -1,7 +1,7 @@
 # 2. Contraintes
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-16  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-17  
 > **But** : Recenser ce qui limite les choix d'architecture et distinguer l'imposé du préféré.
 
 **Imposée** : non négociable sans arbitrage du propriétaire. **Préférence** : révisable par un ADR.
@@ -11,7 +11,7 @@
 | # | Contrainte | Nature | Imposée par | Conséquence architecturale |
 | --- | --- | --- | --- | --- |
 | C-01 | Une panne du résumé n'interrompt pas la collecte | Imposée | ARGOS | Erreurs stables, aucune répétition automatique |
-| C-02 | Les quotas par espace restent dans ARGOS | Préférence | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé | HEIMDALL ne connaît que l'application |
+| C-02 | Les quotas par espace restent dans ARGOS | Préférence | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md) | HEIMDALL ne connaît que l'application |
 
 ## 2.2 Contraintes techniques
 
