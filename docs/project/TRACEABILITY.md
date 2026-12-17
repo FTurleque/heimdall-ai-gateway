@@ -59,12 +59,12 @@ Une ligne par exigence, dans les changements OpenSpec ouverts et dans `openspec/
 | `remote-provider` | adaptateur-distant | RMT-03 — Plafond de la demande | RMT-03-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
 | `remote-provider` | adaptateur-distant | RMT-04 — Rapprochement des dépenses | RMT-04-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
 | `remote-provider` | adaptateur-distant | RMT-05 — Secret du fournisseur protégé | RMT-05-S1 | 8 | SEC-001 | H-17 | — | — | à faire |
-| `delegation-evaluation` | etude-delegation-locale | DEL-01 — Mêmes missions pour chaque chemin | DEL-01-S1, DEL-01-S2 | 10 | ARCH-003 | H-19 | — | — | à faire |
-| `delegation-evaluation` | etude-delegation-locale | DEL-02 — Seuils fixés avant la mesure | DEL-02-S1 | 10 | ARCH-003 | H-19 | — | — | à faire |
-| `delegation-evaluation` | etude-delegation-locale | DEL-03 — Qualité jugée contre une référence | DEL-03-S1 | 10 | — | H-19 | — | — | à faire |
-| `delegation-evaluation` | etude-delegation-locale | DEL-04 — Contenu gardé sur le poste | DEL-04-S1 | 8 | SEC-001 | H-19 | — | — | à faire |
-| `delegation-evaluation` | etude-delegation-locale | DEL-05 — Rapport sans contenu | DEL-05-S1 | 8 | — | H-19 | — | — | à faire |
-| `delegation-evaluation` | etude-delegation-locale | DEL-06 — Effet du partage sur ARGOS | DEL-06-S1 | 6 | ARCH-003 | H-19 | — | — | à faire |
+| `delegation-evaluation` | etude-delegation-locale | DEL-01 — Mêmes missions pour chaque chemin | DEL-01-S1, DEL-01-S2 | 10 | ARCH-003 | H-19 | `delegation.test.mjs` | [manifeste](../benchmarks/h19/manifeste.json), [résultats](../benchmarks/h19/resultats.json) | prouvé |
+| `delegation-evaluation` | etude-delegation-locale | DEL-02 — Seuils fixés avant la mesure | DEL-02-S1 | 10 | ARCH-003 | H-19 | `delegation.test.mjs` | [manifeste](../benchmarks/h19/manifeste.json) | prouvé |
+| `delegation-evaluation` | etude-delegation-locale | DEL-03 — Qualité jugée contre une référence | DEL-03-S1 | 10 | — | H-19 | `delegation.test.mjs` | [rapport](../benchmarks/h19/rapport.md#qualité) ; relecture humaine de C indéterminée | partiel |
+| `delegation-evaluation` | etude-delegation-locale | DEL-04 — Contenu gardé sur le poste | DEL-04-S1 | 8 | SEC-001 | H-19 | `delegation.test.mjs` | [manifeste](../benchmarks/h19/manifeste.json) | prouvé |
+| `delegation-evaluation` | etude-delegation-locale | DEL-05 — Rapport sans contenu | DEL-05-S1 | 8 | — | H-19 | `delegation.test.mjs` | [résultats](../benchmarks/h19/resultats.json), contrôle `privacy` | prouvé |
+| `delegation-evaluation` | etude-delegation-locale | DEL-06 — Effet du partage sur ARGOS | DEL-06-S1 | 6 | ARCH-003 | H-19 | — | [charge mixte](../benchmarks/h19/charge-mixte.json), [rapport](../benchmarks/h19/rapport.md#partage-du-moteur-avec-argos-del-06) | prouvé |
 | `prompt-strategy` | strategie-de-prompt | PRS-01 — Stratégie déclarée obligatoire | PRS-01-S1, PRS-01-S2 | 8 | ARCH-005 | H-20 | — | — | à faire |
 | `prompt-strategy` | strategie-de-prompt | PRS-02 — Aucune instruction pour un profil EMBEDDED | PRS-02-S1 | 8 | ARCH-005 | H-20 | — | — | à faire |
 | `prompt-strategy` | strategie-de-prompt | PRS-03 — Une seule instruction pour INJECTED | PRS-03-S1, PRS-03-S2 | 8 | ARCH-005 | H-20 | — | — | à faire |

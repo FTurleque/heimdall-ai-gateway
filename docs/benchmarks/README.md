@@ -56,6 +56,17 @@ node benchmarks/h10.mjs compose
 
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le profil `windows` démarre un Ollama dédié sur `127.0.0.1:11500` (variables du profil, cloud désactivé) et des passerelles locales. Le profil `compose` construit l'image, copie le modèle de l'hôte vers un volume (rien n'est téléchargé), démarre la pile de [`compose.yaml`](../../prototypes/quarkus-gateway/deploiement/compose.yaml) avec ses profils `simulateur` et `negatif`, puis l'arrête. Chaque exécution rejoue T01 à T06 et T10, des avis hostiles synthétiques, la réponse aux envois volumineux et les sondes d'adresse d'écoute depuis un conteneur. Rapports : [synthèse](m1/qualification.md), [Windows](m1/qualification-windows.md), [Compose](m1/qualification-compose.md) ; `qualification-<profil>.json` ne contient que des statuts, des compteurs et des durées. La [recette avec ARGOS](m1/recette-argos.md) (`benchmarks/recette-argos.mjs`) joue les trois résumés d'une ARGOS d'essai puis sa collecte passerelle arrêtée. La variable `H10_AFFICHER=1` écrit dans la console seule les résumés des avis hostiles suivis, sans les conserver.
 
+## Mesurer la délégation locale (H-19)
+
+```powershell
+node benchmarks/delegation.mjs manifeste
+node benchmarks/delegation.mjs mesurer
+node benchmarks/delegation.mjs charge-mixte
+node benchmarks/delegation.mjs rapport
+```
+
+`manifeste` gèle les seuils du propriétaire, les quatre missions synthétiques, les chemins et les versions dans [`h19/manifeste.json`](h19/manifeste.json) ; il refuse d'écraser un manifeste existant. `mesurer` lance des sessions Claude Code headless (`claude -p`), chacune dans un répertoire neuf sous `benchmarks/work/delegation/`, sans les réglages, hooks, plugins ni serveurs MCP du poste. Ces sessions sont payantes et envoient les missions synthétiques à Anthropic : elles ne se lancent que sur autorisation du propriétaire. Le chemin C passe par l'adaptateur de mesure (`benchmarks/src/delegation/adapter.mjs`), un serveur MCP local qui lit les fichiers et interroge un Ollama dédié sur `127.0.0.1:11520`, cloud désactivé. `charge-mixte` envoie des résumés à la passerelle (après `mvn -f prototypes/quarkus-gateway/pom.xml package`) sans puis avec des délégations sur le même moteur. Relancer `mesurer` reprend aux sessions manquantes ; une mission, un paramètre ou un adaptateur modifié bloque la reprise. Résultats : [rapport H-19](h19/rapport.md).
+
 ## Tester le banc
 
 ```powershell
