@@ -26,7 +26,7 @@ Le propriétaire a retenu le 17 décembre 2026 que la passerelle lit le fichier 
 
 | Option | Fidélité | Entrée bornée | Licence | Limite principale |
 | --- | --- | --- | --- | --- |
-| `jackson-dataformat-yaml`, version gérée par le BOM de Quarkus | fichier publié lu | taille, profondeur et alias bornés par SnakeYAML | Apache-2.0, comme SnakeYAML | Deux bibliothèques de plus dans l'image |
+| `jackson-dataformat-yaml`, version gérée par le BOM de Quarkus | fichier publié lu | taille bornée avant lecture, profondeur par les contraintes de lecture de Jackson, ancres refusées d'après les événements de SnakeYAML | Apache-2.0, comme SnakeYAML | Deux bibliothèques de plus dans l'image ; les limites de chargement de SnakeYAML (profondeur, alias) ne s'appliquent pas à Jackson, qui n'utilise que son analyseur |
 | Extension `quarkus-config-yaml` | fichier lu comme configuration | non : la configuration est de confiance | Apache-2.0 | Mêle le manifeste d'un tiers à la politique du serveur |
 | Champs recopiés dans `application.properties` | copie manuelle | sans objet | sans objet | Écart possible avec le profil qualifié |
 | Analyseur YAML écrit pour la passerelle | fichier publié lu | à prouver | sans objet | Code d'analyse d'une entrée extérieure à maintenir |
@@ -38,7 +38,7 @@ Le propriétaire a retenu le 17 décembre 2026 que la passerelle lit le fichier 
 La passerelle lit un manifeste de Watchtower avec `jackson-dataformat-yaml`, dans la version que gère le BOM de Quarkus (2.21.8 avec SnakeYAML 2.5 pour Quarkus 3.33.5). Seul le paquet `watchtower` en dépend.
 
 - Le chemin du manifeste vient de la configuration du serveur (`heimdall.engine.profile-manifest`) ; il est lu au démarrage. Sans manifeste, la passerelle appelle son modèle de base.
-- Le fichier est borné : 64 Kio, 20 niveaux d'imbrication, 10 alias, aucune clé en double.
+- Le fichier est borné : 64 Kio, mesurés avant la lecture ; 20 niveaux d'imbrication, racine comprise (`StreamReadConstraints` de Jackson) ; aucune ancre ni alias, car Jackson lit un alias comme le nom de son ancre ; aucune clé en double.
 - Seuls ces champs sont lus : `schema_version` (1), `id`, `version`, `runtime.provider` (`ollama`), `runtime.model_name`, `prompt_strategy`, `generation.num_ctx` et `generation.num_predict`.
 - Un manifeste refusé arrête le démarrage avec le motif interne `MANIFEST_INVALID` et le nom du champ fautif, jamais une valeur du fichier.
 - Le chargement du catalogue de Watchtower et le choix d'un profil par client restent hors de cette décision.
@@ -67,6 +67,7 @@ La passerelle lit un manifeste de Watchtower avec `jackson-dataformat-yaml`, dan
 ### Negative
 
 - Deux bibliothèques de plus dans l'image, dont SnakeYAML, à suivre dans la veille de vulnérabilités.
+- Le manifeste est analysé deux fois : une fois par SnakeYAML pour refuser les ancres, une fois par Jackson pour le lire. Le coût est négligeable sur 64 Kio, lus une fois au démarrage.
 - Un changement de `schema_version` chez Watchtower arrête la passerelle jusqu'à son adaptation.
 
 ### Neutral
@@ -79,7 +80,7 @@ La passerelle lit un manifeste de Watchtower avec `jackson-dataformat-yaml`, dan
 ### Automated Enforcement
 
 - `ArchitectureTest` (ArchUnit) : le paquet `watchtower` ne dépend que du JDK, du domaine, de Jackson et de SnakeYAML.
-- `ManifestReaderTest` : refus des champs absents, inconnus ou hors bornes, d'un fichier trop grand ou illisible, d'une clé en double, et lecture d'un extrait du manifeste d'Alfred.
+- `ManifestReaderTest` : refus des champs absents, inconnus ou hors bornes, d'un fichier trop grand ou illisible, d'une imbrication au-delà de 20 niveaux, d'une ancre ou d'un alias, d'une clé en double, et lecture d'un extrait du manifeste d'Alfred. Chaque borne est testée à sa limite et au-delà.
 
 ### Manual Enforcement
 

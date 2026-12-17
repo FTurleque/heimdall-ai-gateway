@@ -95,6 +95,31 @@ class ManifestReaderTest {
     }
 
     @Test
+    void refusesANestingDeeperThanTheLimit() throws IOException {
+        assertEquals("essai-embedded", ManifestReader.read(manifest(VALID + nested(ManifestReader.MAX_DEPTH))).id(),
+                "a nesting at the limit is read");
+        refused(VALID + nested(ManifestReader.MAX_DEPTH + 1), "file");
+        refused(VALID + nested(200), "file");
+    }
+
+    @Test
+    void refusesAnchorsAndAliases() throws IOException {
+        refused(VALID.replace("id: essai-embedded", "id: &name essai-embedded"), "file");
+        refused(VALID.replace("version: 0.1.0", "version: *name").replace("id: essai-embedded", "id: &name essai-embedded"),
+                "file");
+        refused(VALID + "notes: &list [a, b]\nmore: *list\n", "file");
+    }
+
+    /** Keys that nest mappings from the root one down to the deepest, {@code levels} mappings in all. */
+    private static String nested(int levels) {
+        StringBuilder text = new StringBuilder();
+        for (int level = 1; level < levels; level++) {
+            text.append("  ".repeat(level - 1)).append("n").append(level).append(":\n");
+        }
+        return text.append("  ".repeat(Math.max(0, levels - 1))).append("leaf: 1\n").toString();
+    }
+
+    @Test
     void readsThePublishedManifestOfAlfred() throws IOException {
         Path alfred = Path.of("src/test/resources/profiles/alfred-0.1.1.yaml");
         ModelProfile profile = ManifestReader.read(alfred);
