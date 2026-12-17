@@ -11,7 +11,7 @@ Une exigence va dans OpenSpec, un arbitrage dans un ADR, une explication dans ar
 - Ne jamais accepter, remplacer ou supprimer un ADR sans décision écrite du propriétaire. Un ADR `Accepté` ne se réécrit pas : un nouvel ADR le remplace.
 - Un assistant peut rédiger un ADR au statut `Proposé`. Un ADR `Proposé` se cite comme proposition, jamais comme acquis.
 - Un arbitrage nécessaire pendant un travail devient une question au porteur, pas une décision silencieuse.
-- Le propriétaire autorise un changement d'ADR en listant son identifiant dans `HEIMDALL_ADR_DECISION` du fichier `.claude/settings.local.json` (non versionné) : les hooks le lèvent alors pour cet ADR seulement.
+- Accepter un ADR ou réécrire un ADR figé déclenche une demande de confirmation du hook : le propriétaire la tranche dans l'application. Un assistant ne la sollicite que sur une décision écrite du propriétaire dans la conversation. Lister l'identifiant dans `HEIMDALL_ADR_DECISION` du fichier `.claude/settings.local.json` (non versionné) supprime la demande pour cet ADR seulement.
 
 ## Jalons
 

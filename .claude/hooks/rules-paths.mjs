@@ -1,10 +1,11 @@
 // Rules of the edit guard (PreToolUse) and of the post-edit reminders (PostToolUse).
 //
-// Refuses: writing a secret file, writing into generated output, an edit that rewrites an ADR whose decision is
-// frozen (Accepté, Rejeté, Remplacé, Déprécié) or that declares a status `Accepté`, personal paths and
-// provider tokens in the written text. The owner's decision for an ADR is the identifier listed in
-// `HEIMDALL_ADR_DECISION` (set in the untracked `.claude/settings.local.json`).
-// Asks: editing archived OpenSpec changes and the assistants' own security configuration.
+// Refuses: writing a secret file, writing into generated output, personal paths and provider tokens in the
+// written text.
+// Asks: an edit that rewrites an ADR whose decision is frozen (Accepté, Rejeté, Remplacé, Déprécié) or that
+// declares a status `Accepté` (the owner's decision for an ADR is the identifier listed in
+// `HEIMDALL_ADR_DECISION`, set in the untracked `.claude/settings.local.json`, which removes the question),
+// editing archived OpenSpec changes and the assistants' own security configuration.
 // Reminds (PostToolUse): arc42 and ADR triggers, M2 and M3 markers before the gates open, non-loopback hosts in
 // configuration, secret-looking assignments, hook tests.
 import fs from 'node:fs';
@@ -65,11 +66,11 @@ function judgeAdr(relative, input, root, environment) {
   const before = readIfExists(path.join(root, relative));
   const statusBefore = adrStatus(before);
   if (statusBefore && FROZEN_STATUSES.includes(statusBefore)) {
-    return { decision: 'deny', reason: `${id} est ${statusBefore} : un ADR figé ne se réécrit pas. Écrire un nouvel ADR (le précédent passe à « Remplacé par ») sur décision écrite du propriétaire, qui l'autorise en listant ${id} dans HEIMDALL_ADR_DECISION de .claude/settings.local.json.` };
+    return { decision: 'ask', reason: `${id} est ${statusBefore} : un ADR figé ne se réécrit pas. Écrire un nouvel ADR (le précédent passe à « Remplacé par ») sur décision écrite du propriétaire, qui l'autorise en listant ${id} dans HEIMDALL_ADR_DECISION de .claude/settings.local.json.` };
   }
   const after = contentAfter(input, before);
   if (after !== null && adrStatus(after) === 'Accepté') {
-    return { decision: 'deny', reason: `Accepter ${id} est la décision du propriétaire, pas celle d'un assistant. Garder le statut « Proposé » ; le propriétaire autorise l'acceptation en listant ${id} dans HEIMDALL_ADR_DECISION de .claude/settings.local.json.` };
+    return { decision: 'ask', reason: `Accepter ${id} est la décision du propriétaire, pas celle d'un assistant. Garder le statut « Proposé » ; le propriétaire autorise l'acceptation en listant ${id} dans HEIMDALL_ADR_DECISION de .claude/settings.local.json.` };
   }
   return null;
 }

@@ -68,13 +68,13 @@ Les permissions de [`settings.json`](settings.json) autorisent la lecture et les
 | Hook | Événement | Effet |
 | --- | --- | --- |
 | `guard-bash.mjs` | Avant Bash et PowerShell | **Refuse** : push vers `main`, push forcé, `--no-verify`, `openspec init` hors scope global, `gh pr merge --admin`, suppression ou réécriture d'un ADR depuis le shell, appel à une API de modèle payante. **Demande** : `reset --hard`, `clean -f`, `openspec archive`, hôte HTTP hors boucle locale. **Avertit** : commit hors Conventional Commits |
-| `guard-paths.mjs` | Avant Edit, Write, MultiEdit | **Refuse** : réécriture d'un ADR figé, statut `Accepté` écrit par un assistant, fichiers de secrets, sorties générées, chemin personnel ou jeton dans le texte. **Demande** : changement archivé, configuration des assistants |
+| `guard-paths.mjs` | Avant Edit, Write, MultiEdit | **Refuse** : fichiers de secrets, sorties générées, chemin personnel ou jeton dans le texte. **Demande** : réécriture d'un ADR figé, statut `Accepté` écrit par un assistant, changement archivé, configuration des assistants |
 | `post-edit.mjs` | Après Edit, Write, MultiEdit | **Avertit** : index des ADR, arc42 pour un fichier structurant, marqueur M2 avant la fin de H-10, marqueur M3, hôte non local, affectation qui ressemble à un secret |
 | `session-start.mjs` | Début de session | Rappel des portes et de l'état de H-10 |
 
 Les hooks échouent ouverts : une erreur interne laisse passer l'action. Ils jugent ce qui est énuméré ; les substitutions de commande, alias, `eval` et `xargs` ne sont pas suivis, d'où les permissions en première ligne.
 
-**Décision du propriétaire sur un ADR** : lister son identifiant dans `.claude/settings.local.json` (non versionné) lève les refus sur cet ADR seulement.
+**Décision du propriétaire sur un ADR** : accepter un ADR ou réécrire un ADR figé déclenche une demande de confirmation, que le propriétaire accorde ou refuse dans l'application. Lister l'identifiant dans `.claude/settings.local.json` (non versionné) supprime la demande pour cet ADR seulement ; la variable se lit au démarrage de la session.
 
 ```json
 { "env": { "HEIMDALL_ADR_DECISION": "SEC-001" } }
