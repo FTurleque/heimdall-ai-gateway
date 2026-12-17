@@ -25,7 +25,8 @@
 - **Manifeste** (propriété de Watchtower) : `prompt_strategy: EMBEDDED | INJECTED`, obligatoire, sans valeur par défaut.
 - **`domain`** : un type fermé `PromptStrategy` et la règle qui construit les messages d'une demande ; ni Jackson ni YAML (ARCH-004).
 - **`ollama`** : appelle `POST /api/show` pour savoir si le runtime porte une instruction ; aucune décision n'y est prise.
-- **Configuration** : un modèle de base est `INJECTED` par construction ; l'instruction de l'opération reste dans `application.properties`.
+- **Configuration** : un modèle de base est `INJECTED` par construction ; l'instruction de l'opération reste dans `application.properties`. `heimdall.engine.profile-manifest` désigne le manifeste d'un profil ; il remplace alors le modèle de base et ses bornes.
+- **`watchtower`** : `ManifestReader` lit le manifeste YAML publié ([ARCH-006](../../../docs/architecture/adr/ARCH-006-lecture-des-manifestes-de-watchtower.md), proposé) et produit un `ModelProfile`.
 
 ## Flux et états
 
@@ -52,6 +53,10 @@ Le cumul de configuration (PRS-04) est refusé avant ce flux, au démarrage.
 - **D3** — La stratégie se lit au démarrage et lors du contrôle de disponibilité, pas à chaque demande.
 - **D4** — Un profil `EMBEDDED` reçoit un corps sans `options` : température, seed, contexte et longueur de sortie sont ceux que Watchtower a qualifiés. La borne d'entrée de `OllamaAdapter` s'applique avec `num_ctx` et `num_predict` du manifeste au lieu de la configuration de HEIMDALL (décision du propriétaire, 16 décembre 2026).
 - **D5** — Un profil `INJECTED` publié par Watchtower n'est appelé qu'avec l'instruction de référence qui l'a qualifié. Une opération qui a besoin d'une autre instruction appelle un modèle de base.
+- **D6** — La passerelle lit le manifeste publié par Watchtower plutôt qu'une copie de ses champs (décision du propriétaire, 17 décembre 2026) ; la dépendance YAML relève d'ARCH-006.
+- **D7** — Un runtime `EMBEDDED` doit porter une instruction : sans elle, la stratégie déclarée est fausse et le service se déclare non prêt. La longueur de cette instruction, lue par `/api/show`, entre dans la borne d'entrée ; son texte n'est ni conservé ni journalisé.
+- **D8** — Pour un profil `EMBEDDED`, la passerelle garde le gabarit de message de l'opération, qui délimite le texte du client dans le message `user`, et son `keep_alive`, qui n'est pas une option de génération.
+- **D9** — Le corps de référence de PRS-06 se compare champ pour champ : `Map.of` ne fixe pas l'ordre des clés d'une exécution à l'autre.
 - ADR lié : [ARCH-005](../../../docs/architecture/adr/ARCH-005-strategie-de-prompt-des-profils.md), accepté.
 
 ## Sécurité et confidentialité
@@ -93,4 +98,4 @@ La configuration actuelle reste `INJECTED` et son corps ne change pas (PRS-06). 
 
 ## Open Questions
 
-- Champ à lire dans `/api/show` pour l'instruction intégrée : à vérifier sur Ollama 0.40.22.
+- Aucune. `/api/show` d'Ollama 0.40.22 ne rend pas de champ `system` pour `granite4:7b-a1b-h`, sans instruction intégrée (constat du 17 décembre 2026) ; sa présence pour un runtime qui en porte une est vérifiée par l'essai de la tâche 3.2.
