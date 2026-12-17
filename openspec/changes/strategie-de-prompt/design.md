@@ -26,7 +26,7 @@
 - **`domain`** : un type fermé `PromptStrategy` et la règle qui construit les messages d'une demande ; ni Jackson ni YAML (ARCH-004).
 - **`ollama`** : appelle `POST /api/show` pour savoir si le runtime porte une instruction ; aucune décision n'y est prise.
 - **Configuration** : un modèle de base est `INJECTED` par construction ; l'instruction de l'opération reste dans `application.properties`. `heimdall.engine.profile-manifest` désigne le manifeste d'un profil ; il remplace alors le modèle de base et ses bornes.
-- **`watchtower`** : `ManifestReader` lit le manifeste YAML publié ([ARCH-006](../../../docs/architecture/adr/ARCH-006-lecture-des-manifestes-de-watchtower.md), proposé) et produit un `ModelProfile`.
+- **`watchtower`** : `ManifestReader` lit le manifeste YAML publié ([ARCH-006](../../../docs/architecture/adr/ARCH-006-lecture-des-manifestes-de-watchtower.md)) et produit un `ModelProfile`.
 
 ## Flux et états
 

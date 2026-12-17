@@ -33,7 +33,7 @@ Le propriétaire a retenu le 17 décembre 2026 que la passerelle lit le fichier 
 
 ## Decision
 
-**Statut : Proposé (2026-12-17).**
+**Statut : Accepté (2026-12-17).**
 
 La passerelle lit un manifeste de Watchtower avec `jackson-dataformat-yaml`, dans la version que gère le BOM de Quarkus (2.21.8 avec SnakeYAML 2.5 pour Quarkus 3.33.5). Seul le paquet `watchtower` en dépend.
 
