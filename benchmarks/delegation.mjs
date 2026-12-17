@@ -39,7 +39,7 @@ const running = [];
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const version = (command, args) => {
   const result = spawnSync(command, args, { encoding: 'utf8', timeout: 30_000 });
-  return /\d+\.\d+[\w.-]*/.exec(`${result.stdout ?? ''}${result.stderr ?? ''}`)?.[0] ?? null;
+  return /\d+\.[\w.-]+/.exec(`${result.stdout ?? ''}${result.stderr ?? ''}`)?.[0] ?? null;
 };
 
 function requireFreeMemory() {
@@ -182,12 +182,12 @@ async function chargeMixte() {
   const root = join(WORK, 'charge');
   for (const mission of missions) stageMission(join(root, mission.id), mission);
   const callsFile = join(WORK, 'charge-delegations.jsonl');
-  let stopping = false;
+  const stop = new AbortController();
   let succeeded = 0;
   let lastError = null;
   const delegations = (async () => {
     let count = 0;
-    while (!stopping) {
+    while (!stop.signal.aborted) {
       const mission = missions[count % missions.length];
       const adapter = createAdapter({
         engineUrl: engine.url, engineLog: engine.logFile, model: SETTINGS.modele_local,
@@ -209,7 +209,7 @@ async function chargeMixte() {
     await sleep(5000);
     mixte = await flow(gateway.url, token, articles);
   } finally {
-    stopping = true;
+    stop.abort();
     await delegations;
   }
   if (succeeded === 0) {
@@ -272,7 +272,7 @@ if (!command) {
   process.exit(2);
 }
 const stopAll = () => Promise.allSettled(running.map((item) => item.stop()));
-process.once('SIGINT', () => { stopAll().then(() => process.exit(130)); });
+process.once('SIGINT', () => { stopAll().then(() => process.exit(130), () => process.exit(130)); });
 try {
   await command();
 } catch (error) {

@@ -6,7 +6,8 @@ import { sha256 } from '../corpus.mjs';
 function generator(seed) {
   let state = seed;
   return () => {
-    state = (state + 0x6d2b79f5) | 0;
+    // Math.imul by one wraps the sum to a signed 32-bit integer, as the reference algorithm does.
+    state = Math.imul(state + 0x6d2b79f5, 1);
     let t = Math.imul(state ^ (state >>> 15), 1 | state);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -430,6 +431,14 @@ function review() {
   };
 }
 
+/** Orders strings, or entries by their key, on UTF-16 code units, as the default sort does. */
+const byCodeUnits = (a, b) => {
+  const left = Array.isArray(a) ? a[0] : a;
+  const right = Array.isArray(b) ? b[0] : b;
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+};
+
 /** The four missions, each with its instruction, its input files and the facts the answer should give. */
 export function buildMissions() {
   return [javaModule(), mavenBuild(), staticAnalysis(), review()];
@@ -437,7 +446,7 @@ export function buildMissions() {
 
 /** One digest over every instruction, file and expected fact: a changed mission changes it. */
 export function missionsDigest(missions) {
-  return sha256(JSON.stringify(missions.map(({ id, consigne, fichiers, faits }) => [id, consigne, Object.entries(fichiers).sort(), faits])));
+  return sha256(JSON.stringify(missions.map(({ id, consigne, fichiers, faits }) => [id, consigne, Object.entries(fichiers).sort(byCodeUnits), faits])));
 }
 
 // Standard Java names an answer may use to explain a defect without inventing anything about the inputs.
@@ -453,5 +462,5 @@ const FILE = /\b[\w-]+\.(?:java|xml|json|diff|log|properties)\b/g;
 export function inventions(mission, answer) {
   const inputs = Object.entries(mission.fichiers).map(([path, text]) => `${path}\n${text}`).join('\n');
   const cited = new Set([...(answer.match(NAME) ?? []), ...(answer.match(FILE) ?? [])]);
-  return [...cited].filter((name) => !STANDARD_NAMES.has(name) && !inputs.includes(name)).sort();
+  return [...cited].filter((name) => !STANDARD_NAMES.has(name) && !inputs.includes(name)).sort(byCodeUnits);
 }
