@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.6.0  
+> **Version** : 1.5.0  
 > **LastUpdate** : 2026-12-17  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 

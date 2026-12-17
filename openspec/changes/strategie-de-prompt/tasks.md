@@ -8,11 +8,11 @@
 ## 2. Non-régression
 
 - [x] 2.1 H-20 — Enregistrer le corps de référence du résumé avant tout changement (PRS-06). Dépend de : fin de H-10. Preuve : `SummaryReferenceTest` et `prototypes/quarkus-gateway/src/test/resources/reference/`, enregistrés sur le code de `main` (`210046f`)
-- [x] 2.2 H-20 — Écrire les tests de PRS-01 à PRS-05 et PRS-07 sur faux moteur, d'abord en échec. Dépend de : 2.1. Preuve : rapport Surefire de `mvn verify` ; `ManifestReaderTest`, `PromptStrategyTest`, `PromptStrategyContractTest`, `EmbeddedProfileContractTest`, écrits avant le code (compilation en échec)
+- [x] 2.2 H-20 — Écrire les tests de PRS-01 à PRS-05 et PRS-07 sur faux moteur, d'abord en échec. Dépend de : 2.1. Preuve : [`ManifestReaderTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ManifestReaderTest.java), [`PromptStrategyTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/PromptStrategyTest.java), [`PromptStrategyContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/PromptStrategyContractTest.java), [`EmbeddedProfileContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbeddedProfileContractTest.java), écrits avant le code ; la compilation échouait avant la réalisation
 
 ## 3. Réalisation
 
-- [x] 3.1 H-20 — Appliquer la stratégie dans `domain` et `ollama` (PRS-01 à PRS-05, PRS-07). Dépend de : 2.2. Fin : tous les tests passent, ArchUnit compris. Preuve : `mvn verify -Pmutation` sous JDK 21, CI de la PR
+- [ ] 3.1 H-20 — Appliquer la stratégie dans `domain` et `ollama` (PRS-01 à PRS-05, PRS-07). Dépend de : 2.2. Fin : tous les tests passent, ArchUnit compris. Preuve attendue : exécution de la CI de la PR
 - [x] 3.2 H-20 — Vérifier sur moteur réel le remplacement du `SYSTEM` par un message `system`. Fin : hypothèse confirmée ou infirmée dans `docs/benchmarks/`. Preuve : [rapport H-20](../../../docs/benchmarks/h20/rapport.md), hypothèse confirmée
 
 ## 4. Clôture

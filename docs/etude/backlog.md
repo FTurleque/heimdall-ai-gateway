@@ -47,6 +47,6 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-17 | [adaptateur-distant](../../openspec/changes/adaptateur-distant/tasks.md) | Après H-16 |
 | H-18 | [arbitrage-extensions](../../openspec/changes/arbitrage-extensions/tasks.md) | Après H-13 et H-14 |
 | H-19 | [etude-delegation-locale, archivé](../../openspec/changes/archive/2026-12-17-etude-delegation-locale/tasks.md) | Terminé : arrêt retenu le 17 décembre 2026, archivé le même jour ([rapport](../benchmarks/h19/rapport.md)) |
-| H-20 | [strategie-de-prompt](../../openspec/changes/strategie-de-prompt/tasks.md), réalisé | Réalisé le 17 décembre 2026 ([rapport H-20](../benchmarks/h20/rapport.md)) ; lecture du manifeste soumise à ARCH-006, proposé |
+| H-20 | [strategie-de-prompt](../../openspec/changes/strategie-de-prompt/tasks.md), en cours | Code sur `feat/strategie-de-prompt`, en attente de la CI de la PR ([rapport H-20](../benchmarks/h20/rapport.md)) ; lecture du manifeste soumise à ARCH-006, proposé |
 
 **Ordre de départ** — H-01, H-02 puis H-03. Après arbitrage, H-09 peut progresser en parallèle de H-04. Reporter tout engagement de délai jusqu’à l’inventaire des dépendances et des intervenants.

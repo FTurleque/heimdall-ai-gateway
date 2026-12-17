@@ -3,7 +3,8 @@
 // Builds a temporary runtime from granite4:7b-a1b-h with a synthetic instruction, asks whether a caller's system
 // message replaces it, runs the gateway against it, then deletes the runtime, Ctrl+C included. Downloads nothing; the
 // engine and the gateway are owned by this script and stay on loopback. Publishes markers and statuses, never an answer.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { freemem } from 'node:os';
 import { join } from 'node:path';
@@ -171,9 +172,10 @@ async function main() {
   if (!base) throw new Error(`${BASE} absent du poste`);
   if (models.some((item) => item.name === RUNTIME)) throw new Error(`${RUNTIME} existe déjà : le supprimer d'abord`);
 
-  await json(`${url}/api/create`, { model: RUNTIME, from: BASE, system: EMBEDDED, parameters: GENERATION, stream: false });
+  // Marked before the call: an interruption during the creation still deletes the runtime.
   created = url;
   try {
+    await json(`${url}/api/create`, { model: RUNTIME, from: BASE, system: EMBEDDED, parameters: GENERATION, stream: false });
     const declares = async (model) => {
       const shown = await json(`${url}/api/show`, { model });
       return typeof shown.system === 'string' && shown.system.length > 0;
@@ -186,6 +188,7 @@ async function main() {
       tache: 'H-20, 3.2', changement: 'openspec/changes/strategie-de-prompt', commande: 'node benchmarks/essai-system.mjs',
       horodatage: new Date().toISOString(),
       versions: { ollama: version, node: process.versions.node },
+      passerelle_essayee: gatewayBuild(),
       modele_de_base: { nom: BASE, empreinte: base.digest },
       runtime_essai: { nom: RUNTIME, cree_depuis: BASE, supprime_apres_essai: true },
       empreintes: { instruction_integree: sha256(EMBEDDED), instruction_envoyee: sha256(INJECTED), question: sha256(QUESTION) },
@@ -197,8 +200,18 @@ async function main() {
     });
     process.stdout.write(`Remplacement du SYSTEM par un message system : ${replaced ? 'confirmé' : 'non confirmé'}\n`);
   } finally {
-    await deleteRuntime();
+    await deleteRuntime().catch((error) => process.stderr.write(`Suppression de ${RUNTIME} : ${error.message}\n`));
   }
+}
+
+/** Commit of the tested gateway and digest of its jar; a modified tree is published as such. */
+function gatewayBuild() {
+  const git = (...args) => execFileSync('git', args, { cwd: repoDir, encoding: 'utf8' }).trim();
+  return {
+    commit: git('rev-parse', 'HEAD'),
+    arbre_modifie: git('status', '--porcelain', '--', 'prototypes/quarkus-gateway').length > 0,
+    empreinte_jar: createHash('sha256').update(readFileSync(JAR)).digest('hex'),
+  };
 }
 
 async function stopAll() {
@@ -206,7 +219,9 @@ async function stopAll() {
   for (const item of running.splice(0).reverse()) await item.stop();
 }
 
-process.once('SIGINT', () => { stopAll().then(() => process.exit(130), () => process.exit(130)); });
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.once(signal, () => { stopAll().then(() => process.exit(130), () => process.exit(130)); });
+}
 try {
   await main();
 } finally {

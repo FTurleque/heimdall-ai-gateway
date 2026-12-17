@@ -86,6 +86,7 @@ C4Component
     Rel(ollamaAdapter, ollama, "Appelle", "HTTP/JSON")
     Rel(ollamaAdapter, modelProfile, "Construit les messages selon la stratégie")
     Rel(manifestReader, modelProfile, "Produit")
+    Rel(summaryResource, modelProfile, "Journalise profil, version et stratégie")
 
     UpdateRelStyle(summarizeUseCase, admissionGate, $offsetX="-50", $offsetY="45")
     UpdateRelStyle(summarizeUseCase, inferencePort, $offsetX="-50", $offsetY="45")
@@ -106,7 +107,7 @@ C4Component
 | ModelKeeper | InferencePort, AdmissionGate | `application/ModelKeeper.java` |
 | OllamaAdapter | InferencePort, ModelProfile, Ollama | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java` |
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java` |
-| ManifestReader | ModelProfile, Jackson YAML | `watchtower/ManifestReader.java` |
+| ManifestReader | ModelProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
 `rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, et lance `ModelKeeper`.
 
@@ -181,8 +182,9 @@ classDiagram
 | --- | --- |
 | `domain` | JDK seulement |
 | `application` | `domain` |
-| `rest` | `application`, `domain`, `ollama` pour l'assemblage |
+| `rest` | `application`, `domain`, `ollama` et `watchtower` pour l'assemblage |
 | `ollama` | `domain` |
+| `watchtower` | `domain`, Jackson, SnakeYAML |
 
 Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../benchmarks/README.md).
 

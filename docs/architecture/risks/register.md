@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.7.0  
+> **Version** : 1.8.0  
 > **LastUpdate** : 2026-12-17  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -126,6 +126,17 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11
 | **Mitigation** | Version de référence du moteur dans la signature ; qualifier une version avant de la déployer ([DATA-001](../adr/DATA-001-compatibilite-vectorielle.md)) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | M2 |
+
+## R-12
+
+| Attribut | Valeur |
+| --- | --- |
+| **Risque** | Profil `EMBEDDED` jamais prêt : son `num_predict` coupe la réponse de préchauffage |
+| **Probabilité · impact · exposition** | Faible · Moyen · Faible |
+| **Signal précoce** | Sonde de disponibilité en 503 et journal `model not warmed up: BAD_RESPONSE` avec un manifeste valide ; constaté avec un `num_predict` de 16 lors de l'[essai H-20](../../benchmarks/h20/rapport.md) |
+| **Mitigation** | Hypothèse à valider : la réponse est coupée par le moteur ; preuve nécessaire, le `done_reason` du préchauffage. Watchtower qualifie un `num_predict` qui laisse sa place à la réponse ([ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md)) |
+| **Propriétaire** | Exploitant |
+| **Échéance** | Premier profil `EMBEDDED` mis en service |
 
 ## D-01
 
