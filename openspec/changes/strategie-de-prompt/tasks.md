@@ -7,7 +7,7 @@
 
 ## 2. Non-régression
 
-- [ ] 2.1 H-20 — Enregistrer le corps de référence du résumé avant tout changement (PRS-06). Dépend de : fin de H-10. Preuve : `mvn -f prototypes/quarkus-gateway/pom.xml verify`
+- [x] 2.1 H-20 — Enregistrer le corps de référence du résumé avant tout changement (PRS-06). Dépend de : fin de H-10. Preuve : `SummaryReferenceTest` et `prototypes/quarkus-gateway/src/test/resources/reference/`, enregistrés sur le code de `main` (`210046f`)
 - [ ] 2.2 H-20 — Écrire les tests de PRS-01 à PRS-05 et PRS-07 sur faux moteur, d'abord en échec. Dépend de : 2.1. Preuve : rapport Surefire
 
 ## 3. Réalisation

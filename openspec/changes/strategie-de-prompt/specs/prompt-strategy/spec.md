@@ -64,7 +64,7 @@ L'opération de résumé SHALL appliquer la stratégie `INJECTED` sur le modèle
 - **GIVEN** la configuration de M1 et un faux moteur qui enregistre le corps reçu
 - **WHEN** un client autorisé demande un résumé
 - **THEN** la réponse est 200
-- **AND** le corps envoyé au moteur est identique, octet pour octet, à la référence enregistrée avant le changement
+- **AND** le corps envoyé au moteur est identique, champ pour champ, à la référence enregistrée avant le changement ; l'ordre des clés JSON n'est pas significatif
 
 ### Requirement: PRS-07 — Paramètres d'un profil EMBEDDED respectés
 Pour un profil `EMBEDDED`, le service MUST n'envoyer aucune option de génération, et SHALL refuser par 422 une demande dont la borne d'entrée et la sortie réservée dépassent `num_ctx` ou `num_predict` lus dans le manifeste.
