@@ -58,5 +58,5 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 ## Reprendre
 
 1. Exécuter `scripts/foundation/setup`, puis `scripts/foundation/verify`.
-2. Suivre les tâches de `openspec/changes/resume-local/` et `contrat-vectoriel/`.
+2. Suivre les tâches de `openspec/changes/contrat-vectoriel/`.
 3. Rejouer une mesure avec le [banc](../benchmarks/README.md) si un paramètre change.

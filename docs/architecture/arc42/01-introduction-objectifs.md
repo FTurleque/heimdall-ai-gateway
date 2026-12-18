@@ -14,7 +14,7 @@ Plusieurs applications personnelles utilisent un moteur d'IA local, Ollama, [cha
 
 | # | Objectif | Origine | Vérifiable par |
 | --- | --- | --- | --- |
-| 1 | Résumer un article sans bloquer la collecte d'ARGOS | `openspec/changes/resume-local/` | T01, T05 |
+| 1 | Résumer un article sans bloquer la collecte d'ARGOS | `openspec/changes/archive/2026-12-18-resume-local/` | T01, T05 |
 | 2 | Partager un moteur entre applications sans qu'une seule l'occupe | [Backlog](../../etude/backlog.md) | T04, puis T07 en M2 |
 | 3 | Savoir quelle application consomme quoi, sans lire les contenus | [Backlog](../../etude/backlog.md) | T06 |
 

@@ -20,4 +20,4 @@ Aucune capacité HEIMDALL déjà livrée.
 
 ## Impact
 
-Nouvelle [API proposée](../../../docs/api/heimdall.yaml). L’adaptateur ARGOS relève d’une PR séparée. Lire la [conception](design.md), les [exigences](specs/local-summary/spec.md) et les [tâches](tasks.md).
+Nouvelle [API proposée](../../../../docs/api/heimdall.yaml). L’adaptateur ARGOS relève d’une PR séparée. Lire la [conception](design.md), les [exigences](specs/local-summary/spec.md) et les [tâches](tasks.md).

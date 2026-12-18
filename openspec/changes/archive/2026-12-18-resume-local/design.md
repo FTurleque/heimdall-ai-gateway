@@ -1,6 +1,6 @@
 ## Context
 
-Le pilote cible un poste individuel. H-03 précède le choix de pile. Voir le [dossier arc42](../../../docs/etude/architecture.md).
+Le pilote cible un poste individuel. H-03 précède le choix de pile. Voir le [dossier arc42](../../../../docs/etude/architecture.md).
 
 ## Goals / Non-Goals
 
@@ -20,7 +20,7 @@ POST /v1/summaries avec jeton Bearer par application. Le client fournit `text` e
 
 **Longueur.** Trois phrases au plus, limite retenue par le propriétaire.
 
-**Portée chez ARGOS.** Seules `resume-alerte`, `resume-actualite` et `resume-avis` passent par HEIMDALL ; les autres tâches appellent Ollama directement. Voir [intégration](../../../docs/etude/integration.md#adaptateur-pilote).
+**Portée chez ARGOS.** Seules `resume-alerte`, `resume-actualite` et `resume-avis` passent par HEIMDALL ; les autres tâches appellent Ollama directement. Voir [intégration](../../../../docs/etude/integration.md#adaptateur-pilote).
 
 **Compteurs.** Après H-08 ; le journal par demande suffit au pilote.
 
@@ -30,7 +30,7 @@ Codes 400/401/403/413/415/422/429/502/503/504 associés respectivement à INVALI
 
 ## Risks / Trade-offs
 
-1 traitement actif, 4 en file FIFO, 10 s d’attente maximale, 30 s au total depuis réception, connexion plafonnée à 2 s dans le temps restant. Attente en file épuisée = 429. Échéance globale = 504. Fixer pour le pilote ARGOS une échéance inférieure à son délai client, marge réseau comprise. [Mesures](../../../docs/benchmarks/m1/mesures-passerelle.md) : la pire file observée attend 8,5 s.
+1 traitement actif, 4 en file FIFO, 10 s d’attente maximale, 30 s au total depuis réception, connexion plafonnée à 2 s dans le temps restant. Attente en file épuisée = 429. Échéance globale = 504. Fixer pour le pilote ARGOS une échéance inférieure à son délai client, marge réseau comprise. [Mesures](../../../../docs/benchmarks/m1/mesures-passerelle.md) : la pire file observée attend 8,5 s.
 
 Le modèle reste en mémoire graphique tant que la passerelle tourne, puis 5 min. L'échauffement a lieu une fois par processus : un moteur recréé sans son cache de calcul pendant que la passerelle tourne n'est pas réchauffé. La vérification du cloud exige un Ollama qui expose `/api/status` et démarré avec `OLLAMA_NO_CLOUD=1`. Une consigne glissée en note à l'assistant est encore suivie dans un essai ajouté sur dix.
 
