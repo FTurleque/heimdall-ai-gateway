@@ -31,7 +31,7 @@ Le relevé d'usage du [14 décembre 2026](../m1/releve-usage.md) montre qu'aucun
 
 | Fonction hors calcul de vecteurs | Application | Décision |
 | --- | --- | --- |
-| Génération « Approfondir » (UC-62) : `jarvis.ollama.model` désigne un modèle de génération ; ce modèle ne figure pas dans la liste des modèles du moteur de JARVIS relevée le 18 décembre | JARVIS | À renseigner |
+| Génération « Approfondir » (UC-62) : `jarvis.ollama.model` désigne un modèle de génération ; ce modèle ne figure pas dans la liste des modèles du moteur de JARVIS relevée le 18 décembre | JARVIS | Hors périmètre de HEIMDALL pour l'instant, sur décision du propriétaire du 18 décembre 2026 : la génération reste sur le moteur de JARVIS jusqu'à un ADR et un changement OpenSpec dédiés |
 | Modèles de vision présents dans le moteur de JARVIS (deux modèles `qwen3-vl`, un `granite3.2-vision`) : usage par l'application Non déterminé | JARVIS | À renseigner |
 | Aucune fonction d'inférence de texte relevée dans les documents lus | MINOS | Sans objet |
 
@@ -93,7 +93,7 @@ Valeurs attendues par [H-11](../../../openspec/changes/isolation-clients/tasks.m
 
 - [ ] Sections 2 à 5 renseignées, chaque valeur avec sa source (sections 2 à 4 renseignées au 18 décembre 2026, cellules « À renseigner » et section 5 restantes)
 - [ ] Constat de partage tranché (section 3), avec preuve
-- [ ] Fonctions hors calcul de vecteurs décidées (section 2)
+- [ ] Fonctions hors calcul de vecteurs décidées (section 2) : génération de JARVIS décidée le 18 décembre 2026, usage des modèles de vision à décider
 - [ ] Propriétaire : relevé validé, date de validation consignée ici
 
 Tant que ces cases ne sont pas cochées, la tâche 1.1 de [`contrat-vectoriel`](../../../openspec/changes/contrat-vectoriel/tasks.md) reste ouverte.
