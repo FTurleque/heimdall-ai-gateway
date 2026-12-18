@@ -13,7 +13,7 @@ Au 17 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | M1 — H-08 | Terminé | [PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324) |
 | M1 — H-10 | Terminé, avec des points indéterminés listés | [Synthèse](../benchmarks/m1/qualification.md), [recette avec ARGOS](../benchmarks/m1/recette-argos.md) |
 | Étude — H-19 | Terminé : arrêt retenu par le propriétaire le 17 décembre 2026 | [Rapport H-19](../benchmarks/h19/rapport.md) |
-| M1+ — H-20 | En cours : code sur `feat/strategie-de-prompt`, non fusionné, en attente de la CI ; lecture du manifeste fixée par ARCH-006, accepté le 17 décembre 2026 | [Rapport H-20](../benchmarks/h20/rapport.md) |
+| M1+ — H-20 | En cours : CI verte, [PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32) non fusionnée ; lecture du manifeste fixée par ARCH-006, accepté le 17 décembre 2026 | [Rapport H-20](../benchmarks/h20/rapport.md) |
 
 ## Contrôles exécutés
 

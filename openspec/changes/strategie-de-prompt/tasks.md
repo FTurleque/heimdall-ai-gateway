@@ -12,7 +12,7 @@
 
 ## 3. Réalisation
 
-- [ ] 3.1 H-20 — Appliquer la stratégie dans `domain` et `ollama` (PRS-01 à PRS-05, PRS-07). Dépend de : 2.2. Fin : tous les tests passent, ArchUnit compris. Preuve attendue : exécution de la CI de la PR
+- [x] 3.1 H-20 — Appliquer la stratégie dans `domain` et `ollama` (PRS-01 à PRS-05, PRS-07). Dépend de : 2.2. Fin : tous les tests passent, ArchUnit compris. Preuve : [job Prototype de la CI](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/50251115267/job/154986444636), PR 32
 - [x] 3.2 H-20 — Vérifier sur moteur réel le remplacement du `SYSTEM` par un message `system`. Fin : hypothèse confirmée ou infirmée dans `docs/benchmarks/`. Preuve : [rapport H-20](../../../docs/benchmarks/h20/rapport.md), hypothèse confirmée
 
 ## 4. Clôture
