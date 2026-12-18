@@ -1,0 +1,43 @@
+# Extract of manifests/alfred/0.1.1.yaml in JARVIS Watchtower (commit c36ff96): the structure is kept, licence and
+# evaluation sections are left out.
+schema_version: 1
+
+id: alfred
+display_name: Alfred
+version: 0.1.1
+status: experimental
+type: generation
+role: general-rag
+
+runtime:
+  provider: ollama
+  model_name: jarvis-alfred:0.1.1
+  digest_prefix: c9742c11f5ec
+  minimum_version: 0.31.2
+  locally_built_and_verified: true
+
+base_model:
+  name: gemma3:12b
+  digest_prefix: f4031aab637d
+
+prompt_strategy: EMBEDDED
+
+prompt:
+  version: alfred-system-0.1.2
+  path: models/alfred/prompts/system-0.1.2.txt
+
+generation:
+  temperature: 0
+  seed: 42
+  num_ctx: 8192
+  num_predict: 512
+  keep_alive: 5m
+  inherited_runtime_defaults:
+    top_k: 64
+    top_p: 0.95
+    stop: <end_of_turn>
+
+capabilities:
+  - chat
+  - rag
+  - french

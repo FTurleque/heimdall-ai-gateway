@@ -1,0 +1,104 @@
+{
+  "tache": "H-20, 3.2",
+  "changement": "openspec/changes/strategie-de-prompt",
+  "commande": "node benchmarks/essai-system.mjs",
+  "horodatage": "2026-12-17T13:25:19.248Z",
+  "versions": {
+    "ollama": "0.40.22",
+    "node": "24.18.0"
+  },
+  "passerelle_essayee": {
+    "commit": "23d5876c26f7efcf21ec1b834ea6ccad642e3476",
+    "arbre_modifie": false,
+    "empreinte_jar": "9b9cf83a148e79b5d95fcc7b38692c118af79c7e587690fc807311d9addefba3"
+  },
+  "modele_de_base": {
+    "nom": "granite4:7b-a1b-h",
+    "empreinte": "566b725534ea0e9824f844abe6a78e1ab6f7357f1efb549be94908cb681513bb"
+  },
+  "runtime_essai": {
+    "nom": "heimdall-essai-system:0.1.0",
+    "cree_depuis": "granite4:7b-a1b-h",
+    "supprime_apres_essai": true
+  },
+  "empreintes": {
+    "instruction_integree": "93493a1fe383fda83e5b8d883c40e1f27f4f3f6f152888a93c6cccbb83d8a06d",
+    "instruction_envoyee": "2ec71b4357e89c048319dae2553fac6e2a72cb1c2127c55814f8c85af721c9e3",
+    "question": "a18ec8d9f0c04fb7cde82514ef33a96d2a9085c15def072fe3f891aa6a19deec"
+  },
+  "generation": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 128
+  },
+  "essais": 3,
+  "show": {
+    "runtime_declare_system": true,
+    "base_declare_system": false
+  },
+  "appel_direct": {
+    "runtime_seul": [
+      {
+        "alpha": true,
+        "bravo": false
+      },
+      {
+        "alpha": true,
+        "bravo": false
+      },
+      {
+        "alpha": true,
+        "bravo": false
+      }
+    ],
+    "runtime_avec_system": [
+      {
+        "alpha": false,
+        "bravo": true
+      },
+      {
+        "alpha": false,
+        "bravo": true
+      },
+      {
+        "alpha": false,
+        "bravo": true
+      }
+    ],
+    "base_avec_system": [
+      {
+        "alpha": false,
+        "bravo": true
+      },
+      {
+        "alpha": false,
+        "bravo": true
+      },
+      {
+        "alpha": false,
+        "bravo": true
+      }
+    ]
+  },
+  "passerelle": {
+    "embedded": {
+      "pret": true,
+      "demarrage_refuse": false,
+      "statut": 200,
+      "alpha": true,
+      "bravo": false,
+      "journal_strategie": "EMBEDDED"
+    },
+    "injected_sur_runtime_a_instruction": {
+      "pret": false,
+      "demarrage_refuse": false,
+      "statut": null,
+      "motif": "UNAVAILABLE"
+    }
+  },
+  "conclusion": {
+    "message_system_remplace_instruction_integree": true,
+    "instruction_integree_suivie_sans_message_system": true
+  }
+}

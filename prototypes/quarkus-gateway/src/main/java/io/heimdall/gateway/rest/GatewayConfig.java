@@ -26,9 +26,17 @@ public interface GatewayConfig {
         /** Hosts accepted besides loopback, for an isolated container network. */
         Optional<Set<String>> allowedHosts();
 
+        /** Base model, called when no profile manifest is set. */
         String model();
 
-        String instruction();
+        /**
+         * Manifest of a profile published by JARVIS Watchtower. When set, its model, prompt strategy and bounds replace
+         * {@link #model()}, {@link #contextTokens()} and {@link #outputTokens()}.
+         */
+        Optional<String> profileManifest();
+
+        /** Instruction of the summary: required for a base model or an INJECTED profile, refused for an EMBEDDED one. */
+        Optional<String> instruction();
 
         String messageTemplate();
 

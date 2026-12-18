@@ -35,6 +35,7 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         set("cloud", CLOUD_DISABLED);
         set("body", "");
         set("load", "");
+        set("show", "{}");
     }
 
     static void set(String name, String value) {
@@ -65,6 +66,7 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.createContext("/api/status", exchange -> answer(exchange, "200", get("cloud")));
         server.createContext("/api/ps", exchange -> answer(exchange, "200", get("loaded")));
+        server.createContext("/api/show", exchange -> answer(exchange, "200", get("show")));
         server.createContext("/api/generate", exchange -> {
             set("load", read(exchange));
             increment("loads");

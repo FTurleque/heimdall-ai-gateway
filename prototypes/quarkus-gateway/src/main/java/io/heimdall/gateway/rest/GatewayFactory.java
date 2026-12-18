@@ -7,9 +7,12 @@ import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.ollama.OllamaAdapter;
+import io.heimdall.gateway.watchtower.ManifestReader;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -23,13 +26,23 @@ public class GatewayFactory {
         return new AdmissionGate(config.admission().active(), config.admission().queued());
     }
 
+    /** Refuses at start-up an invalid manifest (PRS-01) and a second owner of the instruction (PRS-04). */
     @Produces
     @Singleton
-    InferencePort inference(GatewayConfig config, ObjectMapper json) {
+    ModelProfile modelProfile(GatewayConfig config) {
         GatewayConfig.Engine engine = config.engine();
-        return new OllamaAdapter(new OllamaAdapter.Settings(engine.url(), engine.allowedHosts().orElse(Set.of()), engine.model(),
-                engine.instruction(), engine.messageTemplate(), engine.contextTokens(), engine.outputTokens(), engine.seed(),
-                engine.keepAlive(), engine.loadTimeout()), json);
+        ModelProfile profile = engine.profileManifest().map(manifest -> ManifestReader.read(Path.of(manifest)))
+                .orElseGet(() -> ModelProfile.base(engine.model(), engine.contextTokens(), engine.outputTokens()));
+        profile.requireInstructionOwner(SummarizeUseCase.OPERATION, engine.instruction().isPresent());
+        return profile;
+    }
+
+    @Produces
+    @Singleton
+    InferencePort inference(GatewayConfig config, ModelProfile profile, ObjectMapper json) {
+        GatewayConfig.Engine engine = config.engine();
+        return new OllamaAdapter(new OllamaAdapter.Settings(engine.url(), engine.allowedHosts().orElse(Set.of()), profile,
+                engine.instruction(), engine.messageTemplate(), engine.seed(), engine.keepAlive(), engine.loadTimeout()), json);
     }
 
     @Produces

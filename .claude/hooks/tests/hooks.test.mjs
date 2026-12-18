@@ -110,21 +110,21 @@ test('splitCommands: separators, quotes and comments', () => {
   assert.deepEqual(splitCommands("echo 'l''ADR'", true), [['echo', "l'ADR"]]);
 });
 
-test('Edit: an accepted ADR is not rewritten, with or without the owner decision', () => {
+test('Edit: rewriting an accepted ADR asks the owner, unless the owner decision is set', () => {
   const old_string = statusLine(ACCEPTED);
-  assert.equal(verdict(edit(ACCEPTED, { old_string, new_string: `${old_string} Précision.` })), 'deny');
-  assert.equal(verdict(evaluateEdit({ tool_name: 'Write', cwd: ROOT, tool_input: { file_path: path.join(ROOT, ACCEPTED), content: 'x' } }, { environment: env(), root: ROOT })), 'deny');
+  assert.equal(verdict(edit(ACCEPTED, { old_string, new_string: `${old_string} Précision.` })), 'ask');
+  assert.equal(verdict(evaluateEdit({ tool_name: 'Write', cwd: ROOT, tool_input: { file_path: path.join(ROOT, ACCEPTED), content: 'x' } }, { environment: env(), root: ROOT })), 'ask');
   assert.equal(edit(ACCEPTED, { old_string, new_string: `${old_string} Précision.` }, { HEIMDALL_ADR_DECISION: 'arch-003' }), null);
 });
 
-test('Edit: a proposed ADR can be edited, but never accepted by an assistant', () => {
+test('Edit: a proposed ADR can be edited, but accepting it asks the owner', () => {
   const old_string = statusLine(PROPOSED);
   assert.equal(edit(PROPOSED, { old_string, new_string: `${old_string} Complément.` }), null);
   const accepted = old_string.replace('Proposé', 'Accepté');
-  assert.equal(verdict(edit(PROPOSED, { old_string, new_string: accepted })), 'deny');
+  assert.equal(verdict(edit(PROPOSED, { old_string, new_string: accepted })), 'ask');
   assert.equal(edit(PROPOSED, { old_string, new_string: accepted }, { HEIMDALL_ADR_DECISION: 'DATA-001' }), null);
   const created = evaluateEdit({ tool_name: 'Write', cwd: ROOT, tool_input: { file_path: path.join(ROOT, ADR, 'ARCH-099-essai.md'), content: '**Statut : Accepté (2026-12-15).**' } }, { environment: env(), root: ROOT });
-  assert.equal(verdict(created), 'deny');
+  assert.equal(verdict(created), 'ask');
   const draft = evaluateEdit({ tool_name: 'Write', cwd: ROOT, tool_input: { file_path: path.join(ROOT, ADR, 'ARCH-099-essai.md'), content: '**Statut : Proposé (2026-12-15).**' } }, { environment: env(), root: ROOT });
   assert.equal(draft, null);
 });
@@ -195,7 +195,7 @@ test('Protocol: an allowed action prints nothing, an unreadable input lets the a
   const garbled = runHook('guard-paths.mjs', '{pas du json');
   assert.deepEqual([garbled.status, garbled.stdout], [0, '']);
   const edit = runHook('guard-paths.mjs', { tool_name: 'Edit', cwd: ROOT, tool_input: { file_path: path.join(ROOT, ACCEPTED), old_string: 'a', new_string: 'b' } });
-  assert.equal(JSON.parse(edit.stdout).hookSpecificOutput.permissionDecision, 'deny');
+  assert.equal(JSON.parse(edit.stdout).hookSpecificOutput.permissionDecision, 'ask');
 });
 
 test('Protocol: the session briefing and the post-edit reminder are additional context', () => {

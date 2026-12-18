@@ -34,7 +34,7 @@ Aucune : le résumé garde ses exigences ; PRS-06 prouve qu'il ne change pas.
 ## Impact
 
 - **Contrats et clients** : aucun changement de `docs/api/heimdall.yaml` ; le client ne choisit ni profil ni stratégie (ARCH-002)
-- **ADR** : ARCH-005 (accepté), partagé avec la décision 0009 de Watchtower ; ARCH-003 (accepté) borne le code à la fin de H-10
-- **Dépendances et licences** : aucune
+- **ADR** : ARCH-005 (accepté), partagé avec la décision 0009 de Watchtower ; ARCH-006 (accepté) pour la lecture des manifestes ; ARCH-003 (accepté) borne le code à la fin de H-10
+- **Dépendances et licences** : `jackson-dataformat-yaml` et SnakeYAML (Apache-2.0), versions du BOM de Quarkus, pour lire le manifeste publié : [ARCH-006](../../../docs/architecture/adr/ARCH-006-lecture-des-manifestes-de-watchtower.md), proposé
 - **Tâches du backlog** : H-20. Code après H-10
 - **Documentation durable** : `docs/architecture/arc42/08-concepts-transverses.md`

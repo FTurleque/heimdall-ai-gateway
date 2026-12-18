@@ -5,8 +5,11 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.domain.Answer;
+import io.heimdall.gateway.domain.ChatMessage;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.OutputSchema;
+import io.heimdall.gateway.domain.PromptStrategy;
 import io.heimdall.gateway.domain.SummaryFailure;
 import io.heimdall.gateway.domain.SummaryFailure.Code;
 import java.io.IOException;
@@ -17,8 +20,8 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -35,21 +38,26 @@ public final class OllamaAdapter implements InferencePort {
     /**
      * Approved route and generation bounds.
      *
-     * @param instruction system message, fixed by the server
-     * @param messageTemplate user message, holding {@link #TEXT_PLACEHOLDER} once
      * @param allowedHosts engine hosts accepted besides loopback
-     * @param contextTokens context size requested from the engine
-     * @param outputTokens tokens reserved for the answer
+     * @param profile called model, owner of its instruction and its bounds
+     * @param instruction system message of the operation, present only for an INJECTED model
+     * @param messageTemplate user message, holding {@link #TEXT_PLACEHOLDER} once
+     * @param seed seed sent with the options of an INJECTED model
      * @param keepAlive time the engine keeps the model after a call
      * @param loadTimeout longest load of the model, far above the time of a request
      */
-    public record Settings(URI engine, Set<String> allowedHosts, String model, String instruction, String messageTemplate,
-            int contextTokens, int outputTokens, int seed, Duration keepAlive, Duration loadTimeout) {
+    public record Settings(URI engine, Set<String> allowedHosts, ModelProfile profile, Optional<String> instruction,
+            String messageTemplate, int seed, Duration keepAlive, Duration loadTimeout) {
 
         public Settings {
             allowedHosts = Set.copyOf(allowedHosts);
         }
     }
+
+    /** Operation this adapter serves, named when its instruction and the prompt strategy disagree. */
+    private static final String OPERATION = "summary";
+    /** The runtime has not been described by the engine yet. */
+    private static final int UNKNOWN = -1;
 
     private static final int MAX_ANSWER_LENGTH = 4_000;
     private static final int MAX_ENGINE_BYTES = 1 << 20;
@@ -60,17 +68,22 @@ public final class OllamaAdapter implements InferencePort {
     private static final Pattern DELIMITER = Pattern.compile("<(\\s*/?\\s*article\\s*)>", Pattern.CASE_INSENSITIVE);
 
     private final Settings settings;
+    private final ModelProfile profile;
     private final ObjectMapper json;
     private final HttpClient client;
+    /** UTF-8 length of the instruction the runtime carries, read at load and readiness time only (design D3). */
+    private volatile int runtimeInstructionBytes = UNKNOWN;
 
     public OllamaAdapter(Settings settings, ObjectMapper json) {
-        EngineAddress.check(settings.engine(), settings.model(), settings.allowedHosts());
+        EngineAddress.check(settings.engine(), settings.profile().model(), settings.allowedHosts());
+        settings.profile().requireInstructionOwner(OPERATION, settings.instruction().isPresent());
         String template = settings.messageTemplate();
         if (!template.contains(TEXT_PLACEHOLDER)
                 || template.indexOf(TEXT_PLACEHOLDER) != template.lastIndexOf(TEXT_PLACEHOLDER)) {
             throw new IllegalStateException("The message template must hold " + TEXT_PLACEHOLDER + " exactly once");
         }
         this.settings = settings;
+        this.profile = settings.profile();
         this.json = json;
         this.client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(CONNECT_TIMEOUT)
                 .followRedirects(HttpClient.Redirect.NEVER).proxy(HttpClient.Builder.NO_PROXY).build();
@@ -80,19 +93,26 @@ public final class OllamaAdapter implements InferencePort {
     public Answer summarize(String text, OutputSchema schema, Duration remaining) throws InterruptedException {
         long deadline = System.nanoTime() + remaining.toNanos();
         String message = settings.messageTemplate().replace(TEXT_PLACEHOLDER, DELIMITER.matcher(text).replaceAll("‹$1›"));
+        int instructionBytes = requireMatchingRuntime();
         // A token covers at least one UTF-8 byte: the byte count is a proven upper bound.
-        int upperBound = utf8Length(settings.instruction()) + utf8Length(message) + TEMPLATE_TOKENS + settings.outputTokens();
-        if (upperBound > settings.contextTokens()) {
+        int upperBound = instructionBytes + utf8Length(message) + TEMPLATE_TOKENS + profile.outputTokens();
+        if (upperBound > profile.contextTokens()) {
             throw new SummaryFailure(Code.CONTEXT_LIMIT);
         }
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", settings.model());
+        body.put("model", profile.model());
         body.put("stream", false);
         body.put("keep_alive", settings.keepAlive().toSeconds());
-        body.put("messages", List.of(Map.of("role", "system", "content", settings.instruction()),
-                Map.of("role", "user", "content", message)));
-        body.put("options", Map.of("temperature", 0, "seed", settings.seed(), "num_ctx", settings.contextTokens(),
-                "num_predict", settings.outputTokens()));
+        body.put("messages", profile.messages(settings.instruction().orElse(null), message).stream()
+                .map(OllamaAdapter::message).toList());
+        if (profile.sendsOptions()) {
+            Map<String, Object> options = new LinkedHashMap<>();
+            options.put("temperature", 0);
+            options.put("seed", settings.seed());
+            options.put("num_ctx", profile.contextTokens());
+            options.put("num_predict", profile.outputTokens());
+            body.put("options", options);
+        }
         if (schema != null) {
             body.put("format", schema.definition());
         }
@@ -104,8 +124,12 @@ public final class OllamaAdapter implements InferencePort {
     public boolean ready() {
         try {
             requireCloudDisabled(CONNECT_TIMEOUT);
+            inspectRuntime(CONNECT_TIMEOUT);
+            if (!profile.acceptsRuntime(runtimeInstructionBytes > 0)) {
+                return false;
+            }
             for (JsonNode model : tree(get("/api/ps", CONNECT_TIMEOUT)).path("models")) {
-                if (settings.model().equals(model.path("name").asText())) {
+                if (profile.model().equals(model.path("name").asText())) {
                     return true;
                 }
             }
@@ -121,9 +145,48 @@ public final class OllamaAdapter implements InferencePort {
     @Override
     public void load() throws InterruptedException {
         requireCloudDisabled(CONNECT_TIMEOUT);
+        inspectRuntime(settings.loadTimeout());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", profile.model());
+        body.put("stream", false);
+        body.put("keep_alive", settings.keepAlive().toSeconds());
         // The context size must match the one of the requests, or the first of them would load the model again.
-        post("/api/generate", Map.of("model", settings.model(), "stream", false, "keep_alive", settings.keepAlive().toSeconds(),
-                "options", Map.of("num_ctx", settings.contextTokens())), settings.loadTimeout());
+        // A profile keeps the context of its runtime.
+        if (profile.sendsOptions()) {
+            body.put("options", Map.of("num_ctx", profile.contextTokens()));
+        }
+        post("/api/generate", body, settings.loadTimeout());
+    }
+
+    /** Reads whether the runtime carries an instruction. Its text is measured, never kept nor logged. */
+    private void inspectRuntime(Duration remaining) throws InterruptedException {
+        JsonNode root = tree(post("/api/show", Map.of("model", profile.model()), remaining));
+        JsonNode system = root.path("system");
+        if (!root.isObject() || !(system.isMissingNode() || system.isNull() || system.isTextual())) {
+            runtimeInstructionBytes = UNKNOWN;
+            throw new SummaryFailure(Code.BAD_RESPONSE);
+        }
+        runtimeInstructionBytes = system.isTextual() ? utf8Length(system.textValue().strip()) : 0;
+    }
+
+    /**
+     * Refuses a runtime that contradicts the declared strategy, without calling the engine (PRS-03).
+     *
+     * @return UTF-8 length of the instruction the request carries, in the runtime or in the messages
+     */
+    private int requireMatchingRuntime() {
+        int carried = runtimeInstructionBytes;
+        if (carried == UNKNOWN || !profile.acceptsRuntime(carried > 0)) {
+            throw new SummaryFailure(Code.UNAVAILABLE);
+        }
+        return profile.strategy() == PromptStrategy.INJECTED ? utf8Length(settings.instruction().orElseThrow()) : carried;
+    }
+
+    private static Map<String, Object> message(ChatMessage message) {
+        Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("role", message.role());
+        entry.put("content", message.content());
+        return entry;
     }
 
     /** A local model name can point to a remote one: only an engine with its cloud disabled keeps content here. */

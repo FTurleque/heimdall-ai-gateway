@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.4.0  
+> **Version** : 1.6.0  
 > **LastUpdate** : 2026-12-17  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -17,8 +17,8 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 - **Réalisé** : écoute sur la boucle locale, client HTTP sans proxy ni redirection, propriétés inconnues refusées. `ollama/EngineAddress.java` n'accepte qu'une destination en boucle locale ou un hôte nommé par l'exploitant, et aucun modèle cloud. Aucun texte ne part vers un moteur qui ne déclare pas son cloud désactivé.
 - **Réalisé** : le schéma de réponse est une entrée non fiable, limitée à une liste fermée de mots-clés, 4 096 octets et 5 niveaux (`domain/OutputSchema.java`, taille en octets dans `rest/SummaryResource.java`). Le texte est balisé, ses balises sont neutralisées, et le modèle n'a accès à aucun outil.
 - **Cible** : une route associe client, tâche, catégorie de données, modèle et budget. Une politique absente ou illisible refuse.
-- **Réalisé** : l'instruction de l'opération de résumé part dans un message `system`, vers un modèle de base sans instruction intégrée.
-- **Cible** : chaque profil de JARVIS Watchtower déclare `prompt_strategy`. Un profil `EMBEDDED` reçoit un appel sans instruction ni option de génération, borné par le contexte que déclare son manifeste. Un modèle de base reçoit la seule instruction de HEIMDALL ; un profil `INJECTED` publié, la seule instruction de référence de Watchtower. Une stratégie absente, ou leur cumul, est refusée avant inférence. Décision : [ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md), accepté.
+- **Réalisé** : chaque appel porte une seule instruction système, dont le propriétaire est déclaré ([ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md)). Sans manifeste, le résumé appelle un modèle de base (`INJECTED`) : son instruction part dans un message `system`, et un runtime qui porte déjà une instruction rend le service non prêt. Avec un manifeste de JARVIS Watchtower (`heimdall.engine.profile-manifest`, [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md)), un profil `EMBEDDED` reçoit le seul texte, sans option de génération, borné par `num_ctx` et `num_predict` du manifeste et par la longueur de l'instruction intégrée, mesurée par `/api/show` sans être conservée. Une stratégie absente ou inconnue, ou une instruction configurée pour un profil `EMBEDDED`, arrête le démarrage. Code : `domain/ModelProfile.java`, `watchtower/ManifestReader.java`, `ollama/OllamaAdapter.java`.
+- **Réalisé** : sur `/api/chat` d'Ollama 0.40.22, un message `system` de l'appelant remplace le `SYSTEM` intégré au runtime ; il ne s'y ajoute pas ([essai sur moteur réel](../../benchmarks/h20/rapport.md)). Une instruction envoyée à un profil `EMBEDDED` effacerait donc le comportement qualifié : la passerelle n'en envoie pas, et refuse un runtime `INJECTED` qui porte une instruction.
 - **Limites** : le modèle peut suivre une consigne parasite ([R-08](../risks/register.md#r-08)). Le cloud désactivé est la déclaration du moteur, pas une barrière réseau.
 - **Décision** : [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) ; son engagement pour M3 reste proposé.
 
