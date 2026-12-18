@@ -84,7 +84,9 @@ const checks = {
   },
 
   async types(problems) {
-    ensure(problems, exists('docs/architecture/rules.d.ts') || run(archgateCommand(), ['check'], { cwd: ROOT }).code >= 0, 'rules.d.ts absent');
+    // The Archgate CLI regenerates the declaration file; it is ignored by Git, so a fresh checkout has none.
+    if (!exists('docs/architecture/rules.d.ts')) run(archgateCommand(), ['check'], { cwd: ROOT });
+    ensure(problems, exists('docs/architecture/rules.d.ts'), 'rules.d.ts absent');
     const result = run(process.execPath, [path.join(MODULES, 'typescript/bin/tsc'), '-p', 'tools/foundation/tsconfig.rules.json'], { cwd: ROOT });
     ensure(problems, result.code === 0, result.out || result.err);
     return 'règles TypeScript';
