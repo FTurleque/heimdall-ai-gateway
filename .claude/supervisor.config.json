@@ -4,7 +4,7 @@
   "llm": {
     "on_subagent_stop": false,
     "convention_files": [
-      "AGENTS.md",
+      "CLAUDE.md",
       ".claude/rules/java-prototype.md",
       ".claude/rules/confidentialite-local.md"
     ]

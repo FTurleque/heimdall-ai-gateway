@@ -1,6 +1,6 @@
 # Gouvernance du projet
 
-Règles d'`AGENTS.md`, encodées pour les assistants. Source de vérité : [`AGENTS.md`](../../AGENTS.md), [`STATUS.md`](../../docs/project/STATUS.md), [ARCH-003](../../docs/architecture/adr/ARCH-003-reprise-jusqu-a-m1.md).
+Règles de `CLAUDE.md`, encodées pour les assistants. Source de vérité : [`CLAUDE.md`](../../CLAUDE.md), [`STATUS.md`](../../docs/project/STATUS.md), [ARCH-003](../../docs/architecture/adr/ARCH-003-reprise-jusqu-a-m1.md).
 
 ## Supports
 
