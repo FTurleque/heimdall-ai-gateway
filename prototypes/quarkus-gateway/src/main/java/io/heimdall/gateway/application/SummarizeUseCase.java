@@ -5,6 +5,7 @@ import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.SummaryFailure;
 import java.time.Duration;
@@ -12,7 +13,7 @@ import java.time.Duration;
 /** Authorises, validates, admits and runs one summary. */
 public final class SummarizeUseCase {
 
-    public static final String OPERATION = "summary";
+    public static final String OPERATION = Operations.SUMMARY;
     public static final int MAX_TEXT_LENGTH = 12_000;
 
     /** Completed answer and the time spent waiting and in the engine. */

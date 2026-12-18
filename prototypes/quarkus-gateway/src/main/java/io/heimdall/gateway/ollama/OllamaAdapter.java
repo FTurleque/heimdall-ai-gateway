@@ -8,6 +8,7 @@ import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.ChatMessage;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.ModelProfile;
+import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.PromptStrategy;
 import io.heimdall.gateway.domain.SummaryFailure;
@@ -54,8 +55,6 @@ public final class OllamaAdapter implements InferencePort {
         }
     }
 
-    /** Operation this adapter serves, named when its instruction and the prompt strategy disagree. */
-    private static final String OPERATION = "summary";
     /** The runtime has not been described by the engine yet. */
     private static final int UNKNOWN = -1;
 
@@ -76,7 +75,7 @@ public final class OllamaAdapter implements InferencePort {
 
     public OllamaAdapter(Settings settings, ObjectMapper json) {
         EngineAddress.check(settings.engine(), settings.profile().model(), settings.allowedHosts());
-        settings.profile().requireInstructionOwner(OPERATION, settings.instruction().isPresent());
+        settings.profile().requireInstructionOwner(Operations.SUMMARY, settings.instruction().isPresent());
         String template = settings.messageTemplate();
         if (!template.contains(TEXT_PLACEHOLDER)
                 || template.indexOf(TEXT_PLACEHOLDER) != template.lastIndexOf(TEXT_PLACEHOLDER)) {
