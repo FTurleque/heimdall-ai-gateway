@@ -32,7 +32,37 @@ Deux modèles de même dimension peuvent produire des espaces incompatibles. Deu
 
 **Statut : Proposé (2026-12-13).** Décideur : propriétaire du projet.
 
-Associer à chaque index une signature composée de l'`id` rendu par le service, de la version de découpage, du préfixe de tâche et de la distance. L'`id` couvre le condensé du manifeste du modèle, la dimension, la normalisation, la préparation faite par le service et la version de référence du moteur. Comparer cette signature avant toute lecture et toute écriture. Sans signature, ou avec une signature différente, refuser et migrer en parallèle. Tenir une version du moteur pour différente tant que des vecteurs témoins n'ont pas montré le contraire.
+Un index de vecteurs ne se lit et ne s'écrit qu'avec la signature sous laquelle il a été construit. Sans signature, ou avec une signature différente, l'accès est refusé et l'application migre vers un second index construit en parallèle.
+
+**Signature d'un index** : quatre éléments, dont un seul vient de HEIMDALL.
+
+| Élément | Ce qu'il désigne | Qui le fournit |
+| --- | --- | --- |
+| `id` | Identifiant calculé par le service pour un modèle, un moteur et une préparation donnés (détail ci-dessous) | HEIMDALL, dans la réponse de `POST /v1/vectors` |
+| Version de découpage | Version de la règle par laquelle l'application découpe un document en textes | L'application |
+| Préfixe de tâche | Préfixe que certains modèles attendent devant le texte envoyé | L'application |
+| Distance | Mesure de proximité de l'index (cosinus, par exemple) | L'application |
+
+**Ce que couvre l'`id`** : cinq éléments, tous rendus par HEIMDALL.
+
+| Élément | Ce qu'il désigne |
+| --- | --- |
+| Condensé du manifeste du modèle | Identité des poids, du gabarit et des paramètres du modèle ; le nom ou l'étiquette du modèle n'en tient pas lieu |
+| Dimension | Taille d'un vecteur |
+| Normalisation | Norme des vecteurs rendus |
+| Préparation faite par le service | Préfixe ajouté, rognage ou normalisation appliqués par le service avant l'appel au moteur |
+| Version de référence du moteur | Version d'Ollama qui nomme l'espace vectoriel ; des versions qualifiées équivalentes partagent la même référence |
+
+**Règles**
+
+1. Avant toute lecture et toute écriture, l'application compare la signature rendue par le service à celle de son index.
+2. Si la signature manque ou diffère, l'application ne lit ni n'écrit l'index. Elle construit un second index sous la nouvelle signature et conserve l'ancien jusqu'à la fin de la qualification.
+3. Une version du moteur est tenue pour différente tant que des vecteurs témoins n'ont pas montré le contraire. Sa qualification se fait à la main, selon les Do's ci-dessous.
+
+**Exemple** (valeurs synthétiques). Un index est construit sous la signature `<id-A>`, découpage `v1`, sans préfixe, distance cosinus. Le moteur passe à une version non qualifiée : le service rend `<id-B>`. Les règles 1 et 2 bloquent lectures et écritures sur l'index. Deux issues :
+
+- Les vecteurs témoins montrent la version équivalente (cosinus d'au moins 0,999 pour chaque texte) : elle entre dans la liste des versions équivalentes, le service rend de nouveau `<id-A>` et l'accès reprend sans migration.
+- Les vecteurs témoins montrent un autre espace, comme 0.12.6 face à 0.40.21 dans la [mesure](../../benchmarks/m2/signature-vectorielle.md) : l'application construit un index sous `<id-B>`, bascule ses lectures dessus à la fin de la qualification, et garde l'index sous `<id-A>` jusqu'à ce terme.
 
 ## Do's and Don'ts
 
