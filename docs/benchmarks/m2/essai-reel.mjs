@@ -2,7 +2,7 @@
 //
 //   node docs/benchmarks/m2/essai-reel.mjs --nomic-volume=<Docker volume> --models-dir=<Ollama models directory>
 //     [--nomic-alt-volume=<Docker volume>] [--work=<empty directory>] [--out=<result file>] [--no-gpu] [--quick]
-//     [--docker=<absolute path of the docker executable>]
+//     [--docker=<absolute path of the docker executable>] [--git=<absolute path of the git executable>]
 //
 // Every engine is an ephemeral container of an image that is already present (--pull never, OLLAMA_NO_CLOUD=1, port
 // published on 127.0.0.1 only). The container sits on the default bridge network: that it cannot reach the outside is
@@ -17,7 +17,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { findJava, startProcess, startSampler } from '../../../benchmarks/src/processes.mjs';
-import { assertLoopback } from '../../../benchmarks/src/config.mjs';
+import { assertLoopback, nvidiaSmi } from '../../../benchmarks/src/config.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../..');
@@ -33,8 +33,12 @@ const GPU = !flag('no-gpu');
 const DOCKER = options('docker')[0] ?? (process.platform === 'win32'
   ? ['C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe'].find((f) => fs.existsSync(f))
   : ['/usr/bin/docker', '/usr/local/bin/docker'].find((f) => fs.existsSync(f)));
+const GIT = options('git')[0] ?? (process.platform === 'win32'
+  ? ['C:\\Program Files\\Git\\cmd\\git.exe'].find((f) => fs.existsSync(f))
+  : ['/usr/bin/git', '/usr/local/bin/git'].find((f) => fs.existsSync(f)));
 if (!NOMIC_VOLUME || !MODELS_DIR) throw new Error('--nomic-volume and --models-dir are required');
 if (!DOCKER || !path.isAbsolute(DOCKER)) throw new Error('docker not found at a fixed location: pass --docker=<absolute path>');
+if (!GIT || !path.isAbsolute(GIT)) throw new Error('git not found at a fixed location: pass --git=<absolute path>');
 if (fs.existsSync(WORK) && fs.readdirSync(WORK).length > 0) throw new Error('--work must be empty or absent: move it, do not delete it');
 
 const PORTS = { gateway: 18085, current: 18434, previous: 18435, alternate: 18436, gpu: 18437 };
@@ -455,7 +459,7 @@ async function stageContext(engine) {
     const entry = { model, startedAt: now(), contractMaxChars: CONTRACT_CHARS };
     const limit = await findLimit(engine, model);
     entry.engineLimit = { ...limit, sentenceChars: SENTENCE.length, acceptedChars: limit.acceptedRepetitions * SENTENCE.length,
-      acceptedTokens: limit.probes.filter((p) => p.repetitions === limit.acceptedRepetitions)[0]?.tokens ?? null };
+      acceptedTokens: limit.probes.find((p) => p.repetitions === limit.acceptedRepetitions)?.tokens ?? null };
     entry.engineLimit.contractBoundExceedsEngine = limit.reachedWithinContract;
     await startGateway({ engine, model, reference: engine.version });
     const short = (i) => texts[i].text;
@@ -596,7 +600,7 @@ async function stageIsolation(engine) {
 
 let current;
 const processes = ['SIGINT', 'SIGTERM'];
-for (const signal of processes) process.on(signal, () => { cleanup().finally(() => process.exit(130)); });
+for (const signal of processes) process.on(signal, () => { void cleanup().catch(() => undefined).finally(() => process.exit(130)); });
 
 try {
   fs.mkdirSync(WORK, { recursive: true });
@@ -607,7 +611,7 @@ try {
     docker: docker(['version', '--format', '{{.Server.Version}}']).trim(), dockerCpus: Number(docker(['info', '--format', '{{.NCPU}}']).trim()),
     host: { processor: os.cpus()[0].model.trim(), logicalCores: os.cpus().length, freeMemoryGiB: round(os.freemem() / 1024 ** 3, 2), totalMemoryGiB: round(os.totalmem() / 1024 ** 3, 2) },
     gatewayJarSha256: sha256(fs.readFileSync(path.join(REPO, 'prototypes/quarkus-gateway/target/quarkus-app/app', APP_JAR))),
-    repositoryCommit: spawnSync('git', ['-C', REPO, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim(),
+    repositoryCommit: spawnSync(GIT, ['-C', REPO, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim(),
     corpus: { texts: texts.length, ids: texts.map((t) => t.id), sha256: sha256(JSON.stringify(texts.map((t) => t.text))) },
     engineIsolation: { network: 'bridge par défaut, port publié sur 127.0.0.1 seulement', outboundTrafficBlocked: 'indéterminé', cloud: 'OLLAMA_NO_CLOUD=1, état lu par la passerelle avant chaque lot' },
     contractBounds: { maxTexts: 32, maxCharsPerText: CONTRACT_CHARS, maxBodyBytes: 262_144, totalDeadlineSeconds: 30 },
@@ -635,7 +639,7 @@ try {
   await stageIsolation(current);
 
   if (GPU) {
-    const free = spawnSync('nvidia-smi', ['--query-gpu=memory.free', '--format=csv,noheader,nounits'], { encoding: 'utf8' }).stdout.trim();
+    const free = spawnSync(nvidiaSmi, ['--query-gpu=memory.free', '--format=csv,noheader,nounits'], { encoding: 'utf8' }).stdout.trim();
     report.environment.gpuFreeMiB = /^\d+$/.test(free) ? Number(free) : null;
     if (report.environment.gpuFreeMiB !== null && report.environment.gpuFreeMiB >= 3000) {
       await current.remove();
@@ -664,5 +668,6 @@ try {
   await cleanup();
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, `${JSON.stringify(report, null, 2)}\n`);
-  console.log(`written: ${path.relative(REPO, OUT)}${report.error ? ` (stopped: ${report.error})` : ''}`);
+  const stopped = report.error ? ` (stopped: ${report.error})` : '';
+  console.log(`written: ${path.relative(REPO, OUT)}${stopped}`);
 }
