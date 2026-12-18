@@ -54,7 +54,7 @@ const checks = {
     const result = run(archgateCommand(), ['adr', 'list', '--json'], { cwd: ROOT });
     const listed = result.code === 0 ? JSON.parse(result.out).map((adr) => adr.id).sort() : [];
     // gabarit/ holds the ADR templates: Archgate does not read subfolders of the registry.
-    const files = walk(ROOT, REGISTRY).filter((file) => file.endsWith('.md') && !file.replaceAll('\\', '/').includes('/gabarit/')).map((file) => /([A-Z]+-\d{3})-[^/]+$/.exec(file)?.[1] ?? file).sort();
+    const files = walk(ROOT, REGISTRY).filter((file) => file.endsWith('.md') && !file.replaceAll('\\', '/').includes('/gabarit/')).map((file) => /^([A-Z]+-\d{3})-/.exec(file.split('/').pop())?.[1] ?? file).sort();
     ensure(problems, files.length > 0 && listed.join() === files.join(), `décisions reconnues [${listed}] différentes des fichiers [${files}]`);
     return `${listed.length} décisions reconnues`;
   },
