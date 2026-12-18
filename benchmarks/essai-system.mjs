@@ -188,7 +188,7 @@ async function main() {
     const passerelle = await callThroughTheGateway(url);
     const replaced = direct.runtime_avec_system.every((run) => run.bravo && !run.alpha);
     publish({
-      tache: 'H-20, 3.2', changement: 'openspec/changes/strategie-de-prompt', commande: 'node benchmarks/essai-system.mjs',
+      tache: 'H-20, 3.2', changement: 'openspec/changes/archive/2026-12-18-strategie-de-prompt', commande: 'node benchmarks/essai-system.mjs',
       horodatage: new Date().toISOString(),
       versions: { ollama: version, node: process.versions.node },
       passerelle_essayee: build,
