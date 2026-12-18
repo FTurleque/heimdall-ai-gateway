@@ -187,11 +187,13 @@ Aucun de ces constats n'a été corrigé dans le code, les ADR ou la conception.
 - Textes dans d'autres langues que le français et le code, pour la limite en caractères.
 - Concurrence : une seule demande à la fois ; la file d'admission n'est pas sollicitée (attente maximale en file : 0,34 ms).
 
-## Décisions attendues du propriétaire
+## Décisions du propriétaire
 
-1. **Échéance et taille du lot.** Garder 30 s et 32 textes suppose un GPU ; sur processeur seul, le lot maximal demande de 61 s à 233 s. Choix : réduire la borne de lot ou du corps pour le profil sans GPU, relever `max-total` pour les vecteurs, ou exiger un GPU. La conception porte l'hypothèse « à valider » : cet essai la lève pour le GPU et la réfute sans lui.
-2. **Statuts de VEC-01 à VEC-05** dans la matrice de traçabilité et la note de [`TRACEABILITY.md`](../../project/TRACEABILITY.md) (« partiel tant que… ») : les trois mesures réelles qu'elle citait existent désormais (T08 sur deux modèles réels, dépassement réel, durée du lot maximal). Passer un statut à `prouvé` est une décision écrite ; la colonne Preuve renvoie à ce rapport sans toucher au statut.
-3. **Tâche 1.1 de `contrat-vectoriel`** (relevé de partage) : non cochée par cet essai ; le volume de MINOS en production porte deux manifestes pour le même nom, dont un seul est lu par son moteur (E4).
+1. **Échéance et taille du lot** (décision du 18 décembre 2026). Le profil qualifié pour les vecteurs est celui avec GPU : le contrat garde 30 s et 32 textes. Sur processeur seul, le lot maximal demande de 61 s à 233 s : ce profil n'est **pas qualifié** et se rouvre par une nouvelle décision (borne de lot plus basse, `max-total` plus long pour les vecteurs, ou GPU exigé).
+2. **Statuts dans la [matrice de traçabilité](../../project/TRACEABILITY.md)** (décision du 18 décembre 2026) : VEC-01 et VEC-05 passent à **prouvé** ; VEC-02, VEC-03 et VEC-04 restent **partiels**, pour les raisons de la note de la matrice.
+
+## Décision attendue du propriétaire
+- **Tâche 1.1 de `contrat-vectoriel`** (relevé de partage) : non cochée par cet essai ; le volume de MINOS en production porte deux manifestes pour le même nom, dont un seul est lu par son moteur (E4).
 
 ## Reproduire
 
