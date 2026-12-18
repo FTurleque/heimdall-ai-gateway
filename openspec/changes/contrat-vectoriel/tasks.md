@@ -20,7 +20,7 @@
 
 - [x] 4.1 Mettre à jour `docs/project/TRACEABILITY.md`. Fin : chaque exigence a une ligne, les preuves manquantes sont nommées. Preuve : [matrice](../../../docs/project/TRACEABILITY.md), `verify --only=traceability`
 - [x] 4.2 Reporter les informations durables du design dans `docs/etude/integration.md`. Preuve : [page mise à jour](../../../docs/etude/integration.md#vecteurs--invariant-de-lecture-et-décriture)
-- [ ] 4.3 Exécuter `scripts/foundation/verify`. Fin : sortie 0
+- [x] 4.3 Exécuter `scripts/foundation/verify`. Fin : sortie 0. Preuve : [job Fondations (Windows) de la PR 38](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/50350261087/job/155325378310), [job Fondations (Linux)](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/50350261087/job/155325377748)
 
 ## Workflow follow-up
 
