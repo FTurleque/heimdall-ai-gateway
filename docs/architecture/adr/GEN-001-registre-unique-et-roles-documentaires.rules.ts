@@ -108,10 +108,11 @@ export default {
     },
 
     "registry-is-unique": {
-      description: "docs/architecture/adr holds every decision and nothing else",
+      description: "docs/architecture/adr holds every decision and nothing else, except the templates in gabarit/",
       severity: "error",
       async check(ctx) {
         for (const file of await ctx.glob(`${REGISTRY}/**/*`)) {
+          if (file.startsWith(`${REGISTRY}/gabarit/`)) continue;
           const decision = baseName(file).replace(/\.rules\.ts$/, ".md");
           if (!ADR_FILE.test(decision)) ctx.report.violation({ message: `${file} is not a decision.`, file, fix: "Move it out of the registry." });
         }
