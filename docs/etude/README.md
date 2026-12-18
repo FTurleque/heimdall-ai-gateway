@@ -10,7 +10,7 @@
 | Quels contrats changent ? | [Inventaire et migration](integration.md) |
 | Comment circulent les données ? | [Dossier arc42, C4 et UML](architecture.md) |
 | Quelles décisions restent ouvertes ? | [Registre ADR](../architecture/arc42/09-decisions.md) |
-| Que doit implémenter le premier lot ? | [Proposition OpenSpec](../../openspec/changes/resume-local/proposal.md), [contrat OpenAPI](../api/heimdall.yaml) |
+| Que doit implémenter le premier lot ? | [Proposition OpenSpec](../../openspec/changes/archive/2026-12-18-resume-local/proposal.md), [contrat OpenAPI](../api/heimdall.yaml) |
 | Comment accepter ou refuser une solution ? | [Protocole, qualité et mesures](validation.md) |
 | Où l’exécuter et comment revenir en arrière ? | [Exploitation](exploitation.md) |
 | Qu'ont montré les mesures ? | [Rapport M0](../benchmarks/m0/rapport-m0.md) |

@@ -79,7 +79,7 @@ L'édition locale n'authentifie aucun client et ne limite pas les demandes : les
 
 ### Prototype Quarkus
 
-L'attente maximale de 2 s, prévue par le [changement `resume-local`](../../../openspec/changes/resume-local/design.md), est trop courte. Avec un moteur réel, elle refuse 8 demandes sur 108 à deux clients et 69 sur 108 à six clients. Avec une attente de 100 s, seules les demandes au-delà de cinq sont refusées (18 sur 108).
+L'attente maximale de 2 s, prévue par le [changement `resume-local`](../../../openspec/changes/archive/2026-12-18-resume-local/design.md), est trop courte. Avec un moteur réel, elle refuse 8 demandes sur 108 à deux clients et 69 sur 108 à six clients. Avec une attente de 100 s, seules les demandes au-delà de cinq sont refusées (18 sur 108).
 
 **Client REST ou LangChain4j** : le prototype utilise le client HTTP du JDK. Une opération non diffusée, sans outil ni mémoire, tient dans un adaptateur de 120 lignes. Quarkus LangChain4j 1.15.1 est construit sur Quarkus 3.40, et non sur la version LTS 3.33 retenue. Il redevient intéressant avec plusieurs fournisseurs (M3).
 
