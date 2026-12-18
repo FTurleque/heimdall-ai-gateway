@@ -127,6 +127,8 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
     return Buffer.concat(chunks).toString('utf8');
   };
 
+  const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
   const parseJson = (raw) => {
     try {
       return JSON.parse(raw);
@@ -137,13 +139,13 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
 
   const chat = (request, response, raw) => {
     const body = parseJson(raw);
-    if (body === undefined) return reply(response, 400, { error: 'JSON invalide' });
+    if (!isObject(body)) return reply(response, 400, { error: 'JSON invalide' });
     return infer(request, response, fingerprint(body), chatAnswer(body, request.url.startsWith('/v1/')));
   };
 
   const embed = (request, response, raw) => {
     const body = parseJson(raw);
-    if (body === undefined) return reply(response, 400, { error: 'JSON invalide' });
+    if (!isObject(body)) return reply(response, 400, { error: 'JSON invalide' });
     const inputs = inputsOf(body);
     if (!Array.isArray(inputs) || !inputs.every((text) => typeof text === 'string')) return reply(response, 400, { error: 'entrée invalide' });
     return infer(request, response, embedFingerprint(body), embedAnswer(body));
@@ -155,7 +157,9 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
     const path = request.url.split('?')[0];
     if (path === '/_sim/stats') return reply(response, 200, stats);
     if (path === '/_sim/config') {
-      Object.assign(state, JSON.parse(raw));
+      const changes = parseJson(raw);
+      if (!isObject(changes)) return reply(response, 400, { error: 'JSON invalide' });
+      Object.assign(state, changes);
       reset();
       return reply(response, 200, state);
     }

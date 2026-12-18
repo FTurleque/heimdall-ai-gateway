@@ -9,6 +9,14 @@ before(async () => { url = await simulator.listen(); });
 after(() => simulator.close());
 beforeEach(() => simulator.configure({ mode: 'ok', delayMs: 60, dimension: 8, defaut: 'aucun', contexte: 4000, contexteStatut: 400, digest: null, version: '0.32.0' }));
 
+test('un corps de chat ou de configuration qui n’est pas un objet reçoit 400 sans arrêter le simulateur', async () => {
+  for (const body of ['null', '[]', '5', '{pas du json']) {
+    assert.equal((await fetch(url + '/api/chat', { method: 'POST', body })).status, 400, `chat ${body}`);
+    assert.equal((await fetch(url + '/_sim/config', { method: 'POST', body })).status, 400, `config ${body}`);
+  }
+  assert.equal((await chat()).status, 200);
+});
+
 const chat = (path = '/api/chat', options = {}) => fetch(url + path, { method: 'POST', body: JSON.stringify({ model: 'm', messages: [{ role: 'user', content: 'a' }] }), ...options });
 
 test('EVAL-03-S1 : délai respecté, contenu constant, un appel compté', async () => {
