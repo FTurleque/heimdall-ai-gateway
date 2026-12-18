@@ -7,6 +7,14 @@ rules: false
 
 # Compatibilité vectorielle
 
+> **En clair**
+>
+> - **Le problème.** Une recherche par vecteurs ne vaut que si tous les vecteurs de l'index viennent du même modèle, réglé de la même façon. Quand le modèle ou la version d'Ollama change, la recherche rend de mauvais résultats sans afficher la moindre erreur.
+> - **La règle.** HEIMDALL calcule les vecteurs et rend avec eux une identité de l'espace, l'`id`. L'application note cet `id` avec son index. Avant chaque lecture ou écriture, elle compare l'`id` rendu à l'`id` noté.
+> - **Si l'identité diffère.** L'application ne touche pas à l'index. Elle en construit un second sous le nouvel `id`, garde l'ancien jusqu'à la fin de la qualification, puis bascule.
+> - **Pour MINOS et JARVIS.** Les deux applications s'adressent au même moteur : un même modèle leur rend la même identité, et un changement de moteur se voit chez les deux en même temps.
+> - **Ce que cela coûte.** Un second index pendant la migration, et une mise à jour d'Ollama qui attend sa vérification avant d'être adoptée.
+
 ## Context
 
 Deux modèles de même dimension peuvent produire des espaces incompatibles. Deux versions d'un moteur le peuvent aussi pour les mêmes poids, sans qu'aucun condensé du modèle change ([mesure](../../benchmarks/m2/signature-vectorielle.md)). MINOS et JARVIS possèdent déjà des index.
@@ -34,24 +42,20 @@ Deux modèles de même dimension peuvent produire des espaces incompatibles. Deu
 
 Un index de vecteurs ne se lit et ne s'écrit qu'avec la signature sous laquelle il a été construit. Sans signature, ou avec une signature différente, l'accès est refusé et l'application migre vers un second index construit en parallèle.
 
-**Signature d'un index** : quatre éléments, dont un seul vient de HEIMDALL.
+**La signature d'un index** regroupe quatre informations, dont une seule vient de HEIMDALL :
 
-| Élément | Ce qu'il désigne | Qui le fournit |
-| --- | --- | --- |
-| `id` | Identifiant calculé par le service pour un modèle, un moteur et une préparation donnés (détail ci-dessous) | HEIMDALL, dans la réponse de `POST /v1/vectors` |
-| Version de découpage | Version de la règle par laquelle l'application découpe un document en textes | L'application |
-| Préfixe de tâche | Préfixe que certains modèles attendent devant le texte envoyé | L'application |
-| Distance | Mesure de proximité de l'index (cosinus, par exemple) | L'application |
+- l'`id` : l'identité de l'espace des vecteurs, rendue par HEIMDALL dans la réponse de `POST /v1/vectors` ;
+- la version de découpage : la règle par laquelle l'application coupe un document en textes, fournie par l'application ;
+- le préfixe de tâche : le mot que certains modèles attendent devant le texte envoyé, fourni par l'application ;
+- la distance : la mesure de proximité de l'index (le cosinus, par exemple), fournie par l'application.
 
-**Ce que couvre l'`id`** : cinq éléments, tous rendus par HEIMDALL.
+**L'`id` change dès que l'un de ces cinq éléments change**, tous rendus par HEIMDALL :
 
-| Élément | Ce qu'il désigne |
-| --- | --- |
-| Condensé du manifeste du modèle | Identité des poids, du gabarit et des paramètres du modèle ; le nom ou l'étiquette du modèle n'en tient pas lieu |
-| Dimension | Taille d'un vecteur |
-| Normalisation | Norme des vecteurs rendus |
-| Préparation faite par le service | Préfixe ajouté, rognage ou normalisation appliqués par le service avant l'appel au moteur |
-| Version de référence du moteur | Version d'Ollama qui nomme l'espace vectoriel ; des versions qualifiées équivalentes partagent la même référence |
+- le condensé du manifeste du modèle, qui identifie les poids, le gabarit et les paramètres exacts ; le nom ou l'étiquette du modèle n'en tient pas lieu ;
+- la dimension : la taille d'un vecteur ;
+- la normalisation : la norme des vecteurs rendus ;
+- la préparation faite par le service avant l'appel au moteur (préfixe ajouté, rognage ou normalisation) ;
+- la version de référence du moteur : la version d'Ollama qui nomme l'espace vectoriel, que partagent les versions qualifiées équivalentes.
 
 **Règles**
 
