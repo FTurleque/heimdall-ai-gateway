@@ -2,6 +2,8 @@ package io.heimdall.gateway;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.ModelKeeper;
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
 import java.io.IOException;
@@ -23,6 +25,13 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
     static final String LOADED = "{\"models\":[{\"name\":\"other\"},{\"name\":\"approved-model\"}]}";
     static final String CLOUD_DISABLED = "{\"cloud\":{\"disabled\":true,\"source\":\"env\"}}";
 
+    static final String DIGEST = "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f";
+    static final String OTHER_DIGEST = "790764642607e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f";
+    static final String EMBED_MODEL = "approved-embed:latest";
+    static final String OVERFLOW = "{\"error\":\"the input length exceeds the context length\"}";
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
     private HttpServer server;
 
     static void reset() {
@@ -36,6 +45,26 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         set("body", "");
         set("load", "");
         set("show", "{}");
+        set("embed.calls", "0");
+        set("embed.status", "200");
+        set("embed.answer", "");
+        set("embed.body", "");
+        set("embed.limit", "1000000");
+        set("embed.dimension", "4");
+        set("embed.delay", "0");
+        // Overflow of a batch whose texts together exceed this many characters, though none does alone; 0 sets none.
+        set("embed.batch-limit", "0");
+        set("embed.overflow", OVERFLOW);
+        set("embed.overflow.status", "400");
+        set("tags.digest", DIGEST);
+        set("tags.model", EMBED_MODEL);
+        set("tags.calls", "0");
+        set("version", "0.32.0");
+        set("version.status", "200");
+        set("version.answer", "");
+        // Replaces the model and the version once a vector call was answered: the engine changed under the request.
+        set("next.digest", "");
+        set("next.version", "");
     }
 
     static void set(String name, String value) {
@@ -53,6 +82,11 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
 
     static int loads() {
         return Integer.parseInt(get("loads"));
+    }
+
+    /** Vector calls received, a text search included. */
+    static int embedCalls() {
+        return Integer.parseInt(get("embed.calls"));
     }
 
     @Override
@@ -88,8 +122,77 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
             }
             answer(exchange, get("status"), get("answer"));
         });
+        server.createContext("/api/tags", exchange -> {
+            increment("tags.calls");
+            answer(exchange, "200", "{\"models\":[{\"name\":\"other\",\"digest\":\"" + OTHER_DIGEST + "\"},{\"name\":\""
+                    + get("tags.model") + "\",\"model\":\"" + get("tags.model") + "\",\"digest\":\"" + get("tags.digest") + "\"}]}");
+        });
+        server.createContext("/api/version", exchange -> answer(exchange, get("version.status"),
+                get("version.answer").isEmpty() ? "{\"version\":\"" + get("version") + "\"}" : get("version.answer")));
+        server.createContext("/api/embed", exchange -> {
+            String request = read(exchange);
+            increment("embed.calls");
+            set("embed.body", request);
+            try {
+                Thread.sleep(Long.parseLong(get("embed.delay")));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            Reply reply = get("embed.answer").isEmpty() ? vectors(request) : new Reply(get("embed.status"), get("embed.answer"));
+            if (!get("next.digest").isEmpty()) {
+                set("tags.digest", get("next.digest"));
+            }
+            if (!get("next.version").isEmpty()) {
+                set("version", get("next.version"));
+            }
+            answer(exchange, reply.status(), reply.body());
+        });
         server.start();
         return Map.of("heimdall.engine.url", "http://127.0.0.1:" + server.getAddress().getPort());
+    }
+
+    private record Reply(String status, String body) {
+    }
+
+    /** One unit vector per text, unless a text exceeds the context the test sets and truncation is not asked. */
+    private static Reply vectors(String request) {
+        try {
+            JsonNode root = JSON.readTree(request);
+            boolean strict = root.path("truncate").isBoolean() && !root.path("truncate").booleanValue();
+            int dimension = Integer.parseInt(get("embed.dimension"));
+            int batchLimit = Integer.parseInt(get("embed.batch-limit"));
+            int total = 0;
+            for (JsonNode text : root.path("input")) {
+                total += text.textValue().length();
+            }
+            if (strict && batchLimit > 0 && root.path("input").size() > 1 && total > batchLimit) {
+                return new Reply(get("embed.overflow.status"), get("embed.overflow"));
+            }
+            StringBuilder out = new StringBuilder("{\"model\":\"" + EMBED_MODEL + "\",\"embeddings\":[");
+            for (JsonNode text : root.path("input")) {
+                if (strict && text.textValue().length() > Integer.parseInt(get("embed.limit"))) {
+                    return new Reply(get("embed.overflow.status"), get("embed.overflow"));
+                }
+                out.append(out.charAt(out.length() - 1) == '[' ? "" : ",").append(unit(text.textValue(), dimension));
+            }
+            return new Reply("200", out.append("]}").toString());
+        } catch (IOException e) {
+            return new Reply("400", "{}");
+        }
+    }
+
+    private static String unit(String text, int dimension) {
+        double[] raw = new double[dimension];
+        double squares = 0;
+        for (int i = 0; i < dimension; i++) {
+            raw[i] = Math.sin(text.hashCode() + i + 1.0);
+            squares += raw[i] * raw[i];
+        }
+        StringBuilder vector = new StringBuilder("[");
+        for (int i = 0; i < dimension; i++) {
+            vector.append(i == 0 ? "" : ",").append(raw[i] / Math.sqrt(squares));
+        }
+        return vector.append("]").toString();
     }
 
     private static synchronized void increment(String name) {

@@ -12,6 +12,7 @@ Au 18 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | M1 — H-04 à H-07 | Terminés | [Mesures M1](../benchmarks/m1/mesures-passerelle.md) |
 | M1 — H-08 | Terminé | [PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324) |
 | M1 — H-10 | Terminé, avec des points indéterminés listés | [Synthèse](../benchmarks/m1/qualification.md), [recette avec ARGOS](../benchmarks/m1/recette-argos.md) |
+| M2 — H-12 | Code réalisé sur moteur simulé, sans Ollama réel, au 18 décembre 2026, sur la branche `feat/contrat-vectoriel-code` non fusionnée ; T08 sur deux modèles réels, dépassement réel du contexte et durée d'un lot maximal : indéterminés | [Tâches de contrat-vectoriel](../../openspec/changes/contrat-vectoriel/tasks.md), [matrice](TRACEABILITY.md) |
 | Étude — H-19 | Terminé : arrêt retenu par le propriétaire le 17 décembre 2026 | [Rapport H-19](../benchmarks/h19/rapport.md) |
 | M1+ — H-20 | Terminé, fusionné le 18 décembre 2026 ([PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32)) ; lecture du manifeste fixée par ARCH-006, accepté le 17 décembre 2026 ; runtime réel d'Alfred indéterminé | [Rapport H-20](../benchmarks/h20/rapport.md) |
 
@@ -43,7 +44,7 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 
 - **M1 ouvert** par [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md), accepté le 14 décembre 2026 ; le [relevé d'usage](../benchmarks/m1/releve-usage.md) ne montre aucun moteur partagé.
 - H-08 : seules les trois tâches de résumé d'ARGOS passent par HEIMDALL ([intégration](../etude/integration.md#adaptateur-pilote)).
-- M2 : seul le cadrage du contrat vectoriel (H-12) est ouvert.
+- M2 : seul H-12 est ouvert ; son code est réalisé sur moteur simulé, sans essai avec Ollama. Le relevé de deux applications sur un même moteur (tâche 1.1) reste ouvert, et la mesure sur Ollama réel de T08 est à faire ([tâches](../../openspec/changes/contrat-vectoriel/tasks.md)).
 - Besoin d'une passerelle non démontré : ARGOS, MINOS et JARVIS ont chacun leur Ollama, et seule ARGOS utilise le sien ([relevé](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)).
 - Consignes parasites : les deux articles piégés du corpus ne sont pas suivis, un essai ajouté sur dix l'est encore ([mesures](../benchmarks/m1/mesures-passerelle.md#consignes-parasites)).
 - Relecture humaine des résumés de la passerelle : faite le 15 décembre 2026, aucune invention critique, la forme ARGOS atteint deux faits sur trois partout, la forme texte seul échoue sur 3 articles sur 12 ([relecture](../benchmarks/m1/relecture.md)).

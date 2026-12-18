@@ -105,7 +105,7 @@ paths:
     post:
       operationId: embed
       description: >-
-        Décrite, pas encore réalisée : la passerelle ne l'expose pas. Vecteurs calculés localement pour un lot de
+        Vecteurs calculés localement pour un lot de
         textes, avec la signature de leur espace.
         Le vecteur de rang i correspond au texte de rang i (VEC-01). Le lot réussit en entier
         ou échoue en entier (VEC-02). Aucun texte n'est tronqué (VEC-04). Le serveur choisit

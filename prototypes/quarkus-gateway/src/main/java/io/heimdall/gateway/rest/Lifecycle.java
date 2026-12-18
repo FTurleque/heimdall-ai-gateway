@@ -1,5 +1,6 @@
 package io.heimdall.gateway.rest;
 
+import io.heimdall.gateway.application.EmbedUseCase;
 import io.heimdall.gateway.application.ModelKeeper;
 import io.heimdall.gateway.application.SummarizeUseCase;
 import io.quarkus.runtime.ShutdownEvent;
@@ -16,7 +17,7 @@ public class Lifecycle {
 
     private ModelKeeper keeper;
 
-    void start(@Observes StartupEvent ignored, ModelKeeper modelKeeper, SummarizeUseCase useCase) {
+    void start(@Observes StartupEvent ignored, ModelKeeper modelKeeper, SummarizeUseCase summaries, EmbedUseCase vectors) {
         keeper = modelKeeper;
         keeper.start();
     }

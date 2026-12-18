@@ -4,6 +4,9 @@ import { sha256 } from './corpus.mjs';
 
 export const SIMULATED_SUMMARY = 'Résumé simulé : trois faits conservés, sans invention.';
 export const MODES = ['ok', 'malforme', 'erreur', 'coupure', 'blocage'];
+/** Defects of a vector answer, set with the `defaut` option next to the failure modes. */
+export const VECTOR_FAULTS = ['aucun', 'vecteur-manquant', 'mauvaise-dimension', 'mal-normalise', 'non-fini'];
+export const CONTEXT_OVERFLOW = 'the input length exceeds the context length';
 
 const fingerprint = (body) => ({
   modele: body.model ?? null,
@@ -15,12 +18,29 @@ const fingerprint = (body) => ({
   flux: body.stream ?? null,
 });
 
+const embedFingerprint = (body) => ({
+  modele: body.model ?? null,
+  lot: Array.isArray(body.input) ? body.input.length : 1,
+  textes: sha256(JSON.stringify(body.input ?? null)),
+  troncature: body.truncate ?? null,
+});
+
+/** Unit vector derived from the manifest digest and the text: equal texts give equal vectors, another digest another space. */
+const unitVector = (digest, text, dimension) => {
+  const raw = Array.from({ length: dimension }, (_, index) => parseInt(sha256(`${digest}\n${index}\n${text}`).slice(0, 8), 16) / 0xffffffff - 0.5);
+  const length = Math.sqrt(raw.reduce((sum, value) => sum + value * value, 0));
+  return raw.map((value) => value / length);
+};
+
+const inputsOf = (body) => (typeof body?.input === 'string' ? [body.input] : body?.input);
+
 /**
- * Local engine with a fixed delay that answers the Ollama and OpenAI chat APIs, one request at a time.
- * It keeps counters and message digests, never the contents.
+ * Local engine with a fixed delay that answers the Ollama and OpenAI chat APIs and the Ollama vector API, one request
+ * at a time. It keeps counters and message digests, never the contents.
  */
-export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateur' } = {}) {
-  const state = { delayMs, mode };
+export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateur', dimension = 8, version = '0.32.0' } = {}) {
+  const state = { delayMs, mode, dimension, version, defaut: 'aucun', contexte: 4000, contexteStatut: 400, digest: null };
+  const digestOf = () => state.digest ?? sha256(model);
   let stats;
   const reset = () => { stats = { recus: 0, termines: 0, annules: 0, en_cours: 0, en_cours_max: 0, empreintes: [] }; };
   reset();
@@ -31,10 +51,10 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
     response.end(typeof value === 'string' ? value : JSON.stringify(value));
   };
 
-  const infer = async (request, response, body) => {
-    const openai = request.url.startsWith('/v1/');
+  /** Queues one inference, waits the delay, then answers with `build(durationNs)`, a status and a value. */
+  const infer = async (request, response, footprint, build) => {
     stats.recus += 1;
-    stats.empreintes.push({ chemin: request.url.split('?')[0], ...fingerprint(body) });
+    stats.empreintes.push({ chemin: request.url.split('?')[0], ...footprint });
     const current = stats;
     let cancelled = false;
     let wake = () => {};
@@ -64,10 +84,26 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
     if (state.mode === 'coupure') return request.socket.destroy();
     if (state.mode === 'erreur') return reply(response, 500, { error: 'panne simulée' });
     if (state.mode === 'malforme') return reply(response, 200, '{"message":');
-    const duration = Math.round((performance.now() - startedAt) * 1e6);
-    return reply(response, 200, openai
-      ? { id: 'simulation', object: 'chat.completion', created: 0, model: body.model, choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: SIMULATED_SUMMARY } }], usage: { prompt_tokens: 1, completion_tokens: 12, total_tokens: 13 } }
-      : { model: body.model, created_at: '2026-01-01T00:00:00Z', message: { role: 'assistant', content: SIMULATED_SUMMARY }, done: true, done_reason: 'stop', total_duration: duration, load_duration: 0, prompt_eval_count: 1, prompt_eval_duration: 0, eval_count: 12, eval_duration: duration });
+    const [status, value] = build(Math.round((performance.now() - startedAt) * 1e6));
+    return reply(response, status, value);
+  };
+
+  const chatAnswer = (body, openai) => (duration) => [200, openai
+    ? { id: 'simulation', object: 'chat.completion', created: 0, model: body.model, choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: SIMULATED_SUMMARY } }], usage: { prompt_tokens: 1, completion_tokens: 12, total_tokens: 13 } }
+    : { model: body.model, created_at: '2026-01-01T00:00:00Z', message: { role: 'assistant', content: SIMULATED_SUMMARY }, done: true, done_reason: 'stop', total_duration: duration, load_duration: 0, prompt_eval_count: 1, prompt_eval_duration: 0, eval_count: 12, eval_duration: duration }];
+
+  /** Answers a vector batch the way the engine does: refusal above the context unless truncation is asked, then the defect set by `defaut`. */
+  const embedAnswer = (body) => (duration) => {
+    const limit = state.contexte;
+    const texts = inputsOf(body).map((text) => (body.truncate === false ? text : text.slice(0, limit)));
+    if (texts.some((text) => text.length > limit)) return [state.contexteStatut, { error: CONTEXT_OVERFLOW }];
+    let embeddings = texts.map((text) => unitVector(digestOf(), text, state.dimension));
+    if (state.defaut === 'vecteur-manquant') embeddings = embeddings.slice(0, -1);
+    if (state.defaut === 'mauvaise-dimension' && embeddings.length > 0) embeddings[Math.min(1, embeddings.length - 1)] = unitVector(digestOf(), 'autre', state.dimension + 1);
+    if (state.defaut === 'mal-normalise') embeddings = embeddings.map((vector) => vector.map((value) => value * 2));
+    if (state.defaut === 'non-fini' && embeddings.length > 0) embeddings[0][0] = 'NON_FINI';
+    const payload = JSON.stringify({ model: body.model, embeddings, total_duration: duration, load_duration: 0, prompt_eval_count: 1 });
+    return [200, payload.replace('"NON_FINI"', '1e999')];
   };
 
   const server = createServer(async (request, response) => {
@@ -88,7 +124,8 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
     if (path === '/api/status') return reply(response, 200, { cloud: { disabled: true, source: 'env' } });
     if (path === '/api/ps') return reply(response, 200, { models: [{ name: model, model }] });
     if (path === '/api/generate') return reply(response, 200, { model, done: true, done_reason: 'load' });
-    if (path === '/api/tags') return reply(response, 200, { models: [{ name: model, model }] });
+    if (path === '/api/tags') return reply(response, 200, { models: [{ name: model, model, digest: digestOf() }] });
+    if (path === '/api/version') return reply(response, 200, { version: state.version });
     if (path === '/api/show') return reply(response, 200, { capabilities: ['completion'], details: {}, model_info: {} });
     if (path === '/v1/models') return reply(response, 200, { object: 'list', data: [{ id: model, object: 'model' }] });
     if (path === '/api/chat' || path === '/v1/chat/completions') {
@@ -98,7 +135,18 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
       } catch {
         return reply(response, 400, { error: 'JSON invalide' });
       }
-      return infer(request, response, body);
+      return infer(request, response, fingerprint(body), chatAnswer(body, request.url.startsWith('/v1/')));
+    }
+    if (path === '/api/embed') {
+      let body;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        return reply(response, 400, { error: 'JSON invalide' });
+      }
+      const inputs = inputsOf(body);
+      if (!Array.isArray(inputs) || !inputs.every((text) => typeof text === 'string')) return reply(response, 400, { error: 'entrée invalide' });
+      return infer(request, response, embedFingerprint(body), embedAnswer(body));
     }
     return reply(response, 404, { error: 'inconnu' });
   });

@@ -12,14 +12,14 @@
 
 ## 3. Réalisation
 
-- [ ] 3.1 H-12 — Étendre le moteur simulé aux vecteurs : vecteur manquant, valeur non finie, mauvaise dimension (VEC-02). Preuve : `benchmarks/tests/`
-- [ ] 3.2 H-12 — Réaliser l'opération derrière l'admission existante (VEC-01, VEC-02, VEC-04, VEC-05). Preuve : tests de contrat
-- [ ] 3.3 H-12 — Calculer la signature et la joindre à chaque réponse (VEC-03). Fin : T08 réussi. Preuve : test avec deux empreintes de même dimension
+- [x] 3.1 H-12 — Étendre le moteur simulé aux vecteurs : vecteur manquant, valeur non finie, mauvaise dimension (VEC-02). Preuve : [tests du simulateur](../../../benchmarks/tests/simulator.test.mjs) (VEC-01, VEC-02, VEC-04, manifeste et version, pannes)
+- [x] 3.2 H-12 — Réaliser l'opération derrière l'admission existante (VEC-01, VEC-02, VEC-04, VEC-05). Preuve : [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), [`VectorBatchTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorBatchTest.java), [`EmbeddingEnginePolicyTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbeddingEnginePolicyTest.java), sur moteur simulé seulement. Durée d'un lot maximal : non mesurée
+- [x] 3.3 H-12 — Calculer la signature et la joindre à chaque réponse (VEC-03). Fin : T08 réussi. Preuve : `T08_twoManifestsOfTheSameDimensionGiveTwoSignatures` dans [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java) (deux condensés de même dimension, deux `id`), [`VectorSignatureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorSignatureTest.java). T08 sur deux modèles réels : non exécuté
 
 ## 4. Clôture
 
-- [ ] 4.1 Mettre à jour `docs/project/TRACEABILITY.md`. Fin : chaque exigence a une ligne, les preuves manquantes sont nommées. Preuve : `verify --only=traceability`
-- [ ] 4.2 Reporter les informations durables du design dans `docs/etude/integration.md`. Preuve : page mise à jour
+- [x] 4.1 Mettre à jour `docs/project/TRACEABILITY.md`. Fin : chaque exigence a une ligne, les preuves manquantes sont nommées. Preuve : [matrice](../../../docs/project/TRACEABILITY.md), `verify --only=traceability`
+- [x] 4.2 Reporter les informations durables du design dans `docs/etude/integration.md`. Preuve : [page mise à jour](../../../docs/etude/integration.md#vecteurs--invariant-de-lecture-et-décriture)
 - [ ] 4.3 Exécuter `scripts/foundation/verify`. Fin : sortie 0
 
 ## Workflow follow-up

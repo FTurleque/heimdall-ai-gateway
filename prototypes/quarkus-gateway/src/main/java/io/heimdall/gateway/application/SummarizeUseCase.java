@@ -5,6 +5,7 @@ import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.SummaryFailure;
 import java.time.Duration;
@@ -12,7 +13,7 @@ import java.time.Duration;
 /** Authorises, validates, admits and runs one summary. */
 public final class SummarizeUseCase {
 
-    public static final String OPERATION = "summary";
+    public static final String OPERATION = Operations.SUMMARY;
     public static final int MAX_TEXT_LENGTH = 12_000;
 
     /** Completed answer and the time spent waiting and in the engine. */
@@ -20,17 +21,13 @@ public final class SummarizeUseCase {
     }
 
     private final ClientPolicy policy;
-    private final AdmissionGate gate;
+    private final Admitter admitter;
     private final InferencePort inference;
-    private final Duration maxWait;
-    private final Duration maxTotal;
 
     public SummarizeUseCase(ClientPolicy policy, AdmissionGate gate, InferencePort inference, Duration maxWait, Duration maxTotal) {
         this.policy = policy;
-        this.gate = gate;
+        this.admitter = new Admitter(gate, maxWait, maxTotal);
         this.inference = inference;
-        this.maxWait = maxWait;
-        this.maxTotal = maxTotal;
     }
 
     public Client authorize(String token) {
@@ -47,32 +44,10 @@ public final class SummarizeUseCase {
             throw new SummaryFailure(SummaryFailure.Code.INVALID_INPUT);
         }
         long waitingSince = System.nanoTime();
-        try (AdmissionGate.Permit permit = admit(receivedAtNanos)) {
+        try (AdmissionGate.Permit permit = admitter.admit(receivedAtNanos)) {
             long startedAt = System.nanoTime();
-            Answer answer = inference.summarize(text, schema, remaining(receivedAtNanos));
+            Answer answer = inference.summarize(text, schema, admitter.remaining(receivedAtNanos));
             return new Summary(answer, Duration.ofNanos(startedAt - waitingSince), Duration.ofNanos(System.nanoTime() - startedAt));
         }
-    }
-
-    /** An exhausted queue wait is BUSY; a wait cut short by the total time is TIMEOUT. */
-    private AdmissionGate.Permit admit(long receivedAtNanos) throws InterruptedException {
-        Duration remaining = remaining(receivedAtNanos);
-        boolean deadlineFirst = remaining.compareTo(maxWait) < 0;
-        try {
-            return gate.acquire(deadlineFirst ? remaining : maxWait);
-        } catch (SummaryFailure refused) {
-            if (deadlineFirst) {
-                remaining(receivedAtNanos);
-            }
-            throw refused;
-        }
-    }
-
-    private Duration remaining(long receivedAtNanos) {
-        Duration left = maxTotal.minusNanos(System.nanoTime() - receivedAtNanos);
-        if (left.isNegative() || left.isZero()) {
-            throw new SummaryFailure(SummaryFailure.Code.TIMEOUT);
-        }
-        return left;
     }
 }

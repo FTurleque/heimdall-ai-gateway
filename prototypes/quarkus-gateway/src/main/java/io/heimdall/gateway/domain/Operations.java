@@ -1,0 +1,13 @@
+package io.heimdall.gateway.domain;
+
+/** Names of the operations a client can be granted, as written in the server policy. */
+public final class Operations {
+
+    /** Local summary of a text. */
+    public static final String SUMMARY = "summary";
+    /** Local vectors of a batch of texts. */
+    public static final String VECTORS = "vectors";
+
+    private Operations() {
+    }
+}

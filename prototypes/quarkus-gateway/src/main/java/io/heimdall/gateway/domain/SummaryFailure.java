@@ -1,8 +1,9 @@
 package io.heimdall.gateway.domain;
 
 import java.io.Serial;
+import java.util.OptionalInt;
 
-/** Refusal or failure of a summary, reduced to a stable code that carries no request content. */
+/** Refusal or failure of an operation, reduced to a stable code that carries no request content. */
 public final class SummaryFailure extends RuntimeException {
 
     @Serial
@@ -15,13 +16,26 @@ public final class SummaryFailure extends RuntimeException {
     }
 
     private final Code code;
+    /** Position of the text at fault in a batch, or -1. */
+    private final int textIndex;
 
     public SummaryFailure(Code code) {
+        this(code, -1);
+    }
+
+    /** Failure that designates the text at {@code textIndex} of a batch, counted from zero. */
+    public SummaryFailure(Code code, int textIndex) {
         super(code.name(), null, false, false);
         this.code = code;
+        this.textIndex = textIndex;
     }
 
     public Code code() {
         return code;
+    }
+
+    /** Position of the text at fault, empty when the failure designates none. */
+    public OptionalInt textIndex() {
+        return textIndex < 0 ? OptionalInt.empty() : OptionalInt.of(textIndex);
     }
 }

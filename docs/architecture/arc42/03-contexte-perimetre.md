@@ -1,12 +1,12 @@
 # 3. Contexte et périmètre
 
-> **Version** : 1.4.0  
-> **LastUpdate** : 2026-12-14  
+> **Version** : 1.5.0  
+> **LastUpdate** : 2026-12-18  
 > **But** : Fixer la frontière du système et décrire ses échanges avec les acteurs et systèmes externes.
 
 ## 3.1 Frontière du système
 
-**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu (après H-08).
+**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu (après H-08), calcul de vecteurs et signature de leur espace (M2, réalisés sur moteur simulé).
 
 **Hors périmètre** : droits des utilisateurs, quotas par espace, documents, index vectoriels, pertinence et mode dégradé. Ils restent dans les applications clientes.
 
@@ -62,10 +62,10 @@ NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se déci
 | Interface | Protocole | Format | Authentification | Disponibilité attendue |
 | --- | --- | --- | --- | --- |
 | `POST /v1/summaries` | HTTP, boucle locale | JSON, 64 Kio au plus | Jeton porteur par application | `Non déterminé` ; le client supporte l'absence |
-| `POST /v1/vectors` (cible M2, sans code) | HTTP, boucle locale | JSON, 256 Kio au plus | Jeton porteur par application | `Non déterminé` |
+| `POST /v1/vectors` (M2, réalisée sur moteur simulé, sans essai avec Ollama) | HTTP, boucle locale | JSON, 256 Kio au plus | Jeton porteur par application, opération `vectors` | `Non déterminé` ; 503 `UNAVAILABLE` sans politique vectorielle configurée |
 | `GET /health/live`, `GET /health/ready` | HTTP, boucle locale | Code de statut | Aucune | Celle du processus |
 | Ollama `POST /api/chat`, `POST /api/generate`, `GET /api/ps`, `GET /api/status` | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON, réponse bornée à 1 Mio | Aucune | Celle du poste |
-| Ollama `POST /api/embed`, `GET /api/tags`, `GET /api/version` (cible M2, sans code) | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON | Aucune | Celle du poste |
+| Ollama `POST /api/embed`, `GET /api/tags`, `GET /api/version` (M2, réalisés sur moteur simulé, sans essai avec Ollama) | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON | Aucune | Celle du poste |
 
 Les appels directs que font aujourd'hui les clients sont décrits dans l'[étude d'intégration](../../etude/integration.md).
 
@@ -73,5 +73,5 @@ Les appels directs que font aujourd'hui les clients sont décrits dans l'[étude
 
 | Élément | Preuve | Question ouverte |
 | --- | --- | --- |
-| Contrat | [OpenAPI](../../api/heimdall.yaml) ; la passerelle n'expose pas `POST /v1/vectors` | — |
-| Appel au moteur | `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/ollama/OllamaAdapter.java` | — |
+| Contrat | [OpenAPI](../../api/heimdall.yaml) ; `POST /v1/vectors` est exposée par `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/rest/VectorResource.java`, essayée sur moteur simulé seulement ([`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java)) | Comportement avec un Ollama réel : `Non déterminé` |
+| Appel au moteur | `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/ollama/OllamaAdapter.java` (résumé), `ollama/OllamaEmbeddings.java` (vecteurs) | — |

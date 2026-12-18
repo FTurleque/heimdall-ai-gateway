@@ -12,7 +12,7 @@ Besoin : `proposal.md`. Invariant de lecture et d'écriture : `docs/etude/integr
 
 ## Composants et contrats
 
-[Proposition] L'opération `POST /v1/vectors`, sa demande, sa réponse, sa signature et ses erreurs sont décrites dans le [contrat OpenAPI](../../../docs/api/heimdall.yaml), avec leurs [exemples valides et invalides](../../../docs/api/exemples.json). Elle n'est pas réalisée ; `POST /v1/summaries` ne change pas.
+[Proposition] L'opération `POST /v1/vectors`, sa demande, sa réponse, sa signature et ses erreurs sont décrites dans le [contrat OpenAPI](../../../docs/api/heimdall.yaml), avec leurs [exemples valides et invalides](../../../docs/api/exemples.json). Elle est réalisée dans la passerelle, sur moteur simulé seulement : `EmbedUseCase` (`prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/application/EmbedUseCase.java`), `VectorResource` (`rest/VectorResource.java`) et `OllamaEmbeddings` (`ollama/OllamaEmbeddings.java`). Aucun essai contre Ollama réel : indéterminé. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative) ni client portant l'opération `vectors`, elle répond 503. `POST /v1/summaries` ne change pas.
 
 ### Signature
 
@@ -36,7 +36,7 @@ Le découpage et la distance appartiennent à l'index du client : il les ajoute 
 
 ### Que se passe-t-il quand le modèle change ?
 
-Portée : cible · Exigences : VEC-02, VEC-03, VEC-04
+Portée : réalisé sur moteur simulé · Exigences : VEC-02, VEC-03, VEC-04
 
 ```mermaid
 sequenceDiagram
@@ -81,7 +81,7 @@ Les textes peuvent contenir du code ou des documents privés : mêmes règles qu
 
 ## Concurrence et admission
 
-Un lot occupe une place d'admission, y compris la recherche de position. [Proposition] 32 textes correspondent au lot de JARVIS (`docs/etude/integration.md`) et 12 000 caractères à la borne des résumés. Trente-deux textes à la borne dépassent 262 144 octets : la borne du corps s'applique la première, avec un 413. **Hypothèse à valider** : la borne du corps et le nombre de textes tiennent sous l'échéance de 30 s ; preuve nécessaire, la durée d'un lot maximal mesurée à la tâche 3.2.
+Un lot occupe une place d'admission, y compris la recherche de position. [Proposition] 32 textes correspondent au lot de JARVIS (`docs/etude/integration.md`) et 12 000 caractères à la borne des résumés. Trente-deux textes à la borne dépassent 262 144 octets : la borne du corps s'applique la première, avec un 413. **Hypothèse à valider** : la borne du corps et le nombre de textes tiennent sous l'échéance de 30 s ; preuve nécessaire, la durée d'un lot maximal mesurée sur un moteur réel ; non mesurée à ce jour. **Écart connu** : le contrat limite un texte à 12 000 caractères ; la passerelle compte en unités UTF-16 (`String.length()`), comme pour les résumés, alors que JSON Schema compte en points de code.
 
 ## Observabilité
 

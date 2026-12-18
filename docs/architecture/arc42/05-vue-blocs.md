@@ -1,10 +1,10 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.5.0  
-> **LastUpdate** : 2026-12-17  
+> **Version** : 1.6.0  
+> **LastUpdate** : 2026-12-18  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
-Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md).
+Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), avec l'opération vectorielle de M2 (H-12) réalisée sur moteur simulé seulement ; aucun essai avec un Ollama réel (`Non déterminé`).
 
 ## 5.1 Niveau 1 — Conteneurs
 
@@ -39,14 +39,16 @@ C4Container
 | | |
 | --- | --- |
 | **Responsabilité** | Décider si une application peut utiliser le moteur, et quand |
-| **Interfaces exposées** | `POST /v1/summaries`, `GET /health/live`, `GET /health/ready` |
-| **Interfaces consommées** | Ollama : `POST /api/chat`, `POST /api/generate`, `GET /api/ps`, `GET /api/status` |
+| **Interfaces exposées** | `POST /v1/summaries`, `POST /v1/vectors` (sur moteur simulé ; 503 sans politique vectorielle configurée), `GET /health/live`, `GET /health/ready` |
+| **Interfaces consommées** | Ollama : `POST /api/chat`, `POST /api/generate`, `GET /api/ps`, `GET /api/status` ; pour les vecteurs, `POST /api/embed`, `GET /api/tags`, `GET /api/version` |
 | **Dépendances** | Configuration locale ; aucune base |
 | **Code source** | `prototypes/quarkus-gateway/` |
 
 ## 5.2 Niveau 2 — Composants
 
-**Type** : `C4Component` · **Portée** : conteneur Passerelle
+### Résumés, disponibilité et transport
+
+**Type** : `C4Component` · **Portée** : conteneur Passerelle, opération de résumé et sondes
 
 ```mermaid
 C4Component
@@ -60,6 +62,8 @@ C4Component
         Component(healthResource, "HealthResource", "Jakarta REST", "Expose vivacité et disponibilité")
         Component(ollamaAdapter, "«adapter» OllamaAdapter", "Client HTTP du JDK", "Traduit vers le protocole Ollama")
         Component(admissionGate, "AdmissionGate", "Java", "Borne les demandes actives et en attente")
+        Component(admitter, "Admitter", "Java", "Donne la place d'admission et le temps restant, pour toute opération")
+        Component(engineHttp, "EngineHttp", "Client HTTP du JDK", "Appelle le moteur sans proxy, redirection ni répétition")
         Component(summarizeUseCase, "SummarizeUseCase", "Java", "Enchaîne droit, validation, admission et appel")
         Component(inferencePort, "«interface» InferencePort", "Java", "Contrat d'inférence du domaine")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
@@ -75,7 +79,8 @@ C4Component
     Rel(exploitant, healthResource, "Interroge", "HTTP")
     Rel(summaryResource, summarizeUseCase, "Autorise puis exécute")
     Rel(summarizeUseCase, clientPolicy, "Vérifie le droit")
-    Rel(summarizeUseCase, admissionGate, "Demande une place")
+    Rel(summarizeUseCase, admitter, "Demande une place")
+    Rel(admitter, admissionGate, "Prend une place")
     Rel(summarizeUseCase, inferencePort, "Demande un résumé")
     Rel(healthResource, modelKeeper, "Demande la disponibilité")
     Rel(summaryResource, outputSchema, "Construit le schéma")
@@ -83,39 +88,95 @@ C4Component
     Rel(modelKeeper, inferencePort, "Charge, échauffe et vérifie")
     Rel(modelKeeper, admissionGate, "Occupe la place active")
     Rel(ollamaAdapter, inferencePort, "Implémente")
-    Rel(ollamaAdapter, ollama, "Appelle", "HTTP/JSON")
+    Rel(ollamaAdapter, engineHttp, "Transmet les appels")
+    Rel(engineHttp, ollama, "Appelle", "HTTP/JSON")
     Rel(ollamaAdapter, modelProfile, "Construit les messages selon la stratégie")
     Rel(manifestReader, modelProfile, "Produit")
     Rel(summaryResource, modelProfile, "Journalise profil, version et stratégie")
 
-    UpdateRelStyle(summarizeUseCase, admissionGate, $offsetX="-50", $offsetY="45")
+    UpdateRelStyle(summarizeUseCase, admitter, $offsetX="-50", $offsetY="45")
     UpdateRelStyle(summarizeUseCase, inferencePort, $offsetX="-50", $offsetY="45")
-    UpdateRelStyle(ollamaAdapter, ollama, $offsetY="-20")
+    UpdateRelStyle(engineHttp, ollama, $offsetY="-20")
     UpdateRelStyle(exploitant, healthResource, $offsetY="-20")
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
+### Vecteurs
+
+**Type** : `C4Component` · **Portée** : conteneur Passerelle, opération vectorielle sur moteur simulé. MINOS figure comme client visé par H-13 ; aucune application n'est adaptée à ce jour.
+
+```mermaid
+C4Component
+    title Diagramme de composants — Passerelle, vecteurs
+
+    System_Ext(minos, "MINOS", "Recherche sémantique dans le code")
+
+    Container_Boundary(passerelle, "Passerelle") {
+        Component(vectorResource, "VectorResource", "Jakarta REST", "Lit le lot, traduit les erreurs et publie la signature")
+        Component(embedUseCase, "EmbedUseCase", "Java", "Enchaîne droit, validation, admission, calcul, contrôle et signature")
+        Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
+        Component(admitter, "Admitter", "Java", "Donne la place d'admission et le temps restant, pour toute opération")
+        Component(admissionGate, "AdmissionGate", "Java", "Borne les demandes actives et en attente")
+        Component(embeddingPort, "«interface» EmbeddingPort", "Java", "Contrat vectoriel du domaine : identité du moteur et vecteurs")
+        Component(vectorPolicy, "VectorPolicy", "Java", "Fixe le modèle et les versions du moteur équivalentes")
+        Component(vectorBatch, "VectorBatch", "Java", "Contrôle nombre, dimension, finitude et norme")
+        Component(vectorSignature, "VectorSignature", "Java", "Compose la signature de l'espace et son identifiant")
+        Component(ollamaEmbeddings, "«adapter» OllamaEmbeddings", "Client HTTP du JDK", "Traduit vers /api/embed, /api/tags et /api/version")
+        Component(engineHttp, "EngineHttp", "Client HTTP du JDK", "Appelle le moteur sans proxy, redirection ni répétition")
+    }
+
+    System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
+
+    Rel(minos, vectorResource, "Demande des vecteurs", "HTTP/JSON")
+    Rel(vectorResource, embedUseCase, "Autorise puis exécute")
+    Rel(embedUseCase, clientPolicy, "Vérifie le droit")
+    Rel(embedUseCase, admitter, "Demande une place")
+    Rel(admitter, admissionGate, "Prend une place")
+    Rel(embedUseCase, embeddingPort, "Lit l'identité et demande les vecteurs")
+    Rel(embedUseCase, vectorPolicy, "Lit le modèle et les versions équivalentes")
+    Rel(embedUseCase, vectorBatch, "Contrôle les vecteurs")
+    Rel(embedUseCase, vectorSignature, "Calcule la signature")
+    Rel(ollamaEmbeddings, embeddingPort, "Implémente")
+    Rel(ollamaEmbeddings, engineHttp, "Transmet les appels")
+    Rel(engineHttp, ollama, "Appelle", "HTTP/JSON")
+
+    UpdateRelStyle(embedUseCase, embeddingPort, $offsetX="-50", $offsetY="45")
+    UpdateRelStyle(engineHttp, ollama, $offsetY="-20")
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
+
+### Correspondance avec le code
+
 | Composant | Dépendances | Code source (`prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
 | --- | --- | --- |
-| SummaryResource | SummarizeUseCase, OutputSchema | `rest/SummaryResource.java`, erreurs dans `rest/FailureResponses.java`, refus d'un corps trop grand dans `rest/OversizedBody.java` |
+| SummaryResource | SummarizeUseCase, OutputSchema | `rest/SummaryResource.java`, erreurs dans `rest/FailureResponses.java`, refus d'un corps trop grand dans `rest/OversizedBody.java`, lecture du jeton et durées dans `rest/HttpSupport.java`, abandon du client dans `rest/Cancellation.java` |
+| VectorResource | EmbedUseCase | `rest/VectorResource.java` ; erreurs, `rest/HttpSupport.java` et `rest/Cancellation.java` partagés avec SummaryResource |
 | HealthResource | ModelKeeper | `rest/HealthResource.java` |
-| SummarizeUseCase | ClientPolicy, AdmissionGate, InferencePort | `application/SummarizeUseCase.java` |
+| SummarizeUseCase | ClientPolicy, Admitter, InferencePort | `application/SummarizeUseCase.java` |
+| EmbedUseCase | ClientPolicy, Admitter, EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
+| Admitter | AdmissionGate | `application/Admitter.java` |
 | ClientPolicy | JDK | `domain/ClientPolicy.java` |
 | AdmissionGate | JDK | `domain/AdmissionGate.java` |
 | InferencePort | JDK | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
+| EmbeddingPort | JDK | `domain/EmbeddingPort.java`, identité lue dans `domain/EngineIdentity.java` |
+| VectorPolicy | EngineIdentity | `domain/VectorPolicy.java` |
+| VectorBatch | JDK | `domain/VectorBatch.java` |
+| VectorSignature | JDK | `domain/VectorSignature.java` |
 | OutputSchema | JDK | `domain/OutputSchema.java` |
 | ModelKeeper | InferencePort, AdmissionGate | `application/ModelKeeper.java` |
-| OllamaAdapter | InferencePort, ModelProfile, Ollama | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java` |
+| OllamaAdapter | InferencePort, ModelProfile, EngineHttp | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java` |
+| OllamaEmbeddings | EmbeddingPort, EngineHttp | `ollama/OllamaEmbeddings.java` |
+| EngineHttp | Ollama | `ollama/EngineHttp.java` |
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java` |
 | ManifestReader | ModelProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, et lance `ModelKeeper`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE` ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, et lance `ModelKeeper`.
 
 Les compteurs par client, opération et issue viennent après H-08 ; le journal par demande en tient lieu.
 
 ## 5.3 Niveau 3 — Code
 
-**Type** : UML `classDiagram` · **Portée** : admission, schéma de réponse, port d'inférence et stratégie de prompt
+**Type** : UML `classDiagram` · **Portée** : admission, schéma de réponse, ports d'inférence et vectoriel, signature et stratégie de prompt
 
 ```mermaid
 classDiagram
@@ -123,8 +184,16 @@ classDiagram
         +authorize(token) Client
         +execute(text, schema, receivedAtNanos) Summary
     }
+    class EmbedUseCase {
+        +authorize(token) Client
+        +execute(texts, receivedAtNanos) Embedding
+    }
     class ClientPolicy {
         +authorize(token, operation) Client
+    }
+    class Admitter {
+        +admit(receivedAtNanos) Permit
+        +remaining(receivedAtNanos) Duration
     }
     class AdmissionGate {
         +acquire(maxWait) Permit
@@ -143,6 +212,20 @@ classDiagram
     class Answer {
         <<interface>>
     }
+    class EmbeddingPort {
+        <<interface>>
+        +identity(remaining) EngineIdentity
+        +embed(texts, remaining) List
+    }
+    class VectorPolicy {
+        +engine(identity) String
+    }
+    class VectorBatch {
+        +checked(vectors, expectedCount) VectorBatch
+    }
+    class VectorSignature {
+        +of(model, dimension, engine) VectorSignature
+    }
     class OutputSchema {
         +of(definition) OutputSchema
         +accepts(value) boolean
@@ -153,6 +236,9 @@ classDiagram
         +close() void
     }
     class OllamaAdapter {
+        <<adapter>>
+    }
+    class OllamaEmbeddings {
         <<adapter>>
     }
     class ModelProfile {
@@ -167,10 +253,18 @@ classDiagram
         INJECTED
     }
     SummarizeUseCase --> ClientPolicy : vérifie le droit
-    SummarizeUseCase --> AdmissionGate : demande une place
+    SummarizeUseCase --> Admitter : demande une place
+    EmbedUseCase --> ClientPolicy : vérifie le droit
+    EmbedUseCase --> Admitter : demande une place
+    EmbedUseCase --> EmbeddingPort : lit l'identité et demande les vecteurs
+    EmbedUseCase --> VectorPolicy : lit le modèle et les versions
+    EmbedUseCase --> VectorBatch : contrôle les vecteurs
+    EmbedUseCase --> VectorSignature : calcule la signature
+    Admitter --> AdmissionGate : prend une place
     SummarizeUseCase --> InferencePort : demande un résumé
     AdmissionGate --> Permit : délivre
     InferencePort <|.. OllamaAdapter : implémente
+    EmbeddingPort <|.. OllamaEmbeddings : implémente
     InferencePort --> Answer : renvoie
     InferencePort --> OutputSchema : reçoit
     ModelKeeper --> InferencePort : charge le modèle
@@ -193,4 +287,5 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Élément | Preuve | Question ouverte |
 | --- | --- | --- |
 | Composants | Fichiers cités ci-dessus | — |
+| Composants vectoriels | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé seulement | Essai avec un Ollama réel : `Non déterminé` |
 | Compteurs | Aucun code, après H-08 | — |

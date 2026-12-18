@@ -7,7 +7,7 @@ const simulator = createSimulator({ delayMs: 60 });
 let url;
 before(async () => { url = await simulator.listen(); });
 after(() => simulator.close());
-beforeEach(() => simulator.configure({ mode: 'ok', delayMs: 60 }));
+beforeEach(() => simulator.configure({ mode: 'ok', delayMs: 60, dimension: 8, defaut: 'aucun', contexte: 4000, contexteStatut: 400, digest: null, version: '0.32.0' }));
 
 const chat = (path = '/api/chat', options = {}) => fetch(url + path, { method: 'POST', body: JSON.stringify({ model: 'm', messages: [{ role: 'user', content: 'a' }] }), ...options });
 
@@ -48,4 +48,98 @@ test('les demandes sont traitées une par une', async () => {
   await Promise.all([chat(), chat(), chat()]);
   assert.ok(performance.now() - start >= 110);
   assert.equal(simulator.stats().en_cours_max, 1);
+});
+
+const embed = (input, extra = {}) => fetch(`${url}/api/embed`, { method: 'POST', body: JSON.stringify({ model: 'm', input, truncate: false, ...extra }) });
+const norm = (vector) => Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
+const SAMPLE = ['Été à côté.', 'Été à côté.', 'Fenêtre.'];
+
+test('VEC-01 : un vecteur par texte, dans l’ordre, identique pour deux textes identiques', async () => {
+  simulator.configure({ dimension: 6 });
+  const { embeddings } = await (await embed(SAMPLE)).json();
+  assert.equal(embeddings.length, 3);
+  assert.ok(embeddings.every((vector) => vector.length === 6 && vector.every(Number.isFinite)));
+  assert.ok(embeddings.every((vector) => Math.abs(norm(vector) - 1) < 1e-9));
+  assert.deepEqual(embeddings[0], embeddings[1]);
+  assert.notDeepEqual(embeddings[0], embeddings[2]);
+  const [alone] = (await (await embed(['Fenêtre.'])).json()).embeddings;
+  assert.deepEqual(alone, embeddings[2]);
+});
+
+test('VEC-01 : une chaîne seule est un lot d’un texte', async () => {
+  const { embeddings } = await (await embed('Fenêtre.')).json();
+  assert.equal(embeddings.length, 1);
+});
+
+test('le compteur retient le chemin, le nombre de textes et la troncature, jamais les textes', async () => {
+  await embed(SAMPLE);
+  const [seen] = simulator.stats().empreintes;
+  assert.equal(seen.chemin, '/api/embed');
+  assert.equal(seen.lot, 3);
+  assert.equal(seen.troncature, false);
+  assert.equal(simulator.stats().termines, 1);
+  assert.ok(!JSON.stringify(simulator.stats()).includes('Fenêtre'));
+});
+
+test('VEC-02 : les défauts du moteur se reconnaissent dans la réponse', async () => {
+  simulator.configure({ dimension: 4, defaut: 'vecteur-manquant' });
+  assert.equal((await (await embed(SAMPLE)).json()).embeddings.length, 2);
+  simulator.configure({ defaut: 'mauvaise-dimension' });
+  assert.deepEqual((await (await embed(SAMPLE)).json()).embeddings.map((vector) => vector.length), [4, 5, 4]);
+  simulator.configure({ defaut: 'mal-normalise' });
+  assert.ok((await (await embed(SAMPLE)).json()).embeddings.every((vector) => Math.abs(norm(vector) - 1) > 0.5));
+  simulator.configure({ defaut: 'non-fini' });
+  const raw = await (await embed(SAMPLE)).text();
+  assert.match(raw, /1e999/);
+  assert.equal(JSON.parse(raw).embeddings[0][0], Infinity);
+});
+
+test('VEC-04 : un texte trop long est refusé sans troncature, et tronqué si la troncature est demandée', async () => {
+  simulator.configure({ contexte: 10 });
+  const refused = await embed(['court', 'x'.repeat(11)]);
+  assert.equal(refused.status, 400);
+  assert.match((await refused.json()).error, /input length exceeds the context length/);
+  simulator.configure({ contexteStatut: 413 });
+  assert.equal((await embed(['x'.repeat(11)])).status, 413);
+  const truncated = await embed(['x'.repeat(11)], { truncate: true });
+  assert.equal(truncated.status, 200);
+  const exact = await (await embed(['x'.repeat(10)])).json();
+  assert.deepEqual((await truncated.json()).embeddings, exact.embeddings);
+});
+
+test('le manifeste et la version du moteur se lisent et se remplacent', async () => {
+  simulator.configure({ digest: 'a'.repeat(64), version: '0.32.0' });
+  const { models } = await (await fetch(`${url}/api/tags`)).json();
+  assert.equal(models[0].digest, 'a'.repeat(64));
+  assert.equal((await (await fetch(`${url}/api/version`)).json()).version, '0.32.0');
+  const before = (await (await embed(['Fenêtre.'])).json()).embeddings;
+  simulator.configure({ digest: 'b'.repeat(64), version: '0.40.22' });
+  assert.equal((await (await fetch(`${url}/api/tags`)).json()).models[0].digest, 'b'.repeat(64));
+  assert.equal((await (await fetch(`${url}/api/version`)).json()).version, '0.40.22');
+  assert.notDeepEqual((await (await embed(['Fenêtre.'])).json()).embeddings, before);
+});
+
+test('les modes de panne valent aussi pour les vecteurs', async () => {
+  simulator.configure({ mode: 'erreur' });
+  assert.equal((await embed(SAMPLE)).status, 500);
+  simulator.configure({ mode: 'malforme' });
+  await assert.rejects((await embed(SAMPLE)).json());
+});
+
+test('une demande de vecteurs sans entrée lisible est refusée par le moteur, pas par une panne du simulateur', async () => {
+  for (const body of ['null', '{}', '{"input":null}', '{"input":[1]}', '5', '[]']) {
+    const response = await fetch(`${url}/api/embed`, { method: 'POST', body });
+    assert.equal(response.status, 400, body);
+  }
+  assert.equal(simulator.stats().recus, 0);
+  assert.equal((await embed(['Fenêtre.'])).status, 200);
+});
+
+test('les défauts de vecteurs sur un lot vide rendent un lot vide', async () => {
+  for (const defaut of ['vecteur-manquant', 'mauvaise-dimension', 'mal-normalise', 'non-fini']) {
+    simulator.configure({ defaut });
+    const response = await embed([]);
+    assert.equal(response.status, 200, defaut);
+    assert.deepEqual((await response.json()).embeddings, [], defaut);
+  }
 });

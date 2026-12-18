@@ -1,10 +1,10 @@
 # 8. Concepts transverses
 
-> **Version** : 1.6.0  
-> **LastUpdate** : 2026-12-17  
+> **Version** : 1.7.0  
+> **LastUpdate** : 2026-12-18  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
-Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Cible** : proposé, sans code.
+Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Réalisé sur moteur simulé** : présent dans la passerelle, essayé sans Ollama réel. **Cible** : proposé, sans code.
 
 ## 8.1 Identité et accès
 
@@ -25,19 +25,20 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 ## 8.3 Données
 
 - **Réalisé** : aucun texte, jeton ou résumé n'est conservé. Les tests et les mesures utilisent un corpus synthétique.
-- **Cible M2** : chaque index vectoriel porte une signature versionnée, comparée avant toute lecture et toute écriture. La version de référence du moteur en fait partie : deux versions d'Ollama peuvent produire des espaces différents pour les mêmes poids ([mesure](../../benchmarks/m2/signature-vectorielle.md)). Décision : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
-- **Cible M2** : un vecteur est traité comme le texte dont il vient ; il n'entre ni dans un journal ni dans un rapport.
+- **Réalisé sur moteur simulé** : chaque réponse vectorielle porte une signature versionnée, calculée par `domain/VectorSignature.java` ; la version de référence du moteur en fait partie (`domain/VectorPolicy.java`) : deux versions d'Ollama peuvent produire des espaces différents pour les mêmes poids ([mesure](../../benchmarks/m2/signature-vectorielle.md)). Preuve : `VectorSignatureTest`, `T08_twoManifestsOfTheSameDimensionGiveTwoSignatures` de `VectorContractTest`.
+- **Cible M2** : chaque index d'une application porte cette signature, comparée avant toute lecture et toute écriture ; l'index appartient à l'application cliente. T08 sur deux modèles réels : non exécuté. Décision : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
+- **Réalisé sur moteur simulé** : un vecteur est traité comme le texte dont il vient ; il n'entre ni dans un journal ni dans un rapport. Preuve : `logsNeitherTextNorVectorNorTokenNorSignatureFields` de `VectorContractTest`.
 
 ## 8.4 Interfaces et versionnement
 
 - **Réalisé** : contrat [OpenAPI](../../api/heimdall.yaml), version dans le chemin `/v1`. La réponse porte `summary`, ou `output` quand la demande porte `responseSchema`.
-- **Cible M2** : `POST /v1/vectors`, décrite dans le même contrat et non réalisée. Ses schémas portent le préfixe `Vector` ; les codes d'erreur sont communs aux deux opérations.
+- **Réalisé sur moteur simulé** : `POST /v1/vectors`, décrite dans le même contrat et exposée par `rest/VectorResource.java`. Ses schémas portent le préfixe `Vector` ; les codes d'erreur sont communs aux deux opérations. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`) ni client portant l'opération `vectors`, elle répond 503 `UNAVAILABLE` ; Compose et le déploiement ne les configurent pas.
 - **Limite** : règle de dépréciation `Non déterminé`.
 
 ## 8.5 Erreurs
 
 - **Réalisé** : corps `{requestId, code}`, dix codes publiés, statuts traduits dans `rest/FailureResponses.java`. Aucun message brut du moteur.
-- **Cible M2** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long.
+- **Réalisé sur moteur simulé** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long, cherchée en soumettant les textes un à un après l'erreur du lot (`application/EmbedUseCase.java`). Un résultat incomplet donne 502 `BAD_RESPONSE`, un modèle imposé par le client 400 sans appel au moteur.
 - **Limite** : un envoi fragmenté de plus de 1 Mio reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
 
 ## 8.6 Résilience
@@ -64,12 +65,13 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 
 ## 8.11 Performance
 
+- **Réalisé sur moteur simulé** : un lot de vecteurs compte au plus 32 textes de 12 000 unités UTF-16 (`String.length()`, comme pour les résumés) et 256 Kio de corps ; le contrat compte en points de code, d'où un écart connu. Durée d'un lot maximal : non mesurée.
 - **Réalisé** : entrée limitée à 12 000 caractères et 64 Kio, contexte à 16 384 jetons, sortie à 400, réponse du moteur à 1 Mio. Un texte de plus de 12 000 caractères est refusé par 400, un texte dont la borne en octets dépasse le contexte par 422 ; rien n'est tronqué en silence. Le modèle reste chargé tant que la passerelle tourne ([R-10](../risks/register.md#r-10)).
 - Mesures : [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [rapport M0](../../benchmarks/m0/rapport-m0.md). Aucun cache.
 
 ## 8.12 Concurrence
 
-- **Réalisé** : `domain/AdmissionGate.java` admet une demande active et quatre en attente, servies dans l'ordre d'arrivée. Chaque demande occupe un thread virtuel, interrompu si le client part. `application/ModelKeeper.java` tient un thread virtuel distinct, hors de l'admission.
+- **Réalisé** : `domain/AdmissionGate.java` admet une demande active et quatre en attente, servies dans l'ordre d'arrivée ; `application/Admitter.java` applique l'attente et l'échéance, communes aux résumés et aux lots de vecteurs, qui occupent la même place. Chaque demande occupe un thread virtuel, interrompu si le client part. `application/ModelKeeper.java` tient un thread virtuel distinct, hors de l'admission.
 - **Cible M2** : une file par client, servies à tour de rôle.
 
 ## 8.13 Tests
@@ -87,4 +89,5 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 | --- | --- |
 | Limites et délais | `prototypes/quarkus-gateway/src/main/resources/application.properties`, `application/SummarizeUseCase.java` |
 | Destination et schéma | `EnginePolicyTest`, `OutputSchemaTest`, `SummaryContractTest` |
+| Vecteurs (moteur simulé) | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs` |
 | Absence de contenu journalisé | `SummaryContractTest`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [contrôles M0](../../benchmarks/m0/controls.json) |
