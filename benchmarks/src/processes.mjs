@@ -69,7 +69,11 @@ export async function startProcess({ id, file, args, env, port, ready, timeoutMs
     }
   };
   while (!(await isReady())) {
-    if (failure || child.exitCode !== null) throw new Error(`${id} ne démarre pas (${failure?.message ?? `code ${child.exitCode}`}), voir benchmarks/work/logs`);
+    if (failure || child.exitCode !== null) {
+      await stopTree(child, log);
+      const cause = failure ? failure.message : `code ${child.exitCode}`;
+      throw new Error(`${id} ne démarre pas (${cause}), voir benchmarks/work/logs`);
+    }
     if (performance.now() - startedAt > timeoutMs) {
       await stopTree(child, log);
       throw new Error(`${id} n'est pas prêt après ${timeoutMs} ms`);
