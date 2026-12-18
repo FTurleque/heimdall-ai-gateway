@@ -8,9 +8,6 @@ useDefault = true
 [[allowlists]]
 description = "Digests of model manifests in the M2 measures"
 condition = "AND"
-paths = ['''^docs/benchmarks/m2/(signature-vectorielle|compatibilite-versions-minos-jarvis)\.json
-regexTarget = "line"
-regexes = ['''"apiTagsDigest": "[0-9a-f]{64}"''']
-'']
+paths = ['''^docs/benchmarks/m2/(signature-vectorielle|compatibilite-versions-minos-jarvis)\.json$''']
 regexTarget = "line"
 regexes = ['''"apiTagsDigest": "[0-9a-f]{64}"''']
