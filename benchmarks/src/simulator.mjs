@@ -27,7 +27,7 @@ const embedFingerprint = (body) => ({
 
 /** Unit vector derived from the manifest digest and the text: equal texts give equal vectors, another digest another space. */
 const unitVector = (digest, text, dimension) => {
-  const raw = Array.from({ length: dimension }, (_, index) => parseInt(sha256(`${digest}\n${index}\n${text}`).slice(0, 8), 16) / 0xffffffff - 0.5);
+  const raw = Array.from({ length: dimension }, (_, index) => Number.parseInt(sha256(`${digest}\n${index}\n${text}`).slice(0, 8), 16) / 0xffffffff - 0.5);
   const length = Math.sqrt(raw.reduce((sum, value) => sum + value * value, 0));
   return raw.map((value) => value / length);
 };
@@ -106,14 +106,52 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
     return [200, payload.replace('"NON_FINI"', '1e999')];
   };
 
-  const server = createServer(async (request, response) => {
+  /** Answers of the routes that never depend on the request. */
+  const fixedAnswer = (path) => ({
+    '/api/status': { cloud: { disabled: true, source: 'env' } },
+    '/api/ps': { models: [{ name: model, model }] },
+    '/api/generate': { model, done: true, done_reason: 'load' },
+    '/api/tags': { models: [{ name: model, model, digest: digestOf() }] },
+    '/api/version': { version: state.version },
+    '/api/show': { capabilities: ['completion'], details: {}, model_info: {} },
+    '/v1/models': { object: 'list', data: [{ id: model, object: 'model' }] },
+  })[path];
+
+  const readBody = async (request) => {
     const chunks = [];
     try {
       for await (const chunk of request) chunks.push(chunk);
     } catch {
       return undefined;
     }
-    const raw = Buffer.concat(chunks).toString('utf8');
+    return Buffer.concat(chunks).toString('utf8');
+  };
+
+  const parseJson = (raw) => {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return undefined;
+    }
+  };
+
+  const chat = (request, response, raw) => {
+    const body = parseJson(raw);
+    if (body === undefined) return reply(response, 400, { error: 'JSON invalide' });
+    return infer(request, response, fingerprint(body), chatAnswer(body, request.url.startsWith('/v1/')));
+  };
+
+  const embed = (request, response, raw) => {
+    const body = parseJson(raw);
+    if (body === undefined) return reply(response, 400, { error: 'JSON invalide' });
+    const inputs = inputsOf(body);
+    if (!Array.isArray(inputs) || !inputs.every((text) => typeof text === 'string')) return reply(response, 400, { error: 'entrée invalide' });
+    return infer(request, response, embedFingerprint(body), embedAnswer(body));
+  };
+
+  const server = createServer(async (request, response) => {
+    const raw = await readBody(request);
+    if (raw === undefined) return undefined;
     const path = request.url.split('?')[0];
     if (path === '/_sim/stats') return reply(response, 200, stats);
     if (path === '/_sim/config') {
@@ -121,33 +159,10 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
       reset();
       return reply(response, 200, state);
     }
-    if (path === '/api/status') return reply(response, 200, { cloud: { disabled: true, source: 'env' } });
-    if (path === '/api/ps') return reply(response, 200, { models: [{ name: model, model }] });
-    if (path === '/api/generate') return reply(response, 200, { model, done: true, done_reason: 'load' });
-    if (path === '/api/tags') return reply(response, 200, { models: [{ name: model, model, digest: digestOf() }] });
-    if (path === '/api/version') return reply(response, 200, { version: state.version });
-    if (path === '/api/show') return reply(response, 200, { capabilities: ['completion'], details: {}, model_info: {} });
-    if (path === '/v1/models') return reply(response, 200, { object: 'list', data: [{ id: model, object: 'model' }] });
-    if (path === '/api/chat' || path === '/v1/chat/completions') {
-      let body;
-      try {
-        body = JSON.parse(raw);
-      } catch {
-        return reply(response, 400, { error: 'JSON invalide' });
-      }
-      return infer(request, response, fingerprint(body), chatAnswer(body, request.url.startsWith('/v1/')));
-    }
-    if (path === '/api/embed') {
-      let body;
-      try {
-        body = JSON.parse(raw);
-      } catch {
-        return reply(response, 400, { error: 'JSON invalide' });
-      }
-      const inputs = inputsOf(body);
-      if (!Array.isArray(inputs) || !inputs.every((text) => typeof text === 'string')) return reply(response, 400, { error: 'entrée invalide' });
-      return infer(request, response, embedFingerprint(body), embedAnswer(body));
-    }
+    const fixed = fixedAnswer(path);
+    if (fixed !== undefined) return reply(response, 200, fixed);
+    if (path === '/api/chat' || path === '/v1/chat/completions') return chat(request, response, raw);
+    if (path === '/api/embed') return embed(request, response, raw);
     return reply(response, 404, { error: 'inconnu' });
   });
 
