@@ -209,7 +209,8 @@ async function main() {
 
 /** Commit of the tested gateway and digest of its code jar; a modified tree is published as such. */
 function gatewayBuild() {
-  const git = (...args) => execFileSync('git', args, { cwd: repoDir, encoding: 'utf8' }).trim();
+  const gitFile = resolveExecutable('git');
+  const git = (...args) => execFileSync(gitFile, args, { cwd: repoDir, encoding: 'utf8' }).trim();
   const jars = readdirSync(APP_DIR).filter((name) => name.endsWith('.jar'));
   if (jars.length !== 1) throw new Error(`Un seul jar attendu dans ${APP_DIR} : lancer mvn package`);
   return {
