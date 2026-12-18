@@ -47,8 +47,9 @@ function verdict(version) {
     const identityKnown = identity.engineVersionMatchesLabel && identity.manifestSha256Identical
       && identity.weightsBlobIdentical && identity.dimensionIdentical && cosines.length === report.inputs.count;
     const below = cosines.filter((c) => c < THRESHOLD).length;
+    const identityStatus = identityKnown ? 'compatible' : 'indéterminé';
     byDevice[device] = {
-      status: below > 0 ? 'incompatible' : identityKnown ? 'compatible' : 'indéterminé',
+      status: below > 0 ? 'incompatible' : identityStatus,
       minCosine: Math.min(...cosines),
       meanCosine: Number((cosines.reduce((a, b) => a + b, 0) / cosines.length).toFixed(6)),
       maxCosine: Math.max(...cosines),
@@ -62,7 +63,8 @@ function verdict(version) {
     };
   }
   const statuses = devices.map((d) => byDevice[d].status);
-  const status = statuses.includes('incompatible') ? 'incompatible' : statuses.every((s) => s === 'compatible') ? 'compatible' : 'indéterminé';
+  const allCompatible = statuses.every((s) => s === 'compatible') ? 'compatible' : 'indéterminé';
+  const status = statuses.includes('incompatible') ? 'incompatible' : allCompatible;
   return { version, reference: REFERENCE, status, byDevice };
 }
 
