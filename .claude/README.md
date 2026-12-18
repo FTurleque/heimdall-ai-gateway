@@ -1,6 +1,6 @@
 # Configuration des assistants (Claude Code)
 
-Elle permet de faire évoluer HEIMDALL, de corriger ses bugs, de l'auditer et de le qualifier, avec les règles du dépôt ([`AGENTS.md`](../AGENTS.md)) appliquées par des agents, des skills, des rules et des hooks. Les skills `openspec-*`, `adr-*` et Archgate viennent du poste : ils ne sont pas dupliqués ici.
+Elle permet de faire évoluer HEIMDALL, de corriger ses bugs, de l'auditer et de le qualifier, avec les règles du dépôt ([`CLAUDE.md`](../CLAUDE.md)) appliquées par des agents, des skills, des rules et des hooks. Les skills `openspec-*`, `adr-*` et Archgate viennent du poste : ils ne sont pas dupliqués ici.
 
 ## Utiliser le superviseur
 
