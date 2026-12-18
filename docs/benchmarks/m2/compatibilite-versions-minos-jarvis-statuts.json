@@ -1,0 +1,152 @@
+{
+  "source": "compatibilite-versions-minos-jarvis.json",
+  "sourceDate": "2026-12-18T21:53:01.588Z",
+  "model": "nomic-embed-text:latest",
+  "threshold": 0.999,
+  "rule": "compatible if every text reaches the threshold on each device; hardware is never mixed",
+  "inputs": {
+    "count": 22,
+    "ids": [
+      "A01",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
+      "A06",
+      "A07",
+      "A08",
+      "A09",
+      "A10",
+      "A11",
+      "A12",
+      "E01",
+      "E02",
+      "E03",
+      "E04",
+      "E05",
+      "E06",
+      "E07",
+      "E08",
+      "E09",
+      "E10"
+    ],
+    "sha256": "9f988e9c8d714b7cad99c66c6591e6b4011d6c85285c167ffab569bcc31dbd31"
+  },
+  "images": {
+    "0.40.21": "sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd",
+    "0.40.13": "sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429",
+    "0.31.2": "sha256:509fdf54e23bd50d87af646cb51c0a7a203d6a83cc4d6695b3b08c5be1c62c0a"
+  },
+  "pairs": [
+    {
+      "version": "0.40.13",
+      "reference": "0.40.21",
+      "status": "compatible",
+      "byDevice": {
+        "gpu": {
+          "status": "compatible",
+          "minCosine": 0.999995,
+          "meanCosine": 0.999998,
+          "maxCosine": 1,
+          "textsBelowThreshold": 0,
+          "identicalVectors": 0,
+          "maxAbsoluteDifference": 0.000457696,
+          "top1Changed": 0,
+          "top3Changed": 0,
+          "identity": {
+            "engineVersionReported": "0.40.13",
+            "engineVersionMatchesLabel": true,
+            "manifestSha256Identical": true,
+            "weightsBlobIdentical": true,
+            "dimensionIdentical": true,
+            "dimension": 768,
+            "textCount": 22
+          },
+          "vectorsSha256": {
+            "reference": "c0e1152007797e0d2f9b56fb2f90c08f391839edff6475b0734f16d6af979a34",
+            "candidate": "ce782dab62b1ac3178785eae8d6fd32674b136af940b7256756e41bdc07832a9"
+          }
+        },
+        "cpu": {
+          "status": "compatible",
+          "minCosine": 0.999999,
+          "meanCosine": 1,
+          "maxCosine": 1,
+          "textsBelowThreshold": 0,
+          "identicalVectors": 0,
+          "maxAbsoluteDifference": 0.000165654,
+          "top1Changed": 0,
+          "top3Changed": 0,
+          "identity": {
+            "engineVersionReported": "0.40.13",
+            "engineVersionMatchesLabel": true,
+            "manifestSha256Identical": true,
+            "weightsBlobIdentical": true,
+            "dimensionIdentical": true,
+            "dimension": 768,
+            "textCount": 22
+          },
+          "vectorsSha256": {
+            "reference": "8e36bfd96caa63d9bebbfec83b6e9077137fe7974b9f72fccb1aaa0c8caec817",
+            "candidate": "22edc765aeddc7c2477a57b52e313ecd8b58bfd38bbe1a29be9256e5205c4113"
+          }
+        }
+      }
+    },
+    {
+      "version": "0.31.2",
+      "reference": "0.40.21",
+      "status": "compatible",
+      "byDevice": {
+        "gpu": {
+          "status": "compatible",
+          "minCosine": 0.999995,
+          "meanCosine": 0.999998,
+          "maxCosine": 1,
+          "textsBelowThreshold": 0,
+          "identicalVectors": 0,
+          "maxAbsoluteDifference": 0.000457696,
+          "top1Changed": 0,
+          "top3Changed": 0,
+          "identity": {
+            "engineVersionReported": "0.31.2",
+            "engineVersionMatchesLabel": true,
+            "manifestSha256Identical": true,
+            "weightsBlobIdentical": true,
+            "dimensionIdentical": true,
+            "dimension": 768,
+            "textCount": 22
+          },
+          "vectorsSha256": {
+            "reference": "c0e1152007797e0d2f9b56fb2f90c08f391839edff6475b0734f16d6af979a34",
+            "candidate": "49fe70d5b4195cd7a1d51c9f165da69f29255435742ad039747554ec181738b0"
+          }
+        },
+        "cpu": {
+          "status": "compatible",
+          "minCosine": 0.999999,
+          "meanCosine": 1,
+          "maxCosine": 1,
+          "textsBelowThreshold": 0,
+          "identicalVectors": 0,
+          "maxAbsoluteDifference": 0.000163358,
+          "top1Changed": 0,
+          "top3Changed": 0,
+          "identity": {
+            "engineVersionReported": "0.31.2",
+            "engineVersionMatchesLabel": true,
+            "manifestSha256Identical": true,
+            "weightsBlobIdentical": true,
+            "dimensionIdentical": true,
+            "dimension": 768,
+            "textCount": 22
+          },
+          "vectorsSha256": {
+            "reference": "8e36bfd96caa63d9bebbfec83b6e9077137fe7974b9f72fccb1aaa0c8caec817",
+            "candidate": "e08298cb09dc30a4c8cf28d821cb278a5e1f0bfb360af0e0dcc8140eab7747cb"
+          }
+        }
+      }
+    }
+  ]
+}

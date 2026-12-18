@@ -3,7 +3,11 @@
 //   node docs/benchmarks/m2/comparer.mjs --work=<empty directory outside the sources>
 //     --source=<models directory or Docker volume> [--source=...]
 //     [--version=<image tag>]... [--model=<name:tag>]... [--out=<result file>]
+//     [--image=<version label>=<image reference>]... [--container=<container name>]
 //     [--docker=<absolute path of the docker executable>]
+//
+// A version is an image tag of ollama/ollama unless --image maps its label to another image
+// reference (an image id for an untagged image). The version reported by the engine is recorded.
 //
 // One ephemeral container per version, without any network: requests are sent from inside
 // the container to its own loopback. Model sources are mounted read-only and copied into the
@@ -29,7 +33,8 @@ const DOCKER_LOCATIONS = process.platform === 'win32'
 const DOCKER = options('docker')[0] ?? DOCKER_LOCATIONS.find((location) => fs.existsSync(location));
 const OUT = options('out')[0] ?? path.join(HERE, 'signature-vectorielle.json');
 const DEVICES = ['gpu', 'cpu'];
-const CONTAINER = 'heimdall-vec-compare';
+const CONTAINER = options('container')[0] ?? 'heimdall-vec-compare';
+const IMAGES = Object.fromEntries(options('image').map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
 if (!WORK || SOURCES.length === 0) throw new Error('--work and at least one --source are required');
 if (!DOCKER || !path.isAbsolute(DOCKER)) throw new Error('docker not found at a fixed location: pass --docker=<absolute path>');
 // Subfolders of the work directory are deleted: it must not hold anything else.
@@ -155,7 +160,7 @@ function send(target) {
 }
 
 function collect(version) {
-  const image = `ollama/ollama:${version}`;
+  const image = IMAGES[version] ?? `ollama/ollama:${version}`;
   const imageId = docker(['image', 'inspect', image, '--format', '{{.Id}}']).trim();
   docker(['rm', '-f', CONTAINER], { allowFailure: true });
   docker(['run', '-d', '--name', CONTAINER, '--pull', 'never', '--network', 'none', '--gpus', 'all',
