@@ -4,7 +4,9 @@ import io.heimdall.gateway.domain.SummaryFailure.Code;
 import jakarta.ws.rs.NotSupportedException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.UUID;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
@@ -17,6 +19,11 @@ public class FailureResponses {
     }
 
     static Response of(Code code, UUID requestId) {
+        return of(code, requestId, OptionalInt.empty());
+    }
+
+    /** The position of the text at fault joins the body when the failure designates one. */
+    static Response of(Code code, UUID requestId, OptionalInt textIndex) {
         int status = switch (code) {
             case INVALID_INPUT -> 400;
             case UNAUTHENTICATED -> 401;
@@ -29,6 +36,10 @@ public class FailureResponses {
             case UNAVAILABLE -> 503;
             case TIMEOUT -> 504;
         };
-        return Response.status(status).type(MediaType.APPLICATION_JSON).entity(Map.of("requestId", requestId, "code", code)).build();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("requestId", requestId);
+        body.put("code", code);
+        textIndex.ifPresent(index -> body.put("textIndex", index));
+        return Response.status(status).type(MediaType.APPLICATION_JSON).entity(body).build();
     }
 }

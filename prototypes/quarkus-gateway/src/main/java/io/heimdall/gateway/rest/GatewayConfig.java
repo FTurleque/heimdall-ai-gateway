@@ -16,6 +16,9 @@ public interface GatewayConfig {
 
     Admission admission();
 
+    /** Vector model and engine versions. Without it, every vector request is refused. */
+    Optional<Vectors> vectors();
+
     /** Clients by alias. Without any client, every request is refused. */
     Map<String, Application> clients();
 
@@ -52,6 +55,19 @@ public interface GatewayConfig {
 
         /** Time between two loads or extensions of the approved model. */
         Duration refreshPeriod();
+    }
+
+    /** Approved vector model and the engine versions whose vectors are equivalent (VEC-03, VEC-05). */
+    interface Vectors {
+
+        /** Name of the model in the engine. */
+        String model();
+
+        /** Engine version that names the space of the vectors. */
+        String referenceVersion();
+
+        /** Other engine versions qualified as giving the same space: qualified by hand, with the witness script. */
+        Optional<Set<String>> equivalentVersions();
     }
 
     /** Load limits. */

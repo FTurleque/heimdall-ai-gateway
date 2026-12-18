@@ -65,9 +65,16 @@ Adresse d'écoute, qualifiée en H-10 ([synthèse](../benchmarks/m1/qualificatio
 
 Associer à l'index la signature du modèle (digest immuable), la dimension, la normalisation, la préparation des entrées, la version de référence du moteur, la version de découpage et la distance utilisée ([DATA-001](../architecture/adr/DATA-001-compatibilite-vectorielle.md), proposé). Les requêtes et documents d'un index doivent rester compatibles. Ni une dimension ni un condensé de modèle identiques ne suffisent : deux versions d'Ollama peuvent produire des espaces différents ([mesure](../benchmarks/m2/signature-vectorielle.md)). Une version du moteur se qualifie à la main sur des textes témoins avant d'être tenue pour équivalente.
 
-Une application prépare ses documents et ses requêtes de la même façon : sur certains modèles, la forme Unicode, les espaces ou les fins de ligne changent le vecteur. L'opération vectorielle proposée, `POST /v1/vectors`, est décrite dans le [contrat](../api/heimdall.yaml) ; elle n'est pas réalisée.
+Une application prépare ses documents et ses requêtes de la même façon : sur certains modèles, la forme Unicode, les espaces ou les fins de ligne changent le vecteur. L'opération vectorielle proposée, `POST /v1/vectors`, est décrite dans le [contrat](../api/heimdall.yaml) et réalisée dans la passerelle sur moteur simulé seulement ([suivi](../../openspec/changes/contrat-vectoriel/tasks.md)) : aucun essai contre un Ollama réel. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative) ni client portant l'opération `vectors`, elle répond 503 ; Compose et le déploiement ne les configurent pas.
 
 1. Relever les signatures sur les index pgvector et Qdrant. Si une signature manque, bloquer la bascule et qualifier sur une copie.
 2. Rejouer un corpus synthétique ordonné contenant accents, doublons, texte long et cas limites. Vérifier le nombre, l'ordre, la dimension et la finitude des valeurs. Demander [truncate=false](https://docs.ollama.com/api/embed) pour détecter les entrées trop longues.
 3. À signature inchangée, comparer les dix premiers résultats sur des requêtes de référence, expliquer chaque différence. À signature différente, créer un index parallèle, réindexer et mesurer la pertinence sur les mêmes questions annotées.
 4. Geler brièvement les écritures ou rattraper leur journal avant bascule atomique du couple lecteur/index. Conserver l'ancien couple et rejouer les écritures intervenues avant tout retour. Ne jamais mélanger deux espaces vectoriels dans une même recherche.
+
+Reste à faire avant de servir un index réel :
+
+- Essayer l'opération contre un Ollama réel : T08 sur deux modèles réels, dépassement réel du contexte (`CONTEXT_LIMIT` avec `textIndex`), durée d'un lot maximal sous l'échéance de 30 s. Ces points sont `Non déterminé`.
+- Configurer la politique vectorielle et un client portant l'opération `vectors` dans le déploiement, puis qualifier la version d'Ollama déployée.
+- Adapter MINOS et JARVIS (H-13, H-14, non lancés) : ils comparent `signature.id` à celui de leur index avant toute lecture ou écriture.
+- Écart connu : le contrat limite un texte à 12 000 caractères ; la passerelle compte en unités UTF-16, JSON Schema en points de code.

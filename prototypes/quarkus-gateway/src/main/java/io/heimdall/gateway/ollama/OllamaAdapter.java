@@ -1,7 +1,5 @@
 package io.heimdall.gateway.ollama;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.domain.Answer;
@@ -13,21 +11,13 @@ import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.PromptStrategy;
 import io.heimdall.gateway.domain.SummaryFailure;
 import io.heimdall.gateway.domain.SummaryFailure.Code;
-import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
 /** Calls the non-streaming Ollama API. Never follows redirects, uses a proxy or retries. */
@@ -62,14 +52,14 @@ public final class OllamaAdapter implements InferencePort {
     private static final int MAX_ENGINE_BYTES = 1 << 20;
     /** Margin for the chat template around the two messages. */
     private static final int TEMPLATE_TOKENS = 64;
-    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
+    private static final Duration CONNECT_TIMEOUT = EngineHttp.CONNECT_TIMEOUT;
     /** A client text must not close the delimiter that separates it from the instruction. */
     private static final Pattern DELIMITER = Pattern.compile("<(\\s*/?\\s*article\\s*)>", Pattern.CASE_INSENSITIVE);
 
     private final Settings settings;
     private final ModelProfile profile;
     private final ObjectMapper json;
-    private final HttpClient client;
+    private final EngineHttp http;
     /** UTF-8 length of the instruction the runtime carries, read at load and readiness time only (design D3). */
     private volatile int runtimeInstructionBytes = UNKNOWN;
 
@@ -84,8 +74,7 @@ public final class OllamaAdapter implements InferencePort {
         this.settings = settings;
         this.profile = settings.profile();
         this.json = json;
-        this.client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(CONNECT_TIMEOUT)
-                .followRedirects(HttpClient.Redirect.NEVER).proxy(HttpClient.Builder.NO_PROXY).build();
+        this.http = new EngineHttp(settings.engine(), json);
     }
 
     @Override
@@ -196,35 +185,11 @@ public final class OllamaAdapter implements InferencePort {
     }
 
     private byte[] get(String path, Duration remaining) throws InterruptedException {
-        return send(HttpRequest.newBuilder(settings.engine().resolve(path)).GET().build(), remaining);
+        return http.get(path, remaining, MAX_ENGINE_BYTES);
     }
 
     private byte[] post(String path, Map<String, Object> body, Duration remaining) throws InterruptedException {
-        try {
-            return send(HttpRequest.newBuilder(settings.engine().resolve(path)).header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body))).build(), remaining);
-        } catch (JsonProcessingException e) {
-            throw new SummaryFailure(Code.BAD_RESPONSE);
-        }
-    }
-
-    private byte[] send(HttpRequest request, Duration remaining) throws InterruptedException {
-        CompletableFuture<HttpResponse<byte[]>> exchange =
-                client.sendAsync(request, info -> new BoundedBody(MAX_ENGINE_BYTES));
-        try {
-            HttpResponse<byte[]> response = exchange.get(remaining.toNanos(), TimeUnit.NANOSECONDS);
-            if (response.statusCode() != 200) {
-                throw new SummaryFailure(Code.UNAVAILABLE);
-            }
-            return response.body();
-        } catch (ExecutionException e) {
-            throw new SummaryFailure(tooLarge(e) ? Code.BAD_RESPONSE : Code.UNAVAILABLE);
-        } catch (TimeoutException e) {
-            throw new SummaryFailure(Code.TIMEOUT);
-        } finally {
-            // Aborts the transport on timeout or interruption; no effect once completed.
-            exchange.cancel(true);
-        }
+        return http.post(path, body, remaining, MAX_ENGINE_BYTES);
     }
 
     private Answer read(byte[] body, OutputSchema schema) {
@@ -249,11 +214,7 @@ public final class OllamaAdapter implements InferencePort {
     }
 
     private JsonNode tree(byte[] body) {
-        try {
-            return json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(body);
-        } catch (IOException e) {
-            throw new SummaryFailure(Code.BAD_RESPONSE);
-        }
+        return http.tree(body);
     }
 
     private static Duration until(long deadline) {
@@ -262,15 +223,6 @@ public final class OllamaAdapter implements InferencePort {
             throw new SummaryFailure(Code.TIMEOUT);
         }
         return Duration.ofNanos(left);
-    }
-
-    private static boolean tooLarge(Throwable failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (BoundedBody.TOO_LARGE.equals(cause.getMessage())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static int utf8Length(String value) {

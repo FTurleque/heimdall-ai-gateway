@@ -22,8 +22,6 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.io.IOException;
-import java.time.Duration;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.jboss.logging.Logger;
@@ -35,8 +33,6 @@ public class SummaryResource {
     private static final Logger LOG = Logger.getLogger(SummaryResource.class);
     private static final int MAX_BODY_BYTES = 65_536;
     private static final int MAX_SCHEMA_BYTES = 4_096;
-    private static final int CLIENT_CLOSED_REQUEST = 499;
-    private static final String BEARER = "Bearer ";
 
     private record Input(String text, OutputSchema schema) {
     }
@@ -61,20 +57,20 @@ public class SummaryResource {
         UUID requestId = UUID.randomUUID();
         Client client = null;
         try (Cancellation cancellation = new Cancellation(routing)) {
-            client = useCase.authorize(bearer(authorization));
+            client = useCase.authorize(HttpSupport.bearer(authorization));
             Input input = input(body);
             SummarizeUseCase.Summary summary = useCase.execute(input.text(), input.schema(), receivedAt);
             LOG.infof("summary client=%s %s outcome=OK queued_ms=%d engine_ms=%d", client.alias(), model,
                     summary.queued().toMillis(), summary.engine().toMillis());
             return Response.ok(result(requestId, summary.answer()))
-                    .header("Server-Timing", "queue;dur=" + millis(summary.queued()) + ", engine;dur=" + millis(summary.engine()))
+                    .header("Server-Timing", HttpSupport.serverTiming(summary.queued(), summary.engine()))
                     .build();
         } catch (SummaryFailure failure) {
             LOG.infof("summary client=%s %s outcome=%s", client == null ? "unknown" : client.alias(), model, failure.code());
             return FailureResponses.of(failure.code(), requestId);
         } catch (InterruptedException e) {
             LOG.infof("summary client=%s %s outcome=CANCELLED", client == null ? "unknown" : client.alias(), model);
-            return Response.status(CLIENT_CLOSED_REQUEST).build();
+            return Response.status(HttpSupport.CLIENT_CLOSED_REQUEST).build();
         }
     }
 
@@ -110,39 +106,5 @@ public class SummaryResource {
             case Answer.Text text -> Map.of("requestId", requestId, "summary", text.summary());
             case Answer.Structured structured -> Map.of("requestId", requestId, "output", structured.output());
         };
-    }
-
-    private static String bearer(String authorization) {
-        return authorization != null && authorization.startsWith(BEARER) ? authorization.substring(BEARER.length()) : null;
-    }
-
-    private static String millis(Duration duration) {
-        return String.format(Locale.ROOT, "%.3f", duration.toNanos() / 1_000_000.0);
-    }
-
-    /** Interrupts the request thread when the client leaves, until the request is closed. */
-    private static final class Cancellation implements AutoCloseable {
-
-        private final Thread worker = Thread.currentThread();
-        private boolean open = true;
-
-        Cancellation(RoutingContext routing) {
-            routing.addEndHandler(end -> {
-                if (end.failed()) {
-                    interrupt();
-                }
-            });
-        }
-
-        private synchronized void interrupt() {
-            if (open) {
-                worker.interrupt();
-            }
-        }
-
-        @Override
-        public synchronized void close() {
-            open = false;
-        }
     }
 }

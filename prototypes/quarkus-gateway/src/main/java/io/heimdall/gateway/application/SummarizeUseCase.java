@@ -21,17 +21,13 @@ public final class SummarizeUseCase {
     }
 
     private final ClientPolicy policy;
-    private final AdmissionGate gate;
+    private final Admitter admitter;
     private final InferencePort inference;
-    private final Duration maxWait;
-    private final Duration maxTotal;
 
     public SummarizeUseCase(ClientPolicy policy, AdmissionGate gate, InferencePort inference, Duration maxWait, Duration maxTotal) {
         this.policy = policy;
-        this.gate = gate;
+        this.admitter = new Admitter(gate, maxWait, maxTotal);
         this.inference = inference;
-        this.maxWait = maxWait;
-        this.maxTotal = maxTotal;
     }
 
     public Client authorize(String token) {
@@ -48,32 +44,10 @@ public final class SummarizeUseCase {
             throw new SummaryFailure(SummaryFailure.Code.INVALID_INPUT);
         }
         long waitingSince = System.nanoTime();
-        try (AdmissionGate.Permit permit = admit(receivedAtNanos)) {
+        try (AdmissionGate.Permit permit = admitter.admit(receivedAtNanos)) {
             long startedAt = System.nanoTime();
-            Answer answer = inference.summarize(text, schema, remaining(receivedAtNanos));
+            Answer answer = inference.summarize(text, schema, admitter.remaining(receivedAtNanos));
             return new Summary(answer, Duration.ofNanos(startedAt - waitingSince), Duration.ofNanos(System.nanoTime() - startedAt));
         }
-    }
-
-    /** An exhausted queue wait is BUSY; a wait cut short by the total time is TIMEOUT. */
-    private AdmissionGate.Permit admit(long receivedAtNanos) throws InterruptedException {
-        Duration remaining = remaining(receivedAtNanos);
-        boolean deadlineFirst = remaining.compareTo(maxWait) < 0;
-        try {
-            return gate.acquire(deadlineFirst ? remaining : maxWait);
-        } catch (SummaryFailure refused) {
-            if (deadlineFirst) {
-                remaining(receivedAtNanos);
-            }
-            throw refused;
-        }
-    }
-
-    private Duration remaining(long receivedAtNanos) {
-        Duration left = maxTotal.minusNanos(System.nanoTime() - receivedAtNanos);
-        if (left.isNegative() || left.isZero()) {
-            throw new SummaryFailure(SummaryFailure.Code.TIMEOUT);
-        }
-        return left;
     }
 }

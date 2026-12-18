@@ -39,7 +39,7 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-04 à H-08, H-10 | [resume-local, archivé](../../openspec/changes/archive/2026-12-18-resume-local/tasks.md) | Terminé : archivé le 18 décembre 2026 |
 | H-09 | [controles-ci](../../openspec/changes/archive/2026-12-15-controles-ci/tasks.md) | Réalisé, archivé le 15 décembre 2026 |
 | H-11 | [isolation-clients](../../openspec/changes/isolation-clients/tasks.md) | Après H-10 |
-| H-12 | [contrat-vectoriel](../../openspec/changes/contrat-vectoriel/tasks.md) | Cadrage ouvert par ARCH-003 ; code après H-10 |
+| H-12 | [contrat-vectoriel](../../openspec/changes/contrat-vectoriel/tasks.md) | Cadrage ouvert par ARCH-003 ; code réalisé sur moteur simulé, sans Ollama réel (tâches 3.1 à 3.3, 4.1, 4.2 cochées ; 1.1 et 4.3 ouvertes) |
 | H-13 | [qualification-minos](../../openspec/changes/qualification-minos/tasks.md) | Après H-11 et H-12 |
 | H-14 | [qualification-jarvis](../../openspec/changes/qualification-jarvis/tasks.md) | Après H-11 et H-12 |
 | H-15 | [profil-nas](../../openspec/changes/profil-nas/tasks.md) | Après H-10, facultatif |
