@@ -17,6 +17,7 @@ const REFERENCE = options('reference')[0] ?? '0.40.21';
 const MODEL = options('model')[0] ?? 'nomic-embed-text:latest';
 const THRESHOLD = Number(options('threshold')[0] ?? '0.999');
 if (!INPUT || !OUTPUT) throw new Error('--in and --out are required');
+if (!Number.isFinite(THRESHOLD) || THRESHOLD <= 0 || THRESHOLD > 1) throw new Error('--threshold must be a number in ]0, 1]');
 
 const report = JSON.parse(fs.readFileSync(INPUT, 'utf8'));
 const model = report.models[MODEL];
