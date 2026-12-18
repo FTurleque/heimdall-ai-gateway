@@ -27,7 +27,7 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
-**État** — H-01 et H-02 sont terminés. H-03 est clos (ARCH-001, puis [relecture des résumés](../benchmarks/m0/relecture.md)). [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) ouvre H-04 à H-08, H-10 et le cadrage de H-12. H-04 à H-09 sont terminés. H-10 est exécuté sur Windows et sous Compose sans être clos ([synthèse](../benchmarks/m1/qualification.md)). Suivi : [état du projet](../project/STATUS.md), [tâches M0](../../openspec/changes/archive/2026-12-14-m0-evaluation-passerelles/tasks.md).
+**État** — H-01 et H-02 sont terminés. H-03 est clos (ARCH-001, puis [relecture des résumés](../benchmarks/m0/relecture.md)). [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) ouvre H-04 à H-08, H-10 et le cadrage de H-12. H-04 à H-09 sont terminés. H-10 est terminé sur Windows et sous Compose, avec des points indéterminés listés ([synthèse](../benchmarks/m1/qualification.md)). H-20 est terminé ([rapport H-20](../benchmarks/h20/rapport.md)). Suivi : [état du projet](../project/STATUS.md), [tâches M0](../../openspec/changes/archive/2026-12-14-m0-evaluation-passerelles/tasks.md).
 
 ## Suivi OpenSpec
 
@@ -47,6 +47,6 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-17 | [adaptateur-distant](../../openspec/changes/adaptateur-distant/tasks.md) | Après H-16 |
 | H-18 | [arbitrage-extensions](../../openspec/changes/arbitrage-extensions/tasks.md) | Après H-13 et H-14 |
 | H-19 | [etude-delegation-locale, archivé](../../openspec/changes/archive/2026-12-17-etude-delegation-locale/tasks.md) | Terminé : arrêt retenu le 17 décembre 2026, archivé le même jour ([rapport](../benchmarks/h19/rapport.md)) |
-| H-20 | [strategie-de-prompt](../../openspec/changes/strategie-de-prompt/tasks.md), en cours | Code sur `feat/strategie-de-prompt`, CI verte, [PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32) à fusionner ([rapport H-20](../benchmarks/h20/rapport.md)) ; lecture du manifeste fixée par ARCH-006, accepté le 17 décembre 2026 |
+| H-20 | [strategie-de-prompt](../../openspec/changes/strategie-de-prompt/tasks.md) | Terminé : fusionné le 18 décembre 2026 ([PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32), [rapport H-20](../benchmarks/h20/rapport.md)) ; lecture du manifeste fixée par ARCH-006, accepté le 17 décembre 2026 |
 
 **Ordre de départ** — H-01, H-02 puis H-03. Après arbitrage, H-09 peut progresser en parallèle de H-04. Reporter tout engagement de délai jusqu’à l’inventaire des dépendances et des intervenants.

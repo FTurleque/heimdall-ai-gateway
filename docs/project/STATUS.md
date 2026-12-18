@@ -1,6 +1,6 @@
 # État du projet
 
-Au 17 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)) et les tâches H-04 à H-07 de M1 ([PR 15](https://github.com/FTurleque/heimdall-ai-gateway/pull/15)) sont fusionnés dans `main`. H-08 est fusionnée dans `main` d'ARGOS ([PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324)).
+Au 18 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)) et les tâches H-04 à H-07 de M1 ([PR 15](https://github.com/FTurleque/heimdall-ai-gateway/pull/15)) sont fusionnés dans `main`. H-08 est fusionnée dans `main` d'ARGOS ([PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324)). H-20 est fusionnée dans `main` ([PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32)).
 
 | Étape | État | Preuve |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Au 17 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | M1 — H-08 | Terminé | [PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324) |
 | M1 — H-10 | Terminé, avec des points indéterminés listés | [Synthèse](../benchmarks/m1/qualification.md), [recette avec ARGOS](../benchmarks/m1/recette-argos.md) |
 | Étude — H-19 | Terminé : arrêt retenu par le propriétaire le 17 décembre 2026 | [Rapport H-19](../benchmarks/h19/rapport.md) |
-| M1+ — H-20 | En cours : CI verte, [PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32) non fusionnée ; lecture du manifeste fixée par ARCH-006, accepté le 17 décembre 2026 | [Rapport H-20](../benchmarks/h20/rapport.md) |
+| M1+ — H-20 | Terminé, fusionné le 18 décembre 2026 ([PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32)) ; lecture du manifeste fixée par ARCH-006, accepté le 17 décembre 2026 ; runtime réel d'Alfred indéterminé | [Rapport H-20](../benchmarks/h20/rapport.md) |
 
 ## Contrôles exécutés
 

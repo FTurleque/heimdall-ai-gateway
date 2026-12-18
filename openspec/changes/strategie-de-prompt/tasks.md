@@ -19,7 +19,7 @@
 
 - [x] 4.1 Mettre à jour `docs/project/TRACEABILITY.md` ; chaque exigence a une ligne, les preuves manquantes sont nommées. Preuve : [matrice](../../../docs/project/TRACEABILITY.md)
 - [x] 4.2 Reporter les informations durables du design dans la page indiquée par `## Purpose`. Preuve : [arc42 §8.2](../../../docs/architecture/arc42/08-concepts-transverses.md)
-- [ ] 4.3 Exécuter `scripts/foundation/verify` ; sortie 0
+- [x] 4.3 Exécuter `scripts/foundation/verify` ; sortie 0. Preuve : [job Contrôles de `main` après la fusion de la PR 32](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/50253888993), fondations Windows et Linux
 
 ## Workflow follow-up
 
