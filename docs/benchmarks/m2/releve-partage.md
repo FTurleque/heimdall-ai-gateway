@@ -52,6 +52,8 @@ Le relevé d'usage du [14 décembre 2026](../m1/releve-usage.md) montre qu'aucun
 
 Le modèle est commun, la version du moteur ne l'est pas. La comparaison entre versions couvre 0.12.6, 0.32.0 et 0.40.21 : les versions 0.40.13 et 0.31.2 n'y figurent pas. Leur compatibilité avec la version de référence reste **Non déterminé**, et [DATA-001](../../architecture/adr/DATA-001-compatibilite-vectorielle.md) (proposé) prescrit de tenir une version pour différente tant que des vecteurs témoins n'ont pas montré le contraire. L'image de JARVIS n'est pas épinglée : sa version change au prochain téléchargement de l'image.
 
+Le volume de modèles de MINOS en production porte aussi une ancienne disposition (`manifests/registry.ollama.ai/…`) où `nomic-embed-text:latest` a le manifeste `8688dbc0926c`. Le moteur en production lit la disposition `manifests-v2/…` et affiche `0a109f422b47` : le manifeste cité en section 3 est celui qui sert l'application. Les poids sont les mêmes et les vecteurs identiques, mais le condensé annoncé par un moteur, donc l'`id` de signature, dépend de la disposition qu'il lit ([essai réel](essai-reel-vecteurs.md), E4).
+
 ## 4. Index existants
 
 Ces valeurs décident de la migration prévue par [DATA-001](../../architecture/adr/DATA-001-compatibilite-vectorielle.md) (proposé) : un index réécrit en place ne se restaure pas sans copie.
@@ -87,7 +89,7 @@ Valeurs attendues par [H-11](../../../openspec/changes/isolation-clients/tasks.m
 - Un compteur dit quel moteur répond, pas quelle application appelle.
 - Il ne lit ni la base PostgreSQL de MINOS, ni les charges utiles de Qdrant : les nombres d'entrées de MINOS, les signatures, les versions de découpage et le modèle réellement porté par chaque index restent à établir.
 - Les valeurs de configuration (dimension de MINOS, modèle de JARVIS) sont celles des dépôts et des conteneurs en fonctionnement, pas celles mesurées sur un index.
-- Les essais avec un vrai Ollama (T08 sur deux modèles réels, dépassement réel du contexte, durée d'un lot maximal) sont tracés dans la [matrice](../../project/TRACEABILITY.md), pas ici.
+- Les essais avec un vrai Ollama (T08 sur deux modèles réels, dépassement réel du contexte, durée d'un lot maximal) sont consignés dans l'[essai réel](essai-reel-vecteurs.md) et tracés dans la [matrice](../../project/TRACEABILITY.md), pas ici.
 
 ## 7. Clôture
 
