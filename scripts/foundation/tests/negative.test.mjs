@@ -59,6 +59,29 @@ const CASES = [
   ['chemin personnel publié', 'privacy', 'docs/project/STATUS.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
 ];
 
+test('types : le fichier rules.d.ts manquant est régénéré par la CLI', () => {
+  const declarations = path.join(COPY, 'docs/architecture/rules.d.ts');
+  fs.rmSync(declarations, { force: true });
+  const { code, output } = verify('types');
+  assert.equal(code, 0, output);
+  assert.ok(fs.existsSync(declarations), 'rules.d.ts régénéré');
+});
+
+test('défaut détecté par types : rules.d.ts absent et non régénérable', () => {
+  const declarations = path.join(COPY, 'docs/architecture/rules.d.ts');
+  const config = path.join(COPY, '.archgate/config.json');
+  const original = fs.readFileSync(config, 'utf8');
+  fs.rmSync(declarations, { force: true });
+  fs.rmSync(config);
+  try {
+    const { code, output } = verify('types');
+    assert.equal(code, 1, output);
+    assert.match(output, /rules\.d\.ts absent/);
+  } finally {
+    fs.writeFileSync(config, original);
+  }
+});
+
 for (const [name, check, file, change] of CASES) {
   test(`défaut détecté par ${check} : ${name}`, () => {
     const target = path.join(COPY, file);
