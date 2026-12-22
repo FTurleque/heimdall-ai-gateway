@@ -9,7 +9,9 @@ import io.heimdall.gateway.domain.SummaryFailure;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -19,12 +21,15 @@ class AdmissionGateTest {
 
     private static final Duration LONG = Duration.ofSeconds(5);
 
+    /** A virtual thread in a timed wait reports one or the other, depending on the JDK 21 update. */
+    private static final Set<Thread.State> PARKED = EnumSet.of(Thread.State.WAITING, Thread.State.TIMED_WAITING);
+
     @Test
     void refusesImmediatelyWhenTheQueueIsFull() throws InterruptedException {
         AdmissionGate gate = new AdmissionGate(1, 1);
         try (AdmissionGate.Permit running = gate.acquire(LONG)) {
             Thread waiting = Thread.ofVirtual().start(() -> acquireAndRelease(gate));
-            awaitQueued(gate, 1);
+            awaitQueued(gate, waiting, 1);
             long start = System.nanoTime();
             SummaryFailure failure = assertThrows(SummaryFailure.class, () -> gate.acquire(LONG));
             assertEquals(SummaryFailure.Code.BUSY, failure.code());
@@ -51,7 +56,7 @@ class AdmissionGateTest {
         AdmissionGate gate = new AdmissionGate(1, 1);
         try (AdmissionGate.Permit running = gate.acquire(LONG)) {
             Thread waiting = Thread.ofVirtual().start(() -> acquireAndRelease(gate));
-            awaitQueued(gate, 1);
+            awaitQueued(gate, waiting, 1);
             waiting.interrupt();
             waiting.join();
             assertEquals(0, gate.queued());
@@ -74,7 +79,7 @@ class AdmissionGateTest {
                         Thread.currentThread().interrupt();
                     }
                 }));
-                awaitQueued(gate, i + 1);
+                awaitQueued(gate, threads.get(i), i + 1);
             }
         }
         for (Thread thread : threads) {
@@ -110,12 +115,11 @@ class AdmissionGateTest {
         }
     }
 
-    private static void awaitQueued(AdmissionGate gate, int expected) throws InterruptedException {
-        while (gate.queued() != expected) {
+    /** The gate counts a waiter before the semaphore queues it: only a parked thread is in the queue. */
+    private static void awaitQueued(AdmissionGate gate, Thread waiter, int expected) throws InterruptedException {
+        while (gate.queued() != expected || !PARKED.contains(waiter.getState())) {
             Thread.sleep(2);
         }
-        // Lets the waiter enter the semaphore queue after it was counted.
-        Thread.sleep(20);
     }
 
     private static void assertIdle(AdmissionGate gate) {

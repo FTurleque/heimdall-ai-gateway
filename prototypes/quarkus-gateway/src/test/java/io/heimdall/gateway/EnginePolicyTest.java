@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -72,6 +73,7 @@ class EnginePolicyTest {
     @Test
     void theKeeperRetriesUntilTheModelLoadsThenStops() throws InterruptedException {
         AtomicInteger loads = new AtomicInteger();
+        AtomicReference<Thread> worker = new AtomicReference<>();
         CountDownLatch recovered = new CountDownLatch(4);
         InferencePort engine = new InferencePort() {
             @Override
@@ -86,6 +88,7 @@ class EnginePolicyTest {
 
             @Override
             public void load() {
+                worker.set(Thread.currentThread());
                 recovered.countDown();
                 if (loads.incrementAndGet() < 3) {
                     throw new SummaryFailure(SummaryFailure.Code.UNAVAILABLE);
@@ -96,9 +99,6 @@ class EnginePolicyTest {
             keeper.start();
             assertTrue(recovered.await(5, TimeUnit.SECONDS));
         }
-        Thread.sleep(50);
-        int afterClose = loads.get();
-        Thread.sleep(50);
-        assertTrue(loads.get() == afterClose, "the keeper went on after being closed");
+        assertFalse(worker.get().isAlive(), "close() returned before the keeper ended");
     }
 }
