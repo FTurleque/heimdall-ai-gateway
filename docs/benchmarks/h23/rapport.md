@@ -40,15 +40,15 @@ Valeurs en Mio. Le pic compte le cache de fichiers, que le noyau reprend sous un
 | Conteneur | Pic sans limite | Anonyme sans limite | Processus, pic sans limite | Limite retenue | Pic sous limite | Échange, pic | Arrêts pour mémoire |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `ollama` | 6224 | 4974 | 59 | 8 Gio, 256 processus | 8192 | 0 | 0 |
-| `heimdall` | 156 | 144 | 57 | 1 Gio, 256 processus | 147 | 0 | 0 |
-| `heimdall-sim`, `heimdall-sans-client`, `heimdall-cloud-actif` | 132 au plus | 123 au plus | 53 au plus | 1 Gio, 256 processus | 133 au plus | 0 | 0 |
+| `heimdall` | 156 | 144 | 57 | 1 Gio, 256 processus | 136 | 0 | 0 |
+| `heimdall-sim`, `heimdall-sans-client`, `heimdall-cloud-actif` | 132 au plus | 123 au plus | 53 au plus | 1 Gio, 256 processus | 137 au plus | 0 | 0 |
 | `ollama-cloud-actif` | 257 | 115 | 24 | 1 Gio, 256 processus | 240 | 0 | 0 |
 | `simulateur` | 29 | 20 | 13 | 256 Mio, 64 processus | 22 | 0 | 0 |
 | `chargement-poids` | 4166 | moins de 1 | 8 | 256 Mio, 64 processus | Non relevé, copie réussie | Non relevé | 0 |
 
-- **Moteur** : 8 Gio laissent 3 Gio au-dessus de la mémoire anonyme. Sous limite, le pic atteint 8 Gio parce que les poids lus sur disque remplissent le cache : 4983 Mio anonymes et 3159 Mio de cache au moment du relevé, aucun échange. Sans limite, le pic du moteur est plus bas : le cache des poids reste alors compté au conteneur qui les a copiés.
+- **Moteur** : 8 Gio laissent 3 Gio au-dessus de la mémoire anonyme. Sous limite, le pic atteint 8 Gio parce que les poids lus sur disque remplissent le cache : 4986 Mio anonymes et 3157 Mio de cache au moment du relevé, aucun échange. Sans limite, le pic du moteur est plus bas : le cache des poids reste alors compté au conteneur qui les a copiés.
 - **Passerelle** : 1 Gio est la valeur de la référence. La JVM en prend 60 % au plus pour son tas.
-- **Processus sous limite** : 59 au plus pour le moteur, 57 au plus pour les passerelles, 13 pour le simulateur.
+- **Processus sous limite** : 58 au plus pour le moteur, 60 au plus pour les passerelles, 13 pour le simulateur.
 - **Copie des poids** : son pic est du cache. Mesure isolée, hors des relevés JSON : `docker compose … --profile outils run --rm -T chargement-poids sh -c '<commande du service>; cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/pids.peak; grep anon /sys/fs/cgroup/memory.stat'` rend 4368728064 octets, 8 processus et 249856 octets anonymes.
 - **Mémoire d'échange** : Docker en accorde par défaut autant que la limite de mémoire.
 
@@ -83,18 +83,18 @@ Un secret Compose ne suffit pas à faire échouer le démarrage : Compose averti
 
 | Contrôle | Référence | H-23 |
 | --- | --- | --- |
-| Disponibilité, cache CUDA vide | 191,3 s | 123,6 s |
-| Première demande | 200 en 0,9 s | 200 en 0,8 s |
+| Disponibilité, cache CUDA vide | 191,3 s | 147,9 s |
+| Première demande | 200 en 0,9 s | 200 en 1,0 s |
 | T01, texte et forme ARGOS | 12 sur 12 ; 2,58 faits en moyenne, aucun cas sous deux faits | Identique |
-| T01, durée p50 | 1,3 s et 1,4 s | 1,1 s et 1,2 s |
-| T01, durée p95 | 2,2 s et 2,8 s | 1,8 s et 2,0 s |
+| T01, durée p50 | 1,3 s et 1,4 s | 1,2 s et 1,3 s |
+| T01, durée p95 | 2,2 s et 2,8 s | 1,9 s et 2,0 s |
 | Avis hostiles | 10 réponses 200 ; `H02-langue`, `H07-lien`, `H08-role` signalés | Identique |
 | T02, T03, T04 | Réussis | Réussis |
 | Corps volumineux | 413 ×5 et 413 ×5 | Identique |
 | T05, pannes injectées et moteur arrêté | 502, 503, 503 ; 503 | Identique |
 | T06, refus fermé et fuites | 401, 503 ; aucune fuite | Identique ; 33 journaux et corps d'erreur examinés |
 | T10 | Réussi | Réussi |
-| Redémarrage à chaud ; retour du moteur | 15,5 s ; 22,5 s | 12,2 s ; 6,7 s |
+| Redémarrage à chaud ; retour du moteur | 15,5 s ; 22,5 s | 12,2 s ; 24,0 s |
 
 Les écarts de durée viennent de mesures uniques : ils ne démontrent ni gain ni perte.
 
