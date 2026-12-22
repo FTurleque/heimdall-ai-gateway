@@ -7,7 +7,7 @@ paths:
 
 Source de vérité : [ARCH-003](../../docs/architecture/adr/ARCH-003-reprise-jusqu-a-m1.md), [ARCH-004](../../docs/architecture/adr/ARCH-004-decomposition-hexagonale-legere.md), [contrat](../../docs/api/heimdall.yaml).
 
-- Java 21, Quarkus 3.33.5, Maven. Vérifier avec `mvn -f prototypes/quarkus-gateway/pom.xml verify` sous un **JDK 21** (`java -version` d'abord) : JUnit, ArchUnit, JaCoCo, SpotBugs. Un autre JDK rend le contrôle indéterminé.
+- Java 21, Quarkus 3.40.2.1, Maven. Vérifier avec `mvn -f prototypes/quarkus-gateway/pom.xml verify` sous un **JDK 21** (`java -version` d'abord) : JUnit, ArchUnit, JaCoCo, SpotBugs. Un autre JDK rend le contrôle indéterminé.
 - Décomposition hexagonale légère (ARCH-004) : les règles ArchUnit sont un contrôle bloquant, pas une suggestion.
 - Aucune dépendance nouvelle sans ADR ; aucune bibliothèque de client distant ; aucun appel hors boucle locale.
 - Entrées non fiables bornées (taille du corps, profondeur du schéma JSON, aucune référence externe) ; champs inconnus refusés ; la demande n'accepte ni modèle, ni URL, ni fournisseur, ni identité.

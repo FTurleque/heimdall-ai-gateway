@@ -12,7 +12,7 @@
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.build.outputTimestamp>2026-12-13T00:00:00Z</project.build.outputTimestamp>
-    <quarkus.version>3.33.5</quarkus.version>
+    <quarkus.version>3.40.2.1</quarkus.version>
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.16</jacoco.version>
     <jacoco.data>${project.build.directory}/jacoco.exec</jacoco.data>
@@ -175,7 +175,7 @@
           <plugin>
             <groupId>org.pitest</groupId>
             <artifactId>pitest-maven</artifactId>
-            <version>1.30.2</version>
+            <version>1.31.0</version>
             <dependencies>
               <dependency>
                 <groupId>org.pitest</groupId>

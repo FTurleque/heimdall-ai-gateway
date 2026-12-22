@@ -1,7 +1,7 @@
 # 4. Stratégie de solution
 
-> **Version** : 1.6.0  
-> **LastUpdate** : 2026-12-17  
+> **Version** : 1.6.1  
+> **LastUpdate** : 2026-12-22  
 > **But** : Exposer les principes, le style de décomposition et les mécanismes qui servent les objectifs qualité.
 
 [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) retient une passerelle Quarkus étroite jusqu'à M1. Ce chapitre décrit la passerelle de `prototypes/quarkus-gateway/`.
@@ -24,8 +24,8 @@ Monolithe à un module Maven, en hexagonal léger : `domain` et `application` ig
 | Technologie | Version | Rôle architectural | Coût de sortie | Décision |
 | --- | --- | --- | --- | --- |
 | Ollama | 0.40.22 | Moteur d'inférence | Faible : isolé dans `OllamaAdapter` | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
-| Quarkus, Java | 3.33.5, 21 | Serveur HTTP et assemblage | Moyen : limité au paquet `rest` | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
-| Jackson YAML, SnakeYAML | 2.21.8, 2.5 | Lecture des manifestes de JARVIS Watchtower | Faible : limité au paquet `watchtower` | [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md) |
+| Quarkus, Java | 3.40.2.1, 21 | Serveur HTTP et assemblage | Moyen : limité au paquet `rest` | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
+| Jackson YAML, SnakeYAML | 2.21.8, 2.6 | Lecture des manifestes de JARVIS Watchtower | Faible : limité au paquet `watchtower` | [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md) |
 
 ## 4.4 Mécanismes par objectif qualité
 

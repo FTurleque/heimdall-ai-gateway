@@ -39,7 +39,7 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 | Ollama | 0.40.22, modèle `granite4:7b-a1b-h` |
 | Image Ollama du profil Compose | 0.40.21 (seule image présente sur le poste), JDK 21.0.13 dans l'image |
 | LiteLLM Proxy, Portkey Gateway | 1.108.26, 1.15.2 |
-| Quarkus, Java | 3.33.5, 21 |
+| Quarkus, Java | 3.40.2.1, 21 |
 
 ## Blocages et points ouverts
 
