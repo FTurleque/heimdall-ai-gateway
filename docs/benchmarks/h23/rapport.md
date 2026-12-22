@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-22  
 > **But** : Mesurer les ressources du profil Compose, justifier ses limites et consigner la recette H-10 rejouée avec les images figées, le JRE et le fichier des clients.
 
-Changement [`durcir-conteneurs`](../../../openspec/changes/durcir-conteneurs/proposal.md), exigences DPL-01 à DPL-03. Référence : [qualification Compose de H-10](../m1/qualification-compose.md).
+Changement [`durcir-conteneurs`](../../../openspec/changes/archive/2026-12-22-durcir-conteneurs/proposal.md), exigences DPL-01 à DPL-03. Référence : [qualification Compose de H-10](../m1/qualification-compose.md).
 
 **Conclusion** : aucun recul par rapport à la référence. DPL-01 et DPL-03 sont réussies sur la recette, DPL-02 par le contrôle `images` des fondations.
 
