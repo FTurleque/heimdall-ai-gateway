@@ -11,6 +11,16 @@ export const ADR_DIRECTORY = 'docs/architecture/adr';
 /** ADR statuses that freeze the decision text: only a new ADR changes it. */
 export const FROZEN_STATUSES = ['Accepté', 'Rejeté', 'Remplacé', 'Déprécié'];
 
+// Protected paths, read by the edit guard and by the shell guard. Both take a POSIX path, relative or absolute.
+const SECRET_FILE = /(^|\/)(\.env(\..*)?|[^/]*\.(pem|key|p12|pfx|jks))$/i;
+const SECRET_EXAMPLE = /\.env\.example$/i;
+const ASSISTANT_CONFIGURATION = /(^|\/)\.claude\/(settings\.json|settings\.local\.json|hooks)(\/|$)/i;
+
+/** Secret or local configuration file; the committed `.env.example` is not one. */
+export const isSecretFile = (file) => SECRET_FILE.test(file) && !SECRET_EXAMPLE.test(file);
+/** Hooks and settings that carry the guard rails of the assistants. */
+export const isAssistantConfiguration = (file) => ASSISTANT_CONFIGURATION.test(file);
+
 export function readEvent() {
   try {
     return JSON.parse(fs.readFileSync(0, 'utf8'));
