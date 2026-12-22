@@ -188,6 +188,39 @@ const checks = {
     return `contrat et ${cases.length + inline} exemples`;
   },
 
+  async images(problems) {
+    const { parse } = (await importTool('yaml/dist/index.js')).default;
+    const files = run('git', ['ls-files', '-z', '-co', '--exclude-standard'], { cwd: ROOT }).out.split('\0').filter((file) => file && exists(file));
+    const dockerfiles = files.filter((file) => /(^|\/)(Dockerfile(\.[^/]+)?|[^/]+\.Dockerfile)$/i.test(file));
+    const composeFiles = files.filter((file) => /(^|\/)(docker-)?compose(\.[^/]+)?\.ya?ml$/.test(file));
+    ensure(problems, dockerfiles.length > 0, 'aucun Dockerfile trouvé');
+    ensure(problems, composeFiles.length > 0, 'aucun fichier Compose trouvé');
+    // A full version and a digest: a variable, a floating tag or a missing digest does not match.
+    const pinned = /^[\w./-]+:v?\d+\.\d+\.\d+[\w.-]*@sha256:[0-9a-f]{64}$/;
+    let count = 0;
+    const inspect = (file, image) => {
+      count++;
+      ensure(problems, pinned.test(image), `${file} : image ${image} sans version complète et empreinte sha256`);
+    };
+    for (const file of dockerfiles) {
+      const stages = new Set(['scratch']);
+      for (const line of read(file).replace(/\\\r?\n/g, ' ').split(/\r?\n/)) {
+        const from = /^\s*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?/i.exec(line);
+        const copied = /^\s*(?:COPY|ADD)\s.*?--from=(\S+)/i.exec(line)?.[1] ?? /^\s*RUN\s.*?--mount=\S*\bfrom=([^\s,]+)/i.exec(line)?.[1];
+        const image = from?.[1] ?? copied;
+        if (image && !stages.has(image.toLowerCase()) && !(copied && /^\d+$/.test(copied))) inspect(file, image);
+        if (from?.[2]) stages.add(from[2].toLowerCase());
+      }
+    }
+    for (const file of composeFiles) {
+      // A service that is built here carries a local name: its base image is read in the Dockerfile.
+      for (const [name, service] of Object.entries(parse(read(file), { merge: true }).services ?? {})) {
+        if (!service.build) inspect(file, service.image ?? `absente du service ${name}`);
+      }
+    }
+    return `${count} références d'images tierces`;
+  },
+
   async privacy(problems) {
     const files = run('git', ['ls-files', '-z', '-co', '--exclude-standard'], { cwd: ROOT }).out.split('\0').filter((file) => file && exists(file));
     const user = process.env.USERNAME ?? process.env.USER ?? '';
