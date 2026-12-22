@@ -51,7 +51,7 @@ PIT modifie le code de `domain`, `application` et `watchtower`, avec un seuil de
 
 ## Essai des défauts volontaires
 
-Essai du 14 décembre 2026 : une PR en brouillon par contrôle, un seul défaut chacune, fermée sans fusion.
+Essais du 14 décembre 2026, et du 22 décembre 2026 pour « Dépendances » : une PR en brouillon par contrôle, un seul défaut chacune, fermée sans fusion.
 
 | Défaut | Contrôle en échec | Autres contrôles | Preuve |
 | --- | --- | --- | --- |
@@ -59,6 +59,7 @@ Essai du 14 décembre 2026 : une PR en brouillon par contrôle, un seul défaut 
 | Test du banc en échec | Banc | réussis | [PR 7](https://github.com/FTurleque/heimdall-ai-gateway/pull/7) |
 | Test Java en échec | Prototype | réussis | [PR 8](https://github.com/FTurleque/heimdall-ai-gateway/pull/8) |
 | Valeur secrète fictive | Secrets | réussis ; SonarCloud la signale aussi | [PR 9](https://github.com/FTurleque/heimdall-ai-gateway/pull/9) |
+| Dépendance vulnérable, `commons-text` 1.9 | Dépendances | réussis, SonarCloud compris | [PR 70](https://github.com/FTurleque/heimdall-ai-gateway/pull/70) |
 
 L'analyse SonarCloud, activée sur le dépôt hors de ces workflows, commente chaque PR. Elle ne fait pas partie des contrôles exigés.
 
