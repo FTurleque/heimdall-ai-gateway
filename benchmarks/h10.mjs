@@ -1,16 +1,17 @@
 // H-10: qualification of the gateway on one deployment profile, T01-T06 and T10, synthetic corpus, loopback only.
 //   node benchmarks/h10.mjs windows   (after mvn package in prototypes/quarkus-gateway)
 //   node benchmarks/h10.mjs compose   (Docker Desktop, images already present, nothing is pulled)
+//   node benchmarks/h10.mjs <profile> <report.json>   (report path from the repository root; docs/benchmarks/m1 by default)
 // The report holds statuses, counters and timings. Summaries, texts and tokens are never written.
 import { spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parameters, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
 import { findJava, resolveExecutable, startProcess, startSampler } from './src/processes.mjs';
-import { ARGOS_SCHEMA, argosMessage, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, verdict } from './src/qualification.mjs';
+import { ARGOS_SCHEMA, CGROUP_FILES, argosMessage, cgroupUsage, containerLimits, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, verdict } from './src/qualification.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { percentile } from './src/stats.mjs';
 
@@ -19,10 +20,13 @@ if (!['windows', 'compose'].includes(profile)) throw new Error('Profil attendu :
 
 const JAR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar');
 const COMPOSE_FILE = join(repoDir, 'prototypes/quarkus-gateway/deploiement/compose.yaml');
-const PROJECT = 'heimdall';
+// Own project and image tag: the recipe never touches the containers, volumes and image of the operator.
+const PROJECT = 'heimdall-h10';
+const IMAGE_TAG = 'h10';
 const NATIVE_OLLAMA = 'http://127.0.0.1:11434';
 const NATIVE_LOG = windows && process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Ollama', 'server.log') : null;
-const PROBE_IMAGE = 'node:24.18.0-bookworm-slim';
+const PROBE_IMAGE = /image: (node:\S+)/.exec(readFileSync(COMPOSE_FILE, 'utf8'))[1];
+const CLIENTS_FILE = join(workDir, 'h10-clients.properties');
 
 const corpus = loadCorpus();
 const secrets = { jeton_argos: `h10-${randomBytes(12).toString('hex')}`, jeton_sonde: `h10-${randomBytes(12).toString('hex')}`, sentinelle: `SENTINELLE-${randomUUID()}` };
@@ -156,6 +160,7 @@ async function windowsProfile() {
 function docker(args, options = {}) {
   return spawnSync(resolveExecutable('docker'), args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, ...options });
 }
+const SERVICES = ['ollama', 'heimdall', 'simulateur', 'heimdall-sim', 'heimdall-sans-client', 'ollama-cloud-actif', 'heimdall-cloud-actif'];
 const publishedOn = (bindings) => (bindings ?? []).map(({ HostIp, HostPort }) => `${HostIp}:${HostPort}`).join(',') || 'aucun';
 
 /** Streams a 1.5 MiB JSON body in 24 chunks, without announcing its length. */
@@ -176,19 +181,49 @@ function dockerProbe(url, extra = []) {
   try { return JSON.parse(run.stdout.trim().split('\n').at(-1)); } catch { return { statut: null, erreur: (run.stderr || 'sortie illisible').slice(0, 200) }; }
 }
 
+/** DPL-01-S2: without a clients file, the start fails and names what is missing. */
+function startWithoutClients(env) {
+  const { HEIMDALL_CLIENTS_FILE: _, ...withoutVariable } = env;
+  const variable = compose(['config', '--quiet'], { env: withoutVariable });
+  // Docker creates an empty directory in place of the missing file: it stays in the work directory and is removed.
+  const absent = join(workDir, 'h10-clients-absent.properties');
+  const absentEnv = { ...env, HEIMDALL_CLIENTS_FILE: absent.replaceAll('\\', '/') };
+  const file = compose(['up', '-d', '--build', '--wait', '--no-deps', 'heimdall'], { env: absentEnv });
+  const log = compose(['logs', '--no-color', 'heimdall'], { env: absentEnv }).stdout;
+  compose(['down', '--volumes'], { env: absentEnv });
+  rmSync(absent, { recursive: true, force: true });
+  return {
+    variable_absente: { code: variable.status, variable_nommee: variable.stderr.includes('HEIMDALL_CLIENTS_FILE') },
+    fichier_absent: { code: file.status, fichier_nomme: log.includes('/run/secrets/clients.properties') && log.includes('HEIMDALL_CLIENTS_FILE') },
+  };
+}
+
 /** Docker Compose: the engine is a container of an internal network, only the gateways publish a loopback port. */
 async function composeProfile() {
+  mkdirSync(workDir, { recursive: true });
+  process.on('exit', () => rmSync(CLIENTS_FILE, { force: true }));
+  writeFileSync(CLIENTS_FILE, [
+    `heimdall.clients.argos.token=${secrets.jeton_argos}`, 'heimdall.clients.argos.operations=summary', `heimdall.clients.probe.token=${secrets.jeton_sonde}`, '',
+  ].join('\n'));
+  // The .env file of the operator is not read: the recipe only depends on the variables below.
   const env = {
-    ...process.env, HEIMDALL_ARGOS_TOKEN: secrets.jeton_argos, HEIMDALL_PROBE_TOKEN: secrets.jeton_sonde,
+    ...process.env, COMPOSE_DISABLE_ENV_FILE: '1', HEIMDALL_VERSION: IMAGE_TAG, HEIMDALL_CLIENTS_FILE: CLIENTS_FILE.replaceAll('\\', '/'),
     HEIMDALL_MODELS_DIR: join(process.env.USERPROFILE ?? '', '.ollama', 'models').replaceAll('\\', '/'), HEIMDALL_BENCH_DIR: join(repoDir, 'benchmarks').replaceAll('\\', '/'),
   };
   const up = (services, profiles = []) => compose([...profiles.flatMap((name) => ['--profile', name]), 'up', '-d', '--build', ...services], { env });
   const allProfiles = ['simulateur', 'negatif'];
-  compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans'], { env });
-  // A first start has an empty compute cache: the volume of the previous run is dropped so that the report shows it.
-  docker(['volume', 'rm', `${PROJECT}_cuda`]);
-  const loading = compose(['--profile', 'outils', 'run', '--rm', '-T', 'chargement-poids'], { env });
-  if (loading.status !== 0) throw new Error(`Le chargement des poids a échoué : ${loading.stderr.slice(-400)}`);
+  // A first start has an empty compute cache: volumes of an interrupted run are dropped so that the report shows it.
+  const dropAll = () => compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans', '--volumes'], { env });
+  dropAll();
+  const missingClients = startWithoutClients(env);
+  const loader = `${PROJECT}-chargement`;
+  const loading = compose(['--profile', 'outils', 'run', '--name', loader, '-T', 'chargement-poids'], { env });
+  const loaderLimits = loading.status === 0 ? containerLimits(JSON.parse(docker(['inspect', loader]).stdout)[0]) : null;
+  docker(['rm', '--force', loader]);
+  if (loading.status !== 0) {
+    dropAll();
+    throw new Error(`Le chargement des poids a échoué : ${loading.stderr.slice(-400)}`);
+  }
   const startedAt = performance.now();
   // Engine and gateway alone first: their readiness time is the one of a deployment.
   const started = up(['ollama', 'heimdall']);
@@ -214,7 +249,16 @@ async function composeProfile() {
   return {
     engineUrl: () => 'http://ollama:11434', url: 'http://127.0.0.1:8085', simGatewayUrl: 'http://127.0.0.1:8086', simUrl: 'http://127.0.0.1:11600',
     noClientUrl: 'http://127.0.0.1:18087', noCloudUrl: 'http://127.0.0.1:18088', readyMs, startupRequests, startedAt, samplers: {},
-    engineCalls, nativeCalls: async () => engineCalls('ollama-cloud-actif'),
+    engineCalls, nativeCalls: async () => engineCalls('ollama-cloud-actif'), missingClients,
+    inspections: () => SERVICES.map((service) => docker(['inspect', `${PROJECT}-${service}-1`]).stdout),
+    clientsMount: () => JSON.parse(docker(['inspect', `${PROJECT}-heimdall-1`]).stdout)[0].Mounts.find(({ Destination }) => Destination === '/run/secrets/clients.properties'),
+    resources: () => ({
+      'chargement-poids': loaderLimits,
+      ...Object.fromEntries(SERVICES.map((service) => [service, {
+        ...containerLimits(JSON.parse(docker(['inspect', `${PROJECT}-${service}-1`]).stdout)[0]),
+        ...cgroupUsage(exec(service, ['grep', '-H', '', ...CGROUP_FILES.map((name) => `/sys/fs/cgroup/${name}`)]).stdout),
+      }])),
+    }),
     logs: async () => ['heimdall', 'heimdall-sim', 'heimdall-sans-client', 'heimdall-cloud-actif', 'ollama', 'simulateur'].map((service) => logOf(service)),
     sockets: async () => ({
       passerelle_sim: [...new Set(establishedRemotes(exec('heimdall-sim', ['cat', '/proc/net/tcp']).stdout))],
@@ -271,7 +315,7 @@ async function composeProfile() {
     containerHost: 'host.docker.internal', listenAddress: '0.0.0.0 dans le conteneur, 127.0.0.1 publié',
     probeFromContainer: (port, path = '/health/live') => dockerProbe(`http://host.docker.internal:${port}${path}`),
     probeOnNetwork: () => dockerProbe('http://heimdall:8085/health/live', ['--network', `${PROJECT}_clients`]),
-    close: async () => { compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans'], { env }); },
+    close: async () => { dropAll(); docker(['image', 'rm', `heimdall-gateway:${IMAGE_TAG}`]); },
   };
 }
 
@@ -462,6 +506,31 @@ async function t06(p) {
   };
 }
 
+/** DPL-01: no token in the container configuration, a token of the file is accepted, no default token exists. */
+async function dpl01(p) {
+  const inspections = p.inspections();
+  const mount = p.clientsMount();
+  const authorised = await summarize(p.url, 'Contrôle du jeton : le dossier contient trois faits.');
+  const byDefault = await call(p.url, { token: 'sonde-sans-droit-a-remplacer', body: { text: 'Bonjour' } });
+  const result = {
+    conteneurs_inspectes: inspections.filter((text) => text.includes('"HostConfig"')).length,
+    secrets_dans_l_inspection: leakedSecrets(inspections, secrets), fichier_monte_en_lecture_seule: mount?.RW === false,
+    demande_autorisee: authorised.status, jeton_par_defaut: byDefault.status, demarrage_sans_fichier: p.missingClients,
+  };
+  const { variable_absente: variable, fichier_absent: file } = p.missingClients;
+  result.verdict = result.conteneurs_inspectes === inspections.length && result.secrets_dans_l_inspection.length === 0 && result.fichier_monte_en_lecture_seule
+    && authorised.status === 200 && byDefault.status === 401 && variable.code !== 0 && variable.variable_nommee && file.code !== 0 && file.fichier_nomme ? 'réussi' : 'échoué';
+  return result;
+}
+
+/** DPL-03: every container has a memory and a process limit, none was killed, and T01 passed under them. */
+function dpl03(p, t01Verdict) {
+  const conteneurs = p.resources();
+  const bounded = Object.values(conteneurs).every((item) => item?.memoire_limite_mio && item.processus_limite);
+  const killed = Object.values(conteneurs).some((item) => item?.arrets_memoire > 0);
+  return { conteneurs, t01: t01Verdict, verdict: bounded && !killed && t01Verdict === 'réussi' ? 'réussi' : 'échoué' };
+}
+
 /** T10: the gateway is cut, the previous path still answers, no request is sent twice. */
 async function t10(p) {
   const direct = {
@@ -522,6 +591,10 @@ try {
   record('T04', await t04(p));
   record('T05_defauts_injectes', await t05(p));
   record('T06_refus_ferme', await t06(p));
+  if (profile === 'compose') {
+    record('DPL-01', await dpl01(p));
+    record('DPL-03', dpl03(p, report.controles.T01.verdict));
+  }
   record('T10', await t10(p));
   await p.startGateway();
   record('adresse_ecoute', await listening(p));
@@ -553,6 +626,7 @@ try {
 }
 
 mkdirSync(workDir, { recursive: true });
-const name = join(repoDir, 'docs/benchmarks/m1', `qualification-${profile}.json`);
+const name = join(repoDir, process.argv[3] ?? `docs/benchmarks/m1/qualification-${profile}.json`);
+mkdirSync(dirname(name), { recursive: true });
 writeFileSync(name, `${JSON.stringify(report, null, 2)}\n`);
 console.log(`Rapport écrit : ${name} (${statSync(name).size} octets)`);

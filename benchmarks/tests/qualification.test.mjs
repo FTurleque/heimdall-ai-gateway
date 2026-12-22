@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aiCallRows, argosMessage, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, verdict } from '../src/qualification.mjs';
+import { aiCallRows, argosMessage, cgroupUsage, containerLimits, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, verdict } from '../src/qualification.mjs';
 import { createSimulator } from '../src/simulator.mjs';
 
 test('les appels au moteur se comptent sur les seules lignes POST /api/chat', () => {
@@ -65,6 +65,20 @@ test('seules les connexions établies et distantes de /proc/net/tcp sont relevé
   assert.ok(isPrivate('172.18.0.2'));
   assert.ok(!isPrivate('172.32.0.1'));
   assert.ok(!isPrivate('93.184.216.34'));
+});
+
+test('les pics d’un conteneur se lisent dans son cgroup, un compteur absent reste nul', () => {
+  const output = [
+    '/sys/fs/cgroup/memory.peak:209715200', '/sys/fs/cgroup/memory.stat:anon 104857600', '/sys/fs/cgroup/memory.stat:file 52428800',
+    '/sys/fs/cgroup/memory.stat:file_mapped 1048576', '/sys/fs/cgroup/memory.events:oom 0', '/sys/fs/cgroup/memory.events:oom_kill 1', '/sys/fs/cgroup/pids.peak:42',
+  ].join('\n');
+  assert.deepEqual(cgroupUsage(output), { memoire_pic_mio: 200, anonyme_mio: 100, cache_fichiers_mio: 50, echange_pic_mio: null, processus_pic: 42, arrets_memoire: 1 });
+  assert.ok(Object.values(cgroupUsage('')).every((value) => value === null));
+});
+
+test('une limite de conteneur absente est nulle, jamais zéro', () => {
+  assert.deepEqual(containerLimits({ HostConfig: { Memory: 1_073_741_824, PidsLimit: 256 } }), { memoire_limite_mio: 1024, processus_limite: 256 });
+  for (const PidsLimit of [null, 0, -1]) assert.deepEqual(containerLimits({ HostConfig: { Memory: 0, PidsLimit } }), { memoire_limite_mio: null, processus_limite: null });
 });
 
 test('un contrôle non observé est indéterminé, jamais réussi', () => {
