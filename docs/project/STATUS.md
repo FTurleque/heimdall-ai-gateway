@@ -16,7 +16,9 @@ Au 18 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | Étude — H-19 | Terminé : arrêt retenu par le propriétaire le 17 décembre 2026 | [Rapport H-19](../benchmarks/h19/rapport.md) |
 | M1+ — H-20 | Terminé, fusionné le 18 décembre 2026 ([PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32)) ; lecture du manifeste fixée par ARCH-006, accepté le 17 décembre 2026 ; runtime réel d'Alfred indéterminé | [Rapport H-20](../benchmarks/h20/rapport.md) |
 | Audit — H-21 | Terminé et archivé, fusionné le 22 décembre 2026 ([PR 54](https://github.com/FTurleque/heimdall-ai-gateway/pull/54)) ; versions figées prouvées pour `controles.yml`, indéterminées pour `planifie.yml`, non exécuté | [Tâches de fiabiliser-controles](../../openspec/changes/archive/2026-12-22-fiabiliser-controles/tasks.md) |
-| Audit — H-22 à H-27 | Cadrés, non commencés ; avec H-21, 38 constats de l'audit du 19 décembre 2026 | [Suivi OpenSpec](../etude/backlog.md#suivi-openspec) |
+| Audit — H-22 | Terminé et archivé, fusionné le 22 décembre 2026 ([PR 57](https://github.com/FTurleque/heimdall-ai-gateway/pull/57)) | [Tâches de garde-fous-assistants](../../openspec/changes/archive/2026-12-22-garde-fous-assistants/tasks.md) |
+| Audit — H-23 | Terminé, fusionné le 22 décembre 2026 ([PR 59](https://github.com/FTurleque/heimdall-ai-gateway/pull/59)) ; recette Compose rejouée sans recul, points indéterminés listés dans le rapport | [Rapport](../benchmarks/h23/rapport.md), [tâches de durcir-conteneurs](../../openspec/changes/durcir-conteneurs/tasks.md) |
+| Audit — H-24 à H-27 | Cadrés, non commencés ; H-21 à H-27 traitent 38 constats de l'audit du 19 décembre 2026 | [Suivi OpenSpec](../etude/backlog.md#suivi-openspec) |
 
 ## Contrôles exécutés
 
@@ -38,7 +40,7 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 | OpenSpec | 2.4.1 |
 | Archgate | 0.61.0 |
 | Ollama | 0.40.22, modèle `granite4:7b-a1b-h` |
-| Image Ollama du profil Compose | 0.40.21 (seule image présente sur le poste), JDK 21.0.13 dans l'image |
+| Image Ollama du profil Compose | 0.40.21 (seule image présente sur le poste), JRE 21.0.13 dans l'image de la passerelle |
 | LiteLLM Proxy, Portkey Gateway | 1.108.26, 1.15.2 |
 | Quarkus, Java | 3.40.2.1, 21 |
 
