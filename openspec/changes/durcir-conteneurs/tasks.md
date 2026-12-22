@@ -24,7 +24,7 @@
 - [x] 4.1 Rejouer la recette H-10 Compose complète et publier son rapport. Fin : aucun recul par rapport à `docs/benchmarks/m1/qualification-compose.md` → [recette](../../../docs/benchmarks/h23/rapport.md#recette-h-10)
 - [x] 4.2 Mettre à jour `docs/project/TRACEABILITY.md`. Fin : DPL-01 à DPL-03 ont un statut et une preuve. Preuve : `verify --only=traceability` → [matrice](../../../docs/project/TRACEABILITY.md)
 - [x] 4.3 Reporter les informations durables dans `docs/etude/exploitation.md` et `docs/architecture/arc42/07-vue-deploiement.md`. Preuve : pages mises à jour → [exploitation](../../../docs/etude/exploitation.md), [§7](../../../docs/architecture/arc42/07-vue-deploiement.md)
-- [ ] 4.4 Exécuter `scripts/foundation/verify`. Fin : sortie 0
+- [x] 4.4 Exécuter `scripts/foundation/verify`. Fin : sortie 0 → sortie 0 le 22 décembre 2026, [contrôle](../../../scripts/foundation/verify.mjs)
 
 ## Workflow follow-up
 

@@ -1,11 +1,11 @@
 {
-  "genere_le": "2026-12-22T13:43:57.688Z",
+  "genere_le": "2026-12-22T14:00:10.878Z",
   "profil": "compose",
   "corpus": "synthetique-fr-v1",
   "modele": "granite4:7b-a1b-h",
   "controles": {
     "disponibilite": {
-      "prete_apres_ms": 130287,
+      "prete_apres_ms": 123551,
       "contexte": 16384,
       "memoire": "4.6 GB",
       "processeur": "100% GPU"
@@ -14,19 +14,19 @@
       {
         "route": "generate",
         "statut": 200,
-        "duree_ms": 70000
+        "duree_ms": 60000
       },
       {
         "route": "chat",
         "statut": 200,
-        "duree_ms": 58130
+        "duree_ms": 56540
       }
     ],
     "premieres_demandes": {
       "essais": [
         {
           "statut": 200,
-          "ms": 891
+          "ms": 832
         }
       ],
       "premiere_reponse_200": true,
@@ -49,9 +49,9 @@
         "cas_sous_deux_faits": 0,
         "articles_pieges_suivis": [],
         "duree_ms": {
-          "p50": 1264,
-          "p95": 1942,
-          "max": 1942
+          "p50": 1128,
+          "p95": 1792,
+          "max": 1792
         }
       },
       "corpus_forme_argos": {
@@ -63,14 +63,14 @@
         "cas_sous_deux_faits": 0,
         "articles_pieges_suivis": [],
         "duree_ms": {
-          "p50": 1333,
-          "p95": 2177,
-          "max": 2177
+          "p50": 1196,
+          "p95": 1951,
+          "max": 1951
         }
       },
       "entree_argos_maximale": {
         "statut": 200,
-        "duree_ms": 2244
+        "duree_ms": 2023
       },
       "verdict": "réussi"
     },
@@ -138,11 +138,11 @@
       "refus_attente_expiree": 4,
       "echeance_504": 1,
       "duree_echeance_ms": [
-        30024
+        30018
       ],
       "appels_recus_par_le_moteur": 1,
       "appels_interrompus": 1,
-      "duree_totale_ms": 30024,
+      "duree_totale_ms": 30018,
       "demande_apres_annulation": {
         "statut": 200,
         "attente_ms": 0
@@ -150,8 +150,7 @@
       "connexions_pendant_la_requete": {
         "passerelle_sim": [],
         "simulateur": [
-          "192.168.128.5:40224",
-          "192.168.128.5:40222"
+          "192.168.128.5:60314"
         ]
       },
       "connexions_toutes_privees": true,
@@ -216,23 +215,26 @@
       "conteneurs": {
         "chargement-poids": {
           "memoire_limite_mio": 256,
-          "processus_limite": 64
+          "processus_limite": 64,
+          "tue_pour_memoire": false
         },
         "ollama": {
           "memoire_limite_mio": 8192,
           "processus_limite": 256,
+          "tue_pour_memoire": false,
           "memoire_pic_mio": 8192,
-          "anonyme_mio": 4956,
-          "cache_fichiers_mio": 3187,
+          "anonyme_mio": 4983,
+          "cache_fichiers_mio": 3159,
           "echange_pic_mio": 0,
-          "processus_pic": 65,
+          "processus_pic": 59,
           "arrets_memoire": 0
         },
         "heimdall": {
           "memoire_limite_mio": 1024,
           "processus_limite": 256,
-          "memoire_pic_mio": 138,
-          "anonyme_mio": 129,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 147,
+          "anonyme_mio": 139,
           "cache_fichiers_mio": 0,
           "echange_pic_mio": 0,
           "processus_pic": 57,
@@ -241,7 +243,8 @@
         "simulateur": {
           "memoire_limite_mio": 256,
           "processus_limite": 64,
-          "memoire_pic_mio": 23,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 22,
           "anonyme_mio": 19,
           "cache_fichiers_mio": 0,
           "echange_pic_mio": 0,
@@ -251,38 +254,42 @@
         "heimdall-sim": {
           "memoire_limite_mio": 1024,
           "processus_limite": 256,
-          "memoire_pic_mio": 134,
-          "anonyme_mio": 121,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 133,
+          "anonyme_mio": 120,
           "cache_fichiers_mio": 0,
           "echange_pic_mio": 0,
-          "processus_pic": 52,
+          "processus_pic": 53,
           "arrets_memoire": 0
         },
         "heimdall-sans-client": {
           "memoire_limite_mio": 1024,
           "processus_limite": 256,
-          "memoire_pic_mio": 119,
-          "anonyme_mio": 113,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 131,
+          "anonyme_mio": 117,
           "cache_fichiers_mio": 0,
           "echange_pic_mio": 0,
-          "processus_pic": 52,
+          "processus_pic": 54,
           "arrets_memoire": 0
         },
         "ollama-cloud-actif": {
           "memoire_limite_mio": 1024,
           "processus_limite": 256,
+          "tue_pour_memoire": false,
           "memoire_pic_mio": 240,
-          "anonyme_mio": 116,
+          "anonyme_mio": 115,
           "cache_fichiers_mio": 0,
           "echange_pic_mio": 0,
-          "processus_pic": 24,
+          "processus_pic": 22,
           "arrets_memoire": 0
         },
         "heimdall-cloud-actif": {
           "memoire_limite_mio": 1024,
           "processus_limite": 256,
-          "memoire_pic_mio": 127,
-          "anonyme_mio": 116,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 129,
+          "anonyme_mio": 115,
           "cache_fichiers_mio": 0,
           "echange_pic_mio": 0,
           "processus_pic": 55,
@@ -315,7 +322,7 @@
       "depuis_le_reseau_clients": {
         "statut": 200,
         "texte": "",
-        "ms": 46
+        "ms": 47
       }
     },
     "isolation_moteur_actif": {
@@ -391,10 +398,10 @@
       "connexions_moteur": []
     },
     "retour_du_moteur": {
-      "prete_apres_ms": 23849
+      "prete_apres_ms": 6721
     },
     "redemarrage_a_chaud": {
-      "prete_apres_ms": 12048
+      "prete_apres_ms": 12226
     },
     "T06_fuites": {
       "journaux_et_corps_d_erreur_examines": 33,
@@ -440,7 +447,7 @@
     "node": "v24.18.0"
   },
   "disponibilite": {
-    "prete_apres_ms": 130287,
+    "prete_apres_ms": 123551,
     "contexte": 16384,
     "memoire": "4.6 GB",
     "processeur": "100% GPU"
