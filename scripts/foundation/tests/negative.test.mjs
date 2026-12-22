@@ -67,6 +67,10 @@ const CASES = [
   ['étiquette flottante du Dockerfile', 'images', DOCKERFILE, replace(/eclipse-temurin:[^@]+/, 'eclipse-temurin:21-jre'), /quarkus-gateway\/Dockerfile : image eclipse-temurin:21-jre@/],
   ['empreinte retirée du Compose', 'images', COMPOSE, replace(/(ollama\/ollama:[\d.]+)@sha256:[0-9a-f]{64}/, '$1'), /deploiement\/compose\.yaml : image ollama\/ollama:/],
   ['version du moteur laissée à une variable', 'images', COMPOSE, replace(/ollama\/ollama:[\d.]+/, 'ollama/ollama:${HEIMDALL_OLLAMA_VERSION:-0.40.21}'), /deploiement\/compose\.yaml : image ollama\/ollama:/],
+  ['image sous un commentaire continué', 'images', DOCKERFILE, (text) => `${text}# note \\\nFROM alpine:latest\n`, /image alpine:latest/],
+  ['images de deux montages de construction', 'images', DOCKERFILE, (text) => `${text}RUN --mount=type=bind,from=alpine:3 --mount=from=busybox,target=/b true\n`, /image alpine:3 [\s\S]*image busybox /],
+  ['Dockerfile en ligne', 'images', COMPOSE, replace('    dockerfile: Dockerfile\n', '    dockerfile_inline: "FROM alpine:latest"\n'), /Dockerfile en ligne non contrôlé/],
+  ['autre fichier Compose', 'images', 'deploiement/docker-compose-prod.yml', () => 'services:\n  essai:\n    image: alpine:latest\n', /docker-compose-prod\.yml : image alpine:latest/],
   ['chemin personnel publié', 'privacy', 'docs/project/STATUS.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
   ['chemin personnel dans un skill', 'privacy', '.claude/skills/heimdall-verification/SKILL.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
 ];
