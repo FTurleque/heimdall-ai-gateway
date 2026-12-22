@@ -1,12 +1,12 @@
 // H-10: qualification of the gateway on one deployment profile, T01-T06 and T10, synthetic corpus, loopback only.
 //   node benchmarks/h10.mjs windows   (after mvn package in prototypes/quarkus-gateway)
 //   node benchmarks/h10.mjs compose   (Docker Desktop, images already present, nothing is pulled)
-//   node benchmarks/h10.mjs <profile> <report.json>   (report path from the repository root; docs/benchmarks/m1 by default)
+//   node benchmarks/h10.mjs <profile> h23   (report in docs/benchmarks/h23; docs/benchmarks/m1 by default)
 // The report holds statuses, counters and timings. Summaries, texts and tokens are never written.
 import { spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parameters, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
@@ -17,6 +17,9 @@ import { percentile } from './src/stats.mjs';
 
 const profile = process.argv[2];
 if (!['windows', 'compose'].includes(profile)) throw new Error('Profil attendu : windows ou compose');
+// Closed list: an argument never becomes a path.
+const campaign = ['m1', 'h23'].find((name) => name === (process.argv[3] ?? 'm1'));
+if (!campaign) throw new Error('Dossier de relevé attendu : m1 ou h23');
 
 const JAR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar');
 const COMPOSE_FILE = join(repoDir, 'prototypes/quarkus-gateway/deploiement/compose.yaml');
@@ -628,7 +631,6 @@ try {
 }
 
 mkdirSync(workDir, { recursive: true });
-const name = join(repoDir, process.argv[3] ?? `docs/benchmarks/m1/qualification-${profile}.json`);
-mkdirSync(dirname(name), { recursive: true });
+const name = join(repoDir, 'docs/benchmarks', campaign, `qualification-${profile}.json`);
 writeFileSync(name, `${JSON.stringify(report, null, 2)}\n`);
 console.log(`Rapport écrit : ${name} (${statSync(name).size} octets)`);

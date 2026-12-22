@@ -12,7 +12,7 @@ Changement [`durcir-conteneurs`](../../../openspec/changes/durcir-conteneurs/pro
 
 ```powershell
 ./prototypes/quarkus-gateway/mvnw -f prototypes/quarkus-gateway/pom.xml package
-node benchmarks/h10.mjs compose docs/benchmarks/h23/qualification-compose.json
+node benchmarks/h10.mjs compose h23
 ```
 
 - **Isolement** : la recette emploie son propre projet Compose, `heimdall-h10`, et sa propre étiquette d'image. Elle crée et supprime ses volumes ; ceux de l'exploitant (`heimdall_modeles`, `heimdall_cuda`) restent intacts.

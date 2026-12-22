@@ -92,10 +92,14 @@ export const CGROUP_FILES = ['memory.peak', 'memory.swap.peak', 'memory.stat', '
  * `anonyme_mio` is what it can only move to the swap. A counter that is missing stays null.
  */
 export function cgroupUsage(output) {
-  const rows = output.split(/\r?\n/).map((line) => /([^/:]+):(?:(\S+) )?(\d+)$/.exec(line.trim())).filter(Boolean);
+  const rows = output.split(/\r?\n/).map((line) => {
+    const [file, content = ''] = line.trim().split(':');
+    const words = content.split(' ');
+    return { name: file.split('/').pop(), value: words.pop(), key: words[0] };
+  }).filter(({ value }) => /^\d+$/.test(value));
   const read = (file, field) => {
-    const row = rows.find(([, name, key]) => name === file && key === field);
-    return row ? Number(row[3]) : null;
+    const row = rows.find(({ name, key }) => name === file && key === field);
+    return row ? Number(row.value) : null;
   };
   const mib = (bytes) => (bytes === null ? null : Math.round(bytes / MIB));
   return {
