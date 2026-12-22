@@ -10,6 +10,7 @@ x-durcissement: &durcissement
   security_opt: ["no-new-privileges:true"]
   restart: "no"
 
+# Memory and process limits come from the peaks measured in docs/benchmarks/h23/rapport.md (DPL-03).
 x-passerelle: &passerelle
   <<: *durcissement
   image: heimdall-gateway:${HEIMDALL_VERSION:-local}
@@ -19,12 +20,23 @@ x-passerelle: &passerelle
   read_only: true
   tmpfs: ["/tmp"]
   mem_limit: 1g
+  pids_limit: 256
+
+# Tokens stay out of the container configuration: only the path of the file is in the environment (DPL-01).
+x-clients: &clients
+  secrets:
+    - source: clients
+      target: /run/secrets/clients.properties
 
 services:
   # Moteur : le cloud d'Ollama est désactivé, aucun port n'est publié, les poids viennent de l'hôte en lecture seule.
+  # Runs as root without any capability: the volumes belong to root, and the engine must write to both. Another user gets
+  # "permission denied" (docs/benchmarks/h23/rapport.md).
   ollama:
     <<: *durcissement
-    image: ollama/ollama:${HEIMDALL_OLLAMA_VERSION:-0.40.21}
+    image: ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
+    mem_limit: 8g
+    pids_limit: 256
     environment:
       OLLAMA_NO_CLOUD: "1"
       OLLAMA_HOST: "0.0.0.0:11434"
@@ -54,14 +66,12 @@ services:
       retries: 30
 
   heimdall:
-    <<: *passerelle
+    <<: [*passerelle, *clients]
     environment:
       QUARKUS_HTTP_HOST: "0.0.0.0"
       HEIMDALL_ENGINE_URL: http://ollama:11434
       HEIMDALL_ENGINE_ALLOWED_HOSTS: ollama
-      HEIMDALL_CLIENTS_ARGOS_TOKEN: ${HEIMDALL_ARGOS_TOKEN:?jeton du client ARGOS}
-      HEIMDALL_CLIENTS_ARGOS_OPERATIONS: summary
-      HEIMDALL_CLIENTS_PROBE_TOKEN: ${HEIMDALL_PROBE_TOKEN:-sonde-sans-droit-a-remplacer}
+      QUARKUS_CONFIG_LOCATIONS: /run/secrets/clients.properties
     ports: ["127.0.0.1:8085:8085"]
     networks: [clients, inference]
     depends_on:
@@ -78,22 +88,26 @@ services:
   chargement-poids:
     <<: *durcissement
     profiles: ["outils"]
-    image: node:24.18.0-bookworm-slim
+    image: node:24.18.0-bookworm-slim@sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d
     command: ["node", "/outil/charger-poids.mjs", "/source", "/cible", "${HEIMDALL_MODEL:-granite4:7b-a1b-h}"]
+    mem_limit: 256m
+    pids_limit: 64
     volumes:
       - ${HEIMDALL_MODELS_DIR:?répertoire des poids de l'hôte}:/source:ro
       - modeles:/cible
       - ./charger-poids.mjs:/outil/charger-poids.mjs:ro
     networks: [inference]
-    cap_drop: [ALL]
+    # The volume of the weights belongs to root: another user cannot create the directories of the copy.
     user: root
 
   # Recette seulement : faux moteur à délai fixe, sur le réseau interne, et passerelle qui lui est reliée.
   simulateur:
     <<: *durcissement
     profiles: ["simulateur"]
-    image: node:24.18.0-bookworm-slim
+    image: node:24.18.0-bookworm-slim@sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d
     command: ["node", "/bench/src/simulator.mjs", "--hote=0.0.0.0", "--port=11600", "--delai=20"]
+    mem_limit: 256m
+    pids_limit: 64
     volumes:
       - ${HEIMDALL_BENCH_DIR:-../../../benchmarks}:/bench:ro
     read_only: true
@@ -101,15 +115,14 @@ services:
     networks: [clients, inference]
 
   heimdall-sim:
-    <<: *passerelle
+    <<: [*passerelle, *clients]
     profiles: ["simulateur"]
     environment:
       QUARKUS_HTTP_HOST: "0.0.0.0"
       HEIMDALL_ENGINE_URL: http://simulateur:11600
       HEIMDALL_ENGINE_MODEL: simulateur
       HEIMDALL_ENGINE_ALLOWED_HOSTS: simulateur
-      HEIMDALL_CLIENTS_ARGOS_TOKEN: ${HEIMDALL_ARGOS_TOKEN:?jeton du client ARGOS}
-      HEIMDALL_CLIENTS_ARGOS_OPERATIONS: summary
+      QUARKUS_CONFIG_LOCATIONS: /run/secrets/clients.properties
     ports: ["127.0.0.1:8086:8085"]
     networks: [clients, inference]
     depends_on: [simulateur]
@@ -131,7 +144,10 @@ services:
   ollama-cloud-actif:
     <<: *durcissement
     profiles: ["negatif"]
-    image: ollama/ollama:${HEIMDALL_OLLAMA_VERSION:-0.40.21}
+    image: ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
+    # Loads no model: the gateway refuses it before any inference.
+    mem_limit: 1g
+    pids_limit: 256
     environment:
       OLLAMA_HOST: "0.0.0.0:11434"
     tmpfs: ["/tmp", "/root/.ollama"]
@@ -143,19 +159,23 @@ services:
       retries: 30
 
   heimdall-cloud-actif:
-    <<: *passerelle
+    <<: [*passerelle, *clients]
     profiles: ["negatif"]
     environment:
       QUARKUS_HTTP_HOST: "0.0.0.0"
       HEIMDALL_ENGINE_URL: http://ollama-cloud-actif:11434
       HEIMDALL_ENGINE_ALLOWED_HOSTS: ollama-cloud-actif
-      HEIMDALL_CLIENTS_ARGOS_TOKEN: ${HEIMDALL_ARGOS_TOKEN:?jeton du client ARGOS}
-      HEIMDALL_CLIENTS_ARGOS_OPERATIONS: summary
+      QUARKUS_CONFIG_LOCATIONS: /run/secrets/clients.properties
     ports: ["127.0.0.1:18088:8085"]
     networks: [clients, inference]
     depends_on:
       ollama-cloud-actif:
         condition: service_healthy
+
+secrets:
+  # Properties heimdall.clients.<alias>.token and .operations, kept outside the repository.
+  clients:
+    file: ${HEIMDALL_CLIENTS_FILE:?chemin du fichier des clients, clients.properties}
 
 volumes:
   cuda:
