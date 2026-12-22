@@ -13,7 +13,9 @@ Le partage direct d'Ollama fonctionne, mais il manque un contrôle commun des cl
 
 Le [relevé du 13 décembre 2026](../../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste) montre que ce contrôle ne répond à aucun besoin présent : ARGOS, MINOS et JARVIS ont chacune leur moteur, et seule ARGOS s'en sert, dans la limite de ses propres quotas.
 
-**Critères de décision**
+### Critères de décision
+
+La décision porte sur le besoin. Pour comparer les produits, les contrôles obligatoires éliminent d'abord, puis ces critères pondérés classent :
 
 | Critère | Poids | Ce qu'il mesure |
 | --- | --- | --- |
@@ -25,16 +27,16 @@ Le [relevé du 13 décembre 2026](../../benchmarks/m0/rapport-m0.md#usage-observ
 
 Notes et règle de départage : [comparatif](../../etude/comparatif.md).
 
-**Options envisagées**
+### Alternatives
 
-| Option | Contrôles obligatoires en M0 | Limite principale |
-| --- | --- | --- |
-| Ne rien faire : Ollama direct | Témoin | Aucune identité ni attente bornée |
-| LiteLLM Proxy | Réussis après configuration | 120 paquets Python, moteur non interrompu si le client abandonne |
-| Portkey Gateway | Échoués | Aucune identité ni attente bornée dans l'édition testée |
-| Passerelle Quarkus étroite | Réussis | Développement et maintenance complets |
+Options étudiées pour la décision du 13 décembre 2026 ; les trois produits sont mesurés dans le [rapport M0](../../benchmarks/m0/rapport-m0.md). Ollama direct, l'option « ne rien faire », sert de témoin.
 
-Une architecture hybride empile deux politiques à synchroniser.
+- **LiteLLM Proxy** — réussit les contrôles obligatoires après configuration ; 120 paquets Python, moteur non interrompu si le client abandonne.
+- **Portkey Gateway** — échoue aux contrôles obligatoires : ni identité ni attente bornée dans l'édition testée.
+- **Passerelle Quarkus étroite** — réussit les contrôles obligatoires ; développement et maintenance complets.
+- **Architecture hybride** — empile deux politiques à synchroniser.
+
+LiteLLM Proxy et la passerelle Quarkus sont écartées faute de besoin, pas au terme d'un classement.
 
 ## Decision
 
@@ -43,6 +45,8 @@ Une architecture hybride empile deux politiques à synchroniser.
 Garder Ollama direct : chaque application appelle son moteur sans service intermédiaire. HEIMDALL n'est pas construit et le jalon M1 n'est pas lancé. Le banc et le prototype Quarkus restent dans le dépôt, sans usage en production.
 
 La décision porte sur le besoin, pas sur un classement des produits : la maintenance, la compatibilité avec ARGOS et le retour arrière ne sont pas évalués. Si le besoin apparaît, la passerelle Quarkus est la première option à réexaminer.
+
+Périmètre : le chemin entre les applications et leur moteur, et le lancement de M1. Hors périmètre : le choix du moteur, Ollama dans toutes les options.
 
 ## Do's and Don'ts
 
@@ -73,6 +77,15 @@ La décision porte sur le besoin, pas sur un classement des produits : la mainte
 - Ollama reste le moteur dans toutes les options.
 - Aucune application n'est modifiée.
 
+### Risks
+
+- **Service inutile** ([R-01](../risks/register.md#r-01)) — écarté par cette décision, puisque rien n'est construit.
+- **Réévaluation** : deux applications sur un même moteur, besoin avéré de budgets distants, ou mémoire insuffisante avec des moteurs séparés. Au plus tard avant tout travail M1.
+
+### Réversibilité
+
+Aucun service ni aucune application ne change : revenir sur la décision demande un nouvel ADR et la construction de la passerelle. Coût de construction : `Non déterminé`.
+
 ## Compliance and Enforcement
 
 ### Automated Enforcement
@@ -82,16 +95,11 @@ La décision porte sur le besoin, pas sur un classement des produits : la mainte
 ### Manual Enforcement
 
 - Vérifier en revue qu'aucune tâche de M1 ne commence.
-
-### Validation de la décision
-
-- Preuve : relevé d'usage du rapport M0, une seule application active et aucun chevauchement entre applications.
-- Remise en cause : deux applications sur un même moteur, besoin avéré de budgets distants, ou mémoire insuffisante avec des moteurs séparés.
-- Échéance de revue : avant tout travail M1.
+- Preuve de la décision : relevé d'usage du rapport M0, une seule application active et aucun chevauchement entre applications.
 
 ## References
 
-- [Résultats M0](../../benchmarks/m0/rapport-m0.md)
-- Objectif : [§1.4](../arc42/01-introduction-objectifs.md) · Scénarios : [QS-02](../quality/scenarios.md#qs-02), [QS-07](../quality/scenarios.md#qs-07) · Risque : [R-01](../risks/register.md#r-01)
-- Changement OpenSpec `m0-evaluation-passerelles`
-- Remplace : — · Remplacé par : ARCH-003
+- Changement OpenSpec : [`m0-evaluation-passerelles`](../../../openspec/changes/archive/2026-12-14-m0-evaluation-passerelles/proposal.md), archivé
+- Vues arc42 : [§1.4](../arc42/01-introduction-objectifs.md) · Scénarios : [QS-02](../quality/scenarios.md#qs-02), [QS-07](../quality/scenarios.md#qs-07) · Risque : [R-01](../risks/register.md#r-01)
+- Étude : [résultats M0](../../benchmarks/m0/rapport-m0.md)
+- Remplace : — · Remplacé par : [ARCH-003](ARCH-003-reprise-jusqu-a-m1.md)

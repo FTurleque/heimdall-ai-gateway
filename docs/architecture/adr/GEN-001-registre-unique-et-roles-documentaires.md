@@ -11,30 +11,32 @@ rules: true
 
 OpenSpec, arc42, les ADR et Archgate peuvent chacun porter la même obligation. Sans source désignée, les copies divergent et les outils lisent des registres différents.
 
-**Critères de décision**
+Trois critères départagent les options : une seule source par obligation, pour éviter les copies divergentes ; un même fichier lu par Archgate et par la revue ; un contrôle automatique, pour que la cohérence ne repose pas sur la mémoire.
 
-| Critère | Pourquoi il compte |
-| --- | --- |
-| Une seule source par obligation | Évite les copies divergentes |
-| Lecture par Archgate et par les humains | Même fichier pour l'outil et la revue |
-| Contrôle automatique | La cohérence ne repose pas sur la mémoire |
+Options étudiées le 13 décembre 2026 et écartées :
 
-**Options envisagées**
-
-| Option | Source unique | Lisible par Archgate | Contrôlable |
-| --- | --- | --- | --- |
-| Registre Archgate séparé de la documentation | non | oui | oui |
-| Registre unique dans l'architecture | oui | oui | oui |
-| Décisions intégrées au texte arc42 | oui | non | non |
-| Ne rien faire | non | non | non |
+- **Registre Archgate séparé de la documentation** — lisible par l'outil et contrôlable, mais il crée une seconde source.
+- **Décisions intégrées au texte arc42** — source unique, mais ni lisible par Archgate ni contrôlable.
+- **Ne rien faire** — ne répond à aucun des trois critères.
 
 ## Decision
 
 **Statut : Accepté (2026-12-13).** Décideur : propriétaire du projet.
 
-Tenir un registre unique dans `docs/architecture/adr/`, lu directement par Archgate. OpenSpec porte le comportement exigé, arc42 explique la structure, les ADR conservent les arbitrages, Archgate exécute les contraintes vérifiables. Chaque obligation a une seule source ; les autres supports y renvoient.
+Tenir un registre unique dans `docs/architecture/adr/`, lu directement par Archgate. C'est la seule option qui satisfait les trois critères.
+
+Chaque obligation a une seule source ; les autres supports y renvoient :
+
+| Support | Rôle |
+| --- | --- |
+| OpenSpec | Porte le comportement exigé |
+| arc42 | Explique la structure |
+| ADR | Conservent les arbitrages |
+| Archgate | Exécute les contraintes vérifiables |
 
 Un ADR se nomme `<PRÉFIXE>-<NNN>-<slug>.md`. Le préfixe est celui du domaine Archgate : ARCH, BE, FE, DATA, GEN ou SEC. Le numéro est séquentiel par préfixe et n'est jamais réutilisé. L'index est le [chapitre 9](../arc42/09-decisions.md). Seul le propriétaire change un statut proposé.
+
+Périmètre : `docs/`, `openspec/`, `.archgate/`. Hors périmètre : les registres des autres dépôts, cités avec le nom de leur projet.
 
 ## Do's and Don'ts
 
@@ -63,25 +65,38 @@ Un ADR se nomme `<PRÉFIXE>-<NNN>-<slug>.md`. Le préfixe est celui du domaine A
 ### Neutral
 
 - `docs/adr/` ne contient qu'une table de correspondance pour les liens externes.
-- Retour arrière : changer `paths.adrs` et déplacer les fichiers avec `git mv`.
+
+### Risks
+
+- **Limite** : aucune règle ne détecte une obligation écrite deux fois ; la revue humaine s'en charge.
+- **Réévaluation** : abandon d'Archgate, ou format de registre incompatible d'une version ultérieure.
+- **Retour arrière** : changer `paths.adrs` dans `.archgate/config.json` et déplacer les fichiers avec `git mv`.
 
 ## Compliance and Enforcement
 
 ### Automated Enforcement
 
-- Règles bloquantes : `adr-id-matches-file-name`, `adr-heading-matches-title`, `adr-status-matches-index`, `adr-has-required-sections`, `registry-is-unique`, `adr-references-resolve`.
-- `scripts/foundation/verify` exige que ces règles s'exécutent réellement.
+`node scripts/foundation/verify.mjs --only=registry,rules,links` couvre tout le registre. Il échoue si une règle déclarée ne s'exécute pas.
+
+| Règle bloquante de `GEN-001-registre-unique-et-roles-documentaires.rules.ts` | Ce qu'elle vérifie |
+| --- | --- |
+| `adr-id-matches-file-name` | Nom de fichier, identifiant et domaine concordent ; numéro unique |
+| `adr-heading-matches-title` | Le titre de niveau 1 répète `title` |
+| `adr-status-matches-index` | Statut et date identiques à ceux de l'index |
+| `adr-has-required-sections` | Les six sections lues par Archgate sont présentes |
+| `registry-is-unique` | Aucun registre concurrent ; dans le registre, seules les décisions et leurs règles, hors du dossier `gabarit/` |
+| `adr-references-resolve` | Tout identifiant cité existe dans le registre |
+
+`scripts/foundation/tests/negative.test.mjs` éprouve les contrôles des fondations sur des défauts volontaires.
 
 ### Manual Enforcement
 
 - Vérifier en revue qu'une obligation n'est pas écrite deux fois.
-
-### Validation de la décision
-
-- Mesure : `archgate check --strict` réussit et les tests négatifs détectent chaque défaut.
-- Remise en cause : abandon d'Archgate, ou format de registre incompatible d'une version ultérieure.
+- Preuve de réussite : `archgate check --strict` réussit et les tests négatifs détectent chaque défaut.
 
 ## References
 
-- [Guide Archgate](../../developer/archgate.md) · [Guide OpenSpec](../../developer/openspec.md)
+- Changement OpenSpec : [`completer-references`](../../../openspec/changes/completer-references/proposal.md) (H-27, statut du dossier `gabarit/`)
+- Vues arc42 : [§9 Décisions](../arc42/09-decisions.md)
+- Guides : [Archgate](../../developer/archgate.md) · [OpenSpec](../../developer/openspec.md)
 - Remplace : — · Remplacé par : —
