@@ -53,7 +53,7 @@ const optionImages = (words) => words.flatMap((word) => {
 /** Third-party images of a Dockerfile, syntax directive included; the names of its own stages are left out. */
 function dockerfileImages(text) {
   const rows = text.split(/\r?\n/).map((row) => row.trim());
-  const syntax = rows.map((row) => /^#\s*syntax=(\S+)$/i.exec(row.replace(/\s*=\s*/, '='))?.[1]).filter(Boolean);
+  const syntax = rows.map((row) => row.replace(/\s/g, '')).filter((row) => row.toLowerCase().startsWith('#syntax=')).map((row) => row.slice('#syntax='.length));
   // Docker removes comment lines before it joins continued lines.
   const instructions = rows.filter((row) => !row.startsWith('#')).map((row) => (row.endsWith('\\') ? `${row.slice(0, -1)} ` : `${row}\n`)).join('').split('\n');
   const stages = new Set(['scratch']);
