@@ -7,6 +7,12 @@
   <version>0.0.0-SNAPSHOT</version>
   <name>HEIMDALL - M0 Quarkus prototype</name>
   <description>Measurement prototype of the proposed summary contract. Not a product release.</description>
+  <licenses>
+    <license>
+      <name>Tous droits réservés</name>
+      <comments>Copyright © 2026 Fabrice Turleque. Voir le fichier LICENSE à la racine du dépôt.</comments>
+    </license>
+  </licenses>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>

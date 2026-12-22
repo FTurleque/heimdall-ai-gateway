@@ -54,3 +54,7 @@ Cette commande interroge directement Ollama. Une liste vide indique qu’aucun m
 Le premier jalon compare Ollama seul, LiteLLM, Portkey et une implémentation Java 21 avec Quarkus et Maven. Le [banc](docs/benchmarks/README.md) rejoue ces mesures sur un PC Windows, sans NAS.
 
 Les décisions structurantes sont dans le [registre des ADR](docs/architecture/arc42/09-decisions.md). Pour contribuer, lire [CONTRIBUTING.md](CONTRIBUTING.md). La [feuille de route](docs/ROADMAP.md) précise les tests attendus, du premier résumé local au contrôle des budgets distants.
+
+## Droits
+
+Copyright © 2026 Fabrice Turleque. Tous droits réservés : voir [LICENSE](LICENSE). Les dépendances gardent leurs propres licences.

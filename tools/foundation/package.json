@@ -1,6 +1,7 @@
 {
   "name": "heimdall-foundation-tools",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Outils épinglés des contrôles de fondation de HEIMDALL",
   "engines": {
