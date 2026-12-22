@@ -17,7 +17,7 @@
 ## 3. Droits
 
 - [x] 3.1 H-23 — Écrire « tous droits réservés » dans `LICENSE`, `README.md`, `pom.xml` et les `package.json` du dépôt (AUD-DEP-05). Preuve : fichiers publiés → [LICENSE](../../../LICENSE)
-- [ ] 3.2 H-23 — **(manuelle, propriétaire)** Relire le texte de `LICENSE` avant la fusion (AUD-DEP-05). Preuve : approbation de la PR
+- [x] 3.2 H-23 — **(manuelle, propriétaire)** Relire le texte de `LICENSE` avant la fusion (AUD-DEP-05). Preuve : accord du propriétaire donné le 22 décembre 2026 dans la session coordinatrice, sur le texte du commit `735cae4` → [LICENSE](../../../LICENSE)
 
 ## 4. Clôture
 
