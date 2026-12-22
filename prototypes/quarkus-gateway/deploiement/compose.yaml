@@ -88,7 +88,7 @@ services:
   chargement-poids:
     <<: *durcissement
     profiles: ["outils"]
-    image: node:24.18.0-bookworm-slim@sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d
+    image: node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
     command: ["node", "/outil/charger-poids.mjs", "/source", "/cible", "${HEIMDALL_MODEL:-granite4:7b-a1b-h}"]
     mem_limit: 256m
     pids_limit: 64
@@ -104,7 +104,7 @@ services:
   simulateur:
     <<: *durcissement
     profiles: ["simulateur"]
-    image: node:24.18.0-bookworm-slim@sha256:6f7b03f7c2c8e2e784dcf9295400527b9b1270fd37b7e9a7285cf83b6951452d
+    image: node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
     command: ["node", "/bench/src/simulator.mjs", "--hote=0.0.0.0", "--port=11600", "--delai=20"]
     mem_limit: 256m
     pids_limit: 64
