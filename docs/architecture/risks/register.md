@@ -1,10 +1,10 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.8.0  
-> **LastUpdate** : 2026-12-17  
+> **Version** : 1.9.0  
+> **LastUpdate** : 2026-12-22  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
-Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
+Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
 
 ## R-01
 
@@ -137,6 +137,17 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11
 | **Mitigation** | Hypothèse à valider : la réponse est coupée par le moteur ; preuve nécessaire, le `done_reason` du préchauffage. Watchtower qualifie un `num_predict` qui laisse sa place à la réponse ([ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md)) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Premier profil `EMBEDDED` mis en service |
+
+## R-13
+
+| Attribut | Valeur |
+| --- | --- |
+| **Risque** | Failles connues d'`orjson` 3.13.0, installé avec le candidat LiteLLM du banc : [GHSA-x24x-6cph-g679](https://github.com/advisories/GHSA-x24x-6cph-g679) (critique), [GHSA-8w9h-qcf8-jg86](https://github.com/advisories/GHSA-8w9h-qcf8-jg86) et [GHSA-gxwc-9pfr-x84p](https://github.com/advisories/GHSA-gxwc-9pfr-x84p) (hautes), [GHSA-xx49-6mph-j9xm](https://github.com/advisories/GHSA-xx49-6mph-j9xm) (moyenne) |
+| **Probabilité · impact · exposition** | Faible · Moyen · Faible |
+| **Signal précoce** | Version corrigée d'`orjson` publiée ; nouvelle campagne prévue avec LiteLLM ; alerte Dependabot sur `benchmarks/candidates/litellm` |
+| **Mitigation** | Accepté par le propriétaire le 22 décembre 2026 : aucune version corrigée n'est publiée et LiteLLM 1.108.26 est figé par les [mesures M0](../../benchmarks/m0/rapport-m0.md). Conditions : banc seulement, boucle locale, corpus synthétique. La passerelle n'utilise pas `orjson`. Avant tout nouvel usage de LiteLLM, réexaminer l'acceptation |
+| **Propriétaire** | Propriétaire |
+| **Échéance** | Prochain usage de LiteLLM, au plus tard le 31 mars 2027 |
 
 ## D-01
 
