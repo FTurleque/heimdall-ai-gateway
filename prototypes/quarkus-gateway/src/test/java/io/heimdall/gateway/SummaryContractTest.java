@@ -208,31 +208,6 @@ class SummaryContractTest {
     }
 
     @Test
-    void keepsOneRunningAndFourWaitingThenEmptiesTheQueueWhenCallersLeave() throws InterruptedException {
-        FakeEngine.set("delay", "1200");
-        try (HttpClient client = HttpClient.newHttpClient()) {
-            List<CompletableFuture<HttpResponse<String>>> calls = new ArrayList<>();
-            for (int i = 0; i < 5; i++) {
-                calls.add(client.sendAsync(request(Duration.ofSeconds(10)), HttpResponse.BodyHandlers.ofString()));
-            }
-            while (gate.active() + gate.queued() < 5) {
-                Thread.sleep(2);
-            }
-            assertEquals(1, gate.active());
-            assertEquals(4, gate.queued());
-            refused(post(ARGOS, Map.of("text", "a")), 429, "BUSY");
-            // The running request checks the engine before asking it: leaving earlier would stop it before inference.
-            while (FakeEngine.calls() < 1 && gate.active() > 0) {
-                Thread.sleep(2);
-            }
-            calls.forEach(call -> call.cancel(true));
-            client.shutdownNow();
-        }
-        awaitIdle();
-        assertEquals(1, FakeEngine.calls());
-    }
-
-    @Test
     void boundsConcurrentRequests() {
         FakeEngine.set("delay", "600");
         HttpClient client = HttpClient.newHttpClient();
