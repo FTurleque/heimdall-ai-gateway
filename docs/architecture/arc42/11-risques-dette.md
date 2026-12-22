@@ -1,7 +1,7 @@
 # 11. Risques et dette technique
 
-> **Version** : 1.5.0  
-> **LastUpdate** : 2026-12-17  
+> **Version** : 1.6.0  
+> **LastUpdate** : 2026-12-22  
 > **But** : Prioriser les risques d'architecture et la dette technique assumée.
 
 Signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux sont des estimations à valider par le propriétaire.
@@ -21,6 +21,7 @@ Signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux s
 | [R-06](../risks/register.md#r-06) | Famine des petits clients | Moyenne | Moyen | Moyenne | Développeur | M2 |
 | [R-07](../risks/register.md#r-07) | Attente maximale trop courte | Faible | Moyen | Faible | Développeur | H-10 |
 | [R-12](../risks/register.md#r-12) | Profil `EMBEDDED` jamais prêt : `num_predict` trop court pour le préchauffage | Faible | Moyen | Faible | Exploitant | Premier profil `EMBEDDED` mis en service |
+| [R-13](../risks/register.md#r-13) | Failles connues d'`orjson` dans le candidat LiteLLM du banc, accepté | Faible | Moyen | Faible | Propriétaire | Prochain usage de LiteLLM, au plus tard le 31 mars 2027 |
 | [R-09](../risks/register.md#r-09) | Premier chargement plus long que l'échéance | Moyenne | Moyen | Moyen | Exploitant | Prochaine mise en service sous Compose |
 
 ## 11.2 Dette technique
