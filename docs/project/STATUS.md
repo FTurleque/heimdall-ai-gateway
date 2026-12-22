@@ -34,7 +34,7 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 
 | Outil | Version |
 | --- | --- |
-| OpenSpec | 2.2.0 |
+| OpenSpec | 2.4.1 |
 | Archgate | 0.61.0 |
 | Ollama | 0.40.22, modèle `granite4:7b-a1b-h` |
 | Image Ollama du profil Compose | 0.40.21 (seule image présente sur le poste), JDK 21.0.13 dans l'image |
