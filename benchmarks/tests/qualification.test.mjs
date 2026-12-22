@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aiCallRows, argosMessage, cgroupUsage, containerLimits, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, verdict } from '../src/qualification.mjs';
+import { aiCallRows, argosMessage, cgroupUsage, containerLimits, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, resourceVerdict, verdict } from '../src/qualification.mjs';
 import { createSimulator } from '../src/simulator.mjs';
 
 test('les appels au moteur se comptent sur les seules lignes POST /api/chat', () => {
@@ -77,8 +77,21 @@ test('les pics d’un conteneur se lisent dans son cgroup, un compteur absent re
 });
 
 test('une limite de conteneur absente est nulle, jamais zéro', () => {
-  assert.deepEqual(containerLimits({ HostConfig: { Memory: 1_073_741_824, PidsLimit: 256 } }), { memoire_limite_mio: 1024, processus_limite: 256 });
-  for (const PidsLimit of [null, 0, -1]) assert.deepEqual(containerLimits({ HostConfig: { Memory: 0, PidsLimit } }), { memoire_limite_mio: null, processus_limite: null });
+  assert.deepEqual(containerLimits({ HostConfig: { Memory: 1_073_741_824, PidsLimit: 256 }, State: { OOMKilled: false } }), { memoire_limite_mio: 1024, processus_limite: 256, tue_pour_memoire: false });
+  for (const PidsLimit of [null, 0, -1]) assert.deepEqual(containerLimits({ HostConfig: { Memory: 0, PidsLimit } }), { memoire_limite_mio: null, processus_limite: null, tue_pour_memoire: null });
+});
+
+test('DPL-03 n’est réussi que si chaque relevé existe, est borné et sans arrêt pour mémoire', () => {
+  const ended = { memoire_limite_mio: 256, processus_limite: 64, tue_pour_memoire: false };
+  const running = { ...ended, arrets_memoire: 0 };
+  assert.equal(resourceVerdict({ ended, running }, 'réussi'), 'réussi');
+  assert.equal(resourceVerdict({ ended, running: { ...running, arrets_memoire: null } }, 'réussi'), 'indéterminé');
+  assert.equal(resourceVerdict({ ended: null, running }, 'réussi'), 'indéterminé');
+  assert.equal(resourceVerdict({}, 'réussi'), 'indéterminé');
+  assert.equal(resourceVerdict({ ended: { ...ended, tue_pour_memoire: true }, running }, 'réussi'), 'échoué');
+  assert.equal(resourceVerdict({ running: { ...running, arrets_memoire: 1 } }, 'réussi'), 'échoué');
+  assert.equal(resourceVerdict({ running: { ...running, processus_limite: null } }, 'réussi'), 'échoué');
+  assert.equal(resourceVerdict({ running }, 'échoué'), 'échoué');
 });
 
 test('un contrôle non observé est indéterminé, jamais réussi', () => {

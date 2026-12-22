@@ -104,11 +104,21 @@ export function cgroupUsage(output) {
   };
 }
 
-/** Limits Docker applies to a container, from `docker inspect`. Docker writes "no limit" as 0, -1 or null: all give null. */
-export function containerLimits({ HostConfig: host }) {
+/** Limits of a container and whether it was killed for memory, from `docker inspect`. Docker writes "no limit" as 0, -1 or null: all give null. */
+export function containerLimits({ HostConfig: host, State: state }) {
   const positive = (value) => (value > 0 ? value : null);
   const memory = positive(host.Memory);
-  return { memoire_limite_mio: memory && Math.round(memory / MIB), processus_limite: positive(host.PidsLimit) };
+  return { memoire_limite_mio: memory && Math.round(memory / MIB), processus_limite: positive(host.PidsLimit), tue_pour_memoire: state?.OOMKilled ?? null };
+}
+
+/** DPL-03: every container is bounded, none was killed for memory, and T01 passed. A missing reading is `indéterminé`. */
+export function resourceVerdict(containers, t01Verdict) {
+  const items = Object.values(containers);
+  if (items.length === 0 || items.some((item) => !item)) return 'indéterminé';
+  const failed = items.some((item) => !item.memoire_limite_mio || !item.processus_limite || item.tue_pour_memoire || item.arrets_memoire > 0);
+  if (failed || t01Verdict !== 'réussi') return 'échoué';
+  // A container that has already ended has no cgroup, hence no `arrets_memoire` key: Docker alone says how it ended.
+  return items.some((item) => item.tue_pour_memoire === null || item.arrets_memoire === null) ? 'indéterminé' : 'réussi';
 }
 
 /** Compares the observed statuses with the expected ones; an unobserved value is `indéterminé`, never a success. */

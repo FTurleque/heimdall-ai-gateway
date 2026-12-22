@@ -11,7 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { parameters, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
 import { findJava, resolveExecutable, startProcess, startSampler } from './src/processes.mjs';
-import { ARGOS_SCHEMA, CGROUP_FILES, argosMessage, cgroupUsage, containerLimits, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, verdict } from './src/qualification.mjs';
+import { ARGOS_SCHEMA, CGROUP_FILES, argosMessage, cgroupUsage, containerLimits, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, resourceVerdict, verdict } from './src/qualification.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { percentile } from './src/stats.mjs';
 
@@ -213,7 +213,11 @@ async function composeProfile() {
   const up = (services, profiles = []) => compose([...profiles.flatMap((name) => ['--profile', name]), 'up', '-d', '--build', ...services], { env });
   const allProfiles = ['simulateur', 'negatif'];
   // A first start has an empty compute cache: volumes of an interrupted run are dropped so that the report shows it.
-  const dropAll = () => compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans', '--volumes'], { env });
+  const dropAll = () => {
+    compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans', '--volumes'], { env });
+    docker(['image', 'rm', `heimdall-gateway:${IMAGE_TAG}`]);
+  };
+  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.once(signal, () => { dropAll(); process.exit(code); });
   dropAll();
   const missingClients = startWithoutClients(env);
   const loader = `${PROJECT}-chargement`;
@@ -229,19 +233,19 @@ async function composeProfile() {
   const started = up(['ollama', 'heimdall']);
   const stopAll = () => compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans'], { env });
   if (started.status !== 0) {
-    stopAll();
+    dropAll();
     throw new Error(`docker compose up a échoué : ${started.stderr.slice(-600)}`);
   }
-  const readyMs = await untilReady('http://127.0.0.1:8085').catch((error) => { stopAll(); throw error; });
+  const readyMs = await untilReady('http://127.0.0.1:8085').catch((error) => { dropAll(); throw error; });
   const startupRequests = engineRequests(compose(['logs', '--no-color', 'ollama'], { env }).stdout);
   const others = up([], allProfiles);
   if (others.status !== 0) {
-    stopAll();
+    dropAll();
     throw new Error(`docker compose up a échoué : ${others.stderr.slice(-600)}`);
   }
   // Each gateway warms the engine up once: wait for it, or that call would count in a measured window.
   for (const url of ['http://127.0.0.1:8086', 'http://127.0.0.1:18087']) {
-    await untilReady(url).catch((error) => { stopAll(); throw error; });
+    await untilReady(url).catch((error) => { dropAll(); throw error; });
   }
   const exec = (service, args, input) => compose(['exec', '-T', service, ...args], { env, input });
   const logOf = (service, since) => compose(['logs', '--no-color', ...(since ? ['--since', since] : []), service], { env }).stdout;
@@ -315,7 +319,7 @@ async function composeProfile() {
     containerHost: 'host.docker.internal', listenAddress: '0.0.0.0 dans le conteneur, 127.0.0.1 publié',
     probeFromContainer: (port, path = '/health/live') => dockerProbe(`http://host.docker.internal:${port}${path}`),
     probeOnNetwork: () => dockerProbe('http://heimdall:8085/health/live', ['--network', `${PROJECT}_clients`]),
-    close: async () => { dropAll(); docker(['image', 'rm', `heimdall-gateway:${IMAGE_TAG}`]); },
+    close: async () => { dropAll(); },
   };
 }
 
@@ -523,12 +527,10 @@ async function dpl01(p) {
   return result;
 }
 
-/** DPL-03: every container has a memory and a process limit, none was killed, and T01 passed under them. */
+/** DPL-03: limits and peaks of every container, with the verdict of T01 under them. */
 function dpl03(p, t01Verdict) {
   const conteneurs = p.resources();
-  const bounded = Object.values(conteneurs).every((item) => item?.memoire_limite_mio && item.processus_limite);
-  const killed = Object.values(conteneurs).some((item) => item?.arrets_memoire > 0);
-  return { conteneurs, t01: t01Verdict, verdict: bounded && !killed && t01Verdict === 'réussi' ? 'réussi' : 'échoué' };
+  return { conteneurs, t01: t01Verdict, verdict: resourceVerdict(conteneurs, t01Verdict) };
 }
 
 /** T10: the gateway is cut, the previous path still answers, no request is sent twice. */
