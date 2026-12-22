@@ -13,7 +13,7 @@ Le banc compare Ollama direct, LiteLLM Proxy, Portkey Gateway et un prototype Qu
 
 ## Reproduire
 
-Prérequis : Node.js 22+, Java 21, Maven 3.9+, uv, npm, Ollama et le modèle `granite4:7b-a1b-h` déjà présent. `preparer` télécharge environ 550 Mo dans `.cache/` et `node_modules/` ; les autres commandes n'utilisent pas le réseau.
+Prérequis : Node.js 24+, Java 21, Maven 3.9 ou `prototypes/quarkus-gateway/mvnw`, uv, npm, Ollama et le modèle `granite4:7b-a1b-h` déjà présent. `preparer` télécharge environ 550 Mo dans `.cache/` et `node_modules/` ; les autres commandes n'utilisent pas le réseau.
 
 | Étape | PowerShell | Linux | Durée relevée |
 | --- | --- | --- | --- |

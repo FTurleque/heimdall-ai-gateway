@@ -9,14 +9,14 @@ description: Choisit et exécute les contrôles de HEIMDALL adaptés à ce qui a
 
 | Modification | Commande (depuis la racine) | Prérequis |
 | --- | --- | --- |
-| Documentation, ADR, OpenSpec, contrat, scripts de fondation | `./scripts/foundation/verify.ps1` (ou `scripts/foundation/verify.sh`) | Node 22+, `scripts/foundation/setup` fait |
+| Documentation, ADR, OpenSpec, contrat, scripts de fondation | `./scripts/foundation/verify.ps1` (ou `scripts/foundation/verify.sh`) | Node 24+, `scripts/foundation/setup` fait |
 | Une partie de `verify` | `node scripts/foundation/verify.mjs --only=links,mermaid` (noms : `schema`, `changes`, `registry`, `rules`, `types`, `mermaid`, `links`, `traceability`, `openapi`, `privacy`) | idem |
 | Règles Archgate | `archgate check` | Archgate 0.61.0 |
 | Fondations, tests négatifs | `node --test scripts/foundation/tests/negative.test.mjs` | idem |
-| Banc de mesure | `node --test "benchmarks/tests/*.test.mjs"` | Node 22+ |
+| Banc de mesure | `node --test "benchmarks/tests/*.test.mjs"` | Node 24+ |
 | Prototype Java | `mvn -f prototypes/quarkus-gateway/pom.xml verify` | **JDK 21** (`java -version` ; `JAVA_HOME` ; le JDK par défaut du poste peut être plus récent) |
 | Mutation (planifié) | `mvn -f prototypes/quarkus-gateway/pom.xml verify -Pmutation` | JDK 21, long |
-| Hooks et configuration des assistants | `node --test ".claude/hooks/tests/*.test.mjs"` | Node 22+ |
+| Hooks et configuration des assistants | `node --test ".claude/hooks/tests/*.test.mjs"` | Node 24+ |
 | Secrets | Gitleaks 8.30.1 : exécuté par la CI (job « Secrets ») | non installé en local par défaut : « indéterminé » en local |
 
 Les jobs exigés sur `main` sont « Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype » et « Secrets » (`.github/workflows/controles.yml`). Les noms ne changent pas sans changer la règle de branche.
