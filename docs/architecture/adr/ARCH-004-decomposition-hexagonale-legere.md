@@ -11,15 +11,22 @@ rules: false
 
 [ARCH-003](ARCH-003-reprise-jusqu-a-m1.md) construit une passerelle Quarkus étroite jusqu'à M1 : une opération, un moteur, un processus. Le code grandit à partir du prototype M0, et son style de décomposition détermine ce qu'un changement de moteur ou de transport oblige à réécrire.
 
-**Critères de décision** : tester l'admission et les refus sans serveur ni moteur ; remplacer le moteur sans toucher au contrat ; rester lisible pour un seul mainteneur.
+### Critères de décision
 
-**Options envisagées**
+- Tester l'admission et les refus sans serveur ni moteur.
+- Remplacer le moteur sans toucher au contrat.
+- Rester lisible pour un seul mainteneur.
 
-| Option | Essai sans serveur ni moteur | Remplacement du moteur | Limite principale |
-| --- | --- | --- | --- |
-| Couches par technique (ressource, service, client) | Partiel | Le service connaît le client HTTP | Frontière non contrôlée |
-| Hexagonal léger, un module Maven | Oui | Un adaptateur | Quelques interfaces et types en plus |
-| Hexagonal en plusieurs modules Maven | Oui | Un adaptateur | Coût de build sans deuxième fournisseur |
+Les deux premiers critères écartent les couches par technique. Le coût de build, sans deuxième fournisseur, écarte les modules multiples.
+
+### Alternatives
+
+Options étudiées pour la décision du 14 décembre 2026.
+
+- **Couches par technique (ressource, service, client)** — essai sans serveur ni moteur partiel seulement ; le service connaît le client HTTP et la frontière n'est pas contrôlée.
+- **Hexagonal en plusieurs modules Maven** — mêmes garanties que l'option retenue, mais un coût de build sans deuxième fournisseur.
+
+L'option retenue, l'hexagonal léger en un module, coûte quelques interfaces et types en plus.
 
 ## Decision
 
@@ -35,6 +42,8 @@ Un seul module Maven, quatre paquets dont les dépendances vont vers le domaine 
 | `ollama` | Adaptateur du moteur | `domain` |
 
 Un découpage en plusieurs modules attend un deuxième fournisseur ou une deuxième opération.
+
+Périmètre : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. Hors périmètre : le banc de mesure et les adaptateurs des clients.
 
 ## Do's and Don'ts
 
@@ -64,23 +73,30 @@ Un découpage en plusieurs modules attend un deuxième fournisseur ou une deuxi�
 
 - `rest` porte aussi l'assemblage et connaît donc l'adaptateur.
 
+### Risks
+
+- **Règle du contrat écrite dans `rest` ou `ollama`** — les tests d'architecture ne la voient pas ; la revue humaine la cherche.
+- **Réévaluation** : un deuxième fournisseur ou une deuxième opération. `POST /v1/vectors` est une deuxième opération : la réévaluation est cadrée par la tâche 1.1 de [`borner-passerelle`](../../../openspec/changes/borner-passerelle/tasks.md) (H-25).
+
+### Réversibilité
+
+Les frontières de paquets tiennent dans un seul module : les déplacer est un remaniement interne, sans effet sur le contrat ni sur les clients. Coût : `Non déterminé`.
+
 ## Compliance and Enforcement
 
 ### Automated Enforcement
 
-- `ArchitectureTest` (ArchUnit) vérifie les dépendances de `domain` et `application`, et qu'`ollama` ne dépend ni d'`application` ni de `rest`.
+- `ArchitectureTest` (ArchUnit), exécuté par `mvn -f prototypes/quarkus-gateway/pom.xml verify` sur tout le paquet `io.heimdall.gateway` : `domain` ne dépend que du JDK, `application` que du JDK et de `domain`, et `ollama` ni d'`application` ni de `rest`.
 
 ### Manual Enforcement
 
 - Vérifier en revue qu'aucune règle du contrat ne s'écrit dans `rest` ou `ollama` quand le domaine peut la porter.
-
-### Validation de la décision
-
 - Preuve de réussite : H-05 à H-07 testés sur simulateur et moteur réel sans dépendance inverse.
-- Remise en cause : un deuxième fournisseur ou une deuxième opération.
 
 ## References
 
-- `prototypes/quarkus-gateway/` · [Vue des blocs](../arc42/05-vue-blocs.md) · [Stratégie de solution](../arc42/04-strategie-solution.md)
-- Changement OpenSpec `resume-local`
+- Changements OpenSpec : [`resume-local`](../../../openspec/changes/archive/2026-12-18-resume-local/design.md), archivé · [`borner-passerelle`](../../../openspec/changes/borner-passerelle/proposal.md)
+- Vues arc42 : [§4 Stratégie de solution](../arc42/04-strategie-solution.md) · [§5 Vue des blocs](../arc42/05-vue-blocs.md)
+- Décision liée : [ARCH-006](ARCH-006-lecture-des-manifestes-de-watchtower.md), qui introduit le paquet `watchtower`, absent du tableau ci-dessus
+- Étude : [mesures M1](../../benchmarks/m1/mesures-passerelle.md) · Code : `prototypes/quarkus-gateway/`
 - Remplace : — · Remplacé par : —

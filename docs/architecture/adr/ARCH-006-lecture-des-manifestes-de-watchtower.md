@@ -9,11 +9,13 @@ rules: false
 
 ## Context
 
-[ARCH-005](ARCH-005-strategie-de-prompt-des-profils.md) impose à HEIMDALL de respecter la stratégie de prompt déclarée par un profil de JARVIS Watchtower, et de borner une demande avec `num_ctx` et `num_predict` lus dans son manifeste. Watchtower publie ses manifestes en YAML (`manifests/<profil>/<version>.yaml`, `schema_version: 1`). La passerelle ne lit que du JSON, avec Jackson (`prototypes/quarkus-gateway/pom.xml`), et sa règle interdit toute dépendance nouvelle sans ADR (`.claude/rules/java-prototype.md`).
+[ARCH-005](ARCH-005-strategie-de-prompt-des-profils.md) impose à HEIMDALL de respecter la stratégie de prompt déclarée par un profil de JARVIS Watchtower, et de borner une demande avec `num_ctx` et `num_predict` lus dans son manifeste.
+
+Watchtower publie ses manifestes en YAML (`manifests/<profil>/<version>.yaml`, `schema_version: 1`). Le reste de la passerelle ne lit que du JSON, avec Jackson, et sa règle interdit toute dépendance nouvelle sans ADR (`.claude/rules/java-prototype.md`).
 
 Le propriétaire a retenu le 17 décembre 2026 que la passerelle lit le fichier publié par Watchtower, plutôt qu'une copie de ses champs dans la configuration.
 
-**Critères de décision**
+### Critères de décision
 
 | Critère | Pourquoi il compte |
 | --- | --- |
@@ -22,26 +24,30 @@ Le propriétaire a retenu le 17 décembre 2026 que la passerelle lit le fichier 
 | Licence compatible | Le prototype n'embarque que des licences permissives |
 | Coût de sortie | Un seul mainteneur |
 
-**Options envisagées**
+Analyse du 22 décembre 2026 : le choix du propriétaire ci-dessus fait primer la fidélité, et l'entrée bornée départage les options restantes.
 
-| Option | Fidélité | Entrée bornée | Licence | Limite principale |
-| --- | --- | --- | --- | --- |
-| `jackson-dataformat-yaml`, version gérée par le BOM de Quarkus | fichier publié lu | taille bornée avant lecture, profondeur par les contraintes de lecture de Jackson, ancres refusées d'après les événements de SnakeYAML | Apache-2.0, comme SnakeYAML | Deux bibliothèques de plus dans l'image ; les limites de chargement de SnakeYAML (profondeur, alias) ne s'appliquent pas à Jackson, qui n'utilise que son analyseur |
-| Extension `quarkus-config-yaml` | fichier lu comme configuration | non : la configuration est de confiance | Apache-2.0 | Mêle le manifeste d'un tiers à la politique du serveur |
-| Champs recopiés dans `application.properties` | copie manuelle | sans objet | sans objet | Écart possible avec le profil qualifié |
-| Analyseur YAML écrit pour la passerelle | fichier publié lu | à prouver | sans objet | Code d'analyse d'une entrée extérieure à maintenir |
+### Alternatives
+
+Options étudiées pour la décision du 17 décembre 2026.
+
+- **Extension `quarkus-config-yaml`** (Apache-2.0) — lit le fichier comme une configuration de confiance, sans le borner ; mêle le manifeste d'un tiers à la politique du serveur.
+- **Champs recopiés dans `application.properties`** — copie manuelle ; écart possible avec le profil qualifié.
+- **Analyseur YAML écrit pour la passerelle** — lit le fichier publié, mais ses bornes sont à prouver et le code d'analyse d'une entrée extérieure est à maintenir.
+
+L'option retenue ajoute deux bibliothèques à l'image. Jackson n'utilise que l'analyseur de SnakeYAML : les limites de chargement de SnakeYAML (profondeur, alias) ne s'appliquent pas, et la passerelle pose les siennes.
 
 ## Decision
 
-**Statut : Accepté (2026-12-17).**
+**Statut : Accepté (2026-12-17).** Décideur : propriétaire du projet.
 
-La passerelle lit un manifeste de Watchtower avec `jackson-dataformat-yaml`, dans la version que gère le BOM de Quarkus (2.21.8 avec SnakeYAML 2.5 pour Quarkus 3.33.5). Seul le paquet `watchtower` en dépend.
+La passerelle lit un manifeste de Watchtower avec `jackson-dataformat-yaml` (Apache-2.0, comme SnakeYAML), dans la version que gère le BOM de Quarkus (2.21.8 avec SnakeYAML 2.5 pour Quarkus 3.33.5). Seul le paquet `watchtower` en dépend.
 
-- Le chemin du manifeste vient de la configuration du serveur (`heimdall.engine.profile-manifest`) ; il est lu au démarrage. Sans manifeste, la passerelle appelle son modèle de base.
-- Le fichier est borné : 64 Kio, mesurés avant la lecture ; 20 niveaux d'imbrication, racine comprise (`StreamReadConstraints` de Jackson) ; aucune ancre ni alias, car Jackson lit un alias comme le nom de son ancre ; aucune clé en double.
-- Seuls ces champs sont lus : `schema_version` (1), `id`, `version`, `runtime.provider` (`ollama`), `runtime.model_name`, `prompt_strategy`, `generation.num_ctx` et `generation.num_predict`.
-- Un manifeste refusé arrête le démarrage avec le motif interne `MANIFEST_INVALID` et le nom du champ fautif, jamais une valeur du fichier.
-- Le chargement du catalogue de Watchtower et le choix d'un profil par client restent hors de cette décision.
+- **Source** : le chemin du manifeste vient de la configuration du serveur (`heimdall.engine.profile-manifest`) ; il est lu au démarrage. Sans manifeste, la passerelle appelle son modèle de base.
+- **Bornes** : 64 Kio, mesurés avant la lecture ; 20 niveaux d'imbrication, racine comprise (`StreamReadConstraints` de Jackson) ; aucune ancre ni alias, car Jackson lit un alias comme le nom de son ancre ; aucune clé en double.
+- **Champs lus, et eux seuls** : `schema_version` (1), `id`, `version`, `runtime.provider` (`ollama`), `runtime.model_name`, `prompt_strategy`, `generation.num_ctx` et `generation.num_predict`.
+- **Refus** : un manifeste refusé arrête le démarrage avec le motif interne `MANIFEST_INVALID` et le nom du champ fautif, jamais une valeur du fichier.
+
+Périmètre : `prototypes/quarkus-gateway/`, paquet `watchtower` et `pom.xml`. Hors périmètre : le chargement du catalogue de Watchtower et le choix d'un profil par client.
 
 ## Do's and Don'ts
 
@@ -73,11 +79,21 @@ La passerelle lit un manifeste de Watchtower avec `jackson-dataformat-yaml`, dan
 ### Neutral
 
 - Sans manifeste configuré, le résumé appelle son modèle de base, comme en M1.
-- Retour arrière : retirer la dépendance et le paquet `watchtower` ; la configuration sans manifeste reste valide.
+
+### Risks
+
+- **Vulnérabilité de l'analyseur YAML** (analyse du 22 décembre 2026) — réduite par les bornes ci-dessus et par la version que gère le BOM de Quarkus.
+- **Réévaluation** : Watchtower publie ses manifestes dans un autre format, ou la passerelle charge un catalogue complet.
+
+### Réversibilité
+
+Retirer la dépendance et le paquet `watchtower` ; la configuration sans manifeste reste valide. Aucune donnée n'est à migrer. Les profils de Watchtower ne sont alors plus appelables.
 
 ## Compliance and Enforcement
 
 ### Automated Enforcement
+
+`mvn -f prototypes/quarkus-gateway/pom.xml verify` exécute :
 
 - `ArchitectureTest` (ArchUnit) : le paquet `watchtower` ne dépend que du JDK, du domaine, de Jackson et de SnakeYAML.
 - `ManifestReaderTest` : refus des champs absents, inconnus ou hors bornes, d'un fichier trop grand ou illisible, d'une imbrication au-delà de 20 niveaux, d'une ancre ou d'un alias, d'une clé en double, et lecture d'un extrait du manifeste d'Alfred. Chaque borne est testée à sa limite et au-delà.
@@ -85,15 +101,12 @@ La passerelle lit un manifeste de Watchtower avec `jackson-dataformat-yaml`, dan
 ### Manual Enforcement
 
 - Relire toute évolution du format des manifestes de Watchtower au regard des champs lus.
-
-### Validation de la décision
-
-- Preuve de réussite : PRS-01 du changement OpenSpec `strategie-de-prompt` passe et le manifeste publié d'Alfred est lu.
-- Remise en cause : Watchtower publie ses manifestes dans un autre format, ou la passerelle charge un catalogue complet.
+- Preuve de réussite : PRS-01 du changement `strategie-de-prompt` passe et le manifeste publié d'Alfred est lu.
 
 ## References
 
-- [ARCH-005](ARCH-005-strategie-de-prompt-des-profils.md) · [ARCH-004](ARCH-004-decomposition-hexagonale-legere.md)
-- Changement OpenSpec `strategie-de-prompt` · [Stratégie de solution](../arc42/04-strategie-solution.md)
-- JARVIS Watchtower, décision 0009, dépôt privé `FTurleque/jarvis-watchtower`
+- Changement OpenSpec : [`strategie-de-prompt`](../../../openspec/changes/archive/2026-12-18-strategie-de-prompt/proposal.md), archivé
+- Vues arc42 : [§4 Stratégie de solution](../arc42/04-strategie-solution.md) · [§8 Concepts transverses](../arc42/08-concepts-transverses.md)
+- Décisions liées : [ARCH-005](ARCH-005-strategie-de-prompt-des-profils.md) · [ARCH-004](ARCH-004-decomposition-hexagonale-legere.md) · JARVIS Watchtower, décision 0009, dépôt privé `FTurleque/jarvis-watchtower`
+- Étude : [rapport H-20](../../benchmarks/h20/rapport.md)
 - Remplace : — · Remplacé par : —

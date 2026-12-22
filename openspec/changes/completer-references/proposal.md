@@ -7,7 +7,7 @@ L'audit du 19 décembre 2026 (commit `67ab1d2`, rapport hors dépôt) relève de
 | Constat | Sévérité | [Existant vérifié] |
 | --- | --- | --- |
 | AUD-DOC-05 | Faible | `docs/architecture/adr/gabarit/` contient trois gabarits. GEN-001 (accepté) interdit tout autre document que des ADR dans le registre ; sa règle automatique et `verify` admettent pourtant ce dossier |
-| AUD-DOC-06 | Faible | ARCH-003 et ARCH-005 (acceptés) citent comme « proposés » ARCH-002 et SEC-001, acceptés depuis ; un commentaire d'`application.properties` fait de même pour SEC-001 |
+| AUD-DOC-06 | Faible | Un commentaire d'`application.properties` cite SEC-001 comme « proposé » alors qu'il est accepté. Le volet ADR du constat (ARCH-003, ARCH-005) est corrigé par la mise au gabarit du registre |
 | AUD-DOC-11 | Faible | « H-01 à H-18 » dans `README.md`, `docs/ROADMAP.md`, le skill de routage et l'agent superviseur |
 | AUD-DOC-12 | Faible | `docs/etude/exploitation.md` décrit le démarrage, mais `HEIMDALL_PORT`, `HEIMDALL_ENGINE_MODEL`, `HEIMDALL_ENGINE_INSTRUCTION`, `HEIMDALL_MAX_WAIT` et `HEIMDALL_MAX_TOTAL` ne figurent dans aucune page |
 | AUD-DOC-13 | Faible | `docs/benchmarks/README.md` s'intitule « Banc de mesure M0 » et ne cite pas les scripts de `docs/benchmarks/m2/` |
@@ -15,10 +15,12 @@ L'audit du 19 décembre 2026 (commit `67ab1d2`, rapport hors dépôt) relève de
 
 [Décision] Pour AUD-DOC-05, le propriétaire garde les gabarits dans le registre et demande un nouvel ADR (22 décembre 2026).
 
+[Décision] Le propriétaire autorise une exception éditoriale unique : mettre les neuf ADR au gabarit et corriger leurs constats périmés, à décision, statut et date constants (22 décembre 2026).
+
 ## What Changes
 
 - Proposer un nouvel ADR (préfixe GEN), qui remplace GEN-001 et admet `gabarit/`.
-- Dire où se lit le statut courant d'un ADR.
+- Corriger le statut de SEC-001 dans le commentaire d'`application.properties`.
 - Écrire la référence de configuration de la passerelle.
 - Corriger les libellés, le guide du banc et les résidus d'outillage.
 
@@ -34,7 +36,7 @@ Aucune.
 
 ## Hors périmètre
 
-- Réécrire ARCH-003, ARCH-005 ou GEN-001 : un ADR accepté est figé.
+- Réécrire un ADR accepté : il est figé, hors l'exception éditoriale du 22 décembre 2026.
 - Déplacer les scripts de `docs/benchmarks/m2/`.
 - Une documentation pour un usage en production : le dépôt n'en livre aucune.
 
