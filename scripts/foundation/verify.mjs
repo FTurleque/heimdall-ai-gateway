@@ -189,10 +189,10 @@ const checks = {
   },
 
   async privacy(problems) {
-    const files = run('git', ['ls-files', '-co', '--exclude-standard'], { cwd: ROOT }).out.split('\n').filter((file) => file && !/skills\//.test(file) && exists(file));
+    const files = run('git', ['ls-files', '-z', '-co', '--exclude-standard'], { cwd: ROOT }).out.split('\0').filter((file) => file && exists(file));
     const user = process.env.USERNAME ?? process.env.USER ?? '';
     const patterns = [[/[A-Z]:[\\/]+Users[\\/]+(?!<)[\w.-]+/i, 'chemin personnel'], [/\/home\/(?!runner\b)[a-z][\w-]+\//, 'chemin personnel'], [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'clé privée'],
-      [/\b(gh[pousr]_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9_-]{24,}|AKIA[0-9A-Z]{16})\b/, 'jeton']];
+      [/\b(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|sk-[A-Za-z0-9_-]{24,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{20,})\b/, 'jeton']];
     if (user.length > 3 && !['runner', 'root'].includes(user)) patterns.push([new RegExp(`\\b${user}\\b`, 'i'), 'nom de session']);
     for (const file of files) {
       const content = fs.readFileSync(path.join(ROOT, file));
