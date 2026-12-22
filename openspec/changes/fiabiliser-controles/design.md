@@ -29,8 +29,8 @@ Non applicable : aucun flux nouveau.
 
 - **D1 — Lister les classes, sans motif.** Écarté : `io.heimdall.gateway.*Test`, qui lancerait les tests `@QuarkusTest` dans PIT. Un test compare la liste aux classes sans `@QuarkusTest` : un oubli devient visible.
 - **D2 — Le seuil de mutation de 75 % ne baisse pas.** Si les nouvelles classes le font échouer, ajouter les assertions manquantes.
-- **D3 — `ModelKeeper.close()` attend la fin du fil.** Le test vérifie ensuite que le compteur de chargements ne bouge plus, sans durée arbitraire. Écarté : allonger l'attente du test, qui ne prouve toujours pas l'arrêt.
-- **D4 — `awaitQueued` observe l'état du fil** (`TIMED_WAITING`) au lieu de dormir. Le code d'admission ne change pas.
+- **D3 — `ModelKeeper.close()` attend la fin du fil.** Le test vérifie ensuite que le fil est terminé, sans durée arbitraire. Écarté : allonger l'attente du test, qui ne prouve toujours pas l'arrêt.
+- **D4 — `awaitQueued` observe l'état du fil** (en attente) au lieu de dormir. Le code d'admission ne change pas.
 - **D5 — Node 24 devient la version minimale**, seule version essayée en CI. Écarté : une matrice Node 22 et 24, sans besoin connu.
 - **D6 — `privacy` lit tous les fichiers suivis.** Aucun des six fichiers de `.claude/skills/` ne contient de chemin personnel ni de jeton : l'exclusion n'a pas d'objet. Une exception future se déclare par chemin exact.
 - **D7 — Les motifs de jetons restent dans deux fichiers**, car un hook n'importe rien hors de `.claude/hooks/`. Un test compare les deux jeux sur les mêmes exemples fictifs.
@@ -45,7 +45,7 @@ Le wrapper vérifie l'empreinte SHA-256 de la distribution Maven. Les exemples d
 
 ## Observabilité
 
-Non applicable : aucun journal ne change.
+`ModelKeeper` écrit un avertissement sans contenu quand son fil dépasse l'attente de `close()`. Aucun autre journal ne change.
 
 ## Vérification
 
@@ -68,4 +68,4 @@ Fusionner en une PR. Retour : annuler les commits. Aucun client n'est concerné 
 
 ## Open Questions
 
-- [Question] Durée d'attente de `close()` : à fixer d'après la durée d'arrêt mesurée.
+Aucune. `close()` attend au plus 2 s : face à un serveur local qui ne répond pas, l'arrêt prend quelques millisecondes (essai local du 22 décembre 2026, sonde non versionnée).

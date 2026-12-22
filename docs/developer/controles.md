@@ -8,7 +8,7 @@ GitHub Actions rejoue les commandes locales. [`controles.yml`](../../.github/wor
 | `node --test "benchmarks/tests/*.test.mjs"` | oui | oui | | |
 | `node --test ".claude/hooks/tests/*.test.mjs"` : [garde-fous des assistants](../../.claude/README.md), job « Fondations » | oui | oui | | |
 | `mvn verify` : JUnit, ArchUnit, JaCoCo, SpotBugs | oui | oui | | oui |
-| `mvn verify -Pmutation` : PIT sur politique et admission | oui | | oui | |
+| `mvn verify -Pmutation` : PIT sur `domain`, `application` et `watchtower` | oui | | oui | |
 | `mvn package -Psbom` : CycloneDX | oui | | oui | oui |
 | Gitleaks | oui | oui | | oui |
 | OWASP Dependency-Check, base à jour | | | oui | oui |
@@ -20,6 +20,27 @@ Pas de serveur SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un 
 ## Contrôles de pull request
 
 « Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype » et « Secrets ». Ces noms sont ceux qu'exige la règle de la branche `main` : renommer un job impose de modifier la règle. Aucun secret n'est lu. Gitleaks lit `.gitleaks.toml` : la seule exception écarte les `apiTagsDigest` de `docs/benchmarks/m2/signature-vectorielle.json`, condensés publics de manifestes de modèles que la règle `generic-api-key` prend pour des clés.
+
+## Versions figées
+
+| Élément | Version | Où la changer |
+| --- | --- | --- |
+| Images de runner | `ubuntu-26.04`, `windows-2025` | `controles.yml`, `planifie.yml` |
+| JDK | Temurin 21.0.13 | `controles.yml`, `planifie.yml` |
+| Maven | 3.9.16, empreinte SHA-256 vérifiée par le wrapper | `prototypes/quarkus-gateway/.mvn/wrapper/maven-wrapper.properties` |
+| Node.js | 24.24.0 | `controles.yml` |
+
+Le poste demande Node.js 24 ou plus récent : `setup` et `tools/foundation/package.json` portent ce minimum.
+
+La CI appelle `prototypes/quarkus-gateway/mvnw`. En local, `mvnw` donne la même version qu'elle ; un Maven installé convient de 3.9 à 4 exclu, borne contrôlée par `maven-enforcer-plugin`. GitHub renouvelle le contenu d'une image de runner sans changer son nom. Une image ou un JDK retiré fait échouer le job : la montée est manuelle.
+
+## Périmètre de la mutation
+
+PIT modifie le code de `domain`, `application` et `watchtower`, avec un seuil de 75 % de mutants détectés. Il n'exécute que les classes listées dans `targetTests` du [`pom.xml`](../../prototypes/quarkus-gateway/pom.xml) : les tests JUnit sans `@QuarkusTest`. `MutationScopeTest` échoue si l'un d'eux manque à la liste ; il écarte `ArchitectureTest` et lui-même, qui contrôlent la structure et non le comportement.
+
+## Confidentialité
+
+`verify --only=privacy` lit tous les fichiers texte suivis ou non ignorés par Git, sans exclusion de dossier. Il refuse les chemins personnels, le nom de session, les clés privées et les jetons `gh?_`, `github_pat_`, `sk-`, `AKIA` et `xox?-`. Le hook d'édition des assistants refuse les mêmes formats, nom de session excepté ; les tests négatifs comparent les deux verdicts.
 
 ## Essai des défauts volontaires
 
