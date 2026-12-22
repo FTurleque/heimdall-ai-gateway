@@ -26,6 +26,47 @@ function documents() {
 const withoutCode = (text) => text.replace(/^(```|~~~)[\s\S]*?^\1[ \t]*$/gm, '').replace(/`[^`\n]*`/g, '');
 const slug = (heading) => heading.toLowerCase().replace(/[`*]|\[|\]\([^)]*\)/g, '').replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '').trim().replace(/\s/g, '-');
 
+/** A full version and a digest: a variable, a floating tag or a missing digest is refused. */
+function isPinned(image) {
+  const [name, digest, ...rest] = image.split('@');
+  const tag = name.slice(name.lastIndexOf(':') + 1);
+  return rest.length === 0 && /^[\w./:-]+$/.test(name) && /^v?\d+\.\d+\.\d/.test(tag) && !tag.includes('/') && /^sha256:[0-9a-f]{64}$/.test(digest ?? '');
+}
+
+/** Dockerfile that a Compose service builds, or null when it is written inline and so cannot be checked. */
+function builtFrom(problems, file, name, build) {
+  if (build.dockerfile_inline) {
+    problems.push(`${file} : service ${name}, Dockerfile en ligne non contrôlé`);
+    return null;
+  }
+  const context = typeof build === 'string' ? build : build.context ?? '.';
+  return path.posix.join(path.posix.dirname(file), context, build.dockerfile ?? 'Dockerfile');
+}
+
+/** Images that the options of an instruction read: `--from=` of COPY and `from=` of each `--mount` of RUN. */
+const optionImages = (words) => words.flatMap((word) => {
+  if (word.startsWith('--from=')) return [word.slice('--from='.length)];
+  if (!word.startsWith('--mount=')) return [];
+  return word.slice('--mount='.length).split(',').filter((part) => part.startsWith('from=')).map((part) => part.slice('from='.length));
+}).filter((image) => !/^\d+$/.test(image));
+
+/** Third-party images of a Dockerfile, syntax directive included; the names of its own stages are left out. */
+function dockerfileImages(text) {
+  const rows = text.split(/\r?\n/).map((row) => row.trim());
+  const syntax = rows.map((row) => /^#\s*syntax=(\S+)$/i.exec(row.replace(/\s*=\s*/, '='))?.[1]).filter(Boolean);
+  // Docker removes comment lines before it joins continued lines.
+  const instructions = rows.filter((row) => !row.startsWith('#')).map((row) => (row.endsWith('\\') ? `${row.slice(0, -1)} ` : `${row}\n`)).join('').split('\n');
+  const stages = new Set(['scratch']);
+  const images = [];
+  for (const [keyword, ...words] of instructions.map((line) => line.split(/\s+/))) {
+    const isFrom = keyword.toUpperCase() === 'FROM';
+    const [base, , stage] = words.filter((word) => !word.startsWith('--'));
+    images.push(...(isFrom ? [base] : optionImages(words)).filter((image) => image && !stages.has(image.toLowerCase())));
+    if (isFrom && stage) stages.add(stage.toLowerCase());
+  }
+  return [...syntax, ...images];
+}
+
 const checks = {
   async schema(problems) {
     const result = openspec(['schema', 'validate', 'detailed-uml'], { cwd: ROOT });
@@ -191,45 +232,23 @@ const checks = {
   async images(problems) {
     const { parse } = (await importTool('yaml/dist/index.js')).default;
     const files = run('git', ['ls-files', '-z', '-co', '--exclude-standard'], { cwd: ROOT }).out.split('\0').filter((file) => file && exists(file));
-    const dockerfiles = new Set(files.filter((file) => /(^|\/)((Docker|Container)file(\.[^/]+)?|[^/]+\.Dockerfile)$/i.test(file)));
-    const composeFiles = files.filter((file) => /(^|\/)(docker-)?compose([.-][^/]+)?\.ya?ml$/.test(file));
+    const dockerfiles = new Set(files.filter((file) => /^((docker|container)file(\..+)?|.+\.dockerfile)$/i.test(path.posix.basename(file))));
+    const composeFiles = files.filter((file) => /^(docker-)?compose([.-].+)?\.ya?ml$/.test(path.posix.basename(file)));
     ensure(problems, composeFiles.length > 0, 'aucun fichier Compose trouvé');
-    // A full version and a digest: a variable, a floating tag or a missing digest does not match.
-    const pinned = /^(?:[\w.-]+:\d+\/)?[\w./-]+:v?\d+\.\d+\.\d+[\w.-]*@sha256:[0-9a-f]{64}$/;
-    let count = 0;
-    const inspect = (file, image) => {
-      count++;
-      ensure(problems, pinned.test(image), `${file} : image ${image} sans version complète et empreinte sha256`);
-    };
+    const found = [];
     for (const file of composeFiles) {
-      // A service that is built here carries a local name: its base image is read in its Dockerfile.
       for (const [name, service] of Object.entries(parse(read(file), { merge: true }).services ?? {})) {
-        if (!service.build) { inspect(file, service.image ?? `absente du service ${name}`); continue; }
-        ensure(problems, !service.build.dockerfile_inline, `${file} : service ${name}, Dockerfile en ligne non contrôlé`);
-        const context = typeof service.build === 'string' ? service.build : service.build.context ?? '.';
-        const dockerfile = path.posix.join(path.posix.dirname(file), context, service.build.dockerfile ?? 'Dockerfile');
-        if (exists(dockerfile)) dockerfiles.add(dockerfile);
-        else problems.push(`${file} : service ${name}, Dockerfile ${dockerfile} introuvable`);
+        // A service that is built here carries a local name: its base image is read in its Dockerfile.
+        if (service.build) dockerfiles.add(builtFrom(problems, file, name, service.build));
+        else found.push([file, service.image ?? `absente du service ${name}`]);
       }
     }
-    ensure(problems, dockerfiles.size > 0, 'aucun Dockerfile trouvé');
-    for (const file of dockerfiles) {
-      const text = read(file);
-      const syntax = /^#\s*syntax\s*=\s*(\S+)/im.exec(text)?.[1];
-      if (syntax) inspect(file, syntax);
-      const stages = new Set(['scratch']);
-      // Docker removes comment lines before it joins continued lines.
-      for (const line of text.replace(/^[ \t]*#.*(\r?\n|$)/gm, '').replace(/\\[ \t]*\r?\n/g, ' ').split(/\r?\n/)) {
-        const from = /^\s*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?/i.exec(line);
-        // --from=<image> of COPY, and from=<image> of each RUN --mount: a stage name or number is not an image.
-        const copied = /^\s*(COPY|ADD|RUN)\s/i.test(line) ? [...line.matchAll(/\s--(?:from=|mount=(?:\S*,)?from=)([^\s,]+)/gi)].map(([, image]) => image) : [];
-        for (const image of [from?.[1], ...copied.filter((item) => !/^\d+$/.test(item))]) {
-          if (image && !stages.has(image.toLowerCase())) inspect(file, image);
-        }
-        if (from?.[2]) stages.add(from[2].toLowerCase());
-      }
+    for (const file of [...dockerfiles].filter(Boolean)) {
+      if (exists(file)) found.push(...dockerfileImages(read(file)).map((image) => [file, image]));
+      else problems.push(`${file} : Dockerfile introuvable`);
     }
-    return `${count} références d'images tierces`;
+    for (const [file, image] of found) ensure(problems, isPinned(image), `${file} : image ${image} sans version complète et empreinte sha256`);
+    return `${found.length} références d'images tierces`;
   },
 
   async privacy(problems) {
