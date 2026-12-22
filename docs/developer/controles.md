@@ -8,9 +8,10 @@ GitHub Actions rejoue les commandes locales. [`controles.yml`](../../.github/wor
 | `node --test "benchmarks/tests/*.test.mjs"` | oui | oui | | |
 | `node --test ".claude/hooks/tests/*.test.mjs"` : [garde-fous des assistants](../../.claude/README.md), job « Fondations » | oui | oui | | |
 | `mvn verify` : JUnit, ArchUnit, JaCoCo, SpotBugs | oui | oui | | oui |
-| `mvn verify -Pmutation` : PIT sur `domain`, `application` et `watchtower` | oui | | oui | |
+| `mvn verify -Pmutation` : PIT sur `domain`, `application` et `watchtower` | oui | oui | oui | |
 | `mvn package -Psbom` : CycloneDX | oui | | oui | oui |
 | Gitleaks | oui | oui | | oui |
+| Revue des dépendances modifiées par la PR | | oui | | |
 | OWASP Dependency-Check, base à jour | | | oui | oui |
 | Dependabot : Maven, npm, pip, actions, images du Dockerfile et du Compose | | | oui | |
 | Campagne sur moteur réel, runner maîtrisé | oui | | sur demande | |
@@ -19,7 +20,13 @@ Pas de serveur SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un 
 
 ## Contrôles de pull request
 
-« Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype » et « Secrets ». Ces noms sont ceux qu'exige la règle de la branche `main` : renommer un job impose de modifier la règle. Aucun secret n'est lu. Gitleaks lit `.gitleaks.toml` : la seule exception écarte les `apiTagsDigest` de `docs/benchmarks/m2/signature-vectorielle.json`, condensés publics de manifestes de modèles que la règle `generic-api-key` prend pour des clés.
+« Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype », « Mutation », « Dépendances » et « Secrets ». Ces noms sont ceux qu'exige la règle de la branche `main` : renommer un job impose de modifier la règle. Aucun secret n'est lu. Gitleaks lit `.gitleaks.toml` : la seule exception écarte les `apiTagsDigest` de `docs/benchmarks/m2/signature-vectorielle.json`, condensés publics de manifestes de modèles que la règle `generic-api-key` prend pour des clés.
+
+- « Prototype » exige au moins 85 % des lignes et 75 % des branches sur l'ensemble du code, et 85 % des branches dans `domain` et dans `application`, chacun pris séparément.
+- « Mutation » applique le [seuil de mutation](#périmètre-de-la-mutation).
+- « Dépendances » refuse une PR qui introduit une dépendance de vulnérabilité connue haute ou critique. Il compare les manifestes de la PR à ceux de `main` : une vulnérabilité déjà présente ne le fait pas échouer. Il lit le graphe de dépendances de GitHub, qui ne résout pas les dépendances transitives de Maven : OWASP Dependency-Check les couvre chaque semaine. Il ne s'exécute pas sur `main`.
+
+La règle de `main` exige aussi une branche à jour avec `main` et des conversations résolues ; elle interdit le force-push et la suppression. Chaque commit de `main` garde sa propre exécution ; sur une PR, un nouveau commit annule l'exécution précédente.
 
 ## Versions figées
 

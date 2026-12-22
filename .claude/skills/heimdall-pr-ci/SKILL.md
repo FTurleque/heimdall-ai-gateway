@@ -25,7 +25,7 @@ Utiliser le modèle `.github/pull_request_template.md` : contrôles exécutés, 
 
 ## Lire la CI
 
-`gh pr checks <n>` puis, pour un échec, `gh run view <id> --log-failed`. Jobs exigés sur `main` : « Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype », « Secrets ». SonarCloud commente la PR mais n'est pas exigé. Distinguer :
+`gh pr checks <n>` puis, pour un échec, `gh run view <id> --log-failed`. Jobs exigés sur `main` : « Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype », « Mutation », « Dépendances », « Secrets ». SonarCloud commente la PR mais n'est pas exigé. Distinguer :
 
 - échec du changement → corriger sur la branche (commit de correction, pas de force-push) ;
 - échec externe (service GitHub, base de vulnérabilités, secret absent) → le dire, ne pas masquer le contrôle ;
