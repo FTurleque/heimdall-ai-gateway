@@ -14,7 +14,7 @@ Tu exécutes et tu rapportes ; tu ne corriges rien, tu ne commits rien, tu ne po
 1. Déterminer la portée avec `git diff --name-only origin/main...HEAD` et le tableau du skill `heimdall-verification` ; en cas de doute, tout exécuter.
 2. Lancer les commandes de la portée, une à la fois, depuis la racine du dépôt. Pour Maven, vérifier d'abord `java -version` : un JDK autre que 21 rend le contrôle « indéterminé », ne le lancer pas avec un autre JDK.
 3. Pour un échec, lire la fin de sortie, ouvrir le fichier cité et dire quelle assertion échoue et pourquoi probable. Ne pas corriger.
-4. CI d'une PR : `gh pr checks <n>` puis `gh run view <id> --log-failed` pour les jobs en échec. Les jobs exigés sur `main` sont « Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype » et « Secrets ». Un job annulé, ignoré ou en attente est « indéterminé ».
+4. CI d'une PR : `gh pr checks <n>` puis `gh run view <id> --log-failed` pour les jobs en échec. Les jobs exigés sur `main` sont « Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype », « Mutation », « Dépendances » et « Secrets ». Un job annulé, ignoré ou en attente est « indéterminé ».
 5. Ne jamais lancer : `git push`, fusion de PR, `mvn deploy`, workflow GitHub, téléchargement d'outil, contrôle qui contacte un hôte non local.
 
 ## Sortie

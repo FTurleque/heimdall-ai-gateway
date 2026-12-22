@@ -150,6 +150,17 @@
                     <limit><counter>BRANCH</counter><minimum>0.75</minimum></limit>
                   </limits>
                 </rule>
+                <!-- Policy and admission code: each package holds the threshold on its own. -->
+                <rule>
+                  <element>PACKAGE</element>
+                  <includes>
+                    <include>io.heimdall.gateway.domain</include>
+                    <include>io.heimdall.gateway.application</include>
+                  </includes>
+                  <limits>
+                    <limit><counter>BRANCH</counter><minimum>0.85</minimum></limit>
+                  </limits>
+                </rule>
               </rules>
             </configuration>
           </execution>

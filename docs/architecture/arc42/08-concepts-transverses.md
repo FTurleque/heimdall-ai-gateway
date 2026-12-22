@@ -77,7 +77,7 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 ## 8.13 Tests
 
 - **Réalisé** : tests unitaires, de contrat sur faux moteur, ArchUnit, JaCoCo, SpotBugs et PIT. Détail : [contrôles](../../developer/controles.md).
-- **Limite** : PIT ne tourne que dans le contrôle planifié, pas à chaque pull request.
+- **Limite** : PIT ne modifie que `domain`, `application` et `watchtower` ; `rest` et `ollama` sont hors mutation.
 
 ## 8.14 Déploiement et retour arrière
 
