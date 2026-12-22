@@ -67,12 +67,20 @@ Les permissions de [`settings.json`](settings.json) autorisent la lecture et les
 
 | Hook | Événement | Effet |
 | --- | --- | --- |
-| `guard-bash.mjs` | Avant Bash et PowerShell | **Refuse** : push vers `main`, push forcé, `--no-verify`, `openspec init` hors scope global, `gh pr merge --admin`, suppression ou réécriture d'un ADR depuis le shell, appel à une API de modèle payante. **Demande** : `reset --hard`, `clean -f`, `openspec archive`, hôte HTTP hors boucle locale. **Avertit** : commit hors Conventional Commits |
+| `guard-bash.mjs` | Avant Bash et PowerShell | **Refuse** : push vers `main`, push forcé, `--no-verify`, `openspec init` hors scope global, `gh pr merge --admin`, suppression ou réécriture d'un ADR depuis le shell, lecture ou écriture d'un fichier de secret (`.env.example` passe), appel à une API de modèle payante. **Demande** : `reset --hard`, `clean -f`, `openspec archive`, écriture vers les hooks ou les réglages, hôte hors boucle locale avec ou sans schéma, `node -e`, `python -c`, `nc`, `gh api` qui modifie (un champ sans méthode vaut POST), `gh pr checkout`, `--output` de `git diff`, `git log` et `git show`. **Juge comme une commande** : le texte de `eval` et `Invoke-Expression`. **Avertit** : commit hors Conventional Commits |
 | `guard-paths.mjs` | Avant Edit, Write, MultiEdit | **Refuse** : fichiers de secrets, sorties générées, chemin personnel ou jeton dans le texte. **Demande** : réécriture d'un ADR figé, statut `Accepté` écrit par un assistant, changement archivé, configuration des assistants |
 | `post-edit.mjs` | Après Edit, Write, MultiEdit | **Avertit** : index des ADR, arc42 pour un fichier structurant, marqueur M2 avant la fin de H-10, marqueur M3, hôte non local, affectation qui ressemble à un secret |
 | `session-start.mjs` | Début de session | Rappel des portes et de l'état de H-10 |
 
-Les hooks échouent ouverts : une erreur interne laisse passer l'action. Ils jugent ce qui est énuméré ; les substitutions de commande, alias, `eval` et `xargs` ne sont pas suivis, d'où les permissions en première ligne.
+Les deux gardes lisent la même liste de chemins protégés, dans [`_common.mjs`](hooks/_common.mjs) : un fichier de secret, un hook ou un réglage reçoit la même décision par l'outil d'édition et par le shell. Les autres règles d'édition (sorties générées, changements archivés, texte écrit) ne valent que pour l'outil d'édition.
+
+Les hooks échouent ouverts : une erreur interne laisse passer l'action. Ils jugent ce qui est énuméré, d'où les permissions en première ligne. Limites connues, qui passent sans décision :
+
+- substitutions de commande, variables, alias, fonctions, `xargs`, expansions `{a,b}` et blocs PowerShell `{ … }` ;
+- effet d'un `cd` placé dans la même commande sur les chemins relatifs qui suivent ;
+- lecture d'un secret par un programme hors liste (`grep`, `awk`, `source`, `Select-String`) et écriture par `rsync`, `tar`, `find -delete`, `find -exec rm {}` ou `git apply` ;
+- code reçu sur l'entrée standard (`node -`, `bash < fichier`), fichier de script exécuté, appels .NET de PowerShell et interpréteurs autres que Node et Python ;
+- branche de PR placée par `git fetch` puis `git checkout`, que couvre la règle écrite de [`gouvernance.md`](rules/gouvernance.md#code-reçu-dune-pr).
 
 **Décision du propriétaire sur un ADR** : accepter un ADR ou réécrire un ADR figé déclenche une demande de confirmation, que le propriétaire accorde ou refuse dans l'application. Lister l'identifiant dans `.claude/settings.local.json` (non versionné) supprime la demande pour cet ADR seulement ; la variable se lit au démarrage de la session.
 
