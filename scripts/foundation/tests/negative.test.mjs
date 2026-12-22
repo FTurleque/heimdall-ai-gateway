@@ -10,8 +10,8 @@ import { REPO } from '../lib.mjs';
 const COPY = path.join(REPO, '.cache', 'negative-copy');
 const git = (args, cwd = COPY) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 2 ** 26 });
 
-function verify(check) {
-  const result = spawnSync(process.execPath, [path.join(REPO, 'scripts/foundation/verify.mjs'), `--root=${COPY}`, `--only=${check}`], { encoding: 'utf8' });
+function verify(check, env = {}) {
+  const result = spawnSync(process.execPath, [path.join(REPO, 'scripts/foundation/verify.mjs'), `--root=${COPY}`, `--only=${check}`], { encoding: 'utf8', env: { ...process.env, ...env } });
   return { code: result.status, output: result.stdout + result.stderr };
 }
 
@@ -123,6 +123,25 @@ for (const [name, file, change, message] of DECISION_RULES) {
       assert.match(output, message);
     } finally {
       fs.writeFileSync(target, original);
+    }
+  });
+}
+
+// Session names are assembled here: written in full, they would be found in this very file.
+for (const [name, session, text, refused] of [
+  ['nom exact', ['jean', 'dupont'].join('.'), ['jean', 'dupont'].join('.'), true],
+  ['point pris à la lettre', ['jean', 'dupont'].join('.'), ['jean', 'dupont'].join('x'), false],
+  ['caractère spécial', ['nom', 'x'].join('('), ['nom', 'x'].join('('), true],
+]) {
+  test(`privacy et le nom de session : ${name}`, () => {
+    const target = path.join(COPY, 'docs/essai-session.md');
+    fs.writeFileSync(target, `Auteur ${text} fictif\n`);
+    try {
+      const { code, output } = verify('privacy', { USERNAME: session });
+      assert.equal(code, refused ? 1 : 0, output);
+      assert.equal(/essai-session\.md : nom de session/.test(output), refused, output);
+    } finally {
+      fs.rmSync(target);
     }
   });
 }
