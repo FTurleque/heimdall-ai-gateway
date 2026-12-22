@@ -12,7 +12,7 @@ GitHub Actions rejoue les commandes locales. [`controles.yml`](../../.github/wor
 | `mvn package -Psbom` : CycloneDX | oui | | oui | oui |
 | Gitleaks | oui | oui | | oui |
 | OWASP Dependency-Check, base à jour | | | oui | oui |
-| Dependabot : Maven, npm, pip, actions | | | oui | |
+| Dependabot : Maven, npm, pip, actions, images du Dockerfile et du Compose | | | oui | |
 | Campagne sur moteur réel, runner maîtrisé | oui | | sur demande | |
 
 Pas de serveur SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un serveur de plus ne se justifie pas à cette taille. Une analyse indisponible a le statut « indéterminé », jamais « réussi ». Aucune inférence GPU ni dépense en CI par défaut.
@@ -59,7 +59,7 @@ L'analyse SonarCloud, activée sur le dépôt hors de ces workflows, commente ch
 
 - OWASP Dependency-Check échoue à partir d'un score CVSS de 7, et aussi quand sa base est absente ou ne peut pas être mise à jour. Le secret `NVD_API_KEY` est nécessaire en pratique : sans lui, la base NVD refuse les téléchargements (HTTP 429) et le travail échoue.
 - GitHub suspend les workflows planifiés d'un dépôt public après 60 jours sans activité. Les relancer : `gh workflow enable planifie.yml`.
-- Dependabot ne propose aucune montée de version pour LiteLLM et Portkey, figés par les mesures M0. Leurs correctifs de sécurité arrivent par les mises à jour de sécurité Dependabot, activées dans les réglages du dépôt.
+- Dependabot ne propose aucune montée de version pour LiteLLM et Portkey, figés par les mesures M0. Leurs correctifs de sécurité arrivent par les mises à jour de sécurité Dependabot, activées dans les réglages du dépôt. Il ne propose pas non plus Ollama ni une version majeure de Java ([images](../etude/exploitation.md#docker-compose--profil-isolé)).
 
 Les rapports sont conservés 14 jours.
 
