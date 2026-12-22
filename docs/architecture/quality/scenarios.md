@@ -1,7 +1,7 @@
 # Scénarios qualité
 
-> **Version** : 1.5.0  
-> **LastUpdate** : 2026-12-16  
+> **Version** : 1.5.1  
+> **LastUpdate** : 2026-12-22  
 > **But** : Détailler chaque scénario qualité avec ses sept attributs et son propriétaire.
 
 ## QS-01
@@ -33,7 +33,7 @@
 | **Seuil** | 1 active, 4 en file |
 | **Méthode de vérification** | T04 |
 | **Propriétaire** | Propriétaire du projet |
-| **État** | Vérifié : `SummaryContractTest` et [charge sur moteur réel](../../benchmarks/m1/mesures-passerelle.md#attente-et-charge) |
+| **État** | Vérifié : `SummaryContractTest`, `QueueCancellationTest` et [charge sur moteur réel](../../benchmarks/m1/mesures-passerelle.md#attente-et-charge) |
 | **Décision** | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
 
 ## QS-03
