@@ -69,8 +69,12 @@ export function containerRemotes(exec) {
   return establishedRemotes(tcp, tcp6);
 }
 
+const PRIVATE_IPV4 = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
+/** Loopback, unique local (fc00::/7) and link-local (fe80::/10) addresses. */
+const PRIVATE_IPV6 = /^\[?(::1\]?$|f[cd][\da-f]{2}:|fe[89ab][\da-f]:)/i;
+
 /** True when an address, IPv4 or IPv6 with or without brackets, is private: it cannot be a destination beyond the local network. */
-export const isPrivate = (address) => /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^\[?(::1\]?$|f[cd][\da-f]{2}:|fe[89ab][\da-f]:)/i.test(address);
+export const isPrivate = (address) => PRIVATE_IPV4.test(address) || PRIVATE_IPV6.test(address);
 
 /**
  * Whether every connection read during a request in flight is private. Each side then holds at least one connection, so a
