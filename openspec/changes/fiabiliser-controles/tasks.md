@@ -9,14 +9,14 @@
 
 ## 2. Chaîne de build
 
-- [ ] 2.1 H-21 — Ajouter le Maven wrapper avec `distributionSha256Sum` et l'utiliser dans les deux workflows (AUD-DEP-06). Preuve : job « Prototype »
-- [ ] 2.2 H-21 — Figer les images de runner et le correctif du JDK dans `controles.yml` et `planifie.yml`, sans renommer un job (AUD-DEP-06). Preuve : contrôles de PR
+- [x] 2.1 H-21 — Ajouter le Maven wrapper avec `distributionSha256Sum` et l'utiliser dans les deux workflows (AUD-DEP-06). Preuve : [job « Prototype » de la PR 54](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51063220502/job/157664702035), 143 tests ; `planifie.yml` non exécuté : indéterminé
+- [x] 2.2 H-21 — Figer les images de runner et le correctif du JDK dans `controles.yml` et `planifie.yml`, sans renommer un job (AUD-DEP-06). Preuve : [contrôles de la PR 54](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51063220502) ; `planifie.yml` non exécuté : indéterminé
 - [x] 2.3 H-21 — Fixer Node 24 comme minimum dans `tools/foundation/package.json`, `docs/developer/README.md`, `docs/benchmarks/README.md` et `.claude/rules/ci-et-scripts.md` (AUD-DEP-06). Preuve : [`setup.mjs`](../../../scripts/foundation/setup.mjs), `setup --check` conforme
 
 ## 3. Confidentialité
 
 - [x] 3.1 H-21 — Retirer l'exclusion `skills/` de `privacy` et ajouter les formats `github_pat_` et `xox…-` (AUD-SEC-10). Preuve : [`verify.mjs`](../../../scripts/foundation/verify.mjs), `verify --only=privacy`
-- [x] 3.2 H-21 — Ajouter deux tests négatifs (chemin personnel dans un skill, jeton fictif) et un test de parité avec les motifs du hook (AUD-SEC-10). Preuve : [`negative.test.mjs`](../../../scripts/foundation/tests/negative.test.mjs), 38 tests réussis
+- [x] 3.2 H-21 — Ajouter deux tests négatifs (chemin personnel dans un skill, jeton fictif) et un test de parité avec les motifs du hook (AUD-SEC-10). Preuve : [`negative.test.mjs`](../../../scripts/foundation/tests/negative.test.mjs), 41 tests réussis
 
 ## 4. Clôture
 
