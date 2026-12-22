@@ -20,10 +20,18 @@ function gpu() {
   });
 }
 
-/** Returns personal values present in a document: user name, host name, home path or private address. */
-export function personalData(text) {
+/** Personal values of the workstation. */
+export function localIdentity() {
   const { username, homedir } = userInfo();
-  const patterns = [username, hostname(), homedir].filter((value) => value.length > 2);
+  return [username, hostname(), homedir];
+}
+
+/**
+ * Returns personal values present in a document: user name, host name, home path or private address.
+ * An identity value of one or two characters is skipped: it would match ordinary words.
+ */
+export function personalData(text, identity = localIdentity()) {
+  const patterns = identity.filter((value) => value.length > 2);
   const lower = text.toLowerCase();
   return [
     ...patterns.filter((value) => lower.includes(value.toLowerCase()) || lower.includes(JSON.stringify(value).slice(1, -1).toLowerCase())),

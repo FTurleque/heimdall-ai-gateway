@@ -15,7 +15,8 @@ Au 18 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | M2 — H-12 | Code réalisé sur moteur simulé, sans Ollama réel, au 18 décembre 2026, sur la branche `feat/contrat-vectoriel-code` non fusionnée ; T08 sur deux modèles réels, dépassement réel du contexte et durée d'un lot maximal : indéterminés | [Tâches de contrat-vectoriel](../../openspec/changes/contrat-vectoriel/tasks.md), [matrice](TRACEABILITY.md) |
 | Étude — H-19 | Terminé : arrêt retenu par le propriétaire le 17 décembre 2026 | [Rapport H-19](../benchmarks/h19/rapport.md) |
 | M1+ — H-20 | Terminé, fusionné le 18 décembre 2026 ([PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32)) ; lecture du manifeste fixée par ARCH-006, accepté le 17 décembre 2026 ; runtime réel d'Alfred indéterminé | [Rapport H-20](../benchmarks/h20/rapport.md) |
-| Audit — H-21 à H-27 | Cadrés, non commencés : 38 constats ouverts de l'audit du 19 décembre 2026 | [Suivi OpenSpec](../etude/backlog.md#suivi-openspec) |
+| Audit — H-21 | Réalisé sur la branche `test/fiabiliser-controles`, non fusionnée ([PR 54](https://github.com/FTurleque/heimdall-ai-gateway/pull/54)) ; versions figées prouvées pour `controles.yml`, indéterminées pour `planifie.yml`, non exécuté | [Tâches de fiabiliser-controles](../../openspec/changes/fiabiliser-controles/tasks.md) |
+| Audit — H-22 à H-27 | Cadrés, non commencés ; avec H-21, 38 constats de l'audit du 19 décembre 2026 | [Suivi OpenSpec](../etude/backlog.md#suivi-openspec) |
 
 ## Contrôles exécutés
 

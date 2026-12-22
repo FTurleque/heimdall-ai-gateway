@@ -19,7 +19,7 @@ env:
 jobs:
   mutation:
     name: PIT
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,10 +28,10 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "21.0.13"
           cache: maven
       - name: Mutation testing
-        run: mvn -B -f "$POM" verify -Pmutation
+        run: ./prototypes/quarkus-gateway/mvnw -B -f "$POM" verify -Pmutation
       - name: Upload PIT report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -43,7 +43,7 @@ jobs:
 
   sbom:
     name: SBOM CycloneDX
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,10 +52,10 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "21.0.13"
           cache: maven
       - name: Build and generate the BOM
-        run: mvn -B -f "$POM" package -Psbom
+        run: ./prototypes/quarkus-gateway/mvnw -B -f "$POM" package -Psbom
       - name: Require the BOM
         run: |
           test -s "$TARGET/bom.json"
@@ -72,7 +72,7 @@ jobs:
 
   vulnerabilites:
     name: OWASP Dependency-Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
     env:
       DC_GOAL: org.owasp:dependency-check-maven:13.1.0
@@ -86,7 +86,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "21.0.13"
           cache: maven
       - name: Locate vulnerability database
         run: echo "DC_DATA=$RUNNER_TEMP/dependency-check-data" >> "$GITHUB_ENV"
@@ -99,7 +99,7 @@ jobs:
       # Fails when the database cannot be created or updated.
       - name: Update vulnerability database
         run: >-
-          mvn -B -f "$POM" "$DC_GOAL:update-only"
+          ./prototypes/quarkus-gateway/mvnw -B -f "$POM" "$DC_GOAL:update-only"
           -DdataDirectory="$DC_DATA"
           -DnvdApiKeyEnvironmentVariable=NVD_API_KEY
           -DfailOnError=true
@@ -111,7 +111,7 @@ jobs:
       # Analyses offline against the database updated above; fails from CVSS 7.
       - name: Analyse dependencies
         run: >-
-          mvn -B -f "$POM" "$DC_GOAL:check"
+          ./prototypes/quarkus-gateway/mvnw -B -f "$POM" "$DC_GOAL:check"
           -DdataDirectory="$DC_DATA"
           -DautoUpdate=false
           -DfailOnError=true

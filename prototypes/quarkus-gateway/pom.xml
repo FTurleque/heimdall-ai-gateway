@@ -74,7 +74,7 @@
             <configuration>
               <rules>
                 <requireJavaVersion><version>[21,22)</version></requireJavaVersion>
-                <requireMavenVersion><version>[3.9,)</version></requireMavenVersion>
+                <requireMavenVersion><version>[3.9,4)</version></requireMavenVersion>
               </rules>
             </configuration>
           </execution>
@@ -199,6 +199,10 @@
                 <param>io.heimdall.gateway.ModelKeeperTest</param>
                 <param>io.heimdall.gateway.PromptStrategyTest</param>
                 <param>io.heimdall.gateway.ManifestReaderTest</param>
+                <param>io.heimdall.gateway.EmbedUseCaseTest</param>
+                <param>io.heimdall.gateway.VectorBatchTest</param>
+                <param>io.heimdall.gateway.VectorSignatureTest</param>
+                <param>io.heimdall.gateway.EmbeddingEnginePolicyTest</param>
               </targetTests>
               <mutationThreshold>75</mutationThreshold>
               <timestampedReports>false</timestampedReports>

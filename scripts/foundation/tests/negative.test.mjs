@@ -4,13 +4,14 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
+import { evaluateEdit } from '../../../.claude/hooks/rules-paths.mjs';
 import { REPO } from '../lib.mjs';
 
 const COPY = path.join(REPO, '.cache', 'negative-copy');
 const git = (args, cwd = COPY) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 2 ** 26 });
 
-function verify(check) {
-  const result = spawnSync(process.execPath, [path.join(REPO, 'scripts/foundation/verify.mjs'), `--root=${COPY}`, `--only=${check}`], { encoding: 'utf8' });
+function verify(check, env = {}) {
+  const result = spawnSync(process.execPath, [path.join(REPO, 'scripts/foundation/verify.mjs'), `--root=${COPY}`, `--only=${check}`], { encoding: 'utf8', env: { ...process.env, ...env } });
   return { code: result.status, output: result.stdout + result.stderr };
 }
 
@@ -57,6 +58,7 @@ const CASES = [
   ['statut prouvé sans preuve', 'traceability', 'docs/project/TRACEABILITY.md', (text) => text.replace(/^(\| `client-isolation`.*ISO-01.*)\| à faire \|$/m, '$1| prouvé |')],
   ['exemple OpenAPI contraire au contrat', 'openapi', 'docs/api/heimdall.yaml', replace('additionalProperties: false', 'additionalProperties: true')],
   ['chemin personnel publié', 'privacy', 'docs/project/STATUS.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
+  ['chemin personnel dans un skill', 'privacy', '.claude/skills/heimdall-verification/SKILL.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
 ];
 
 test('types : le fichier rules.d.ts manquant est régénéré par la CLI', () => {
@@ -121,6 +123,55 @@ for (const [name, file, change, message] of DECISION_RULES) {
       assert.match(output, message);
     } finally {
       fs.writeFileSync(target, original);
+    }
+  });
+}
+
+// Session names are assembled here: written in full, they would be found in this very file.
+for (const [name, session, text, refused] of [
+  ['nom exact', ['jean', 'dupont'].join('.'), ['jean', 'dupont'].join('.'), true],
+  ['point pris à la lettre', ['jean', 'dupont'].join('.'), ['jean', 'dupont'].join('x'), false],
+  ['caractère spécial', ['nom', 'x'].join('('), ['nom', 'x'].join('('), true],
+]) {
+  test(`privacy et le nom de session : ${name}`, () => {
+    const target = path.join(COPY, 'docs/essai-session.md');
+    fs.writeFileSync(target, `Auteur ${text} fictif\n`);
+    try {
+      const { code, output } = verify('privacy', { USERNAME: session });
+      assert.equal(code, refused ? 1 : 0, output);
+      assert.equal(/essai-session\.md : nom de session/.test(output), refused, output);
+    } finally {
+      fs.rmSync(target);
+    }
+  });
+}
+
+/** Fictitious values, assembled here so that no scanner takes this file for a leak: [name, value, refused]. */
+const PRIVATE_VALUES = [
+  ...['ghp', 'gho', 'ghu', 'ghs', 'ghr'].map((prefix) => [`${prefix}_`, `${prefix}_${'a1'.repeat(18)}`, true]),
+  ['github_pat_', `github_pat_${'a1'.repeat(24)}`, true],
+  ['sk-', `sk-${'a1'.repeat(15)}`, true],
+  ['AKIA', `AKIA${'A1'.repeat(8)}`, true],
+  ...['b', 'a', 'p', 'r', 's'].map((kind) => [`xox${kind}-`, `xox${kind}-${'1a'.repeat(12)}`, true]),
+  ['clé privée', `-----BEGIN ${'PRIVATE'} KEY-----`, true],
+  ['chemin Windows', ['C:', 'Users', 'prenom', 'projet'].join('\\'), true],
+  ['chemin Linux', ['', 'home', 'prenom', 'projet'].join('/'), true],
+  ['jeton trop court', `github_pat_${'a1'.repeat(4)}`, false],
+  ['valeur fictive déclarée', '<jeton>', false],
+];
+
+for (const [name, value, refused] of PRIVATE_VALUES) {
+  test(`privacy et le hook d’édition rendent le même verdict : ${name}`, () => {
+    const file = 'docs/essai-parite.md';
+    const target = path.join(COPY, file);
+    fs.writeFileSync(target, `${value}\n`);
+    try {
+      const { code, output } = verify('privacy');
+      assert.equal(code, refused ? 1 : 0, output);
+      const verdict = evaluateEdit({ tool_name: 'Write', tool_input: { file_path: target, content: `${value}\n` } }, { environment: {}, root: COPY });
+      assert.equal(verdict?.decision === 'deny', refused, JSON.stringify(verdict));
+    } finally {
+      fs.rmSync(target);
     }
   });
 }

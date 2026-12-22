@@ -20,6 +20,9 @@ public final class ModelKeeper implements AutoCloseable {
             + "Valbrume ouvre une salle d'étude au printemps. Elle propose vingt places et un accès gratuit. "
             + "Les inscriptions commencent un mois avant l'ouverture.";
 
+    /** Longest wait for the worker at shutdown: an engine that ignores the interruption cannot hold the service. */
+    private static final Duration STOP_TIMEOUT = Duration.ofSeconds(2);
+
     private static final System.Logger LOG = System.getLogger(ModelKeeper.class.getName());
 
     private final InferencePort inference;
@@ -85,8 +88,19 @@ public final class ModelKeeper implements AutoCloseable {
         LOG.log(Level.INFO, "model warmed up");
     }
 
+    /** Stops the worker and waits for its end, at most {@link #STOP_TIMEOUT}. */
     @Override
     public void close() {
         worker.interrupt();
+        if (worker.getState() == Thread.State.NEW) {
+            return;
+        }
+        try {
+            if (!worker.join(STOP_TIMEOUT)) {
+                LOG.log(Level.WARNING, "model keeper still running after its stop timeout");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

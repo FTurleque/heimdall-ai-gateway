@@ -62,7 +62,7 @@ async function installArchgate() {
 }
 
 diagnose();
-if (Number(process.versions.node.split('.')[0]) < 22) say('ÉCART', 'node', 'version 22.22.2 ou ultérieure requise');
+if (Number(process.versions.node.split('.')[0]) < 24) say('ÉCART', 'node', 'version 24 ou ultérieure requise');
 
 let missing = checkNodeTools();
 if (missing.length && !check) {

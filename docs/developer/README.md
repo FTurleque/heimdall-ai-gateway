@@ -11,7 +11,7 @@
 
 ## Installer et vérifier
 
-Prérequis : Git, Node.js 22 ou plus récent et npm. Les outils épinglés vont dans des dossiers ignorés par Git ; les réglages globaux du poste ne changent pas.
+Prérequis : Git, Node.js 24 ou plus récent et npm. Les outils épinglés vont dans des dossiers ignorés par Git ; les réglages globaux du poste ne changent pas.
 
 ```powershell
 ./scripts/foundation/setup.ps1

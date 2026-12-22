@@ -20,7 +20,7 @@ Tu implémentes ; tu réponds en français ; code, identifiants, commentaires et
 
 - Test d'abord : un test qui échoue pour la bonne raison, puis le code minimal, puis le nettoyage.
 - Passerelle : Java 21, décomposition hexagonale légère (ARCH-004), règles ArchUnit respectées. Aucune dépendance nouvelle sans ADR ; aucun modèle, URL, fournisseur ni identité acceptés dans une demande ; entrées bornées (taille, profondeur du schéma JSON, aucune référence externe).
-- Banc et scripts : Node 22+, sans dépendance cachée, sorties sans texte utilisateur, une donnée absente reste vide (ni zéro ni réussite).
+- Banc et scripts : Node 24+, sans dépendance cachée, sorties sans texte utilisateur, une donnée absente reste vide (ni zéro ni réussite).
 - Local seulement : aucune destination hors boucle locale, aucun appel payant. Corpus synthétique ; aucun jeton ni contenu métier dans un test, un journal ou un rapport.
 - Pas d'historique dans les commentaires : décrire ce que le code fait, pas ce qu'il remplace.
 

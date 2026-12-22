@@ -189,11 +189,12 @@ const checks = {
   },
 
   async privacy(problems) {
-    const files = run('git', ['ls-files', '-co', '--exclude-standard'], { cwd: ROOT }).out.split('\n').filter((file) => file && !/skills\//.test(file) && exists(file));
+    const files = run('git', ['ls-files', '-z', '-co', '--exclude-standard'], { cwd: ROOT }).out.split('\0').filter((file) => file && exists(file));
     const user = process.env.USERNAME ?? process.env.USER ?? '';
     const patterns = [[/[A-Z]:[\\/]+Users[\\/]+(?!<)[\w.-]+/i, 'chemin personnel'], [/\/home\/(?!runner\b)[a-z][\w-]+\//, 'chemin personnel'], [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'clé privée'],
-      [/\b(gh[pousr]_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9_-]{24,}|AKIA[0-9A-Z]{16})\b/, 'jeton']];
-    if (user.length > 3 && !['runner', 'root'].includes(user)) patterns.push([new RegExp(`\\b${user}\\b`, 'i'), 'nom de session']);
+      ...[/\bgh[pousr]_[A-Za-z0-9]{30,}\b/, /\bgithub_pat_\w{40,}\b/, /\bsk-[\w-]{24,}\b/, /\bAKIA[0-9A-Z]{16}\b/, /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/]
+        .map((pattern) => [pattern, 'jeton'])];
+    if (user.length > 3 && !['runner', 'root'].includes(user)) patterns.push([new RegExp(`(?<!\\w)${user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`, 'i'), 'nom de session']);
     for (const file of files) {
       const content = fs.readFileSync(path.join(ROOT, file));
       if (content.includes(0)) continue;

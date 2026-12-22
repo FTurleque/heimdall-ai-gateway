@@ -11,11 +11,14 @@ import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.SummaryFailure;
 import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
+@Timeout(10)
 class ModelKeeperTest {
 
     private static final Duration PERIOD = Duration.ofMillis(5);
@@ -23,7 +26,7 @@ class ModelKeeperTest {
 
     private final AdmissionGate gate = new AdmissionGate(1, 4);
 
-    private final class StubEngine implements InferencePort {
+    private class StubEngine implements InferencePort {
 
         final AtomicInteger loads = new AtomicInteger();
         final AtomicInteger inferences = new AtomicInteger();
@@ -110,6 +113,80 @@ class ModelKeeperTest {
             request.close();
             await(keeper::ready);
         }
+    }
+
+    @Test
+    void closesBeforeItStarts() {
+        ModelKeeper keeper = keeper(new StubEngine());
+        keeper.close();
+        assertFalse(keeper.ready());
+    }
+
+    @Test
+    void closeWaitsForTheEndOfTheWorker() throws InterruptedException {
+        StubbornEngine engine = new StubbornEngine();
+        ModelKeeper keeper = started(engine);
+        engine.releaseOnInterruption = true;
+        keeper.close();
+        assertFalse(engine.worker.isAlive());
+    }
+
+    @Test
+    void closeGivesUpOnALoadThatIgnoresTheInterruption() throws InterruptedException {
+        StubbornEngine engine = new StubbornEngine();
+        ModelKeeper keeper = started(engine);
+        try {
+            long start = System.nanoTime();
+            keeper.close();
+            assertTrue(System.nanoTime() - start < Duration.ofSeconds(5).toNanos());
+            assertTrue(engine.worker.isAlive());
+        } finally {
+            engine.released = true;
+        }
+    }
+
+    @Test
+    void anInterruptedCloseKeepsTheInterruption() throws InterruptedException {
+        StubbornEngine engine = new StubbornEngine();
+        ModelKeeper keeper = started(engine);
+        try {
+            Thread.currentThread().interrupt();
+            keeper.close();
+            assertTrue(Thread.interrupted());
+        } finally {
+            engine.released = true;
+        }
+    }
+
+    /** Ignores the interruption: its load ends when released, or a moment after the interruption when told so. */
+    private final class StubbornEngine extends StubEngine {
+
+        private static final long DELAY_NANOS = 50_000_000;
+
+        final CountDownLatch loading = new CountDownLatch(1);
+        volatile Thread worker;
+        volatile boolean released;
+        volatile boolean releaseOnInterruption;
+
+        @Override
+        public void load() {
+            worker = Thread.currentThread();
+            loading.countDown();
+            while (!released && !(releaseOnInterruption && worker.isInterrupted())) {
+                Thread.onSpinWait();
+            }
+            long end = System.nanoTime() + DELAY_NANOS;
+            while (System.nanoTime() < end) {
+                Thread.onSpinWait();
+            }
+        }
+    }
+
+    private ModelKeeper started(StubbornEngine engine) throws InterruptedException {
+        ModelKeeper keeper = keeper(engine);
+        keeper.start();
+        engine.loading.await();
+        return keeper;
     }
 
     private ModelKeeper keeper(StubEngine engine) {

@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Outils épinglés des contrôles de fondation de HEIMDALL",
   "engines": {
-    "node": ">=22.22.2"
+    "node": ">=24"
   },
   "dependencies": {
     "@fission-ai/openspec": "2.4.1",
