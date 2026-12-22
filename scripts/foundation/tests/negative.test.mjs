@@ -29,7 +29,7 @@ before(() => {
 });
 after(() => fs.rmSync(COPY, { recursive: true, force: true }));
 
-const CHECKS = ['schema', 'changes', 'registry', 'rules', 'mermaid', 'links', 'traceability', 'openapi', 'privacy'];
+const CHECKS = ['schema', 'changes', 'registry', 'rules', 'mermaid', 'links', 'traceability', 'openapi', 'images', 'privacy'];
 
 test('la copie intacte passe', () => {
   const { code, output } = verify(CHECKS.join(','));
@@ -42,7 +42,13 @@ const replace = (from, to) => (text) => {
   return text.replace(from, to);
 };
 
-/** [name, check, file, change]: the change receives the text and returns the defective one; null deletes the file. */
+const DOCKERFILE = 'prototypes/quarkus-gateway/Dockerfile';
+const COMPOSE = 'prototypes/quarkus-gateway/deploiement/compose.yaml';
+
+/**
+ * [name, check, file, change, message]: the change receives the text and returns the defective one; null deletes the file.
+ * The optional message is what the output must name.
+ */
 const CASES = [
   ['gabarit du schéma introuvable', 'schema', 'openspec/schemas/detailed-uml/schema.yaml', replace('template: proposal.md', 'template: absent.md')],
   ['exigence sans SHALL', 'changes', 'openspec/specs/gateway-evaluation/spec.md', (text) => text.replace(/SHALL NOT|SHALL/g, 'peut')],
@@ -57,6 +63,15 @@ const CASES = [
   ['exigence absente de la matrice', 'traceability', 'docs/project/TRACEABILITY.md', replace(/^\| `gateway-evaluation`.*EVAL-01.*\n/m, '')],
   ['statut prouvé sans preuve', 'traceability', 'docs/project/TRACEABILITY.md', (text) => text.replace(/^(\| `client-isolation`.*ISO-01.*)\| à faire \|$/m, '$1| prouvé |')],
   ['exemple OpenAPI contraire au contrat', 'openapi', 'docs/api/heimdall.yaml', replace('additionalProperties: false', 'additionalProperties: true')],
+  ['empreinte retirée du Dockerfile', 'images', DOCKERFILE, replace(/@sha256:[0-9a-f]{64}/, ''), /quarkus-gateway\/Dockerfile : image eclipse-temurin:/],
+  ['étiquette flottante du Dockerfile', 'images', DOCKERFILE, replace(/eclipse-temurin:[^@]+/, 'eclipse-temurin:21-jre'), /quarkus-gateway\/Dockerfile : image eclipse-temurin:21-jre@/],
+  ['empreinte retirée du Compose', 'images', COMPOSE, replace(/(ollama\/ollama:[\d.]+)@sha256:[0-9a-f]{64}/, '$1'), /deploiement\/compose\.yaml : image ollama\/ollama:/],
+  ['version du moteur laissée à une variable', 'images', COMPOSE, replace(/ollama\/ollama:[\d.]+/, 'ollama/ollama:${HEIMDALL_OLLAMA_VERSION:-0.40.21}'), /deploiement\/compose\.yaml : image ollama\/ollama:/],
+  ['image sous un commentaire continué', 'images', DOCKERFILE, (text) => `${text}# note \\\nFROM alpine:latest\n`, /image alpine:latest/],
+  ['images de deux montages de construction', 'images', DOCKERFILE, (text) => `${text}RUN --mount=type=bind,from=alpine:3 --mount=from=busybox,target=/b true\n`, /image alpine:3 [\s\S]*image busybox /],
+  ['directive de syntaxe flottante', 'images', DOCKERFILE, (text) => `# syntax = docker/dockerfile:1\n${text}`, /image docker\/dockerfile:1 /],
+  ['Dockerfile en ligne', 'images', COMPOSE, replace('    dockerfile: Dockerfile\n', '    dockerfile_inline: "FROM alpine:latest"\n'), /Dockerfile en ligne non contrôlé/],
+  ['autre fichier Compose', 'images', 'deploiement/docker-compose-prod.yml', () => 'services:\n  essai:\n    image: alpine:latest\n', /docker-compose-prod\.yml : image alpine:latest/],
   ['chemin personnel publié', 'privacy', 'docs/project/STATUS.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
   ['chemin personnel dans un skill', 'privacy', '.claude/skills/heimdall-verification/SKILL.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
 ];
@@ -84,7 +99,7 @@ test('défaut détecté par types : rules.d.ts absent et non régénérable', ()
   }
 });
 
-for (const [name, check, file, change] of CASES) {
+for (const [name, check, file, change, message = /^/] of CASES) {
   test(`défaut détecté par ${check} : ${name}`, () => {
     const target = path.join(COPY, file);
     const original = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
@@ -99,6 +114,7 @@ for (const [name, check, file, change] of CASES) {
       const { code, output } = verify(check);
       assert.equal(code, 1, output);
       assert.match(output, new RegExp(`ÉCHEC\\s+${check}`));
+      assert.match(output, message);
     } finally {
       if (original === null) fs.rmSync(target);
       else fs.writeFileSync(target, original);

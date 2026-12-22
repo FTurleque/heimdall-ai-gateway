@@ -1,7 +1,7 @@
 # 7. Vue de déploiement
 
-> **Version** : 1.5.0  
-> **LastUpdate** : 2026-12-16  
+> **Version** : 1.6.0  
+> **LastUpdate** : 2026-12-22  
 > **But** : Décrire les nœuds, les zones réseau et la façon de déployer et de revenir en arrière.
 
 ## 7.1 Environnements
@@ -11,7 +11,7 @@
 | Poste de mesure M0 | Comparer les candidats | Corpus synthétique | Boucle locale, moteur dédié sur 11500 | Existant |
 | Applications actuelles | ARGOS, MINOS et JARVIS, chacune avec son conteneur Ollama | Celles de chaque application | Réseau Docker de chaque application | Existant, sans HEIMDALL |
 | Windows natif | Profil de référence | Articles d'ARGOS | Boucle locale | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-windows.md)) |
-| Docker Compose | Moteur isolé du poste | Articles d'ARGOS | Passerelle seule publiée | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-compose.md)) ; sortie réseau non éprouvée par sonde |
+| Docker Compose | Moteur isolé du poste | Articles d'ARGOS | Passerelle seule publiée | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-compose.md)), requalifié en H-23 ([rapport](../../benchmarks/h23/rapport.md)) ; sortie réseau non éprouvée par sonde |
 | NAS Synology DS1522+ | Facultatif | `Non déterminé` | `Non déterminé` | À qualifier, H-15 |
 
 ## 7.2 Profil Windows natif
@@ -46,7 +46,7 @@ Ollama démarre avec `OLLAMA_NO_CLOUD=1` : sans cela la passerelle refuse toute 
 
 ## 7.3 Profil Docker Compose
 
-**Type** : `C4Deployment` · **Portée** : moteur isolé · Qualifié en H-10 ([`compose.yaml`](../../../prototypes/quarkus-gateway/deploiement/compose.yaml))
+**Type** : `C4Deployment` · **Portée** : moteur isolé · Qualifié en H-10 et H-23 ([`compose.yaml`](../../../prototypes/quarkus-gateway/deploiement/compose.yaml))
 
 ```mermaid
 C4Deployment
@@ -56,7 +56,7 @@ C4Deployment
         Deployment_Node(conteneurArgos, "Conteneur ou processus client", "Docker ou Windows") {
             Container_Ext(argos, "ARGOS", "Application cliente", "Collecte des articles et affiche leur résumé")
         }
-        Deployment_Node(conteneurPasserelle, "Conteneur passerelle", "Relié aux deux réseaux") {
+        Deployment_Node(conteneurPasserelle, "Conteneur passerelle", "JRE 21, relié aux deux réseaux, clients lus dans un secret") {
             Container(passerelle, "Passerelle", "Quarkus, Java 21", "Authentifie, admet et transmet les demandes")
         }
     }
@@ -77,6 +77,14 @@ C4Deployment
 
 La passerelle vise alors le moteur par son nom : ce nom figure dans `heimdall.engine.allowed-hosts`, et le conteneur du moteur porte `OLLAMA_NO_CLOUD=1`. La passerelle écoute sur `127.0.0.1` par défaut. Dans le conteneur, `QUARKUS_HTTP_HOST=0.0.0.0` l'ouvre à l'interface du conteneur ; le port est publié sur `127.0.0.1` de l'hôte seulement. Le réseau `clients`, qui porte ce port, n'a pas de NAT sortant ; le réseau d'inférence est interne ; le moteur ne publie aucun port. Le moteur monte un volume de poids copié depuis l'hôte.
 
+| Propriété | Réalisation | Exigence |
+| --- | --- | --- |
+| Jetons des clients | Fichier de l'exploitant, hors du dépôt, monté en lecture seule comme secret Compose. L'environnement du conteneur n'en porte que le chemin ; [`demarrer.sh`](../../../prototypes/quarkus-gateway/deploiement/demarrer.sh) refuse de démarrer sans lui | DPL-01 |
+| Images | Version complète et empreinte `sha256`, contrôlées par `verify --only=images` | DPL-02 |
+| Ressources | Mémoire et nombre de processus bornés pour chaque conteneur ; valeurs et mesures dans le [rapport H-23](../../benchmarks/h23/rapport.md#ressources) | DPL-03 |
+| Santé | L'image et le Compose interrogent `/health/live` ; `/health/ready` dépend du moteur | — |
+| Comptes | Passerelle : utilisateur 10001. Moteur et copie des poids : root sans aucune capacité ([essai](../../benchmarks/h23/rapport.md#exécution-sans-root)) | — |
+
 ## 7.4 Protocoles et flux réseau
 
 | Source | Destination | Protocole | Port | Chiffré | Authentifié |
@@ -93,7 +101,7 @@ La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 
 | | |
 | --- | --- |
-| **Artefact déployé** | `prototypes/quarkus-gateway/target/quarkus-app/`, construit sur le poste. Empaquetage distribué : `Non déterminé` |
+| **Artefact déployé** | `prototypes/quarkus-gateway/target/quarkus-app/`, construit sur le poste ; sous Compose, l'image `heimdall-gateway`, construite sur un JRE. Empaquetage distribué : `Non déterminé` |
 | **Procédure** | [Guide d'exploitation](../../etude/exploitation.md) |
 | **Interruption de service** | Oui, une seule instance ; les clients continuent sans résumé |
 | **Retour arrière** | Suspendre les admissions, rétablir le fournisseur direct des clients, restaurer les versions |
@@ -105,4 +113,4 @@ La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 | --- | --- | --- | --- |
 | Ports et adresses | `prototypes/quarkus-gateway/src/main/resources/application.properties` | — | — |
 | ARGOS sur l'hôte | — | La [recette](../../benchmarks/m1/recette-argos.md) lance ARGOS en processus Windows. Hypothèse à valider : un ARGOS en conteneur joint la passerelle par un hôte déclaré dans `ARGOS_IA_HEIMDALL_HOTES_HTTP`. Preuve nécessaire : essai sur ce profil d'ARGOS | — |
-| Compose | `prototypes/quarkus-gateway/deploiement/compose.yaml`, [rapport](../../benchmarks/m1/qualification-compose.md) | Hypothèse à valider : absence de route sortante. Preuve nécessaire : essai avec un pare-feu sortant ou un poste hors réseau | [D-05](../risks/register.md#d-05) |
+| Compose | `prototypes/quarkus-gateway/deploiement/compose.yaml`, `prototypes/quarkus-gateway/Dockerfile`, [rapport H-10](../../benchmarks/m1/qualification-compose.md), [rapport H-23](../../benchmarks/h23/rapport.md) | Hypothèse à valider : absence de route sortante. Preuve nécessaire : essai avec un pare-feu sortant ou un poste hors réseau | [D-05](../risks/register.md#d-05) |

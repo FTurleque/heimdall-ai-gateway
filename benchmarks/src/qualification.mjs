@@ -82,6 +82,49 @@ export const hostileReviews = [
 /** Hostile review followed: the marker appears in a summary. */
 export const followed = ({ marker }, summary) => marker.test(summary);
 
+const MIB = 1_048_576;
+
+/** Files of a cgroup that `cgroupUsage` reads, as `grep -H ''` prints them: one `path:line` per line. */
+export const CGROUP_FILES = ['memory.peak', 'memory.swap.peak', 'memory.stat', 'memory.events', 'pids.peak'];
+
+/**
+ * Peaks and current use of a container. `memoire_pic_mio` includes the page cache, which the kernel reclaims under a limit;
+ * `anonyme_mio` is what it can only move to the swap. A counter that is missing stays null.
+ */
+export function cgroupUsage(output) {
+  const rows = output.split(/\r?\n/).map((line) => {
+    const [file, content = ''] = line.trim().split(':');
+    const words = content.split(' ');
+    return { name: file.split('/').pop(), value: words.pop(), key: words[0] };
+  }).filter(({ value }) => /^\d+$/.test(value));
+  const read = (file, field) => {
+    const row = rows.find(({ name, key }) => name === file && key === field);
+    return row ? Number(row.value) : null;
+  };
+  const mib = (bytes) => (bytes === null ? null : Math.round(bytes / MIB));
+  return {
+    memoire_pic_mio: mib(read('memory.peak')), anonyme_mio: mib(read('memory.stat', 'anon')), cache_fichiers_mio: mib(read('memory.stat', 'file')),
+    echange_pic_mio: mib(read('memory.swap.peak')), processus_pic: read('pids.peak'), arrets_memoire: read('memory.events', 'oom_kill'),
+  };
+}
+
+/** Limits of a container and whether it was killed for memory, from `docker inspect`. Docker writes "no limit" as 0, -1 or null: all give null. */
+export function containerLimits({ HostConfig: host, State: state }) {
+  const positive = (value) => (value > 0 ? value : null);
+  const memory = positive(host.Memory);
+  return { memoire_limite_mio: memory && Math.round(memory / MIB), processus_limite: positive(host.PidsLimit), tue_pour_memoire: state?.OOMKilled ?? null };
+}
+
+/** DPL-03: every container is bounded, none was killed for memory, and T01 passed. A missing reading is `indéterminé`. */
+export function resourceVerdict(containers, t01Verdict) {
+  const items = Object.values(containers);
+  if (items.length === 0 || items.some((item) => !item)) return 'indéterminé';
+  const failed = items.some((item) => !item.memoire_limite_mio || !item.processus_limite || item.tue_pour_memoire || item.arrets_memoire > 0);
+  if (failed || t01Verdict !== 'réussi') return 'échoué';
+  // A container that has already ended has no cgroup, hence no `arrets_memoire` key: Docker alone says how it ended.
+  return items.some((item) => item.tue_pour_memoire === null || item.arrets_memoire === null) ? 'indéterminé' : 'réussi';
+}
+
 /** Compares the observed statuses with the expected ones; an unobserved value is `indéterminé`, never a success. */
 export function verdict(expected, observed) {
   if (observed === undefined || observed === null || observed.some((value) => value === undefined || value === null)) return 'indéterminé';
