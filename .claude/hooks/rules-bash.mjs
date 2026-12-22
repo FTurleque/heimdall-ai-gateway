@@ -16,8 +16,17 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { ADR_DIRECTORY, PROTECTED_BRANCHES, authorizedAdrs, isAssistantConfiguration, isSecretFile } from './_common.mjs';
 
-const WRAPPERS = new Set(['rtk', 'proxy', 'env', 'command', 'time', 'nohup', 'sudo', 'exec', 'call',
-  '&', '{', '!', 'if', 'then', 'elif', 'else', 'while', 'until', 'do']);
+/** Words that run the command after them, with their options that take a value. */
+const WRAPPERS = new Map([
+  ...['rtk', 'proxy', 'command', 'nohup', 'call', 'winpty', 'setsid', '&', '{', '!', 'if', 'then', 'elif', 'else', 'while', 'until', 'do'].map((name) => [name, []]),
+  ['env', ['-u', '--unset', '-C', '--chdir']],
+  ['exec', ['-a']],
+  ['nice', ['-n', '--adjustment']],
+  ['stdbuf', ['-i', '-o', '-e']],
+  ['sudo', ['-u', '--user', '-g', '--group', '-h', '--host', '-p', '--prompt', '-C', '-D', '--chdir', '-U', '-r', '-t', '-T']],
+  ['time', ['-f', '--format', '-o', '--output']],
+  ['timeout', ['-s', '--signal', '-k', '--kill-after']],
+]);
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'pwsh', 'powershell', 'cmd']);
 const SHELL_FLAGS = new Set(['-c', '-command', '/c', '//c']);
 const EVALUATORS = new Set(['eval', 'invoke-expression', 'iex']);
@@ -26,14 +35,16 @@ const HTTP_PROGRAMS = new Set(['curl', 'wget', 'http', 'https', ...POWERSHELL_WE
 const COPIERS = new Set(['cp', 'copy', 'copy-item', 'ci', 'install']);
 const CONTENT_SETTERS = new Set(['set-content', 'sc', 'add-content', 'ac']);
 const MUTATORS = new Set(['rm', 'rmdir', 'del', 'erase', 'remove-item', 'ri', 'rd', 'mv', 'move', 'move-item', 'mi',
-  'sed', 'tee', 'out-file', 'clear-content', 'rename-item', 'rni', 'truncate', 'dd', ...COPIERS, ...CONTENT_SETTERS]);
+  'sed', 'tee', 'tee-object', 'out-file', 'clear-content', 'rename-item', 'rni', 'truncate', 'dd', ...COPIERS, ...CONTENT_SETTERS]);
 /** Programs that write, move or delete the files they are given. */
-const WRITERS = new Set([...MUTATORS, 'new-item', 'ni', 'touch', 'ren', 'unlink', 'shred', 'ln']);
+const WRITERS = new Set([...MUTATORS, 'new-item', 'ni', 'touch', 'ren', 'unlink', 'shred', 'ln', 'set-item', 'export-csv', 'export-clixml']);
 /** Programs that print the files they are given; `read` is the reader of the `rtk` wrapper. */
 const READERS = new Set(['cat', 'type', 'head', 'tail', 'less', 'more', 'get-content', 'gc', 'read', 'nl', 'tac', 'bat', 'strings', 'xxd', 'od', 'base64']);
 const POWERSHELL_SWITCHES = ['recurse', 'force', 'whatif', 'confirm', 'passthru', 'nonewline', 'append', 'noclobber', 'verbose', 'debug',
   'asbytestream', 'usebasicparsing', 'skipcertificatecheck', 'allowunencryptedauthentication', 'usedefaultcredentials',
   'disablekeepalive', 'resume', 'skiphttperrorcheck', 'skipheadervalidation', 'noproxy', 'container'];
+/** PowerShell parameters whose value is not a path that the command writes or reads. */
+const POWERSHELL_TEXT_PARAMETERS = ['value', 'exclude', 'include', 'filter', 'itemtype', 'encoding', 'erroraction', 'inputobject'];
 // Options of curl and wget that take a value: without them, the value would be read as a host.
 const CURL_OPTIONS = {
   short: 'AbcCdDeEFhHKmoPQrtTuUwxXyYz',
@@ -44,8 +55,10 @@ const CURL_OPTIONS = {
     '--max-filesize', '--max-redirs', '--unix-socket', '--noproxy', '--proxy', '--preproxy', '--proxy-user', '--socks5', '--socks5-hostname',
     '--socks4', '--socks4a', '--oauth2-bearer', '--ciphers', '--stderr', '--trace', '--trace-ascii', '--variable', '--url', '--url-query',
     '--time-cond', '--aws-sigv4', '--proto', '--proto-default', '--tls-max', '--keepalive-time', '--speed-limit', '--speed-time',
-    '--continue-at', '--netrc-file']),
-  outputs: new Set(['-o', '--output', '-D', '--dump-header', '-c', '--cookie-jar', '--stderr', '--trace', '--trace-ascii']),
+    '--continue-at', '--netrc-file', '--hsts', '--alt-svc', '--etag-save', '--etag-compare', '--doh-url', '--crlfile', '--pinnedpubkey',
+    '--request-target', '--rate', '--expect100-timeout', '--happy-eyeballs-timeout-ms', '--local-port', '--create-file-mode', '--curves',
+    '--tls13-ciphers', '--proxy-header', '--proxy-cacert', '--proxy-cert', '--proxy-key', '--proto-redir', '--dns-servers', '--engine', '--libcurl']),
+  outputs: new Set(['-o', '--output', '--output-dir', '--hsts', '--alt-svc', '--etag-save', '--libcurl', '-D', '--dump-header', '-c', '--cookie-jar', '--stderr', '--trace', '--trace-ascii']),
   inputs: new Set(['-T', '--upload-file', '-K', '--config', '--key', '-E', '--cert', '--netrc-file']),
   hosts: new Set(['--url', '-x', '--proxy', '--preproxy', '--socks5', '--socks5-hostname', '--socks4', '--socks4a']),
 };
@@ -55,11 +68,15 @@ const WGET_OPTIONS = {
     '--body-data', '--body-file', '--method', '--timeout', '--tries', '--wait', '--user-agent', '--user', '--password', '--referer',
     '--level', '--accept', '--reject', '--domains', '--input-file', '--execute', '--load-cookies', '--save-cookies', '--ca-certificate',
     '--certificate', '--private-key', '--limit-rate', '--quota', '--base']),
-  outputs: new Set(['-O', '--output-document', '-o', '--output-file', '-a', '--append-output', '--save-cookies']),
+  outputs: new Set(['-P', '--directory-prefix', '-O', '--output-document', '-o', '--output-file', '-a', '--append-output', '--save-cookies']),
   inputs: new Set(['--post-file', '--body-file', '-i', '--input-file', '--load-cookies', '--private-key', '--certificate']),
   hosts: new Set(),
 };
-const NODE_VALUE_OPTIONS = new Set(['-r', '--require', '--import', '--loader', '--experimental-loader', '-C', '--conditions']);
+const NODE_VALUE_OPTIONS = new Set(['-r', '--require', '--import', '--loader', '--experimental-loader', '-C', '--conditions',
+  '--input-type', '--env-file', '--env-file-if-exists', '--title', '--max-old-space-size', '--max-semi-space-size', '--stack-trace-limit',
+  '--test-name-pattern', '--test-skip-pattern', '--test-reporter', '--test-reporter-destination', '--test-concurrency', '--test-timeout',
+  '--test-shard', '--watch-path', '--icu-data-dir', '--openssl-config', '--redirect-warnings', '--trace-event-categories',
+  '--unhandled-rejections', '--dns-result-order', '--disable-warning', '--inspect-port', '--diagnostic-dir', '--secure-heap']);
 const PAID_HOSTS = /(^|\.)(openai\.com|openai\.azure\.com|anthropic\.com|mistral\.ai|cohere\.(ai|com)|groq\.com|openrouter\.ai|together\.(ai|xyz)|perplexity\.ai|deepseek\.com|x\.ai|fireworks\.ai|replicate\.com|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com)$/i;
 const CONVENTIONAL = /^(feat|fix|docs|chore|refactor|test|ci|build|perf|style|revert)(\([^)\s]+\))?!?: \S/;
 const PUSH_VALUE_OPTIONS = new Set(['-o', '--push-option', '--receive-pack', '--exec', '--repo']);
@@ -107,8 +124,20 @@ function parseCommands(command, powershell = false) {
       } else word += char;
       continue;
     }
+    const ansiQuoted = !powershell && /^\$'((?:[^'\\]|\\[\s\S])*)'/.exec(char === '$' && next === "'" ? text.slice(index) : '');
+    if (ansiQuoted) {
+      word = (word ?? '') + ansiQuoted[1].replace(/\\([\s\S])/g, '$1');
+      index += ansiQuoted[0].length - 1;
+      continue;
+    }
     if (char === "'" || char === '"') { quote = char; word ??= ''; continue; }
-    if (char === escape && next !== undefined && (powershell || /[\s"'\\$<>()]/.test(next))) {
+    const continuation = char === escape ? /^\r?\n/.exec(text.slice(index + 1, index + 3)) : null;
+    if (continuation) {
+      if (powershell) pushWord();
+      index += continuation[0].length;
+      continue;
+    }
+    if (char === escape && next !== undefined && (powershell || /[\s"'\\$<>();]/.test(next))) {
       word = (word ?? '') + next;
       index++;
       continue;
@@ -151,10 +180,19 @@ function unwrap(words) {
     const variable = /^\$[\w:]+(\+?=)?/.exec(rest[0]);
     if (variable?.[1]) rest = [rest[0].slice(variable[0].length), ...rest.slice(1)].filter(Boolean);
     else if (variable && /^\+?=$/.test(rest[1] ?? '')) rest = rest.slice(2);
-    else if (/^[A-Za-z_]\w*=/.test(rest[0]) || WRAPPERS.has(programName(rest[0]))) rest = rest.slice(1);
+    else if (/^[A-Za-z_]\w*=/.test(rest[0])) rest = rest.slice(1);
+    else if (WRAPPERS.has(programName(rest[0]))) rest = afterWrapper(rest);
     else break;
   }
   return rest;
+}
+
+/** The words that follow a wrapper, its options and, for `timeout`, its duration. */
+function afterWrapper(words) {
+  const name = programName(words[0]);
+  let index = 1;
+  while (index < words.length && words[index].startsWith('-')) index += WRAPPERS.get(name).includes(words[index]) ? 2 : 1;
+  return words.slice(name === 'timeout' ? index + 1 : index);
 }
 
 function currentBranch(directory) {
@@ -233,8 +271,7 @@ function judgePush(args, directory, verdict, deps) {
     let destination = (spec.replace(/^\+/, '').includes(':') ? spec.replace(/^\+/, '').split(':').pop() : spec.replace(/^\+/, ''));
     destination = destination.replace(/^refs\/heads\//, '').replace(/^heads\//, '');
     if (destination === 'HEAD' || destination === '@') destination = deps.branch(directory);
-    const isGlob = /[*?[]/.test(destination);
-    if (PROTECTED_BRANCHES.includes(destination) || (isGlob && PROTECTED_BRANCHES.some((name) => globToRegExp(destination).test(name)))) {
+    if (PROTECTED_BRANCHES.includes(destination) || globMatches(destination, PROTECTED_BRANCHES)) {
       verdict.refuse(`Push direct vers ${destination} refusé : passer par une branche thématique et une PR.`);
     }
   }
@@ -338,16 +375,20 @@ function httpArguments(program, args) {
         if (file) reads.push(file);
       }
     };
+    let remoteName = program === 'wget'; // the file takes the last segment of the address
     for (let index = 0; index < args.length; index++) {
       const arg = args[index];
       if (arg.startsWith('--')) {
         const [name] = arg.split('=', 1);
+        if (name.startsWith('--remote-name')) remoteName = true;
         if (options.long.has(name)) record(name, arg.includes('=') ? arg.slice(name.length + 1) : args[++index]);
       } else if (arg.startsWith('-') && arg.length > 1) {
         const letter = [...arg].findIndex((char, position) => position > 0 && options.short.includes(char));
+        if (program === 'curl' && arg.slice(0, letter > 0 ? letter : undefined).includes('O')) remoteName = true;
         if (letter > 0) record(`-${arg[letter]}`, arg.slice(letter + 1) || args[++index]);
       } else urls.push(arg);
     }
+    if (remoteName) writes.push(...urls.map((url) => path.posix.basename(url.replace(/[?#].*$/s, ''))));
   }
   reads.push(...urls.filter((url) => /^file:/i.test(url ?? '')));
   return { urls: urls.filter(Boolean), writes: writes.filter(Boolean), reads: reads.filter(Boolean) };
@@ -429,12 +470,37 @@ function targetsConfiguration(word, cwd) {
   return segments.includes('.claude') && (child === undefined || globMatches(child, ['hooks', 'settings.json', 'settings.local.json']));
 }
 
-/** Path operands of a command: options removed, values of `-Name:value`, `--name=value` and `of=value` kept. */
+/** Arguments without the PowerShell parameters whose value is a text (`-Value`, `-Exclude a, b`). */
+function withoutTextParameters(args) {
+  const kept = [];
+  for (let index = 0; index < args.length; index++) {
+    const option = /^-([A-Za-z]+)(:.*)?$/s.exec(args[index]);
+    const name = option?.[1].toLowerCase();
+    if (!name || !POWERSHELL_TEXT_PARAMETERS.some((known) => known.startsWith(name))) { kept.push(args[index]); continue; }
+    if (!option[2]) index++;
+    while (args[index]?.endsWith(',')) index++;
+  }
+  return kept;
+}
+
+/** Path operands of a command: options removed, values of `-Path:value`, `--target-directory=value` and `of=value` kept. */
 function pathOperands(args, powershell) {
-  return args
-    .map((arg) => arg.replace(/^(-[\w-]+[:=]|[io]f=)/, ''))
+  return (powershell ? withoutTextParameters(args) : args)
+    .map((arg) => arg.replace(powershell ? /^-[A-Za-z]+:/ : /^(--target-directory=|[io]f=)/, ''))
     .filter((arg) => arg && !arg.startsWith('-'))
     .flatMap((arg) => (powershell ? arg.split(',').filter(Boolean) : [arg]));
+}
+
+/** Files of a `sed` command: its script is not a path. */
+function sedFiles(args) {
+  const files = [];
+  let script = false;
+  for (let index = 0; index < args.length; index++) {
+    if (/^(-[A-Za-z]*[ef]|--expression|--file)$/.test(args[index])) { script = true; index++; }
+    else if (/^(-e|-f|--expression=|--file=)/.test(args[index])) script = true;
+    else if (args[index] && !args[index].startsWith('-')) files.push(args[index]);
+  }
+  return script ? files : files.slice(1);
 }
 
 function copyDestination(args, powershell) {
@@ -451,12 +517,14 @@ const editsInPlace = (args) => args.some((arg) => /^-[A-Za-z]*i/.test(arg) || ar
 
 /** Files that a git command writes, moves or deletes in the working tree. */
 function gitWrites(words, cwd) {
-  const { sub, args } = parseGit(words, cwd);
+  const { sub, args, directory } = parseGit(words, cwd);
+  // `git -C <directory>` resolves its paths from that directory.
+  const fromCwd = (file) => (directory === cwd ? file : path.relative(cwd, path.resolve(directory, file.replace(/\\/g, '/'))) || '.');
   const output = gitOutput({ sub, args });
-  if (output) return [output];
+  if (output) return [fromCwd(output)];
   const indexOnly = (sub === 'rm' && args.includes('--cached'))
     || (sub === 'restore' && args.some((arg) => arg === '--staged' || arg === '-S') && !args.some((arg) => arg === '--worktree' || arg === '-W'));
-  return ['rm', 'mv', 'checkout', 'restore'].includes(sub) && !indexOnly ? pathOperands(args, false) : [];
+  return ['rm', 'mv', 'checkout', 'restore'].includes(sub) && !indexOnly ? pathOperands(args, false).map(fromCwd) : [];
 }
 
 /** Files that a simple command writes and reads, as far as its arguments name them. */
@@ -471,7 +539,7 @@ function fileAccess(program, words, redirections, http, cwd, powershell) {
   } else if (CONTENT_SETTERS.has(program)) {
     const { value, positional } = parsePowershell(args);
     writes.push(...pathOperands([value('path', 'literalpath') ?? positional[0] ?? ''], true));
-  } else if (program === 'sed' && !editsInPlace(args)) reads.push(...operands);
+  } else if (program === 'sed') (editsInPlace(args) ? writes : reads).push(...sedFiles(args));
   else if (program === 'git') writes.push(...gitWrites(words, cwd));
   else if (WRITERS.has(program)) writes.push(...operands);
   else if (READERS.has(program)) reads.push(...operands);
@@ -497,7 +565,7 @@ function judgeAdrMutation(program, words, redirected, verdict, environment) {
   let mutates = redirected.some(isAdrPath);
   if (COPIERS.has(program)) mutates ||= isAdrPath(destination ?? '');
   else if (program === 'sed') mutates ||= editsInPlace(operands);
-  else if (program === 'git') mutates ||= ['rm', 'mv'].includes(operands.find((word) => !word.startsWith('-')));
+  else if (program === 'git') mutates ||= ['rm', 'mv'].includes(parseGit(words, '').sub);
   else mutates ||= MUTATORS.has(program);
   const allowed = authorizedAdrs(environment);
   const decided = targets.every((target) => allowed.some((id) => normalizePath(target).includes(id.toLowerCase())));
@@ -514,13 +582,18 @@ function judgeSimple(command, cwd, verdict, deps, powershell, raw, depth) {
   judgeAdrMutation(program, unwrapped, command.writes, verdict, deps.environment);
   if (!unwrapped.length) return;
   if (SHELLS.has(program) && depth < 3) {
-    const flag = unwrapped.findIndex((word) => SHELL_FLAGS.has(word.toLowerCase()));
+    const posix = !/^(p|cmd)/.test(program);
+    const flag = unwrapped.findIndex((word) => SHELL_FLAGS.has(word.toLowerCase()) || (posix && /^-[a-z]+c$/.test(word)));
     if (flag >= 0 && unwrapped[flag + 1]) {
       // PowerShell and cmd run all the remaining words, a POSIX shell only the first one.
-      const text = /^(p|cmd)/.test(program) ? unwrapped.slice(flag + 1).join(' ') : unwrapped[flag + 1];
+      const text = posix ? unwrapped[flag + 1] : unwrapped.slice(flag + 1).join(' ');
       judgeText(text, cwd, verdict, deps, program.startsWith('p'), text, depth + 1);
       return;
     }
+  }
+  if (program === 'find' && depth < 3) {
+    const start = unwrapped.findIndex((word) => /^-(exec|ok)(dir)?$/.test(word));
+    if (start >= 0) judgeSimple({ words: unwrapped.slice(start + 1), writes: [], reads: [] }, cwd, verdict, deps, powershell, raw, depth + 1);
   }
   if (EVALUATORS.has(program) && depth < 3) {
     const text = unwrapped.slice(1).filter((word) => word.toLowerCase() !== '-command').join(' ');
@@ -537,7 +610,13 @@ function judgeSimple(command, cwd, verdict, deps, powershell, raw, depth) {
 }
 
 function judgeText(text, cwd, verdict, deps, powershell, raw, depth) {
-  for (const command of parseCommands(text, powershell)) judgeSimple(command, cwd, verdict, deps, powershell, raw, depth);
+  for (const command of parseCommands(text, powershell)) {
+    try {
+      judgeSimple(command, cwd, verdict, deps, powershell, raw, depth);
+    } catch {
+      // fail open for this command only: the verdict on the others stands
+    }
+  }
 }
 
 /**

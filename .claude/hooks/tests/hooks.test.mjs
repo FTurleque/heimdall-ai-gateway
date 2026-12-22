@@ -210,6 +210,45 @@ test('Shell: --output of git diff, log and show is confirmed, the other options 
   }
 });
 
+test('Shell: a sed script and the values of -Value or -Exclude are not paths', () => {
+  expectAll(null, bash, ["sed 's/.*//' README.md", "ls | sed 's/.*\\///'", `sed -i 's/foo/${DOTENV}/' README.md`, "sed -n -e 's/a/.*/' f.txt",
+    `cp -r . copie --exclude=${DOTENV}`]);
+  expectAll('deny', bash, [`sed -n -e 's/a/b/' ${DOTENV}`, `sed --in-place 's/a/b/' ${DOTENV}`]);
+  expectAll(null, powershell, [`New-Item -ItemType File -Path notes.txt -Value "${DOTENV}"`, "New-Item notes.txt -Value '.claude/settings.json'",
+    `Copy-Item src dst -Recurse -Exclude ${DOTENV}`, 'Copy-Item src dst -Exclude a.key, b.key', `Remove-Item out\\* -Recurse -Exclude:${DOTENV}`]);
+  expectAll('deny', powershell, [`New-Item -Value a -Path ${DOTENV}`, `Remove-Item -Exclude a ${DOTENV}`]);
+});
+
+test('Shell: a line continuation, a wrapper or a grouped option does not hide a command', () => {
+  expectAll('ask', bash, ['node \\\n -e "1"', 'gh pr \\\n checkout 3', 'git \\\n diff --output=x.patch', 'cp x.json .claude/settings.json \\\n',
+    'timeout 5 node -e "1"', 'timeout -k 1 30 curl exemple.org', 'winpty python -c "1"', 'env -i A=b node -e "1"', 'timeout 60 gh pr checkout 3']);
+  expectAll('ask', powershell, ['node `\n -e "1"', 'Copy-Item x.json `\r\n .claude\\settings.json']);
+  expectAll('deny', bash, ['git \\\n push --force origin feat/x', `timeout 5 cat ${DOTENV}`, `nice -n 5 rm ${DOTENV}`, `sudo -u x cat ${DOTENV}`,
+    `find . -name x -exec cat ${DOTENV} \\;`, 'timeout 60 git push origin main', `bash -lc "cat ${DOTENV}"`, `printf $'it\\'s'; cat ${DOTENV}`]);
+  expectAll(null, bash, ['node \\\n script.mjs', 'timeout 60 git status', 'env A=b node script.mjs', 'find . -name "*.md" -exec head -n 1 {} \\;', "printf $'a\\n'"]);
+  expectAll(null, powershell, ['node `\n script.mjs']);
+});
+
+test('Shell: git -C, download directories and Tee-Object reach the protected paths', () => {
+  expectAll('ask', bash, ['git -C .claude restore hooks', 'git -C .claude/hooks rm guard-bash.mjs', 'curl --output-dir .claude/hooks -O http://127.0.0.1/x.mjs',
+    'wget -P .claude/hooks http://127.0.0.1/x.mjs']);
+  expectAll('deny', bash, [`curl -sO http://127.0.0.1:8080/${DOTENV}`, `git -C . rm ${PROPOSED}`]);
+  expectAll('ask', powershell, ["'a' | Tee-Object .claude\\settings.json"]);
+  expectAll('deny', powershell, [`'a' | Tee-Object -FilePath ${DOTENV}`]);
+  expectAll(null, bash, ['git -C docs restore README.md', 'curl -O http://127.0.0.1:8080/x.json', 'wget -P sortie http://127.0.0.1/x.json']);
+  expectAll(null, powershell, ["'a' | Tee-Object sortie.txt"]);
+});
+
+test('Shell: options that take a value hide neither inline code nor a local host', () => {
+  expectAll('ask', bash, ['node --input-type module -e "1"', 'node --max-old-space-size 4096 -e "1"']);
+  expectAll(null, bash, ['node --import ./x.mjs script.mjs', 'curl -sI --hsts h.txt http://127.0.0.1:8080', 'curl --etag-save etag.txt localhost:8080']);
+});
+
+test('Shell: an unreadable push pattern does not cancel the refusal of another command', () => {
+  assert.equal(verdict(bash(`cat ${DOTENV}; git push origin 'a['`)), 'deny');
+  assert.equal(bash("git push origin 'a['"), null);
+});
+
 test('splitCommands: separators, quotes and comments', () => {
   assert.deepEqual(splitCommands('echo a>b 2>&1; cat <c'), [['echo', 'a'], ['cat']]);
   assert.deepEqual(splitCommands('git add . && git commit -m "a b"; echo ok | cat # git push'), [['git', 'add', '.'], ['git', 'commit', '-m', 'a b'], ['echo', 'ok'], ['cat']]);
