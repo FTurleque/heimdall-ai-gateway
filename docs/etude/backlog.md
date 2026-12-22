@@ -55,7 +55,7 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-18 | [arbitrage-extensions](../../openspec/changes/arbitrage-extensions/tasks.md) | Après H-13 et H-14 |
 | H-19 | [etude-delegation-locale, archivé](../../openspec/changes/archive/2026-12-17-etude-delegation-locale/tasks.md) | Terminé : arrêt retenu le 17 décembre 2026, archivé le même jour ([rapport](../benchmarks/h19/rapport.md)) |
 | H-20 | [strategie-de-prompt, archivé](../../openspec/changes/archive/2026-12-18-strategie-de-prompt/tasks.md) | Terminé : fusionné le 18 décembre 2026 ([PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32), [rapport H-20](../benchmarks/h20/rapport.md)) ; lecture du manifeste fixée par ARCH-006, accepté le 17 décembre 2026 |
-| H-21 | [fiabiliser-controles](../../openspec/changes/fiabiliser-controles/tasks.md) | Terminé : fusionné le 22 décembre 2026 ([PR 54](https://github.com/FTurleque/heimdall-ai-gateway/pull/54)) ; non archivé |
+| H-21 | [fiabiliser-controles, archivé](../../openspec/changes/archive/2026-12-22-fiabiliser-controles/tasks.md) | Terminé : fusionné le 22 décembre 2026 ([PR 54](https://github.com/FTurleque/heimdall-ai-gateway/pull/54)), archivé le même jour |
 | H-22 | [garde-fous-assistants](../../openspec/changes/garde-fous-assistants/tasks.md) | Sans dépendance |
 | H-23 | [durcir-conteneurs](../../openspec/changes/durcir-conteneurs/tasks.md) | Sans dépendance ouverte |
 | H-24 | [mutualiser-banc](../../openspec/changes/mutualiser-banc/tasks.md) | Après H-23 |

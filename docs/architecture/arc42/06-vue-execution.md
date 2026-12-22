@@ -1,7 +1,7 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.5.0  
-> **LastUpdate** : 2026-12-18  
+> **Version** : 1.5.1  
+> **LastUpdate** : 2026-12-22  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
 Les scénarios 6.1 à 6.5 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est réalisé sur moteur simulé seulement, sans essai avec un Ollama réel ; ses participants portent les noms du [chapitre 3](03-contexte-perimetre.md), et les composants qui l'exécutent sont ceux de la vue « Vecteurs » du [chapitre 5](05-vue-blocs.md#vecteurs).
@@ -154,6 +154,8 @@ sequenceDiagram
 
 Une panne du chargement ou de l'échauffement est journalisée quand l'état change, sans contenu. L'échauffement occupe la place active : une demande arrivée pendant ce temps attend en file.
 
+À l'arrêt du service, `ModelKeeper` interrompt son travail et en attend la fin 2 s au plus : un moteur bloqué ne retient pas l'arrêt. Au-delà, il journalise un avertissement sans contenu.
+
 ## 6.5 Abandon du client
 
 En file, la demande est retirée. Pendant l'appel, la passerelle interrompt le transport vers Ollama et rend le permis à la fin locale du traitement. Une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
@@ -203,5 +205,5 @@ Le lot entier, recherche de position comprise, occupe une place d'admission. L'a
 | Vecteurs : ordre des contrôles | `VectorResource.java`, `EmbedUseCase.java`, `OllamaEmbeddings.java`, `VectorBatch.java` (dans `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
 | Vecteurs : refus, signature, dépassement du contexte | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), [`VectorBatchTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorBatchTest.java), [`VectorSignatureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorSignatureTest.java), moteur simulé. Vrai Ollama, dépassement réel du contexte, durée d'un lot maximal : `Non déterminé` |
 | Refus et pannes | `SummaryContractTest`, `EnginePolicyTest`, [contrôles M0](../../benchmarks/m0/controls.json), [mesures M1](../../benchmarks/m1/mesures-passerelle.md) |
-| Chargement et disponibilité | `ModelKeeper.java`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md#disponibilité) |
+| Chargement, disponibilité et arrêt | `ModelKeeper.java`, [`ModelKeeperTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelKeeperTest.java), [mesures M1](../../benchmarks/m1/mesures-passerelle.md#disponibilité) |
 | Collecte poursuivie par ARGOS | [Recette avec ARGOS](../../benchmarks/m1/recette-argos.md) : passerelle arrêtée, une ARGOS d'essai collecte, crée les impacts et l'alerte, sans appeler un autre moteur ; l'installation du porteur n'est pas essayée |
