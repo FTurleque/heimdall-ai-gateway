@@ -24,6 +24,13 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 | H-18 | M3 | Arbitrer interface web et extensions NEXUS et MORPHEUS | 13,14 | Décision séparée par usage avec preuve de bénéfice et mode autonome |
 | H-19 | Étude | Mesurer la délégation locale depuis Claude Code | 10 | Rapport A, B, C et charge mixte, décision de poursuite ou d'arrêt |
 | H-20 | M1+ | Appliquer la stratégie de prompt des profils | 10 | PRS-01 à PRS-07 prouvés |
+| H-21 | Audit | Fiabiliser les contrôles : mutation, tests, versions figées, confidentialité | — | Cinq constats AUD clos, `mvn verify -Pmutation` au seuil |
+| H-22 | Audit | Aligner les garde-fous du shell sur ceux de l’édition | — | Un cas bloquant et un cas passant par règle |
+| H-23 | Audit | Épingler, borner et protéger le profil Compose ; déclarer les droits du dépôt | 10 | DPL-01 à DPL-03 prouvés, recette Compose rejouée |
+| H-24 | Audit | Tester puis mutualiser le mécanisme commun du banc | 23 | Une définition par utilitaire, recettes H-10 aux mêmes statuts |
+| H-25 | Audit | Réévaluer ARCH-004, factoriser l’entrée et borner la lecture | 12,21 | ENT-01, ENT-02 et VEC-06 prouvés |
+| H-26 | Audit | Aligner états, risques et scénarios sur les preuves | 21,25 | Aucune affirmation contredite par un rapport |
+| H-27 | Audit | Compléter les références et l’outillage documentaire | 23,25,26 | Configuration documentée, registre conforme à sa décision |
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
@@ -48,5 +55,14 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-18 | [arbitrage-extensions](../../openspec/changes/arbitrage-extensions/tasks.md) | Après H-13 et H-14 |
 | H-19 | [etude-delegation-locale, archivé](../../openspec/changes/archive/2026-12-17-etude-delegation-locale/tasks.md) | Terminé : arrêt retenu le 17 décembre 2026, archivé le même jour ([rapport](../benchmarks/h19/rapport.md)) |
 | H-20 | [strategie-de-prompt, archivé](../../openspec/changes/archive/2026-12-18-strategie-de-prompt/tasks.md) | Terminé : fusionné le 18 décembre 2026 ([PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32), [rapport H-20](../benchmarks/h20/rapport.md)) ; lecture du manifeste fixée par ARCH-006, accepté le 17 décembre 2026 |
+| H-21 | [fiabiliser-controles](../../openspec/changes/fiabiliser-controles/tasks.md) | Sans dépendance |
+| H-22 | [garde-fous-assistants](../../openspec/changes/garde-fous-assistants/tasks.md) | Sans dépendance |
+| H-23 | [durcir-conteneurs](../../openspec/changes/durcir-conteneurs/tasks.md) | Sans dépendance ouverte |
+| H-24 | [mutualiser-banc](../../openspec/changes/mutualiser-banc/tasks.md) | Après H-23 |
+| H-25 | [borner-passerelle](../../openspec/changes/borner-passerelle/tasks.md) | Après H-21, H-12 et décision du propriétaire sur la réévaluation d’ARCH-004 |
+| H-26 | [aligner-etat-projet](../../openspec/changes/aligner-etat-projet/tasks.md) | Après H-21 et H-25 |
+| H-27 | [completer-references](../../openspec/changes/completer-references/tasks.md) | Après H-23, H-25 et H-26 |
+
+H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`.
 
 **Ordre de départ** — H-01, H-02 puis H-03. Après arbitrage, H-09 peut progresser en parallèle de H-04. Reporter tout engagement de délai jusqu’à l’inventaire des dépendances et des intervenants.
