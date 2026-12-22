@@ -11,7 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { parameters, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
 import { findJava, resolveExecutable, startProcess, startSampler } from './src/processes.mjs';
-import { ARGOS_SCHEMA, CGROUP_FILES, argosMessage, cgroupUsage, containerLimits, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, resourceVerdict, verdict } from './src/qualification.mjs';
+import { ARGOS_SCHEMA, CGROUP_FILES, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls, engineRequests, followed, hostileReviews, isOpaqueId, leakedSecrets, resourceVerdict, verdict } from './src/qualification.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { percentile } from './src/stats.mjs';
 
@@ -251,6 +251,11 @@ async function composeProfile() {
     await untilReady(url).catch((error) => { dropAll(); throw error; });
   }
   const exec = (service, args, input) => compose(['exec', '-T', service, ...args], { env, input });
+  const remotesOf = (service, moment) => {
+    const remotes = containerRemotes((args) => exec(service, args));
+    if (!remotes) undetermined(`Connexions du conteneur ${service}, ${moment}`, 'lecture de /proc/net/tcp et de /proc/net/tcp6 dans le conteneur');
+    return remotes;
+  };
   const logOf = (service, since) => compose(['logs', '--no-color', ...(since ? ['--since', since] : []), service], { env }).stdout;
   const engineCalls = async (service = 'ollama') => countEngineCalls(logOf(service));
   return {
@@ -268,8 +273,7 @@ async function composeProfile() {
     }),
     logs: async () => ['heimdall', 'heimdall-sim', 'heimdall-sans-client', 'heimdall-cloud-actif', 'ollama', 'simulateur'].map((service) => logOf(service)),
     sockets: async () => ({
-      passerelle_sim: [...new Set(establishedRemotes(exec('heimdall-sim', ['cat', '/proc/net/tcp']).stdout))],
-      simulateur: [...new Set(establishedRemotes(exec('simulateur', ['cat', '/proc/net/tcp']).stdout))],
+      passerelle_sim: remotesOf('heimdall-sim', 'pendant T04'), simulateur: remotesOf('simulateur', 'pendant T04'),
     }),
     stopEngine: async () => { compose(['stop', 'ollama'], { env }); },
     // Whole stack removed and recreated: the compute cache and the weights live in volumes, so the second start is warm.
@@ -305,10 +309,9 @@ async function composeProfile() {
       const cells = line.split(/\s{2,}/);
       return { contexte: Number(cells[4]) || null, memoire: cells[2] ?? null, processeur: cells[3] ?? null };
     },
-    isolation: async () => {
+    isolation: async (moment) => {
       const inspect = (name) => JSON.parse(docker(['inspect', `${PROJECT}-${name}`]).stdout)[0];
       const net = (name) => JSON.parse(docker(['network', 'inspect', `${PROJECT}_${name}`]).stdout)[0];
-      const remotes = (service) => [...new Set(establishedRemotes(exec(service, ['cat', '/proc/net/tcp']).stdout))];
       const summary = (name) => {
         const item = inspect(name);
         return { utilisateur: item.Config.User || 'root', capacites_retirees: item.HostConfig.CapDrop, lecture_seule: item.HostConfig.ReadonlyRootfs, ports: Object.entries(item.NetworkSettings.Ports).map(([port, bindings]) => `${port}->${publishedOn(bindings)}`) };
@@ -316,7 +319,7 @@ async function composeProfile() {
       return {
         reseaux: Object.fromEntries(['clients', 'inference'].map((name) => [name, { interne: net(name).Internal, nat_sortant_desactive: net(name).Options['com.docker.network.bridge.enable_ip_masquerade'] === 'false' }])),
         passerelle: summary('heimdall-1'), moteur: summary('ollama-1'),
-        connexions_passerelle: remotes('heimdall'), connexions_moteur: remotes('ollama'),
+        connexions_passerelle: remotesOf('heimdall', moment), connexions_moteur: remotesOf('ollama', moment),
       };
     },
     containerHost: 'host.docker.internal', listenAddress: '0.0.0.0 dans le conteneur, 127.0.0.1 publié',
@@ -470,7 +473,10 @@ async function t04(p) {
     demande_apres_annulation: { statut: after.status, attente_ms: after.queueMs },
     connexions_pendant_la_requete: sockets,
   };
-  if (sockets) result.connexions_toutes_privees = Object.values(sockets).flat().every((remote) => isPrivate(remote.split(':')[0]));
+  if (sockets) {
+    result.connexions_toutes_privees = allPrivate(sockets) ?? 'indéterminé';
+    if (Object.values(sockets).some((remotes) => remotes?.length === 0)) undetermined('Connexions pendant T04', 'relevé non vide des deux côtés : une requête est en vol');
+  }
   result.verdict = refusedAtOnce.length === 1 && waitExpired.length === 4 && deadline.length === 1 && stats.recus === 1 && stats.annules === 1
     && after.status === 200 && (after.queueMs ?? 9999) < 200 ? 'réussi' : 'échoué';
   return result;
@@ -603,11 +609,11 @@ try {
   record('T10', await t10(p));
   await p.startGateway();
   record('adresse_ecoute', await listening(p));
-  report.isolation_moteur_actif = await p.isolation();
+  report.isolation_moteur_actif = await p.isolation('moteur actif');
   record('isolation_moteur_actif', report.isolation_moteur_actif);
   const real = await t05Real(p);
   record('T05_moteur_reel_arrete', real);
-  report.isolation_moteur_arrete = await p.isolation();
+  report.isolation_moteur_arrete = await p.isolation('moteur arrêté');
   record('isolation_moteur_arrete', report.isolation_moteur_arrete);
   record('retour_du_moteur', { prete_apres_ms: await p.restartEngine() });
   await p.stopSimulator?.();

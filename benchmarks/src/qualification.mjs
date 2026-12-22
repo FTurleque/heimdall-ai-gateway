@@ -36,20 +36,55 @@ export const isOpaqueId = (value) => typeof value === 'string' && UUID.test(valu
 /** Decodes a little-endian IPv4 address of /proc/net/tcp. */
 const ipv4 = (hex) => hex.match(/../g).reverse().map((byte) => Number.parseInt(byte, 16)).join('.');
 
-/**
- * Remote endpoints of the ESTABLISHED sockets in a /proc/net/tcp dump (state 01), as `address:port`.
- * Listening sockets and the loopback are not remote.
- */
-export function establishedRemotes(procNetTcp) {
-  return procNetTcp.split('\n').slice(1).map((line) => line.trim().split(/\s+/)).filter((fields) => fields[3] === '01')
-    .map((fields) => {
-      const [address, port] = fields[2].split(':');
-      return `${ipv4(address)}:${Number.parseInt(port, 16)}`;
-    }).filter((remote) => !remote.startsWith('127.'));
+/** /proc/net/tcp6 prints an address as four little-endian 32-bit words; an IPv4 peer of a dual-stack socket is `::ffff:a.b.c.d`. */
+const IPV4_MAPPED = '0000000000000000FFFF0000';
+
+/** Decodes an address of either table: dotted IPv4, also for a mapped one, or IPv6 in brackets. */
+function decodeAddress(hex) {
+  if (hex.length === 8) return ipv4(hex);
+  if (hex.startsWith(IPV4_MAPPED)) return ipv4(hex.slice(IPV4_MAPPED.length));
+  const bytes = hex.match(/.{8}/g).map((word) => word.match(/../g).reverse().join('')).join('');
+  // The URL parser writes the shortest form of an IPv6 address.
+  return new URL(`http://[${bytes.match(/.{4}/g).join(':')}]`).hostname;
 }
 
-/** True when an address belongs to a private range, so that it cannot be a destination beyond the local network. */
-export const isPrivate = (address) => /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address);
+const isLoopback = (address) => address.startsWith('127.') || address === '[::1]';
+const isSocketTable = (table) => /^\s*sl\s+local_address\s/.test(table ?? '');
+
+/**
+ * Distinct remote endpoints of the ESTABLISHED sockets (state 01) in the dumps of /proc/net/tcp and /proc/net/tcp6, as
+ * `address:port`. Listening sockets and the loopback are not remote. A JVM opens dual-stack sockets, which only the second
+ * file lists: when either is missing or unreadable, the result is null, never an empty list.
+ */
+export function establishedRemotes(tcp, tcp6) {
+  if (![tcp, tcp6].every(isSocketTable)) return null;
+  const sockets = [tcp, tcp6].flatMap((table) => table.split('\n').slice(1)).map((line) => line.trim().split(/\s+/)).filter((fields) => fields[3] === '01');
+  const remotes = sockets.map((fields) => fields[2].split(':')).map(([hex, port]) => [decodeAddress(hex), Number.parseInt(port, 16)]);
+  return [...new Set(remotes.filter(([address]) => !isLoopback(address)).map(([address, port]) => `${address}:${port}`))];
+}
+
+/** Remote endpoints of a container, null when a table is not read. `exec` runs a command in it and gives `{ status, stdout }`. */
+export function containerRemotes(exec) {
+  const [tcp, tcp6] = ['tcp', 'tcp6'].map((file) => exec(['cat', `/proc/net/${file}`])).map(({ status, stdout }) => (status === 0 ? stdout : null));
+  return establishedRemotes(tcp, tcp6);
+}
+
+const PRIVATE_IPV4 = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
+/** Loopback, unique local (fc00::/7) and link-local (fe80::/10) addresses. */
+const PRIVATE_IPV6 = /^\[?(::1\]?$|f[cd][\da-f]{2}:|fe[89ab][\da-f]:)/i;
+
+/** True when an address, IPv4 or IPv6 with or without brackets, is private: it cannot be a destination beyond the local network. */
+export const isPrivate = (address) => PRIVATE_IPV4.test(address) || PRIVATE_IPV6.test(address);
+
+/**
+ * Whether every connection read during a request in flight is private. Each side then holds at least one connection, so a
+ * reading that is missing or empty gives null: it did not see what it had to see. A public address is false in every case.
+ */
+export function allPrivate(readings) {
+  const groups = Object.values(readings);
+  if (groups.some((remotes) => remotes?.some((remote) => !isPrivate(remote.slice(0, remote.lastIndexOf(':')))))) return false;
+  return groups.every((remotes) => remotes?.length > 0) ? true : null;
+}
 
 const SCHEMA_RESUME = { type: 'object', properties: { resume: { type: 'string' } }, required: ['resume'] };
 export const ARGOS_SCHEMA = SCHEMA_RESUME;
