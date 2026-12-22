@@ -10,10 +10,9 @@
 // configuration, secret-looking assignments, hook tests.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ADR_DIRECTORY, FROZEN_STATUSES, adrStatus, authorizedAdrs, h10State, projectRoot, repoRelative } from './_common.mjs';
+import { ADR_DIRECTORY, FROZEN_STATUSES, adrStatus, authorizedAdrs, h10State, isAssistantConfiguration, isSecretFile, projectRoot, repoRelative } from './_common.mjs';
 
 const ADR_FILE = new RegExp(`^${ADR_DIRECTORY.replace(/\//g, '\\/')}\\/([A-Z]+-\\d{3})-[^/]+\\.md$`);
-const SECRET_FILE = /(^|\/)(\.env(\..*)?|[^/]*\.(pem|key|p12|pfx|jks))$/i;
 const GENERATED = /(^|\/)(target|node_modules)\/|^\.cache\/|^benchmarks\/work\//;
 // Same families as the `privacy` control of scripts/foundation/verify.mjs, plus provider token formats.
 const WRITTEN_PATTERNS = [
@@ -23,7 +22,6 @@ const WRITTEN_PATTERNS = [
   [/\b(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|sk-[A-Za-z0-9_-]{24,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{20,})\b/, 'jeton de fournisseur'],
 ];
 const SECRET_ASSIGNMENT = /\b(?:token|secret|password|passwd|api[_-]?key|authorization)\b["']?\s*[:=]\s*["'][^"'\s]{16,}["']/i;
-const OWN_CONFIGURATION = /^\.claude\/(settings\.json|settings\.local\.json|hooks\/)/;
 const STRUCTURAL = [
   [/(^|\/)pom\.xml$/, 'dépendance ou plugin : `04-strategie-solution.md` et un ADR si la dépendance est structurante'],
   [/(^|\/)(Dockerfile|compose[^/]*\.ya?ml)$/, 'conteneur ou déploiement : `05-vue-blocs.md`, `07-vue-deploiement.md`'],
@@ -83,7 +81,7 @@ export function evaluateEdit(event, { environment = process.env, root = projectR
   const input = event?.tool_input ?? {};
   const relative = repoRelative(input.file_path ?? input.notebook_path, event?.cwd, root);
   if (!relative) return null;
-  if (SECRET_FILE.test(relative) && !/\.env\.example$/.test(relative)) {
+  if (isSecretFile(relative)) {
     return { decision: 'deny', reason: `Écriture refusée : ${relative} est un fichier de secret ou de configuration locale ; aucun secret ne s'écrit par un assistant.` };
   }
   if (GENERATED.test(relative)) {
@@ -98,7 +96,7 @@ export function evaluateEdit(event, { environment = process.env, root = projectR
   if (/^openspec\/changes\/archive\//.test(relative)) {
     return { decision: 'ask', reason: `${relative} appartient à un changement archivé : l'historique est figé. Confirmer la modification.` };
   }
-  if (OWN_CONFIGURATION.test(relative)) {
+  if (isAssistantConfiguration(relative)) {
     return { decision: 'ask', reason: `${relative} porte les garde-fous des assistants : confirmer la modification, puis relancer \`node --test ".claude/hooks/tests/*.test.mjs"\`.` };
   }
   return null;

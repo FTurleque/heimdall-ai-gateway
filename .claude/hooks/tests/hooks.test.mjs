@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -105,7 +106,112 @@ test('Bash: destructive Git commands are confirmed, GitHub merge bypass is refus
   assert.equal(bash('git status --short'), null);
 });
 
+// Names of secret files are assembled at run time; no such file is read or written.
+const DOTENV = ['.', 'env'].join('');
+const PEM = ['cle', 'pem'].join('.');
+const powershell = (command) => bash(command, {}, 'PowerShell');
+/** Asserts the decision of each command, naming the command that fails. */
+function expectAll(decision, judge, commands) {
+  for (const command of commands) assert.equal(judge(command)?.decision ?? null, decision, command);
+}
+
+test('Shell: writing, moving or deleting a secret file is refused, its example passes', () => {
+  expectAll('deny', bash, [
+    `echo a > ${DOTENV}`, `echo a>${DOTENV}`, `echo a >> ./${DOTENV}`, `echo a >| ${DOTENV}`, `echo a &> ${DOTENV}`,
+    `cat > ${DOTENV} <<'EOF'\na=b\nEOF`, `echo a | tee -a ${DOTENV}.local`, `sed -i s/a/b/ ${DOTENV}`, `rm -f ${DOTENV}`,
+    `rm ${DOTENV}*`, `mv ${PEM} ailleurs`, `cp ${DOTENV}.example ${DOTENV}`, `cp ${DOTENV} copie.txt`, `rm certs/*.key`,
+    'rm a.p12', 'rm a.pfx', 'rm a.jks', `dd if=x of=${DOTENV}`, `touch ${DOTENV}`, `git rm ${DOTENV}`, `(rm ${DOTENV})`,
+    `for f in a; do rm ${DOTENV}; done`, `cmd /c del ${DOTENV}`, `curl -o ${DOTENV} http://127.0.0.1:8080/x`,
+    `bash -c "rm ${DOTENV}"`, `git diff --output=${DOTENV}`,
+  ]);
+  expectAll('deny', powershell, [
+    `Set-Content ${DOTENV} 'a'`, `Set-Content -Path .\\${DOTENV} -Value a`, `'a' | Out-File -FilePath:${DOTENV}`,
+    `Remove-Item docs.txt,${DOTENV}`, `Move-Item ${PEM} ailleurs`, `New-Item ${DOTENV}`, `'a' > ${DOTENV}`, `& Remove-Item ${DOTENV}`,
+  ]);
+  expectAll(null, bash, [
+    `echo a > ${DOTENV}.example`, `rm ${DOTENV}.example`, `echo "a > ${DOTENV}"`, `git commit -m "docs: décrire ${DOTENV}"`,
+    'echo a > environnement.txt', 'rm monkey.txt', 'npm test 2>&1 > /dev/null',
+  ]);
+  expectAll(null, powershell, [`Set-Content notes.txt '${DOTENV}'`, `Set-Content -Path notes.txt -Value ${DOTENV}`, `Set-Content ${DOTENV}.example a`]);
+});
+
+test('Shell: reading a secret file is refused, reading its example passes', () => {
+  expectAll('deny', bash, [`cat ${DOTENV}`, `cat ./${DOTENV} | wc -l`, `type ${PEM}`, `head -n 1 ${DOTENV}`, `tail ${DOTENV}.local`,
+    `less ${DOTENV}`, `cat < ${DOTENV}`, `rtk read ${DOTENV}`, `cat ${DOTENV}*`, `sed -n 1p ${DOTENV}`]);
+  expectAll('deny', powershell, [`Get-Content ${DOTENV}`, `gc -Path .\\${DOTENV}`, `type ${DOTENV}`, `$a = Get-Content ${DOTENV}`, `(Get-Content ${DOTENV}) -join ','`]);
+  expectAll('deny', bash, [`curl -d @${DOTENV} localhost:8080`, `curl -F "f=@${DOTENV};type=text/plain" localhost:8080`, `curl -T ${PEM} localhost:8080`]);
+  expectAll(null, bash, ['curl -d "adresse=a@b.key" localhost:8080', `cat ${DOTENV}.example`, 'cat README.md', 'head -n 1 docs/environnement.md', `ls ${DOTENV}`]);
+  expectAll(null, powershell, [`Get-Content ${DOTENV}.example`, 'Get-Content README.md']);
+});
+
+test('Shell: a refusal names the path and never the written content', () => {
+  const { reason } = powershell(`Set-Content ${DOTENV} 'valeur-fictive'`);
+  assert.ok(reason.includes(DOTENV));
+  assert.doesNotMatch(reason, /valeur-fictive/);
+});
+
+test('Shell: writing to the hooks or the settings is confirmed, reading them passes', () => {
+  expectAll('ask', bash, [
+    'echo {} > .claude/settings.json', 'echo {} >> .claude/settings.local.json', 'sed -i s/a/b/ .claude/hooks/rules-bash.mjs',
+    'rm .claude/hooks/guard-bash.mjs', 'rm -rf .claude/hooks', 'rm -rf .claude', 'rm .claude/settings*', 'mv .claude/hooks ailleurs',
+    'cp x.json .claude/settings.json', 'cp settings.json .claude/', 'tee .claude/agents/../hooks/x.mjs', 'git restore .claude/hooks/rules-bash.mjs',
+    'git checkout main -- .claude/settings.json', 'rm "$CLAUDE_PROJECT_DIR/.claude/hooks/x.mjs"',
+  ]);
+  expectAll('ask', powershell, [
+    "Set-Content .claude\\settings.json '{}'", 'Remove-Item -Recurse .claude\\hooks', "'{}' > .claude/settings.json",
+    'Copy-Item x.json .claude\\settings.json -ErrorAction Stop', 'Copy-Item -Path x.json -Destination .claude\\hooks\\x.mjs',
+  ]);
+  const inside = evaluateCommand({ tool_name: 'Bash', tool_input: { command: 'rm guard-bash.mjs' }, cwd: HOOKS }, { branch: () => 'feat/x', environment: env() });
+  assert.equal(verdict(inside), 'ask');
+  expectAll(null, bash, [
+    'cat .claude/settings.json', 'cat .claude/hooks/rules-bash.mjs 2>/dev/null', 'cp .claude/hooks/rules-bash.mjs copie.mjs', 'sed -n 1,5p .claude/hooks/rules-bash.mjs',
+    'node --test ".claude/hooks/tests/*.test.mjs"', 'echo a > .claude/agents/x.md', 'rm .claude/worktrees/x/notes.md', 'git diff .claude/hooks',
+  ]);
+  expectAll(null, powershell, ['Get-Content .claude\\settings.json', 'Copy-Item .claude\\settings.json copie.json']);
+});
+
+test('Shell: a host without a scheme is judged like an address', () => {
+  expectAll('ask', bash, ['curl exemple.org', 'curl -sSLo page.html exemple.org/page', 'wget -O page.html exemple.org', 'curl --url exemple.org',
+    'curl -x mandataire.exemple.org http://127.0.0.1:8080', 'http GET exemple.org', 'curl 127.0.0.1.exemple.org', 'curl ftp://exemple.org/x']);
+  expectAll('ask', powershell, ['Invoke-WebRequest exemple.org', 'irm -Method Post -Uri exemple.org', 'iwr -UseBasicParsing exemple.org']);
+  expectAll('deny', bash, ['curl api.openai.com/v1/models', 'wget api.mistral.ai']);
+  expectAll('deny', powershell, ['irm -Uri api.anthropic.com/v1/messages']);
+  expectAll(null, bash, ['curl localhost:8080/q/health', 'curl -s -o page.html -H "Accept: text/html" -X POST -d a=b 127.0.0.1:8080', 'curl "[::1]:8080"',
+    'wget -O page.html localhost:8080', 'http :8080/q/health', 'http POST localhost:8080 a=b', 'curl -sf localhost:8080 2>erreurs.txt', 'curl --version']);
+  expectAll(null, powershell, ['Invoke-WebRequest localhost:8080', "irm -Method Post -Uri localhost:8080 -Body 'a.b'", "irm -Headers @{ a = 'b' } localhost:8080"]);
+});
+
+test('Shell: inline code and nc are confirmed, a script passes', () => {
+  for (const judge of [bash, powershell]) {
+    expectAll('ask', judge, ['node -e "1"', 'node --eval "1"', 'node -p 1', 'node --input-type=module -e "1"', 'python -c "1"', 'python3 -Ic "1"', 'py -3 -c "1"', 'nc exemple.org 80', 'ncat -l 8080']);
+    expectAll(null, judge, ['node script.mjs -e', 'node --test "a/*.test.mjs"', 'python script.py -c', 'python -m pytest -c x.ini', 'echo nc', 'rsync --version']);
+  }
+});
+
+test('Shell: the text of eval is judged as a command', () => {
+  expectAll('deny', bash, ['eval "git push --force origin feat/x"', 'eval git push origin main', `eval 'cat ${DOTENV}'`]);
+  expectAll('deny', powershell, ["Invoke-Expression 'git push origin main'", `iex "Get-Content ${DOTENV}"`]);
+  expectAll(null, bash, ['eval "git status"', 'eval "$(ssh-agent -s)"']);
+  expectAll(null, powershell, ["iex 'git status'"]);
+});
+
+test('Shell: gh api fields without a method are a POST, gh pr checkout is confirmed', () => {
+  for (const judge of [bash, powershell]) {
+    expectAll('ask', judge, ['gh api repos/o/r/issues -f title=x', 'gh api repos/o/r/issues -Fa=1', 'gh api repos/o/r/issues --field a=1', 'gh api repos/o/r/issues --raw-field=a=1',
+      'gh api repos/o/r/issues --input corps.json', 'gh pr checkout 12', 'gh -R o/r pr checkout 12', 'gh co 12']);
+    expectAll(null, judge, ['gh api repos/o/r/issues', 'gh api -X GET search/issues -f q=x', 'gh api --method=GET search/issues -f q=x', 'gh pr diff 12', 'gh pr view 12']);
+  }
+});
+
+test('Shell: --output of git diff, log and show is confirmed, the other options pass', () => {
+  for (const judge of [bash, powershell]) {
+    expectAll('ask', judge, ['git diff --output=x.patch', 'git log -p --output x.patch', 'git -C . show HEAD --output=x.patch']);
+    expectAll(null, judge, ['git diff --stat', 'git log --oneline -5', 'git show HEAD', 'git diff --output-indicator-new=+']);
+  }
+});
+
 test('splitCommands: separators, quotes and comments', () => {
+  assert.deepEqual(splitCommands('echo a>b 2>&1; cat <c'), [['echo', 'a'], ['cat']]);
   assert.deepEqual(splitCommands('git add . && git commit -m "a b"; echo ok | cat # git push'), [['git', 'add', '.'], ['git', 'commit', '-m', 'a b'], ['echo', 'ok'], ['cat']]);
   assert.deepEqual(splitCommands("echo 'l''ADR'", true), [['echo', "l'ADR"]]);
 });
@@ -169,8 +275,19 @@ test('Helpers: ADR status, relative paths, H-10 state', () => {
   assert.equal(adrStatus('rien'), null);
   assert.equal(repoRelative(path.join(ROOT, '.claude', 'worktrees', 'autre', 'docs', 'a.md'), '', ROOT), 'docs/a.md');
   assert.equal(repoRelative(path.join(ROOT, '..', 'ailleurs.md'), '', ROOT), null);
-  assert.ok(['closed', 'open', 'unknown'].includes(h10State(ROOT).state));
   assert.equal(h10State(path.join(ROOT, 'inexistant')).state, 'unknown');
+});
+
+test('Status page: the hook reads the H-10 state of the repository, and a page without its row is unknown', (t) => {
+  const { state, text } = h10State(ROOT);
+  assert.notEqual(state, 'unknown', `docs/project/STATUS.md : ${text}. Rétablir la ligne H-10 du tableau ou adapter h10State.`);
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'heimdall-hooks-'));
+  t.after(() => fs.rmSync(copy, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(copy, 'docs/project'), { recursive: true });
+  const page = fs.readFileSync(path.join(ROOT, 'docs/project/STATUS.md'), 'utf8');
+  const withoutRow = page.split('\n').filter((line) => !/^\|[^|]*H-10/.test(line)).join('\n');
+  fs.writeFileSync(path.join(copy, 'docs/project/STATUS.md'), withoutRow);
+  assert.equal(h10State(copy).state, 'unknown');
 });
 
 function runHook(script, event, environment = {}) {
