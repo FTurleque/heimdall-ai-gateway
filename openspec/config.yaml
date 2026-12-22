@@ -12,7 +12,7 @@ context: |
   Traitement local par défaut ; aucune bascule distante implicite (SEC-001).
   Aucun contenu métier, jeton ou corps de requête dans le dépôt, les journaux ou les rapports.
   Statut de chaque ADR : docs/architecture/arc42/09-decisions.md. Citer un ADR proposé comme [Proposition], jamais comme acquis.
-  Suivi opérationnel : docs/etude/backlog.md (H-01 à H-20), docs/project/TRACEABILITY.md.
+  Suivi opérationnel : docs/etude/backlog.md, docs/project/TRACEABILITY.md.
   Chemins cités depuis la racine du dépôt, en code, dans openspec/changes/ : l'archivage déplace les dossiers.
 
 rules:
