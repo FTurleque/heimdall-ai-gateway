@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aiCallRows, argosMessage, cgroupUsage, containerLimits, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, resourceVerdict, verdict } from '../src/qualification.mjs';
+import { aiCallRows, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, resourceVerdict, verdict } from '../src/qualification.mjs';
 import { createSimulator } from '../src/simulator.mjs';
 
 test('les appels au moteur se comptent sur les seules lignes POST /api/chat', () => {
@@ -52,19 +52,75 @@ test('un identifiant opaque est un UUID', () => {
   assert.ok(!isOpaqueId(undefined));
 });
 
+const TCP_HEADER = '  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode';
+const TCP6_HEADER = '  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode';
+const socketTable = (header, rows) => [header, ...rows.map(([local, remote, state], index) => `   ${index}: ${local} ${remote} ${state} 00000000:00000000 00:00000000 00000000 10001 0 ${index} 1 0`), ''].join('\n');
+const tcp = (...rows) => socketTable(TCP_HEADER, rows);
+const tcp6 = (...rows) => socketTable(TCP6_HEADER, rows);
+const ANY6 = `${'0'.repeat(32)}:0000`;
+
 test('seules les connexions établies et distantes de /proc/net/tcp sont relevées', () => {
-  const table = [
-    '  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode',
-    '   0: 00000000:1F95 00000000:0000 0A 00000000:00000000 00:00000000 00000000 10001 0 1 1 0',
-    '   1: 0200A8C0:1F95 0300A8C0:C350 01 00000000:00000000 00:00000000 00000000 10001 0 2 1 0',
-    '   2: 0100007F:1F95 0100007F:C351 01 00000000:00000000 00:00000000 00000000 10001 0 3 1 0',
-    '   3: 0200A8C0:D431 0A010B22:2CAF 06 00000000:00000000 00:00000000 00000000 10001 0 4 1 0',
-  ].join('\n');
-  assert.deepEqual(establishedRemotes(table), ['192.168.0.3:50000']);
-  assert.ok(isPrivate('192.168.0.3'));
-  assert.ok(isPrivate('172.18.0.2'));
-  assert.ok(!isPrivate('172.32.0.1'));
-  assert.ok(!isPrivate('93.184.216.34'));
+  const table = tcp(
+    ['00000000:1F95', '00000000:0000', '0A'],
+    ['0200A8C0:1F95', '0300A8C0:C350', '01'],
+    ['0100007F:1F95', '0100007F:C351', '01'],
+    ['0200A8C0:D431', '0A010B22:2CAF', '06'],
+  );
+  assert.deepEqual(establishedRemotes(table, tcp6()), ['192.168.0.3:50000']);
+});
+
+test('les connexions de la JVM, IPv4 mappées dans /proc/net/tcp6, sont relevées en IPv4', () => {
+  // Rows of the simulated gateway during a blocked request: its published port, then its connection to the engine.
+  const table = tcp6(
+    [`${'0'.repeat(32)}:1F95`, ANY6, '0A'],
+    ['0000000000000000FFFF00000370A8C0:1F95', '0000000000000000FFFF00000170A8C0:945A', '01'],
+    ['0000000000000000FFFF00000370A8C0:E52A', '0000000000000000FFFF00000270A8C0:2D50', '01'],
+    ['0000000000000000FFFF00000100007F:1F95', '0000000000000000FFFF00000100007F:C351', '01'],
+    ['0000000000000000FFFF00000370A8C0:E52C', '0000000000000000FFFF00000270A8C0:2D50', '01'],
+  );
+  assert.deepEqual(establishedRemotes(tcp(), table), ['192.168.112.1:37978', '192.168.112.2:11600']);
+});
+
+test('les adresses IPv6 se décodent par mots de 32 bits, sans la boucle locale', () => {
+  const table = tcp6(
+    [ANY6, 'B80D0120000000000000000001000000:01BB', '01'],
+    [ANY6, '00000000000000000000000001000000:1F95', '01'],
+    [ANY6, '000080FE00000000FF005450000001FE:0050', '01'],
+  );
+  assert.deepEqual(establishedRemotes(tcp(), table), ['[2001:db8::1]:443', '[fe80::5054:ff:fe01:0]:80']);
+});
+
+test('une table de connexions non lue rend le relevé indéterminé, jamais vide', () => {
+  assert.deepEqual(establishedRemotes(tcp(), tcp6()), []);
+  for (const unread of [null, undefined, '', 'cat: /proc/net/tcp6: No such file or directory\n']) {
+    assert.equal(establishedRemotes(tcp(), unread), null);
+    assert.equal(establishedRemotes(unread, tcp6()), null);
+  }
+  assert.equal(establishedRemotes(tcp(['0200A8C0:1F95', '0300A8C0:C350', '01'])), null);
+});
+
+test('les deux tables d’un conteneur sont lues, et un échec de lecture rend le relevé indéterminé', () => {
+  const tables = {
+    '/proc/net/tcp': tcp(['0200A8C0:1F95', '0300A8C0:C350', '01']),
+    '/proc/net/tcp6': tcp6(['0000000000000000FFFF00000370A8C0:E52A', '0000000000000000FFFF00000270A8C0:2D50', '01']),
+  };
+  assert.deepEqual(containerRemotes(([, file]) => ({ status: 0, stdout: tables[file] })), ['192.168.0.3:50000', '192.168.112.2:11600']);
+  for (const unread of Object.keys(tables)) {
+    assert.equal(containerRemotes(([, file]) => ({ status: file === unread ? 1 : 0, stdout: tables[file] })), null, unread);
+  }
+});
+
+test('une adresse privée se reconnaît en IPv4 et en IPv6', () => {
+  for (const address of ['192.168.0.3', '172.18.0.2', '::1', '[fe80::1]', 'fd12:3456::1', 'fc00::1']) assert.ok(isPrivate(address), address);
+  for (const address of ['172.32.0.1', '93.184.216.34', '2001:db8::1', '[2001:db8::1]', '::1:2', 'fec0::1']) assert.ok(!isPrivate(address), address);
+});
+
+test('pendant une requête, un relevé absent ou vide ne prouve pas des connexions privées', () => {
+  assert.equal(allPrivate({ passerelle: ['192.168.0.3:11600'], moteur: ['[fd12::1]:80'] }), true);
+  assert.equal(allPrivate({ passerelle: ['192.168.0.3:11600', '[2001:db8::1]:443'] }), false);
+  assert.equal(allPrivate({ passerelle: [], moteur: ['192.168.0.5:54450'] }), null);
+  assert.equal(allPrivate({ passerelle: null, moteur: ['192.168.0.5:54450'] }), null);
+  assert.equal(allPrivate({ passerelle: null, moteur: ['93.184.216.34:443'] }), false);
 });
 
 test('les pics d’un conteneur se lisent dans son cgroup, un compteur absent reste nul', () => {
