@@ -10,7 +10,7 @@ OpenSpec porte le comportement exigé. Version épinglée dans `tools/foundation
 | `openspec/specs/` | Exigences consolidées, produites par l'archivage |
 | `docs/` | Explications durables : architecture, protocole, exploitation |
 
-Le schéma par défaut est `detailed-uml`, dérivé de `spec-driven` 2.2.0. Le champ `schema` de `.openspec.yaml` fixe celui d'un changement : `resume-local` reste en `spec-driven`.
+Le schéma par défaut est `detailed-uml`, dérivé de `spec-driven` 2.4.1. Le champ `schema` de `.openspec.yaml` fixe celui d'un changement : `resume-local` reste en `spec-driven`.
 
 ## Commandes
 

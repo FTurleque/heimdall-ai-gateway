@@ -9,7 +9,7 @@
   },
   "openspecSchemaBase": {
     "name": "spec-driven",
-    "openspecVersion": "2.2.0",
+    "openspecVersion": "2.4.1",
     "sha256": {
       "schema.yaml": "70ddfd2cd0d08a3f929f5cee7f5c45d9a7e67b9d1e7d878e5f231a0fe91e7aa3",
       "templates/design.md": "6ccc87f5017fb190e69e8759dd4e20d5ac3320cc4dabf152708bf8f2aa5205f8",

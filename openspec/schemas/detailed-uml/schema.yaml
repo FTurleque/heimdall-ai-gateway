@@ -1,4 +1,4 @@
-# Dérivé du schéma officiel spec-driven d'OpenSpec 2.2.0 (empreintes et mise à niveau : docs/developer/openspec.md).
+# Dérivé du schéma officiel spec-driven d'OpenSpec 2.4.1 (empreintes et mise à niveau : docs/developer/openspec.md).
 # Écart de structure avec la base : design dépend aussi de specs.
 name: detailed-uml
 version: 1
