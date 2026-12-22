@@ -74,6 +74,10 @@ final class EngineHttp {
     }
 
     private Reply exchange(HttpRequest request, Duration remaining, int maxBytes) throws InterruptedException {
+        // A call sent then aborted can still reach the engine: a caller who already left sends nothing.
+        if (Thread.interrupted()) {
+            throw new InterruptedException();
+        }
         CompletableFuture<HttpResponse<byte[]>> exchange =
                 client.sendAsync(request, info -> new BoundedBody(maxBytes));
         try {

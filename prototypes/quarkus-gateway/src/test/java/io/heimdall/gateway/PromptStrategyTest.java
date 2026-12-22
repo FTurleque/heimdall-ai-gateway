@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
@@ -16,21 +17,38 @@ import io.heimdall.gateway.domain.SummaryFailure;
 import io.heimdall.gateway.ollama.OllamaAdapter;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.lang.reflect.Field;
+import java.net.Authenticator;
+import java.net.CookieHandler;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ProxySelector;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-/** PRS-02 to PRS-04 and PRS-07: which instruction and which options reach the engine, read from the body it receives. */
+/**
+ * What reaches the engine, read from the calls it receives: the instruction and the options (PRS-02 to PRS-04 and
+ * PRS-07), and nothing for a caller who already left.
+ */
 @Timeout(10)
 class PromptStrategyTest {
 
@@ -73,9 +91,13 @@ class PromptStrategyTest {
     }
 
     private OllamaAdapter adapter(ModelProfile profile, String instruction) {
+        return adapter(profile, instruction, JSON);
+    }
+
+    private OllamaAdapter adapter(ModelProfile profile, String instruction, ObjectMapper json) {
         return new OllamaAdapter(new OllamaAdapter.Settings(URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
                 Set.of(), profile, Optional.ofNullable(instruction), "<article>{text}</article>", 42, Duration.ofMinutes(5),
-                Duration.ofMinutes(5)), JSON);
+                Duration.ofMinutes(5)), json);
     }
 
     /** Loads as the model keeper does, then summarises. */
@@ -170,6 +192,26 @@ class PromptStrategyTest {
         assertEquals(0, calls.get());
     }
 
+    /** The caller leaves after the check of the engine and before the inference: the body is written between the two. */
+    @Test
+    void sendsNoInferenceForACallerWhoAlreadyLeft() throws Exception {
+        ObjectMapper leaving = new ObjectMapper() {
+            @Override
+            public byte[] writeValueAsBytes(Object value) throws JsonProcessingException {
+                if (value instanceof Map<?, ?> body && body.containsKey("messages")) {
+                    Thread.currentThread().interrupt();
+                }
+                return super.writeValueAsBytes(value);
+            }
+        };
+        OllamaAdapter adapter = adapter(BASE, INSTRUCTION, leaving);
+        adapter.load();
+        SentCalls sent = SentCalls.observe(adapter);
+        assertThrows(InterruptedException.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5)));
+        assertEquals(List.of("/api/status"), sent.paths);
+        assertFalse(Thread.currentThread().isInterrupted(), "the exception carries the interruption");
+    }
+
     @Test
     void anUnreadableDescriptionOfTheRuntimeKeepsTheServiceNotReady() throws Exception {
         show.set("[]");
@@ -201,6 +243,97 @@ class PromptStrategyTest {
         assertThrows(IllegalArgumentException.class, () -> new ModelProfile("p", "1", "m", null, 512, 10));
         assertThrows(IllegalArgumentException.class, () -> new ModelProfile(" ", "1", "m", PromptStrategy.INJECTED, 512, 10));
         assertThrows(IllegalArgumentException.class, () -> new ModelProfile("p", "1", "m", PromptStrategy.INJECTED, 512, 0));
+    }
+
+    /**
+     * Records the calls handed to the HTTP client. A call sent then aborted at once reaches the server only some of the
+     * time: the server cannot tell that nothing was sent.
+     */
+    private static final class SentCalls extends HttpClient {
+
+        private final List<String> paths = new CopyOnWriteArrayList<>();
+        private final HttpClient client;
+
+        private SentCalls(HttpClient client) {
+            this.client = client;
+        }
+
+        /** Takes the place of the client of the adapter, which has no other access for a test. */
+        static SentCalls observe(OllamaAdapter adapter) throws ReflectiveOperationException {
+            Field http = OllamaAdapter.class.getDeclaredField("http");
+            http.setAccessible(true);
+            Object engine = http.get(adapter);
+            Field client = engine.getClass().getDeclaredField("client");
+            client.setAccessible(true);
+            SentCalls sent = new SentCalls((HttpClient) client.get(engine));
+            client.set(engine, sent);
+            return sent;
+        }
+
+        @Override
+        public <T> CompletableFuture<HttpResponse<T>> sendAsync(HttpRequest request, HttpResponse.BodyHandler<T> handler) {
+            paths.add(request.uri().getPath());
+            return client.sendAsync(request, handler);
+        }
+
+        @Override
+        public <T> CompletableFuture<HttpResponse<T>> sendAsync(HttpRequest request, HttpResponse.BodyHandler<T> handler,
+                HttpResponse.PushPromiseHandler<T> pushes) {
+            paths.add(request.uri().getPath());
+            return client.sendAsync(request, handler, pushes);
+        }
+
+        @Override
+        public <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> handler)
+                throws IOException, InterruptedException {
+            paths.add(request.uri().getPath());
+            return client.send(request, handler);
+        }
+
+        @Override
+        public Optional<CookieHandler> cookieHandler() {
+            return client.cookieHandler();
+        }
+
+        @Override
+        public Optional<Duration> connectTimeout() {
+            return client.connectTimeout();
+        }
+
+        @Override
+        public Redirect followRedirects() {
+            return client.followRedirects();
+        }
+
+        @Override
+        public Optional<ProxySelector> proxy() {
+            return client.proxy();
+        }
+
+        @Override
+        public SSLContext sslContext() {
+            return client.sslContext();
+        }
+
+        @Override
+        public SSLParameters sslParameters() {
+            return client.sslParameters();
+        }
+
+        @Override
+        public Optional<Authenticator> authenticator() {
+            return client.authenticator();
+        }
+
+        @Override
+        public Version version() {
+            return client.version();
+        }
+
+        @Override
+        public Optional<Executor> executor() {
+            return client.executor();
+        }
     }
 
     private static String read(HttpExchange exchange) throws IOException {
