@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { countFacts, sha256 } from '../corpus.mjs';
-import { median } from '../stats.mjs';
+import { rankMedian } from '../stats.mjs';
 import { inventions, missionsDigest } from './missions.mjs';
 
 export const PATHS = ['A', 'B', 'C'];
@@ -137,7 +137,7 @@ export function stageMission(dir, mission) {
 
 const sumOrNull = (values) => (values.some((value) => value === null) ? null : values.reduce((a, b) => a + b, 0));
 /** Median of a field over successful sessions; null as soon as one of them lacks it. */
-const medianOf = (rows, field) => (rows.length === 0 || rows.some((row) => row[field] === null || row[field] === undefined) ? null : median(rows.map((row) => row[field])));
+const medianOf = (rows, field) => (rows.length === 0 || rows.some((row) => row[field] === null || row[field] === undefined) ? null : rankMedian(rows.map((row) => row[field])));
 const pct = (value) => (value === null ? null : Math.round(value * 1000) / 10);
 
 /** Aggregates sessions by path and mission. A missing value stays null, never zero (DEL-05). */

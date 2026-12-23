@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parameters, WITNESS } from './config.mjs';
 import { readRaw } from './runner.mjs';
-import { addedLatency, groupRows, latencyGrade, median, memoryGrade, summarize } from './stats.mjs';
+import { addedLatency, groupRows, latencyGrade, memoryGrade, rankMedian, summarize } from './stats.mjs';
 
 export const CSV_COLUMNS = ['run_id', 'candidat', 'version', 'profil', 'modele_digest', 'corpus_id', 'serie', 'phase', 'concurrence', 'cas', 'statut', 'attente_ms', 'fournisseur_ms', 'total_ms', 'rss_additionnelle_mio', 'vram_mio', 'cpu_pct', 'faits_corrects', 'invention_critique', 'sorties_externes'];
 
@@ -32,10 +32,10 @@ export function synthesize(series, names = {}) {
     return {
       profil, phase, candidat, concurrence, series: same.length, ...summarize(group),
       rss_pic_mio: maximum(same.map((item) => item.rss_pic_mio)),
-      debit_succes_min: warm ? median(same.map((item) => (succeeded(item) / item.duree_ms) * 60_000)) : null,
-      demarrage_median_ms: warm ? null : median(known(same.map((item) => item.demarrage_ms))),
-      chargement_median_ms: median(known(group.map((row) => row.chargement_ms))),
-      debit_jetons_s: median(known(group.map((row) => row.debit_jetons_s))),
+      debit_succes_min: warm ? rankMedian(same.map((item) => (succeeded(item) / item.duree_ms) * 60_000)) : null,
+      demarrage_median_ms: warm ? null : rankMedian(known(same.map((item) => item.demarrage_ms))),
+      chargement_median_ms: rankMedian(known(group.map((row) => row.chargement_ms))),
+      debit_jetons_s: rankMedian(known(group.map((row) => row.debit_jetons_s))),
       surcout_p95_ms: warm && candidat !== WITNESS ? addedLatency(bySeries, { profil, candidat, concurrence, temoin: WITNESS, series: parameters.series }) : null,
     };
   });

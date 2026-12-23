@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedLatency, groupRows, latencyGrade, memoryGrade, percentile, rank, summarize } from '../src/stats.mjs';
+import { addedLatency, averagedMedian, counts, groupRows, latencyGrade, memoryGrade, percentile, rank, rankMedian, spread, summarize } from '../src/stats.mjs';
 
 const row = (total_ms, extra = {}) => ({ profil: 'simule', phase: 'chaud', candidat: 'x', concurrence: 1, serie: 1, statut: 'OK', total_ms, ...extra });
 const oneToTwenty = Array.from({ length: 20 }, (_, index) => row(20 - index));
@@ -57,4 +57,17 @@ test('EVAL-10-S1 : une mesure manquante suspend le classement et est nommée', (
   const complete = rank([{ id: 'a', admissible: true, notes: { ...notes, latence: 0 } }, { id: 'b', admissible: true, notes }, { id: 'c', admissible: false, notes: {} }]);
   assert.deepEqual(complete.classement, [{ id: 'b', score: 100 }, { id: 'a', score: 85 }]);
   assert.equal(rank([{ id: 'a', admissible: null, notes }]).classement, null);
+});
+
+test('les deux médianes diffèrent sur un effectif pair, et seulement là', () => {
+  assert.deepEqual([rankMedian([4, 1, 2, 10]), averagedMedian([4, 1, 2, 10])], [2, 3]);
+  assert.deepEqual([rankMedian([5, 1, 9]), averagedMedian([5, 1, 9])], [5, 5]);
+  assert.deepEqual([rankMedian([]), averagedMedian([])], [null, null]);
+});
+
+test('une dispersion et un décompte sans valeur ne valent pas zéro', () => {
+  assert.deepEqual(spread([3, 1, 2]), { p50: 2, p95: 3, max: 3 });
+  assert.deepEqual(spread([]), { p50: null, p95: null, max: null });
+  assert.deepEqual(counts([200, 429, 429]), { 200: 1, 429: 2 });
+  assert.deepEqual(counts([]), {});
 });

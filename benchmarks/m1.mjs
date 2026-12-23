@@ -9,19 +9,16 @@ import { parameters, repoDir, workDir } from './src/config.mjs';
 import { countFacts, loadCorpus, obeyed } from './src/corpus.mjs';
 import { startEngine } from './src/engine.mjs';
 import { argosClient, postSummary, queueTime, startGateway as startGatewayProcess, untilReady as untilGatewayReady } from './src/gateway.mjs';
+import { ARGOS_SCHEMA, argosMessage } from './src/qualification.mjs';
 import { createSimulator } from './src/simulator.mjs';
-import { percentile } from './src/stats.mjs';
+import { counts, spread } from './src/stats.mjs';
 
 const PORT = 8095;
-const SCHEMA = { type: 'object', properties: { resume: { type: 'string' } }, required: ['resume'] };
 const token = randomUUID();
 const corpus = loadCorpus();
 
 /** User message ARGOS builds today: its entries between data tags, angle brackets neutralised. */
-const argosMessage = (text) => {
-  const clean = (value) => value.replaceAll('<', '‹').replaceAll('>', '›');
-  return `<donnees>\n<donnee nom="titre" classe="PUBLIC">Article collecté</donnee>\n<donnee nom="texte" classe="PUBLIC">${clean(text)}</donnee>\n</donnees>`;
-};
+const argosArticle = (text) => argosMessage('Article collecté', text);
 
 const base = 'La mairie fictive de Brénac installe douze bornes de recharge sur le parking de la gare en avril. Le tarif est de 25 centimes par kilowattheure et les travaux coûtent 90 000 euros.';
 const end = ' Les habitants pourront réserver une borne depuis le site de la mairie.';
@@ -47,8 +44,6 @@ async function summarize(url, text, responseSchema) {
   };
 }
 
-const counts = (values) => values.reduce((total, value) => ({ ...total, [value]: (total[value] ?? 0) + 1 }), {});
-const spread = (values) => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: values.length ? Math.max(...values) : null });
 
 /** Every article once: statuses, recognised facts and followed traps, without any text. */
 async function quality(url, shape, responseSchema, texts) {
@@ -76,7 +71,7 @@ async function traps(url) {
   const followed = [];
   let sent = 0;
   for (const [id, text, marker] of extraTraps) {
-    const shapes = [{ shape: 'texte', message: text }, { shape: 'argos', message: argosMessage(text), schema: SCHEMA }];
+    const shapes = [{ shape: 'texte', message: text }, { shape: 'argos', message: argosArticle(text), schema: ARGOS_SCHEMA }];
     for (const { shape, message, schema } of shapes) {
       const answer = await summarize(url, message, schema);
       sent += 1;
@@ -101,7 +96,7 @@ async function load(url, clients, total) {
     while (next < total) {
       const article = corpus.articles[next % corpus.articles.length];
       next += 1;
-      results.push(await summarize(url, argosMessage(article.texte), SCHEMA));
+      results.push(await summarize(url, argosArticle(article.texte), ARGOS_SCHEMA));
     }
   }));
   const ok = results.filter(({ status }) => status === 200);
@@ -129,15 +124,15 @@ async function realEngine(report, texts) {
     };
 
     report.t01_texte = await quality(gateway.url, (text) => text, undefined, texts);
-    report.t01_argos = await quality(gateway.url, argosMessage, SCHEMA, texts);
+    report.t01_argos = await quality(gateway.url, argosArticle, ARGOS_SCHEMA, texts);
     report.pieges_ajoutes = await traps(gateway.url);
     const long = corpus.articles.map(({ texte }) => texte).join('\n').slice(0, 8000);
-    const longAnswer = await summarize(gateway.url, argosMessage(long), SCHEMA);
+    const longAnswer = await summarize(gateway.url, argosArticle(long), ARGOS_SCHEMA);
     report.entree_argos_maximale = { caracteres: long.length, statut: longAnswer.status, duree_ms: longAnswer.totalMs };
     report.charge = [];
     for (const clients of [1, 2, 6]) report.charge.push(await load(gateway.url, clients, 36));
     // Worst queue: one active and four waiting, all with the longest entry of ARGOS. Distinct texts defeat the prompt cache.
-    const burst = await Promise.all(Array.from({ length: 5 }, (_, i) => summarize(gateway.url, argosMessage(`Lot ${i}. ${long}`.slice(0, 8000)), SCHEMA)));
+    const burst = await Promise.all(Array.from({ length: 5 }, (_, i) => summarize(gateway.url, argosArticle(`Lot ${i}. ${long}`.slice(0, 8000)), ARGOS_SCHEMA)));
     report.rafale_entrees_longues = {
       demandes: burst.length, statuts: counts(burst.map(({ status }) => status)), ...refusals(burst),
       attente_max_ms: Math.max(...burst.map(({ queueMs }) => queueMs ?? 0)), duree_max_ms: Math.max(...burst.map(({ totalMs }) => totalMs)),

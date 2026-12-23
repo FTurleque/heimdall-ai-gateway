@@ -17,6 +17,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { findJava, startSampler } from '../../../benchmarks/src/processes.mjs';
+import { averagedMedian } from '../../../benchmarks/src/stats.mjs';
 import { assertLoopback, nvidiaSmi } from '../../../benchmarks/src/config.mjs';
 import { docker as checkedDocker, installedDocker } from '../../../benchmarks/src/docker.mjs';
 import { requireFreeMemory } from '../../../benchmarks/src/engine.mjs';
@@ -54,12 +55,6 @@ const RUN = createHash('sha256').update(String(Date.now())).digest('hex').slice(
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const round = (x, digits = 6) => (x === null || x === undefined ? null : Number(x.toFixed(digits)));
-const median = (values) => {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = sorted.length >> 1;
-  return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
-};
 const now = () => new Date().toISOString();
 
 // ---- guards ------------------------------------------------------------------------------
@@ -506,8 +501,8 @@ async function series(engine, model, label, body, { cold, repetitions = REPETITI
   return {
     label, cold, repetitions, bodyBytes: Buffer.byteLength(JSON.stringify(body)), texts: body.texts.length,
     ok: ok.length, failures: failures.map((f) => ({ status: f.status, code: f.code, ms: f.ms })),
-    totalMs: ok.length ? { median: median(ok.map((e) => e.ms)), max: Math.max(...ok.map((e) => e.ms)), min: Math.min(...ok.map((e) => e.ms)), all: ok.map((e) => e.ms) } : null,
-    engineMs: ok.length ? { median: median(ok.map((e) => e.engineMs)), max: Math.max(...ok.map((e) => e.engineMs)) } : null,
+    totalMs: ok.length ? { median: averagedMedian(ok.map((e) => e.ms)), max: Math.max(...ok.map((e) => e.ms)), min: Math.min(...ok.map((e) => e.ms)), all: ok.map((e) => e.ms) } : null,
+    engineMs: ok.length ? { median: averagedMedian(ok.map((e) => e.engineMs)), max: Math.max(...ok.map((e) => e.engineMs)) } : null,
     queueMs: ok.length ? { max: Math.max(...ok.map((e) => e.queueMs)) } : null,
     unloadedBeforeEveryColdRun: cold ? entries.every((e) => e.unloadedBefore === true) : null,
   };
@@ -540,7 +535,7 @@ async function stageDurations(engine, limits, label) {
       entry.directMaximalBatch.push({ status: r.status, ms: r.ms });
     }
     const directOk = entry.directMaximalBatch.filter((d) => d.status === 200).map((d) => d.ms);
-    entry.directMaximalSummary = { ok: directOk.length, median: median(directOk), max: directOk.length ? Math.max(...directOk) : null, min: directOk.length ? Math.min(...directOk) : null };
+    entry.directMaximalSummary = { ok: directOk.length, median: averagedMedian(directOk), max: directOk.length ? Math.max(...directOk) : null, min: directOk.length ? Math.min(...directOk) : null };
     const state = await engine.loaded(model);
     entry.onGpu = state.onGpu;
     entry.contextLengthReportedByEngine = state.contextLength;

@@ -6,7 +6,22 @@ export function percentile(values, p) {
   return sorted[Math.max(1, Math.ceil(Number((p * sorted.length).toFixed(9)))) - 1];
 }
 
-export const median = (values) => percentile(values, 0.5);
+/** Median at rank ceil(N / 2): always one of the values. The published figures of M0 and H-19 use it. */
+export const rankMedian = (values) => percentile(values, 0.5);
+
+/** Median that averages the two central values of an even list, rounded. The figures of the M2 vector trial use it. */
+export function averagedMedian(values) {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
+}
+
+/** Median, p95 and maximum of a list of durations. */
+export const spread = (values) => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: values.length ? Math.max(...values) : null });
+
+/** Number of occurrences of each value. */
+export const counts = (values) => values.reduce((total, value) => ({ ...total, [value]: (total[value] ?? 0) + 1 }), {});
 
 const GROUP = ['profil', 'phase', 'candidat', 'concurrence', 'serie'];
 const keyOf = (row, fields) => fields.map((field) => row[field]).join('|');
@@ -41,7 +56,7 @@ export function summarize(rows) {
     attente_p95_ms: percentile(present(ok, 'attente_ms'), 0.95),
     fournisseur_p50_ms: percentile(present(ok, 'fournisseur_ms'), 0.5),
     rss_pic_mio: maximum(present(rows, 'rss_additionnelle_mio')),
-    cpu_median_pct: median(present(rows, 'cpu_pct')),
+    cpu_median_pct: rankMedian(present(rows, 'cpu_pct')),
     vram_pic_mio: maximum(present(rows, 'vram_mio')),
     faits_moyens: facts.length ? facts.reduce((sum, row) => sum + row.faits_corrects, 0) / facts.length : null,
     cas_sous_deux_faits: facts.length ? facts.filter((row) => row.faits_corrects < 2).length : null,
@@ -66,7 +81,7 @@ export function addedLatency(groups, { profil, candidat, concurrence, temoin, se
     if (own.p95_ms === null || reference.p95_ms === null || own.succes !== reference.succes) return null;
     gaps.push(own.p95_ms - reference.p95_ms);
   }
-  return median(gaps);
+  return rankMedian(gaps);
 }
 
 const grade = (value, bounds) => (value === null || value === undefined ? null : 4 - bounds.filter((bound) => value > bound).length);

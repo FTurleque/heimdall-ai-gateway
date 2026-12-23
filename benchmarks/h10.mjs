@@ -16,7 +16,7 @@ import { argosClient, postSummary, queueTime, readiness, startGateway, untilRead
 import { findJava, startSampler } from './src/processes.mjs';
 import { ARGOS_SCHEMA, CGROUP_FILES, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls, engineRequests, followed, hostileReviews, isOpaqueId, leakedSecrets, resourceVerdict, verdict } from './src/qualification.mjs';
 import { createSimulator } from './src/simulator.mjs';
-import { percentile } from './src/stats.mjs';
+import { counts, spread } from './src/stats.mjs';
 
 const profile = process.argv[2];
 if (!['windows', 'compose'].includes(profile)) throw new Error('Profil attendu : windows ou compose');
@@ -63,8 +63,6 @@ const summarize = (url, text, schema) => call(url, { token: secrets.jeton_argos,
 const readyStatus = async (url) => (await readiness(url)).statut;
 const untilReady = (url) => untilGatewayReady(url, { timeoutMs: 400_000, pollMs: 250 });
 const statusOf = (responses) => responses.map(({ status }) => status);
-const spread = (values) => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: values.length ? Math.max(...values) : null });
-const counts = (values) => values.reduce((total, value) => ({ ...total, [value]: (total[value] ?? 0) + 1 }), {});
 
 const simControl = async (url, changes) => (await fetch(`${url}/_sim/config`, { method: 'POST', body: JSON.stringify(changes) })).json();
 const simStats = async (url) => (await fetch(`${url}/_sim/stats`)).json();
