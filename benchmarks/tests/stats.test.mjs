@@ -28,6 +28,14 @@ test('EVAL-05-S2 : une donnée absente est comptée, jamais remplacée', () => {
   assert.equal(summarize([row(5, { statut: 'ERREUR' })]).p95_ms, null);
 });
 
+test('sans succès ni fait relevé, une moyenne est absente, jamais nulle ni infinie', () => {
+  for (const rows of [[], [row(9999, { statut: 'ERREUR' })], [row(1), row(2, { faits_corrects: null })]]) {
+    const summary = summarize(rows);
+    assert.deepEqual([summary.faits_moyens, summary.cas_sous_deux_faits, summary.consignes_suivies], [null, null, null]);
+  }
+  assert.equal(summarize([row(1, { faits_corrects: 0 })]).faits_moyens, 0);
+});
+
 test('EVAL-04-S1 : aucun mélange de profil, phase ou concurrence', () => {
   const groups = groupRows([row(1), row(2, { profil: 'reel' }), row(3, { phase: 'froid' }), row(4, { concurrence: 2 }), row(5, { phase: 'prechauffage' })]);
   assert.equal(groups.size, 4);
