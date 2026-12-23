@@ -15,7 +15,10 @@ const cell = (value) => {
   return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
 
-export const toCsv = (rows) => `${[CSV_COLUMNS, ...rows.map((row) => CSV_COLUMNS.map((name) => cell(row[name])))].map((line) => line.join(',')).join('\n')}\n`;
+export function toCsv(rows) {
+  const lines = [CSV_COLUMNS, ...rows.map((row) => CSV_COLUMNS.map((name) => cell(row[name])))];
+  return `${lines.map((line) => line.join(',')).join('\n')}\n`;
+}
 
 const known = (values) => values.filter((value) => value !== null && value !== undefined);
 const maximum = (values) => (known(values).length ? Math.max(...known(values)) : null);
@@ -71,7 +74,8 @@ export function synthesize(series, names = {}) {
 export function toMarkdown({ groupes, notes }) {
   const lines = [
     '# Synthèse générée des mesures', '',
-    'Produite par `benchmarks/run`. « absent » signale une mesure non disponible. Les préchauffages sont exclus. « non comparable » : le candidat et le témoin n’ont pas le même nombre de succès.',
+    'Produite par `benchmarks/run`. « absent » signale une mesure non disponible. Les préchauffages sont exclus. '
+      + '« non comparable » : le candidat et le témoin n’ont pas le même nombre de succès.',
   ];
   for (const [profil, title] of [['simule', 'Moteur simulé à délai fixe'], ['reel', 'Moteur réel']]) {
     const real = profil === 'reel';

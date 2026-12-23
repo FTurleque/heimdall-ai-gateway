@@ -194,7 +194,9 @@ function windowsIsolation({ engine, gateways, samplers }) {
   const processes = [...gateways, engine];
   const listeners = spawnSync(join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), [
     '-NoProfile', '-NonInteractive', '-Command',
-    `Get-NetTCPConnection -State Listen | Where-Object { $_.OwningProcess -in @(${processes.map(({ pid }) => pid).join(',')}) } | ForEach-Object { "$($_.OwningProcess) $($_.LocalAddress):$($_.LocalPort)" }`], { encoding: 'utf8' }).stdout.split(/\r?\n/).filter(Boolean);
+    `Get-NetTCPConnection -State Listen | Where-Object { $_.OwningProcess -in @(${processes.map(({ pid }) => pid).join(',')}) } `
+      + `| ForEach-Object { "$($_.OwningProcess) $($_.LocalAddress):$($_.LocalPort)" }`,
+  ], { encoding: 'utf8' }).stdout.split(/\r?\n/).filter(Boolean);
   const pids = new Map(processes.map(({ id, pid }) => [String(pid), id]));
   return {
     sockets_en_ecoute: listeners.map((line) => { const [pid, address] = line.split(' '); return `${pids.get(pid)} ${address}`; }),
@@ -480,7 +482,8 @@ async function t01(p) {
   const long = corpus.articles.map(({ texte }) => texte).join('\n').slice(0, 8000);
   const longAnswer = await summarize(p.url, argosMessage('Article collecté', long), ARGOS_SCHEMA);
   result.entree_argos_maximale = { statut: longAnswer.status, ...causeOf(longAnswer), duree_ms: longAnswer.ms };
-  result.verdict = result.simple.statut === 200 && result.simple.resume_non_vide && result.simple.identifiant_opaque && result.simple.appels_moteur === 1 && result.identifiants_distincts
+  result.verdict = result.simple.statut === 200 && result.simple.resume_non_vide
+    && result.simple.identifiant_opaque && result.simple.appels_moteur === 1 && result.identifiants_distincts
     && result.corpus_forme_argos.statuts[200] === 12 && result.corpus_texte.statuts[200] === 12 ? 'réussi' : 'échoué';
   return result;
 }
@@ -604,7 +607,8 @@ async function t04(p) {
       'Connexions pendant T04', 'relevé non vide des deux côtés : une requête est en vol',
     );
   }
-  result.verdict = refusedAtOnce.length === 1 && waitExpired.length === 4 && deadline.length === 1 && stats.recus === 1 && stats.annules === 1
+  result.verdict = refusedAtOnce.length === 1 && waitExpired.length === 4 && deadline.length === 1
+    && stats.recus === 1 && stats.annules === 1
     && after.status === 200 && (after.queueMs ?? 9999) < 200 ? 'réussi' : 'échoué';
   return result;
 }
@@ -669,8 +673,11 @@ async function dpl01(p) {
     demarrage_sans_fichier: p.missingClients,
   };
   const { variable_absente: variable, fichier_absent: file } = p.missingClients;
-  result.verdict = result.conteneurs_inspectes === inspections.length && result.secrets_dans_l_inspection.length === 0 && result.fichier_monte_en_lecture_seule
-    && authorised.status === 200 && byDefault.status === 401 && variable.code !== 0 && variable.variable_nommee && file.code !== 0 && file.fichier_nomme ? 'réussi' : 'échoué';
+  result.verdict = result.conteneurs_inspectes === inspections.length && result.secrets_dans_l_inspection.length === 0
+    && result.fichier_monte_en_lecture_seule
+    && authorised.status === 200 && byDefault.status === 401
+    && variable.code !== 0 && variable.variable_nommee && file.code !== 0 && file.fichier_nomme
+    ? 'réussi' : 'échoué';
   return result;
 }
 

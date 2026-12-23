@@ -679,7 +679,8 @@ try {
   report.environment = {
     node: process.version, java: versionOf(findJava(), ['-version']),
     maven: versionOf('mvn.cmd', ['--version']) ?? versionOf('mvn', ['--version']),
-    docker: docker(['version', '--format', '{{.Server.Version}}']).trim(), dockerCpus: Number(docker(['info', '--format', '{{.NCPU}}']).trim()),
+    docker: docker(['version', '--format', '{{.Server.Version}}']).trim(),
+    dockerCpus: Number(docker(['info', '--format', '{{.NCPU}}']).trim()),
     host: {
       processor: os.cpus()[0].model.trim(), logicalCores: os.cpus().length, freeMemoryGiB: round(os.freemem() / 1024 ** 3, 2),
       totalMemoryGiB: round(os.totalmem() / 1024 ** 3, 2),

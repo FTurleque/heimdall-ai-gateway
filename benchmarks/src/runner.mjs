@@ -80,7 +80,9 @@ export function plan(candidates, profil, settings = parameters) {
   return [...warm, ...cold];
 }
 
-export const unitFile = ({ profil, phase, serie, candidat, concurrence }) => `${profil}-${phase}-s${serie}-${candidat}-c${concurrence}.json`;
+export const unitFile = ({ profil, phase, serie, candidat, concurrence }) => (
+  `${profil}-${phase}-s${serie}-${candidat}-c${concurrence}.json`
+);
 
 const rounded = (value) => (typeof value === 'number' ? Math.round(value * 1000) / 1000 : value);
 const STOP = new Error('arrêt demandé');
@@ -181,7 +183,8 @@ export async function runCampaign({
       done += 1;
       const measured = series.lignes.filter((row) => row.phase === unit.phase);
       log(
-        `${new Date().toISOString().slice(11, 19)} ${unitFile(unit)} : ${measured.filter((row) => row.statut === 'OK').length}/${measured.length} en ${Math.round(series.duree_ms / 1000)} s`,
+        `${new Date().toISOString().slice(11, 19)} ${unitFile(unit)} : `
+          + `${measured.filter((row) => row.statut === 'OK').length}/${measured.length} en ${Math.round(series.duree_ms / 1000)} s`,
       );
     }
   } catch (error) {

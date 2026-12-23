@@ -83,7 +83,8 @@ my $body = '';
 if ($in ne '-') { open my $fh, '<:raw', $in or die "$in: $!"; local $/; $body = <$fh>; }
 my $socket = IO::Socket::INET->new(PeerAddr => '127.0.0.1:11434') or die "connect: $!";
 binmode $socket;
-print $socket "$method $path HTTP/1.0\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: " . length($body) . "\r\n\r\n" . $body;
+print $socket "$method $path HTTP/1.0\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: "
+  . length($body) . "\r\n\r\n" . $body;
 local $/; my $response = <$socket>;
 open my $fh, '>:raw', $out or die "$out: $!"; print $fh $response;
 `;
@@ -149,7 +150,8 @@ function send(target) {
       const id = `${m}.${request.name}`;
       if (request.body) fs.writeFileSync(path.join(inbox, id), JSON.stringify(request.body));
       script.push(
-        `perl /work/client.pl ${request.body ? 'POST' : 'GET'} ${request.path} ${request.body ? `/work/requests/${id}` : '-'} /work/responses/${id}`,
+        `perl /work/client.pl ${request.body ? 'POST' : 'GET'} ${request.path} `
+          + `${request.body ? `/work/requests/${id}` : '-'} /work/responses/${id}`,
       );
     }
   });

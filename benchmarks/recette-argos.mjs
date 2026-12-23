@@ -61,7 +61,10 @@ const psql = (args, input) => database(
   ['exec', '-T', 'postgres', 'psql', '-U', ROLES_BASE_E2E.proprietaire, '-d', 'argos', '-v', 'ON_ERROR_STOP=1', '-q', ...args],
   { input },
 );
-const dataset = (file, variables) => psql(Object.entries(variables).flatMap(([name, value]) => ['-v', `${name}=${value}`]), readFileSync(join(ARGOS_DIR, 'e2e/donnees', file)));
+const dataset = (file, variables) => psql(
+  Object.entries(variables).flatMap(([name, value]) => ['-v', `${name}=${value}`]),
+  readFileSync(join(ARGOS_DIR, 'e2e/donnees', file)),
+);
 
 /** AI calls of ARGOS grouped by task, provider and outcome, as its own journal holds them. */
 const aiCalls = () => aiCallRows(psql(['-t', '-A', '-F', '|'],
