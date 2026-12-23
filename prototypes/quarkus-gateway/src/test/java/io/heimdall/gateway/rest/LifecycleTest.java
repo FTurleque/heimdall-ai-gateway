@@ -13,18 +13,20 @@ import org.junit.jupiter.params.provider.ValueSource;
 class LifecycleTest {
 
     private static final Duration IDLE = Duration.ofMinutes(5);
+    private static final String TOTAL = "heimdall.admission.max-total";
+    private static final String IDLE_NAME = "quarkus.http.idle-timeout";
 
     @Test
     void acceptsATotalTimeJustBelowTheIdleDelay() {
-        assertDoesNotThrow(() -> Lifecycle.requireIdleAboveTotal(IDLE.minusMillis(1), IDLE));
+        assertDoesNotThrow(() -> Lifecycle.requireBelow(TOTAL, IDLE.minusMillis(1), IDLE_NAME, IDLE));
     }
 
     @ParameterizedTest
     @ValueSource(longs = {0, 1})
     void ENT_02_S3_refusesATotalTimeThatReachesTheIdleDelay(long excess) {
         IllegalStateException refusal = assertThrows(IllegalStateException.class,
-                () -> Lifecycle.requireIdleAboveTotal(IDLE.plusMillis(excess), IDLE));
-        assertTrue(refusal.getMessage().contains("heimdall.admission.max-total"), refusal.getMessage());
-        assertTrue(refusal.getMessage().contains("quarkus.http.idle-timeout"), refusal.getMessage());
+                () -> Lifecycle.requireBelow(TOTAL, IDLE.plusMillis(excess), IDLE_NAME, IDLE));
+        assertTrue(refusal.getMessage().contains(TOTAL), refusal.getMessage());
+        assertTrue(refusal.getMessage().contains(IDLE_NAME), refusal.getMessage());
     }
 }

@@ -6,13 +6,12 @@ import io.vertx.core.http.HttpServerRequest;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
-import java.time.Duration;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Closes the connection of a request whose body is not whole in time. The server applies its read timeout to each wait
  * for bytes: a client that sends one byte now and then never reaches it. This deadline covers the whole body, counted
- * from the end of the headers, and stops with it: the time the engine takes is not counted.
+ * from the end of the headers, and stops with it: the time the engine takes is not counted. {@link Lifecycle} keeps it
+ * below the read timeout of the server, which closes without a log line.
  */
 @ApplicationScoped
 public class BodyDeadline {
@@ -22,8 +21,8 @@ public class BodyDeadline {
 
     private final long millis;
 
-    public BodyDeadline(@ConfigProperty(name = "quarkus.http.read-timeout") Duration limit) {
-        this.millis = limit.toMillis();
+    public BodyDeadline(GatewayConfig config) {
+        this.millis = config.admission().bodyTimeout().toMillis();
     }
 
     void register(@Observes Filters filters) {

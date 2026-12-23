@@ -45,7 +45,7 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 ## 8.6 Résilience
 
 - **Réalisé** : connexion au moteur 2 s, attente 10 s, durée totale 30 s. Aucune répétition ni disjoncteur. Une issue inconnue n'est pas rejouée. Le chargement du modèle, hors demande, accorde 5 min et se répète toutes les 30 s.
-- **Réalisé** : corps d'une demande reçu en 10 s au plus (`quarkus.http.read-timeout`), connexion sans trafic fermée après 5 min (`quarkus.http.idle-timeout`). Ce second délai court pendant l'inférence : la passerelle ne démarre pas si `heimdall.admission.max-total` l'atteint (`rest/Lifecycle.java`, [mesure](../../benchmarks/h25/rapport.md)).
+- **Réalisé** : corps d'une demande reçu en 10 s au plus (`heimdall.admission.body-timeout`), avec une fermeture journalisée ; le délai de Quarkus entre deux octets, qui ferme sans journal, est de 15 s (`quarkus.http.read-timeout`) ; connexion sans trafic fermée après 5 min (`quarkus.http.idle-timeout`). Ce second délai court pendant l'inférence : la passerelle ne démarre pas si `heimdall.admission.max-total` l'atteint, ni si le délai du corps atteint celui de Quarkus (`rest/Lifecycle.java`, [mesure](../../benchmarks/h25/rapport.md)).
 
 ## 8.7 Configuration
 

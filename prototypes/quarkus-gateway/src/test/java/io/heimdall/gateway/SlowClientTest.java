@@ -31,7 +31,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 class SlowClientTest {
 
     /** Delay of the tests below, shorter than the inference one of them waits for. */
-    private static final Duration READ_TIMEOUT = Duration.ofMillis(500);
+    private static final Duration BODY_TIMEOUT = Duration.ofMillis(500);
+    private static final Duration READ_TIMEOUT = Duration.ofMillis(1_200);
+    /** Leaves a simulated inference more than a second beyond its own duration. */
+    private static final Duration TOTAL_TIMEOUT = Duration.ofMillis(2_700);
     private static final Duration IDLE_TIMEOUT = Duration.ofSeconds(3);
     private static final Duration PATIENCE = Duration.ofSeconds(8);
     private static final String ARGOS = "test-token-argos";
@@ -40,7 +43,9 @@ class SlowClientTest {
     public static class ShortDelays implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
-            return Map.of("quarkus.http.read-timeout", READ_TIMEOUT.toMillis() + "ms",
+            return Map.of("heimdall.admission.body-timeout", BODY_TIMEOUT.toMillis() + "ms",
+                    "heimdall.admission.max-total", TOTAL_TIMEOUT.toMillis() + "ms",
+                    "quarkus.http.read-timeout", READ_TIMEOUT.toMillis() + "ms",
                     "quarkus.http.idle-timeout", IDLE_TIMEOUT.toMillis() + "ms");
         }
     }
@@ -63,7 +68,7 @@ class SlowClientTest {
         try (LogCapture log = new LogCapture("io.heimdall.gateway.rest.RequestCut");
                 RawConnection connection = new RawConnection(server)) {
             connection.head(path, token, "100").write("{").readUntilClosed(PATIENCE);
-            assertClosedAfter(start, READ_TIMEOUT);
+            assertClosedAfter(start, BODY_TIMEOUT);
             assertEquals(List.of("connection closed reason=BODY_TIMEOUT"), log.lines());
         }
         assertUntouched();
@@ -83,7 +88,7 @@ class SlowClientTest {
         } catch (SocketException closed) {
             // The server closed the connection while the client was still sending.
         }
-        assertClosedAfter(start, READ_TIMEOUT);
+        assertClosedAfter(start, BODY_TIMEOUT);
         assertUntouched();
     }
 
@@ -94,7 +99,7 @@ class SlowClientTest {
             String answer = connection.head("/v1/vectors", null, "262145").write("{").readUntilClosed(PATIENCE);
             assertTrue(answer.startsWith("HTTP/1.1 413 "), answer);
         }
-        assertClosedAfter(start, READ_TIMEOUT);
+        assertClosedAfter(start, BODY_TIMEOUT);
     }
 
     @Test
@@ -119,7 +124,7 @@ class SlowClientTest {
 
     @Test
     void ENT_02_doesNotCutAnInferenceLongerThanTheReadDelay() {
-        FakeEngine.set("delay", String.valueOf(READ_TIMEOUT.multipliedBy(2).plusMillis(200).toMillis()));
+        FakeEngine.set("delay", String.valueOf(READ_TIMEOUT.plusMillis(200).toMillis()));
         given().auth().oauth2(ARGOS).contentType("application/json").body("{\"text\":\"a\"}").post("/v1/summaries").then()
                 .statusCode(200);
     }
@@ -132,6 +137,6 @@ class SlowClientTest {
     private static void assertClosedAfter(long startNanos, Duration delay) {
         Duration elapsed = Duration.ofNanos(System.nanoTime() - startNanos);
         assertTrue(elapsed.compareTo(delay.minusMillis(50)) > 0, "closed after " + elapsed);
-        assertTrue(elapsed.compareTo(delay.plusSeconds(2)) < 0, "closed after " + elapsed);
+        assertTrue(elapsed.compareTo(delay.plusSeconds(1)) < 0, "closed after " + elapsed);
     }
 }

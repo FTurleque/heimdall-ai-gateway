@@ -38,11 +38,12 @@ Le relevé du commit `c4be9ab`, même protocole et même poste, donne des maxima
 
 | Réglage | Valeur | Justification |
 | --- | --- | --- |
-| `quarkus.http.read-timeout` | 10 s | 43 fois le plus haut maximum, 228,5 ms. Un client qui envoie le plus grand corps à 26 Kio/s y tient encore |
+| `heimdall.admission.body-timeout` | 10 s | 43 fois le plus haut maximum, 228,5 ms. Un client qui envoie le plus grand corps à 26 Kio/s y tient encore |
+| `quarkus.http.read-timeout` | 15 s | Au-dessus du délai du corps entier. Quarkus ferme sans ligne de journal : à valeur égale, il ferme parfois le premier et la ligne manque |
 | `quarkus.http.idle-timeout` | 5 min | Au-dessus de l'échéance livrée (30 s) et de la plus longue des essais (180 s). Ce délai court pendant l'inférence : plus court qu'elle, il coupe la connexion |
 | Corps refusé lu puis jeté | 4 Mio | 16 fois la plus grande borne du contrat. Un client qui envoie 2 Mio avant de lire reçoit son 413 complet, 10 fois sur 10 (`BodyLimitTest`) |
 
-La passerelle ne démarre pas si `HEIMDALL_MAX_TOTAL` atteint le délai d'inactivité : porter le premier à 5 min ou plus oblige à allonger le second (`QUARKUS_HTTP_IDLE_TIMEOUT`).
+La passerelle ne démarre pas si le délai du corps atteint celui de Quarkus, ni si `HEIMDALL_MAX_TOTAL` atteint le délai d'inactivité : porter le premier à 5 min ou plus oblige à allonger le second (`QUARKUS_HTTP_IDLE_TIMEOUT`).
 
 ## Effet des délais
 
@@ -55,7 +56,7 @@ La passerelle ne démarre pas si `HEIMDALL_MAX_TOTAL` atteint le délai d'inacti
 | Échéance de 5 min, égale au délai d'inactivité | Démarrage refusé ; le message nomme les deux réglages |
 | Corps annoncé à 10^11 octets et envoyé sans arrêt, sans jeton, 3 connexions | 413, puis fermeture après 9,8 ms au plus ; 9,0 Mo au plus remis au système par le client, tampons des sockets compris |
 
-**Hypothèse de la conception.** `quarkus.http.read-timeout` couvre un corps interrompu : confirmé sur Quarkus 3.40.2.1 par `ENT_02_S1_closesTheConnectionOfAnInterruptedBody`, sans filtre. Il s'applique à chaque attente d'octets, pas au corps entier : sans filtre, un corps envoyé octet par octet et un corps refusé par 413 qui ne finit pas échappent au délai. `BodyDeadline` applique la même valeur au corps entier. Tests : [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java).
+**Hypothèse de la conception.** `quarkus.http.read-timeout` couvre un corps interrompu : confirmé sur Quarkus 3.40.2.1 par un essai sans filtre. Il s'applique à chaque attente d'octets, pas au corps entier : sans filtre, un corps envoyé octet par octet et un corps refusé par 413 qui ne finit pas échappent au délai. `BodyDeadline` borne le corps entier, avec un délai plus court que celui de Quarkus. Tests : [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java).
 
 **Journal.** Chaque fermeture par une borne écrit une ligne, `connection closed reason=BODY_TIMEOUT` ou `BODY_TOO_LARGE`, sans rien de ce que le client a envoyé.
 

@@ -185,7 +185,7 @@ C4Component
 
 | Composant | Dépendances | Code source (`prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
 | --- | --- | --- |
-| BodyDeadline | Configuration `quarkus.http.read-timeout` | `rest/BodyDeadline.java`, fermeture journalisée dans `rest/RequestCut.java` |
+| BodyDeadline | Configuration `heimdall.admission.body-timeout` | `rest/BodyDeadline.java`, fermeture journalisée dans `rest/RequestCut.java` |
 | OversizedBody | Configuration `quarkus.http.limits.max-body-size` | `rest/OversizedBody.java`, fermeture partagée avec BodyDeadline |
 | RequestIntake | Cas d'usage de l'opération, pour le droit | `rest/RequestIntake.java`, erreurs dans `rest/FailureResponses.java`, abandon du client dans `rest/Cancellation.java`, lecture du jeton, d'un objet JSON borné et des durées dans `rest/HttpSupport.java` |
 | SummaryResource | RequestIntake, SummarizeUseCase, OutputSchema | `rest/SummaryResource.java` |
