@@ -5,4 +5,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| requalifier-compose | 1 | 0/7 | En attente |
+| requalifier-compose | 1 | 0/7 | Prêt |
