@@ -15,12 +15,13 @@
 
 - [x] 3.1 H-24 — Découper `windowsProfile` et `composeProfile` en étapes nommées : démarrage, commandes du profil, relevés (AUD-QUA-01). Dépend de : 2.1, 2.3 et H-23. Preuve : relecture du diff → [`h10.mjs`](../../../benchmarks/h10.mjs), [recette rejouée](../../../docs/benchmarks/h24/rapport.md#statuts)
 - [x] 3.2 H-24 — Conserver la cause dans les trois sondes de `h10.mjs` qui l'ignorent, et commenter les autres `catch` muets du banc et des hooks (AUD-QUA-04). Preuve : test d'une sonde en échec → [test d'une sonde en échec](../../../benchmarks/tests/docker.test.mjs) ; le `catch` de `adapter.mjs` reste sans commentaire, car son empreinte est gelée dans le [manifeste H-19](../../../docs/benchmarks/h19/manifeste.json)
-- [ ] 3.3 H-24 — Rejouer `node benchmarks/h10.mjs windows`, puis `compose`. Dépend de : 3.1, 3.2. Fin : mêmes statuts que les rapports publiés. Preuve : rapports → rejeux faits, critère non atteint : mêmes statuts sous Compose, [un statut recule sous Windows](../../../docs/benchmarks/h24/rapport.md#recul--hôte-refusé-sous-windows)
+- [x] 3.3 H-24 — Rejouer `node benchmarks/h10.mjs windows`, puis `compose`. Dépend de : 3.1, 3.2. Fin : mêmes statuts que les rapports publiés. Preuve : rapports → [mêmes statuts sous Windows et sous Compose](../../../docs/benchmarks/h24/rapport.md#statuts)
+- [x] 3.4 H-24 — Accepter `host.docker.internal` comme nom d'hôte de la passerelle du poste, sans changer l'accès du profil Compose. Décision du propriétaire du 23 décembre 2026. Fin : tout autre nom reste refusé. Preuve : [test](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/HostValidationTest.java), [hôtes acceptés](../../../docs/benchmarks/h24/rapport.md#hôtes-acceptés)
 
 ## 4. Clôture
 
 - [x] 4.1 Décrire les modules communs dans `docs/benchmarks/README.md`. Preuve : page mise à jour → [modules communs](../../../docs/benchmarks/README.md#modules-communs)
-- [x] 4.2 Exécuter les tests du banc et `scripts/foundation/verify`. Fin : sortie 0 → sortie 0 le 23 décembre 2026 : 105 tests du banc, 12 contrôles, 53 tests négatifs, 34 tests des hooks ; [commandes](../../../docs/developer/controles.md)
+- [x] 4.2 Exécuter les tests du banc et `scripts/foundation/verify`. Fin : sortie 0 → sortie 0 le 23 décembre 2026 : 106 tests du banc, 12 contrôles, 53 tests négatifs, 34 tests des hooks, 150 tests Java ; [commandes](../../../docs/developer/controles.md)
 
 ## Workflow follow-up
 

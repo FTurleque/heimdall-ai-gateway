@@ -95,7 +95,7 @@ La passerelle vise alors le moteur par son nom : ce nom figure dans `heimdall.en
 
 La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 
-`localhost` désigne l'hôte depuis Windows, le conteneur depuis un conteneur, et dépend du mode réseau depuis WSL. Sous Docker Desktop, `host.docker.internal` atteint depuis un conteneur une passerelle qui écoute sur `127.0.0.1` de l'hôte ([qualification](../../benchmarks/m1/qualification.md#adresse-découte-face-à-un-argos-en-conteneur)). Avec Quarkus 3.40, la passerelle native répond 400 à ce nom d'hôte ([rapport H-24](../../benchmarks/h24/rapport.md#recul--hôte-refusé-sous-windows)).
+`localhost` désigne l'hôte depuis Windows, le conteneur depuis un conteneur, et dépend du mode réseau depuis WSL. Sous Docker Desktop, `host.docker.internal` atteint depuis un conteneur une passerelle qui écoute sur `127.0.0.1` de l'hôte ([qualification](../../benchmarks/m1/qualification.md#adresse-découte-face-à-un-argos-en-conteneur)). Ce nom figure dans les [hôtes acceptés](../../benchmarks/h24/rapport.md#hôtes-acceptés) ; la passerelle du poste répond 400 à tout autre nom étranger à la boucle locale.
 
 ## 7.5 Déploiement et retour arrière
 
