@@ -17,6 +17,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Collections;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -30,7 +31,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 class BodyLimitTest {
 
     private static final int LIMIT = 262_144;
+    /** Half of the read delay. */
     private static final Duration PATIENCE = Duration.ofSeconds(5);
+    private static final long FLOOD = 64L << 20;
     private static final String MINOS = "test-token-minos";
 
     @Inject
@@ -61,6 +64,49 @@ class BodyLimitTest {
             assertTrue(answer.contains("\"TOO_LARGE\"") && answer.contains("\"requestId\""), answer);
         }
         assertUntouched();
+    }
+
+    @Test
+    void ENT_01_S1_leavesTheAnswerToAClientThatSendsItsWholeBodyFirst() throws IOException {
+        String body = " ".repeat(2 << 20);
+        // Repeated: an answer lost to a connection reset does not show on every call.
+        for (int i = 0; i < 10; i++) {
+            try (RawConnection connection = new RawConnection(server)) {
+                String answer = connection.head("/v1/vectors", null, String.valueOf(body.length())).write(body).readUntil("}", PATIENCE);
+                assertTrue(answer.startsWith("HTTP/1.1 413 "), answer);
+                assertTrue(answer.contains("\"TOO_LARGE\"") && answer.contains("\"requestId\""), answer);
+            }
+        }
+        assertUntouched();
+    }
+
+    @Test
+    void ENT_01_S3_stopsReadingAHugeBodyLongBeforeTheReadDelay() throws Exception {
+        try (LogCapture log = new LogCapture("io.heimdall.gateway.rest.RequestCut");
+                RawConnection connection = new RawConnection(server)) {
+            assertFloodIsCut(connection.head("/v1/vectors", "SENTINELLE", "100000000000"), " ".repeat(65_536));
+            assertEquals(List.of("connection closed reason=BODY_TOO_LARGE"), log.lines());
+        }
+        assertUntouched();
+    }
+
+    @Test
+    void ENT_01_S3_stopsReadingAChunkedBodyWithoutEnd() throws Exception {
+        try (RawConnection connection = new RawConnection(server)) {
+            connection.write("POST /v1/vectors HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
+                    + "Transfer-Encoding: chunked\r\n\r\n");
+            assertFloodIsCut(connection, "10000\r\n" + " ".repeat(65_536) + "\r\n");
+        }
+        assertUntouched();
+    }
+
+    /** The bytes sent exceed the bytes read by what the sockets hold. */
+    private static void assertFloodIsCut(RawConnection connection, String chunk) {
+        long start = System.nanoTime();
+        long sent = connection.flood(chunk.getBytes(StandardCharsets.US_ASCII), FLOOD);
+        Duration elapsed = Duration.ofNanos(System.nanoTime() - start);
+        assertTrue(sent < FLOOD, "never closed");
+        assertTrue(elapsed.compareTo(PATIENCE) < 0, "closed after " + elapsed);
     }
 
     @Test

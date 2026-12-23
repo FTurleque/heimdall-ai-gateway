@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.net.SocketException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,10 +60,12 @@ class SlowClientTest {
     @CsvSource({"/v1/summaries, test-token-argos", "/v1/vectors, test-token-minos", "/v1/vectors,"})
     void ENT_02_S1_closesTheConnectionOfAnInterruptedBody(String path, String token) throws IOException {
         long start = System.nanoTime();
-        try (RawConnection connection = new RawConnection(server)) {
+        try (LogCapture log = new LogCapture("io.heimdall.gateway.rest.RequestCut");
+                RawConnection connection = new RawConnection(server)) {
             connection.head(path, token, "100").write("{").readUntilClosed(PATIENCE);
+            assertClosedAfter(start, READ_TIMEOUT);
+            assertEquals(List.of("connection closed reason=BODY_TIMEOUT"), log.lines());
         }
-        assertClosedAfter(start, READ_TIMEOUT);
         assertUntouched();
     }
 

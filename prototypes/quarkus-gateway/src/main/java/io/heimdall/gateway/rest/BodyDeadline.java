@@ -1,5 +1,6 @@
 package io.heimdall.gateway.rest;
 
+import io.heimdall.gateway.rest.RequestCut.Reason;
 import io.quarkus.vertx.http.runtime.filters.Filters;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.ext.web.RoutingContext;
@@ -32,7 +33,7 @@ public class BodyDeadline {
     private void filter(RoutingContext context) {
         HttpServerRequest request = context.request();
         if (!request.isEnded()) {
-            long timer = context.vertx().setTimer(millis, expired -> request.connection().close());
+            long timer = context.vertx().setTimer(millis, expired -> RequestCut.cut(request, Reason.BODY_TIMEOUT));
             // Completes with the body, or fails with the connection.
             request.end().onComplete(received -> context.vertx().cancelTimer(timer));
         }

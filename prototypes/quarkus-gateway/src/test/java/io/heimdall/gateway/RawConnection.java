@@ -32,6 +32,20 @@ final class RawConnection implements AutoCloseable {
         return this;
     }
 
+    /** Sends {@code chunk} until the server closes the connection or {@code atMost} bytes are gone; returns the bytes sent. */
+    long flood(byte[] chunk, long atMost) {
+        long sent = 0;
+        try {
+            while (sent < atMost) {
+                socket.getOutputStream().write(chunk);
+                sent += chunk.length;
+            }
+        } catch (IOException closed) {
+            // The caller compares the bytes sent with its own bound.
+        }
+        return sent;
+    }
+
     /**
      * Everything the server sends until it closes the connection.
      *
