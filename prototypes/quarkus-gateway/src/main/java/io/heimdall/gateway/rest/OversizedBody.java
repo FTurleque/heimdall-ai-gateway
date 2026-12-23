@@ -18,7 +18,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 public class OversizedBody {
 
     /** Before the body limit of the server, registered at order -2. */
-    private static final int PRIORITY = 100;
+    static final int PRIORITY = 100;
 
     private final long limit;
 

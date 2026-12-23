@@ -9,16 +9,19 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The bounds written in the resources are those the contract publishes. */
+/** The bounds written in the resources and in the shipped configuration are those the contract publishes. */
 class ContractBoundsTest {
 
     private static final Path CONTRACT = Path.of("..", "..", "docs", "api", "heimdall.yaml");
+    /** Largest total time the trials on real engines give to a request. */
+    private static final Duration LONGEST_INFERENCE = Duration.ofSeconds(180);
     private static final Pattern BYTES = Pattern.compile("(\\d+) octets");
 
     private static JsonNode contract;
@@ -46,12 +49,23 @@ class ContractBoundsTest {
 
     @Test
     void boundsTheServerByTheLargestBodyOfTheContract() throws IOException {
-        Properties server = new Properties();
-        try (Reader reader = Files.newBufferedReader(Path.of("src/main/resources/application.properties"))) {
-            server.load(reader);
-        }
         int largest = Math.max(SummaryResource.MAX_BODY_BYTES, VectorResource.MAX_BODY_BYTES);
-        assertEquals(String.valueOf(largest), server.getProperty("quarkus.http.limits.max-body-size"));
+        assertEquals(String.valueOf(largest), shipped().getProperty("quarkus.http.limits.max-body-size"));
+    }
+
+    @Test
+    void keepsAConnectionLongerThanTheLongestInference() throws IOException {
+        Duration idle = Duration.parse("PT" + shipped().getProperty("quarkus.http.idle-timeout"));
+        assertTrue(idle.compareTo(LONGEST_INFERENCE) > 0, () -> "An idle delay of " + idle + " cuts an inference");
+    }
+
+    /** Configuration of the gateway, without the values of the tests. */
+    private static Properties shipped() throws IOException {
+        Properties properties = new Properties();
+        try (Reader reader = Files.newBufferedReader(Path.of("src/main/resources/application.properties"))) {
+            properties.load(reader);
+        }
+        return properties;
     }
 
     /** First size in bytes of a description. */
