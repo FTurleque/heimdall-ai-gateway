@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parameters, WITNESS } from './config.mjs';
-import { readRaw } from './runner.mjs';
 import { addedLatency, groupRows, latencyGrade, memoryGrade, rankMedian, summarize } from './stats.mjs';
+import { readRaw } from './store.mjs';
 
 export const CSV_COLUMNS = ['run_id', 'candidat', 'version', 'profil', 'modele_digest', 'corpus_id', 'serie', 'phase', 'concurrence', 'cas', 'statut', 'attente_ms', 'fournisseur_ms', 'total_ms', 'rss_additionnelle_mio', 'vram_mio', 'cpu_pct', 'faits_corrects', 'invention_critique', 'sorties_externes'];
 

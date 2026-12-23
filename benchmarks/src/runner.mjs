@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assertLoopback, candidates as allCandidates, parameterDigest, parameters } from './config.mjs';
 import { countFacts, obeyed } from './corpus.mjs';
 import { startProcess, startSampler } from './processes.mjs';
+import { writeAtomically } from './store.mjs';
 
 const token = () => randomBytes(24).toString('hex');
 export const newTokens = () => ({ argos: token(), morpheus: token(), administration: token() });
@@ -72,15 +73,6 @@ export function plan(candidates, profil, settings = parameters) {
 }
 
 export const unitFile = ({ profil, phase, serie, candidat, concurrence }) => `${profil}-${phase}-s${serie}-${candidat}-c${concurrence}.json`;
-
-/** Writes through a temporary name: only a final name counts as a completed series. */
-export function writeAtomically(file, value) {
-  writeFileSync(`${file}.partiel`, `${JSON.stringify(value, null, 1)}\n`);
-  renameSync(`${file}.partiel`, file);
-}
-
-export const readRaw = (dir) => readdirSync(dir).filter((name) => /^(simule|reel)-.+\.json$/.test(name)).sort()
-  .map((name) => JSON.parse(readFileSync(join(dir, name), 'utf8')));
 
 const rounded = (value) => (typeof value === 'number' ? Math.round(value * 1000) / 1000 : value);
 const STOP = new Error('arrêt demandé');

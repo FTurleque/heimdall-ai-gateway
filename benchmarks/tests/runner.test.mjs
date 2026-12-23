@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { assertLoopback, candidates, parameters, WITNESS, workDir } from '../src/config.mjs';
 import { loadCorpus } from '../src/corpus.mjs';
 import { exportCampaign } from '../src/report.mjs';
-import { load, plan, readRaw, runCampaign, send } from '../src/runner.mjs';
+import { load, plan, runCampaign, send } from '../src/runner.mjs';
 import { createSimulator } from '../src/simulator.mjs';
+import { readRaw } from '../src/store.mjs';
 
 const simulator = createSimulator({ delayMs: 5 });
 const witness = candidates.filter((candidate) => candidate.id === WITNESS);
@@ -96,9 +97,4 @@ test("l'ordre des candidats change à chaque série", () => {
   assert.equal(new Set(first).size, 3);
   assert.equal(plan(candidates, 'simule').length, 4 * 3 * 3 + 4 * 5);
   assert.equal(plan(candidates, 'reel').length, 4 * 3 * 3 + 2 * 3 + 4 * 5);
-});
-
-test('un fichier partiel ne compte pas comme une série', () => {
-  writeFileSync(join(dir, 'simule-chaud-s1-x-c1.json.partiel'), '{');
-  assert.deepEqual(readRaw(dir), []);
 });
