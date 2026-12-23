@@ -774,7 +774,7 @@ try {
   if (p.warmRestart) record('redemarrage_a_chaud', { prete_apres_ms: await p.warmRestart() });
   record('T06_fuites', {
     journaux_et_corps_d_erreur_examines: logs.length + failureBodies.length,
-    ...(probeErrors.length ? { causes_de_sondes_examinees: probeErrors.length } : {}), secrets_trouves: report.fuites,
+    secrets_trouves: report.fuites,
   });
   undetermined(
     'T05 côté ARGOS : collecte réelle d\'ARGOS avec HEIMDALL arrêté',
