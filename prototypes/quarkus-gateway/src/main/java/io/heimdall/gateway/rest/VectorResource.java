@@ -1,10 +1,8 @@
 package io.heimdall.gateway.rest;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.EmbedUseCase;
-import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.VectorSignature;
@@ -18,7 +16,6 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,15 +27,19 @@ import org.jboss.logging.Logger;
 @Path("/v1/vectors")
 public class VectorResource {
 
+    /** Bound the contract publishes for the body. */
+    static final int MAX_BODY_BYTES = 262_144;
+
     private static final Logger LOG = Logger.getLogger(VectorResource.class);
-    private static final int MAX_BODY_BYTES = 262_144;
 
     private final EmbedUseCase useCase;
     private final ObjectMapper json;
+    private final RequestIntake intake;
 
     public VectorResource(EmbedUseCase useCase, ObjectMapper json) {
         this.useCase = useCase;
         this.json = json;
+        this.intake = new RequestIntake(LOG, "vectors", "");
     }
 
     @POST
@@ -46,48 +47,33 @@ public class VectorResource {
     @Produces(MediaType.APPLICATION_JSON)
     @RunOnVirtualThread
     public Response embed(@HeaderParam("Authorization") String authorization, @Context RoutingContext routing, byte[] body) {
-        long receivedAt = System.nanoTime();
-        UUID requestId = UUID.randomUUID();
-        Client client = null;
-        try (Cancellation cancellation = new Cancellation(routing)) {
-            client = useCase.authorize(HttpSupport.bearer(authorization));
-            EmbedUseCase.Embedding embedding = useCase.execute(texts(body), receivedAt);
-            LOG.infof("vectors client=%s texts=%d dimension=%d signature=%s outcome=OK queued_ms=%d engine_ms=%d", client.alias(),
-                    embedding.vectors().size(), embedding.signature().dimension(), embedding.signature().id(),
-                    embedding.queued().toMillis(), embedding.engine().toMillis());
-            return Response.ok(result(requestId, embedding))
-                    .header("Server-Timing", HttpSupport.serverTiming(embedding.queued(), embedding.engine()))
-                    .build();
-        } catch (GatewayFailure failure) {
-            LOG.infof("vectors client=%s outcome=%s", client == null ? "unknown" : client.alias(), failure.code());
-            return FailureResponses.of(failure.code(), requestId, failure.textIndex());
-        } catch (InterruptedException e) {
-            LOG.infof("vectors client=%s outcome=CANCELLED", client == null ? "unknown" : client.alias());
-            return Response.status(HttpSupport.CLIENT_CLOSED_REQUEST).build();
-        }
+        return intake.receive(authorization, routing, useCase::authorize, request -> embed(request, body));
+    }
+
+    private Response embed(RequestIntake.Accepted request, byte[] body) throws InterruptedException {
+        EmbedUseCase.Embedding embedding = useCase.execute(texts(body), request.receivedAtNanos());
+        LOG.infof("vectors client=%s texts=%d dimension=%d signature=%s outcome=OK queued_ms=%d engine_ms=%d",
+                request.client().alias(), embedding.vectors().size(), embedding.signature().dimension(),
+                embedding.signature().id(), embedding.queued().toMillis(), embedding.engine().toMillis());
+        return Response.ok(result(request.id(), embedding))
+                .header("Server-Timing", HttpSupport.serverTiming(embedding.queued(), embedding.engine()))
+                .build();
     }
 
     /** Accepted body: {@code texts}, a list of strings. Any other property refuses the request, whatever it names. */
     private List<String> texts(byte[] body) {
-        if (body.length > MAX_BODY_BYTES) {
-            throw new GatewayFailure(Code.TOO_LARGE);
+        JsonNode root = HttpSupport.jsonObject(json, body, MAX_BODY_BYTES);
+        if (root.size() != 1 || !root.path("texts").isArray()) {
+            throw new GatewayFailure(Code.INVALID_INPUT);
         }
-        try {
-            JsonNode root = json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(body);
-            if (root != null && root.isObject() && root.size() == 1 && root.path("texts").isArray()) {
-                List<String> texts = new ArrayList<>();
-                for (JsonNode text : root.get("texts")) {
-                    if (!text.isTextual()) {
-                        throw new GatewayFailure(Code.INVALID_INPUT);
-                    }
-                    texts.add(text.textValue());
-                }
-                return texts;
+        List<String> texts = new ArrayList<>();
+        for (JsonNode text : root.get("texts")) {
+            if (!text.isTextual()) {
+                throw new GatewayFailure(Code.INVALID_INPUT);
             }
-        } catch (IOException e) {
-            LOG.debug("Unreadable JSON body");
+            texts.add(text.textValue());
         }
-        throw new GatewayFailure(Code.INVALID_INPUT);
+        return texts;
     }
 
     private static Map<String, Object> result(UUID requestId, EmbedUseCase.Embedding embedding) {
