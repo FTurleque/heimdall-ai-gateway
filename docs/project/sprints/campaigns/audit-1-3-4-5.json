@@ -1,0 +1,78 @@
+{
+  "campaign": "audit-1-3-4-5",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 2,
+  "sprints": [
+    {
+      "id": "AUDIT-S1",
+      "changes": [
+        {
+          "id": "suivre-controles-planifies",
+          "after": [],
+          "locks": [
+            "etat-projet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AUDIT-S3",
+      "changes": [
+        {
+          "id": "requalifier-compose",
+          "after": [],
+          "locks": [
+            "banc",
+            "etat-projet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AUDIT-S4",
+      "changes": [
+        {
+          "id": "mutualiser-banc",
+          "after": [
+            "requalifier-compose"
+          ],
+          "locks": [
+            "banc"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AUDIT-S5",
+      "changes": [
+        {
+          "id": "contrat-vectoriel",
+          "after": [],
+          "locks": [
+            "vecteurs"
+          ]
+        },
+        {
+          "id": "borner-passerelle",
+          "after": [
+            "contrat-vectoriel"
+          ],
+          "locks": [
+            "passerelle",
+            "vecteurs"
+          ]
+        }
+      ]
+    }
+  ],
+  "decisions": {
+    "date": "2026-12-23",
+    "accord": "Développer les cinq changes, committer, pousser, une pull request par sprint, auto-correction et fusion automatique dans main sur CI verte, correction de la CI, archivage, suppression des branches et worktrees créés par FURY. Ni tag, ni release, ni suppression Docker hors du projet de recette heimdall-h10.",
+    "adr": "ARCH-007 accepté par le propriétaire ; il remplace ARCH-004.",
+    "contrat-vectoriel-1.1": "Relevé validé par le propriétaire : aucun moteur partagé, partage visé à travers HEIMDALL. Les cellules vides restent Non déterminé et passent à H-11, H-13 et H-14.",
+    "telechargements": "Images node:26.15.1-bookworm-slim et eclipse-temurin:21.0.13.1_2-jre-resolute, par empreinte, depuis Docker Hub ; outils npm épinglés du dépôt.",
+    "archivage": "Par la compétence openspec-archive-change, sans la commande openspec archive, pour les cinq changes de la campagne.",
+    "choix-par-defaut": "Notification GitHub pour un échec planifié ; image construite dans le job Prototype ; versions majeures de Node ignorées par Dependabot pour le Compose ; fusion par commit de fusion."
+  }
+}

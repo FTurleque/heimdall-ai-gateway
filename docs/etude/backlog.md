@@ -31,6 +31,8 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 | H-25 | Audit | Réévaluer ARCH-004, factoriser l’entrée et borner la lecture | 12,21 | ENT-01, ENT-02 et VEC-06 prouvés |
 | H-26 | Audit | Aligner états, risques et scénarios sur les preuves | 21,25 | Aucune affirmation contredite par un rapport |
 | H-27 | Audit | Compléter les références et l’outillage documentaire | 23,25,26 | Configuration documentée, registre conforme à sa décision |
+| H-28 | Audit | Suivre les échecs des contrôles planifiés | — | Exécution avec les versions figées citée, destinataire et suite d’un échec écrits |
+| H-29 | Audit | Requalifier les images du profil Compose et les construire à chaque PR | 23 | Recette Compose rejouée sur les images de `main`, image construite en CI, fichier non normalisé refusé |
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
@@ -62,7 +64,9 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-25 | [borner-passerelle](../../openspec/changes/borner-passerelle/tasks.md) | Après H-21, H-12 et décision du propriétaire sur la réévaluation d’ARCH-004 |
 | H-26 | [aligner-etat-projet](../../openspec/changes/aligner-etat-projet/tasks.md) | Après H-21 et H-25 |
 | H-27 | [completer-references](../../openspec/changes/completer-references/tasks.md) | Après H-23, H-25 et H-26 |
+| H-28 | [suivre-controles-planifies](../../openspec/changes/archive/2026-12-23-suivre-controles-planifies/tasks.md) | Terminé et archivé le 23 décembre 2026 |
+| H-29 | [requalifier-compose](../../openspec/changes/requalifier-compose/tasks.md) | Cadré, non commencé ; sans dépendance ouverte, avant H-24 |
 
-H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`.
+H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`.
 
 **Ordre de départ** — H-01, H-02 puis H-03. Après arbitrage, H-09 peut progresser en parallèle de H-04. Reporter tout engagement de délai jusqu’à l’inventaire des dépendances et des intervenants.

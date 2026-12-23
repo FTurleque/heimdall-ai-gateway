@@ -15,7 +15,7 @@ Les audits ne modifient rien. Pour la conformité aux ADR et la cohérence docum
 | Contrat | `docs/api/heimdall.yaml`, `docs/api/exemples.json` | `verify --only=openapi` ; champs inconnus refusés ; schéma JSON borné, aucune référence externe |
 | Politique locale | SEC-001, ARCH-003 | adresse du moteur en boucle locale ; aucun modèle, URL, fournisseur ni identité acceptés dans une demande ; aucune bascule distante |
 | Confidentialité | `verify --only=privacy`, Gitleaks (CI) | aucun jeton, chemin personnel, contenu métier ni résumé dans le code, les tests, journaux et rapports |
-| Prototype | `prototypes/quarkus-gateway/` | `mvn verify` (JDK 21) : JUnit, ArchUnit (ARCH-004), JaCoCo, SpotBugs ; mutation PIT sur `domain`, `application` et `watchtower` |
+| Prototype | `prototypes/quarkus-gateway/` | `mvn verify` (JDK 21) : JUnit, ArchUnit (ARCH-007), JaCoCo, SpotBugs ; mutation PIT sur `domain`, `application` et `watchtower` |
 | Banc | `benchmarks/`, `docs/benchmarks/` | `node --test` ; mesures simulées et réelles séparées ; données absentes laissées vides |
 | Dépendances | `pom.xml`, `tools/foundation/`, `.github/dependabot.yml` | versions épinglées, SBOM, OSV ; LiteLLM et Portkey figés par les mesures M0 |
 | CI | `.github/workflows/` | actions épinglées par SHA, permissions minimales, noms de jobs exigés inchangés |
