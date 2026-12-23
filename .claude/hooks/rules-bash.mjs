@@ -199,6 +199,7 @@ function currentBranch(directory) {
   try {
     return execFileSync('git', ['-C', directory, 'branch', '--show-current'], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch {
+    // no git, no repository or too slow: the branch is unknown
     return '';
   }
 }
@@ -413,6 +414,7 @@ function hostOf(address) {
   try {
     return new URL(schemed ? address : `http://${address}`).hostname.toLowerCase().replace(/\.$/, '') || null;
   } catch {
+    // not an address: there is no host to judge
     return null;
   }
 }

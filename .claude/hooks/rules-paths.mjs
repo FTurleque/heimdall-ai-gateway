@@ -54,7 +54,7 @@ export function contentAfter(input, before) {
 }
 
 function readIfExists(file) {
-  try { return fs.readFileSync(file, 'utf8'); } catch { return null; }
+  try { return fs.readFileSync(file, 'utf8'); } catch { return null; /* absent or unreadable: nothing to compare with */ }
 }
 
 function judgeAdr(relative, input, root, environment) {
@@ -127,7 +127,7 @@ export function evaluatePostEdit(event, { root = projectRoot() } = {}) {
   if (CONFIG_LIKE.test(relative)) {
     for (const [url] of text.matchAll(/https?:\/\/[^\s"'<>)]+/gi)) {
       let host;
-      try { host = new URL(url).hostname; } catch { continue; }
+      try { host = new URL(url).hostname; } catch { continue; /* not an address: no host to judge */ }
       if (!LOCAL_HOSTS.test(host)) {
         lines.push(`Hôte non local (${host}) écrit dans ${relative} : aucune destination hors boucle locale ni bascule distante implicite (SEC-001). Retirer ou justifier par un ADR.`);
         break;

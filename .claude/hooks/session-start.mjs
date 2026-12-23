@@ -6,6 +6,7 @@ function branch() {
   try {
     return execFileSync('git', ['branch', '--show-current'], { cwd: projectRoot(), encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim() || '(HEAD détachée)';
   } catch {
+    // no git, no repository or too slow: the briefing says so and goes on
     return 'non déterminée';
   }
 }
