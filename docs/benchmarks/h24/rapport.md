@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-23  
 > **But** : Rejouer la recette H-10 sous Windows et sous Compose avec les modules communs du banc, et comparer chaque statut aux relevés publiés.
 
-Changement [`mutualiser-banc`](../../../openspec/changes/mutualiser-banc/proposal.md), constats AUD-ARC-01 et AUD-QUA-01. Références : [profil Windows](../m1/qualification-windows.md) (H-10) et [profil Compose](../h29/rapport.md) (H-29).
+Changement [`mutualiser-banc`](../../../openspec/changes/archive/2026-12-23-mutualiser-banc/proposal.md), constats AUD-ARC-01 et AUD-QUA-01. Références : [profil Windows](../m1/qualification-windows.md) (H-10) et [profil Compose](../h29/rapport.md) (H-29).
 
 **Conclusion** : mêmes statuts et mêmes verdicts que H-10 sous Windows et que H-29 sous Compose. Avec Quarkus 3.40, l'accès d'un conteneur à la passerelle du poste dépend des [hôtes acceptés](#hôtes-acceptés).
 

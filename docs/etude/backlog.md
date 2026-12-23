@@ -60,7 +60,7 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-21 | [fiabiliser-controles, archivé](../../openspec/changes/archive/2026-12-22-fiabiliser-controles/tasks.md) | Terminé : fusionné le 22 décembre 2026 ([PR 54](https://github.com/FTurleque/heimdall-ai-gateway/pull/54)), archivé le même jour |
 | H-22 | [garde-fous-assistants, archivé](../../openspec/changes/archive/2026-12-22-garde-fous-assistants/tasks.md) | Terminé : fusionné le 22 décembre 2026 ([PR 57](https://github.com/FTurleque/heimdall-ai-gateway/pull/57)), archivé le même jour |
 | H-23 | [durcir-conteneurs, archivé](../../openspec/changes/archive/2026-12-22-durcir-conteneurs/tasks.md) | Terminé : fusionné le 22 décembre 2026 ([PR 59](https://github.com/FTurleque/heimdall-ai-gateway/pull/59)), archivé le même jour |
-| H-24 | [mutualiser-banc](../../openspec/changes/mutualiser-banc/tasks.md) | Terminé et archivé le 23 décembre 2026 ; [rapport](../benchmarks/h24/rapport.md) |
+| H-24 | [mutualiser-banc](../../openspec/changes/archive/2026-12-23-mutualiser-banc/tasks.md) | Terminé et archivé le 23 décembre 2026 ; [rapport](../benchmarks/h24/rapport.md) |
 | H-25 | [borner-passerelle](../../openspec/changes/borner-passerelle/tasks.md) | Après H-21, H-12 et décision du propriétaire sur la réévaluation d’ARCH-004 |
 | H-26 | [aligner-etat-projet](../../openspec/changes/aligner-etat-projet/tasks.md) | Après H-21 et H-25 |
 | H-27 | [completer-references](../../openspec/changes/completer-references/tasks.md) | Après H-23, H-25 et H-26 |
