@@ -8,10 +8,11 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { parameters, repoDir, windows, workDir } from './src/config.mjs';
+import { parameters, ports, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
+import { startEngineProcess } from './src/engine.mjs';
 import { argosClient, postSummary, queueTime, readiness, startGateway, untilReady as untilGatewayReady } from './src/gateway.mjs';
-import { findJava, resolveExecutable, startProcess, startSampler } from './src/processes.mjs';
+import { findJava, resolveExecutable, startSampler } from './src/processes.mjs';
 import { ARGOS_SCHEMA, CGROUP_FILES, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls, engineRequests, followed, hostileReviews, isOpaqueId, leakedSecrets, resourceVerdict, verdict } from './src/qualification.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { percentile } from './src/stats.mjs';
@@ -72,8 +73,8 @@ const simStats = async (url) => (await fetch(`${url}/_sim/stats`)).json();
 /** Native Windows: Ollama and gateways are processes of this machine, listening on loopback. */
 async function windowsProfile() {
   const java = findJava();
-  const env = { OLLAMA_HOST: '127.0.0.1:11500', OLLAMA_NO_CLOUD: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_MAX_LOADED_MODELS: '1' };
-  const ollama = await startProcess({ id: 'h10-moteur', file: resolveExecutable('ollama'), args: ['serve'], env, port: 11500, ready: '/api/version' });
+  const startOllama = () => startEngineProcess({ id: 'h10-moteur', port: ports.moteur });
+  const ollama = await startOllama();
   const samplers = { moteur: startSampler(ollama.pid) };
   const gateways = [];
   const gateway = async (id, port, engine, extra = {}, clients = true) => {
@@ -108,7 +109,7 @@ async function windowsProfile() {
     stopEngine: async () => { await engine.stop(); },
     restartEngine: async () => {
       const startedAt = performance.now();
-      engine = await startProcess({ id: 'h10-moteur', file: resolveExecutable('ollama'), args: ['serve'], env, port: 11500, ready: '/api/version' });
+      engine = await startOllama();
       await untilReady(url8095);
       return Math.round(performance.now() - startedAt);
     },

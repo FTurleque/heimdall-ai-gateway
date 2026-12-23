@@ -7,12 +7,12 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { freemem } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { parameters, repoDir } from './src/config.mjs';
 import { sha256 } from './src/corpus.mjs';
+import { modelsDirectory, requireFreeMemory, startEngineProcess } from './src/engine.mjs';
 import { GATEWAY_JAR, argosClient, startGateway } from './src/gateway.mjs';
 import { findJava, resolveExecutable, startProcess, startSampler } from './src/processes.mjs';
 import { aiCallRows, engineRequests, leakedSecrets } from './src/qualification.mjs';
@@ -39,7 +39,6 @@ const CONTROLS = [
   'resume_alerte', 'resume_actualite', 'appels_ia_passerelle_active', 'journal_passerelle', 'trois_resumes',
   'T05_collecte_passerelle_arretee', 'demandes_recues_par_le_moteur', 'connexions_non_locales_argos', 'fuite_du_jeton',
 ];
-const MINIMUM_FREE_BYTES = 2 * 1024 ** 3;
 /** Heap and container limits: the recipe checks behaviour, and shares the machine with other work. */
 const LIMITS = { passerelle: '-Xmx256m', argos: '-Xmx512m', keycloak: '1g' };
 
@@ -68,10 +67,6 @@ const dataset = (file, variables) => psql(Object.entries(variables).flatMap(([na
 /** AI calls of ARGOS grouped by task, provider and outcome, as its own journal holds them. */
 const aiCalls = () => aiCallRows(psql(['-t', '-A', '-F', '|'],
   'SELECT tache, fournisseur, issue, count(*) FROM ia_appel GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;'));
-
-function requireFreeMemory() {
-  if (freemem() < MINIMUM_FREE_BYTES) throw new Error('Arrêt : moins de 2 Gio de mémoire libre');
-}
 
 /** Fingerprint of the application archives of a Quarkus build. */
 const fingerprint = (runner) => {
@@ -182,13 +177,7 @@ async function own(launch) {
 }
 const start = (options) => own(() => startProcess(options));
 
-const engine = () => start({
-  id: 'argos-moteur', file: resolveExecutable('ollama'), args: ['serve'], port: PORTS.moteur, ready: '/api/version',
-  env: {
-    OLLAMA_HOST: `127.0.0.1:${PORTS.moteur}`, OLLAMA_NO_CLOUD: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_MAX_LOADED_MODELS: '1', OLLAMA_NOPRUNE: '1',
-    ...(process.env.OLLAMA_MODELS ? { OLLAMA_MODELS: process.env.OLLAMA_MODELS } : {}),
-  },
-});
+const engine = () => own(() => startEngineProcess({ id: 'argos-moteur', port: PORTS.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() } }));
 
 const gateway = () => own(() => startGateway({
   id: 'argos-passerelle', port: PORTS.passerelle, engine: `http://127.0.0.1:${PORTS.moteur}`, model: parameters.modele, env: argosClient(token),

@@ -6,15 +6,15 @@
 // Stop: Ctrl+C or create benchmarks/work/ARRET. Raw outputs stay in benchmarks/work/delegation (ignored).
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { freemem } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { repoDir, workDir } from './src/config.mjs';
 import { loadCorpus, sha256 } from './src/corpus.mjs';
+import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
 import { argosClient, postSummary, startGateway } from './src/gateway.mjs';
 import { personalData } from './src/manifest.mjs';
-import { resolveExecutable, startProcess, cleanEnvironment } from './src/processes.mjs';
+import { cleanEnvironment, resolveExecutable } from './src/processes.mjs';
 import { percentile } from './src/stats.mjs';
 import { ADAPTER_VERSION, GENERATION, LIMITS, createAdapter } from './src/delegation/adapter.mjs';
 import {
@@ -32,7 +32,6 @@ const MIXED = join(OUT, 'charge-mixte.json');
 const PORTS = { moteur: 11520, passerelle: 8095 };
 const ADAPTER = join(import.meta.dirname, 'src', 'delegation', 'adapter.mjs');
 const STOP = join(workDir, 'ARRET');
-const MINIMUM_FREE_BYTES = 2 * 2 ** 30;
 // The owner's thresholds, decided on 2026-12-16 (decision D4 of the archived change etude-delegation-locale).
 const THRESHOLDS = {
   date: '2026-12-16',
@@ -49,10 +48,6 @@ const version = (command, args) => {
   return /\d+\.[\w.-]+/.exec(`${result.stdout ?? ''}${result.stderr ?? ''}`)?.[0] ?? null;
 };
 
-function requireFreeMemory() {
-  if (freemem() < MINIMUM_FREE_BYTES) throw new Error('Moins de 2 Gio de mémoire libre : arrêt');
-}
-
 function writePublished(file, value) {
   const text = `${JSON.stringify(value, null, 2)}\n`;
   const leaks = personalData(text);
@@ -61,27 +56,20 @@ function writePublished(file, value) {
   writeFileSync(file, text);
 }
 
-async function startEngine() {
+async function delegationEngine() {
   requireFreeMemory();
-  const engine = await startProcess({
-    id: 'h19-moteur', file: resolveExecutable('ollama'), args: ['serve'], port: PORTS.moteur, ready: '/api/version',
-    env: {
-      OLLAMA_HOST: `127.0.0.1:${PORTS.moteur}`, OLLAMA_NO_CLOUD: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_MAX_LOADED_MODELS: '1', OLLAMA_NOPRUNE: '1',
-      OLLAMA_CONTEXT_LENGTH: String(GENERATION.num_ctx), OLLAMA_KEEP_ALIVE: '30m',
-      ...(process.env.OLLAMA_MODELS ? { OLLAMA_MODELS: process.env.OLLAMA_MODELS } : {}),
-    },
+  const engine = await startEngineProcess({
+    id: 'h19-moteur', port: PORTS.moteur,
+    variables: { OLLAMA_NOPRUNE: '1', OLLAMA_CONTEXT_LENGTH: String(GENERATION.num_ctx), OLLAMA_KEEP_ALIVE: '30m', ...modelsDirectory() },
   });
   running.push(engine);
-  const { models } = await (await fetch(`${engine.url}/api/tags`)).json();
-  const model = models.find((item) => item.name === SETTINGS.modele_local);
-  if (!model) throw new Error(`Modèle ${SETTINGS.modele_local} absent du poste`);
-  return { ...engine, digest: model.digest };
+  return { ...engine, digest: (await requireModel(engine.url, SETTINGS.modele_local)).digest };
 }
 
 async function manifeste() {
   if (existsSync(MANIFEST)) throw new Error('Le manifeste existe déjà : le déplacer pour geler une autre campagne');
   const missions = buildMissions();
-  const engine = await startEngine();
+  const engine = await delegationEngine();
   const manifest = {
     genere_le: new Date().toISOString(),
     tache: 'H-19', changement: 'openspec/changes/archive/2026-12-17-etude-delegation-locale',
@@ -111,7 +99,7 @@ async function mesurer() {
   const todo = plan(missions).filter((run) => !done.has(run.id));
   console.log(`${done.size} sessions faites, ${todo.length} à faire`);
   if (todo.length === 0) return;
-  const engine = todo.some((run) => run.chemin === 'C') ? await startEngine() : null;
+  const engine = todo.some((run) => run.chemin === 'C') ? await delegationEngine() : null;
   if (engine && engine.digest !== manifest.modele_local.empreinte) throw new Error('Modèle local différent de celui du manifeste');
   const claude = resolveExecutable('claude');
   for (const run of todo) {
@@ -170,7 +158,7 @@ async function chargeMixte() {
   const manifest = readJson(MANIFEST);
   const missions = buildMissions();
   checkCampaign(manifest, missions);
-  const engine = await startEngine();
+  const engine = await delegationEngine();
   const token = `h19-${randomBytes(12).toString('hex')}`;
   requireFreeMemory();
   const gateway = await startGateway({

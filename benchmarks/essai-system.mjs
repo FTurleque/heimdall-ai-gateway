@@ -6,14 +6,14 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { freemem } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { repoDir, workDir } from './src/config.mjs';
 import { sha256 } from './src/corpus.mjs';
+import { modelsDirectory, requireFreeMemory, startEngineProcess } from './src/engine.mjs';
 import { GATEWAY_APP_DIR, postSummary, startGateway } from './src/gateway.mjs';
 import { personalData } from './src/manifest.mjs';
-import { resolveExecutable, startProcess } from './src/processes.mjs';
+import { resolveExecutable } from './src/processes.mjs';
 
 const OUT = join(repoDir, 'docs', 'benchmarks', 'h20');
 const WORK = join(workDir, 'h20');
@@ -21,7 +21,6 @@ const PORTS = { moteur: 11530, passerelle: 8096 };
 const BASE = 'granite4:7b-a1b-h';
 const RUNTIME = 'heimdall-essai-system:0.1.0';
 const TRIALS = 3;
-const MINIMUM_FREE_BYTES = 2 * 1024 ** 3;
 const REQUEST_TIMEOUT_MS = 300_000;
 const READINESS_POLL_MS = 500;
 const READINESS_POLLS = 240;
@@ -58,15 +57,10 @@ async function trials(engine, model, messages) {
   return results;
 }
 
-async function startEngine() {
-  if (freemem() < MINIMUM_FREE_BYTES) throw new Error('Moins de 2 Gio de mémoire libre : arrêt');
-  const engine = await startProcess({
-    id: 'h20-moteur', file: resolveExecutable('ollama'), args: ['serve'], port: PORTS.moteur, ready: '/api/version',
-    env: {
-      OLLAMA_HOST: `127.0.0.1:${PORTS.moteur}`, OLLAMA_NO_CLOUD: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_MAX_LOADED_MODELS: '1',
-      OLLAMA_NOPRUNE: '1', OLLAMA_KEEP_ALIVE: '10m',
-      ...(process.env.OLLAMA_MODELS ? { OLLAMA_MODELS: process.env.OLLAMA_MODELS } : {}),
-    },
+async function trialEngine() {
+  requireFreeMemory();
+  const engine = await startEngineProcess({
+    id: 'h20-moteur', port: PORTS.moteur, variables: { OLLAMA_NOPRUNE: '1', OLLAMA_KEEP_ALIVE: '10m', ...modelsDirectory() },
   });
   running.push(engine);
   if (!engine.output().includes('OLLAMA_NO_CLOUD:true')) throw new Error('Moteur sans cloud désactivé : arrêt');
@@ -160,7 +154,7 @@ function publish(result) {
 async function main() {
   mkdirSync(WORK, { recursive: true });
   const build = gatewayBuild();
-  const { url } = await startEngine();
+  const { url } = await trialEngine();
   const { version } = await json(`${url}/api/version`, undefined, 'GET');
   const { models } = await json(`${url}/api/tags`, undefined, 'GET');
   const base = models.find((item) => item.name === BASE);

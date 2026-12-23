@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { parameters, ports, repoDir, workDir } from './src/config.mjs';
 import { runControls } from './src/controls.mjs';
 import { corpusDefects, loadCorpus } from './src/corpus.mjs';
-import { startEngine } from './src/engine.mjs';
+import { MINIMUM_FREE_BYTES, startEngine } from './src/engine.mjs';
 import { buildManifest, frozenDigests } from './src/manifest.mjs';
 import { prepareCandidates } from './src/prepare.mjs';
 import { findJava } from './src/processes.mjs';
@@ -22,7 +22,6 @@ const USAGE = `Usage : run <commande>
   exporter    produit CSV, JSON et Markdown à partir des séries terminées
 Arrêt propre : Ctrl+C, ou création du fichier benchmarks/work/ARRET. Relancer la même commande reprend les séries manquantes.`;
 
-const MINIMUM_FREE_BYTES = 2 * 2 ** 30;
 const outDir = join(repoDir, 'docs', 'benchmarks', 'm0');
 const manifestFile = join(outDir, 'manifest.json');
 const stopFile = join(workDir, 'ARRET');

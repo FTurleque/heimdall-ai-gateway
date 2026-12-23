@@ -18,6 +18,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { findJava, startSampler } from '../../../benchmarks/src/processes.mjs';
 import { assertLoopback, nvidiaSmi } from '../../../benchmarks/src/config.mjs';
+import { requireFreeMemory } from '../../../benchmarks/src/engine.mjs';
 import { GATEWAY_APP_DIR, startGateway as startGatewayProcess } from '../../../benchmarks/src/gateway.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -49,7 +50,6 @@ const EXPECTED_MANIFEST = { nomic: '0a109f422b47', bge: '790764642607' };
 const TOKEN = { vectors: 'jeton-fictif-essai-vecteurs-0001', other: 'jeton-fictif-essai-vecteurs-0002' };
 /** Functional stages check behaviour, not the deadline: a CPU batch of the whole corpus can outlast 30 s. */
 const FUNCTIONAL_DEADLINE = '180S';
-const MIN_FREE_BYTES = 2 * 1024 ** 3;
 const REPETITIONS = QUICK ? 2 : 5;
 const RUN = createHash('sha256').update(String(Date.now())).digest('hex').slice(0, 6);
 
@@ -67,7 +67,7 @@ const now = () => new Date().toISOString();
 
 function guard() {
   if (fs.existsSync(path.join(REPO, 'benchmarks/work/ARRET'))) throw new Error('stop file benchmarks/work/ARRET present');
-  if (os.freemem() < MIN_FREE_BYTES) throw new Error(`free memory below 2 GiB: ${(os.freemem() / 1024 ** 3).toFixed(2)} GiB`);
+  requireFreeMemory();
 }
 
 // ---- docker ------------------------------------------------------------------------------
