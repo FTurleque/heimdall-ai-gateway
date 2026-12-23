@@ -11,7 +11,8 @@ paths:
       description: >-
         Résumé local en français. L'instruction du modèle, le modèle et la route sont fixés par le serveur. Corps JSON
         UTF-8 limité à 65536 octets. Aucun repli. Sans responseSchema, la réponse porte summary ; avec responseSchema,
-        elle porte output, objet conforme au schéma.
+        elle porte output, objet conforme au schéma. Un corps qui n'est pas reçu en entier dans le délai de lecture du
+        serveur, 10 s par défaut, ferme la connexion sans réponse.
       security:
         - clientToken: []
       requestBody:
@@ -59,8 +60,9 @@ paths:
                 $ref: '#/components/schemas/Failure'
         '413':
           description: >-
-            Corps trop grand. Un corps envoyé par morceaux au-delà de 1 Mio est coupé par le serveur, qui répond 413
-            sans corps ; la coupure peut faire perdre cette réponse.
+            Corps de plus de 65536 octets. Au-delà de 262144 octets annoncés, le refus précède la lecture du jeton. Un
+            corps envoyé par morceaux au-delà de 262144 octets est coupé par le serveur, qui répond 413 sans corps ; la
+            coupure peut faire perdre cette réponse.
           content:
             application/json:
               schema:
@@ -109,7 +111,11 @@ paths:
         textes, avec la signature de leur espace.
         Le vecteur de rang i correspond au texte de rang i (VEC-01). Le lot réussit en entier
         ou échoue en entier (VEC-02). Aucun texte n'est tronqué (VEC-04). Le serveur choisit
-        le modèle (VEC-05). Corps UTF-8 limité à 262144 octets. Aucun repli, aucune reprise.
+        le modèle (VEC-05). Corps UTF-8 limité à 262144 octets : 32 textes de 12 000 caractères n'y tiennent pas.
+        Aucun repli, aucune reprise. Un corps qui n'est pas reçu en entier dans le délai de lecture du serveur, 10 s par
+        défaut, ferme la connexion sans réponse. Le profil qualifié a un GPU : un lot maximal y tient sous l'échéance de
+        30 s. Le processeur seul n'est pas qualifié : un lot maximal y dépasse l'échéance et reçoit 504
+        ([décision du 18 décembre 2026](../benchmarks/m2/essai-reel-vecteurs.md#décisions-du-propriétaire)).
       security:
         - clientToken: []
       requestBody:
@@ -167,9 +173,9 @@ paths:
                 $ref: '#/components/schemas/VectorFailure'
         '413':
           description: >-
-            TOO_LARGE : corps de plus de 262144 octets. Un corps envoyé par
-            morceaux au-delà de 1 Mio est coupé par le serveur, qui répond 413 sans corps ; la coupure peut faire
-            perdre cette réponse.
+            TOO_LARGE : corps de plus de 262144 octets. Quand la longueur est annoncée, le refus précède la lecture du
+            jeton. Un corps envoyé par morceaux au-delà de cette borne est coupé par le serveur, qui répond 413 sans
+            corps ; la coupure peut faire perdre cette réponse.
           content:
             application/json:
               schema:
@@ -218,7 +224,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/VectorFailure'
         '504':
-          description: 'TIMEOUT : échéance dépassée.'
+          description: >-
+            TIMEOUT : échéance dépassée. Quand un texte dépasse le contexte, le serveur cherche sa position en
+            soumettant les textes un à un : si l'échéance tombe avant qu'il la trouve, la réponse est 504 sans
+            textIndex, au lieu de 422 (VEC-06). Un 504 n'exclut donc pas un texte trop long.
           content:
             application/json:
               schema:
