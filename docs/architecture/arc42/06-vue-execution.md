@@ -225,6 +225,9 @@ sequenceDiagram
     bodyDeadline->>oversizedBody: Transmet
     alt Longueur annoncée au-delà de 262 144 octets
         oversizedBody-->>argos: 413 TOO_LARGE, jeton non lu
+        opt Plus de 4 Mio envoyés malgré le refus
+            oversizedBody--xargos: Ferme la connexion
+        end
     else Corps reçu en entier dans le délai
         argos->>summaryResource: Corps complet
         bodyDeadline->>bodyDeadline: Désarme le délai
@@ -234,7 +237,7 @@ sequenceDiagram
     end
 ```
 
-Le délai s'arrête avec le corps : la durée de l'inférence n'y compte pas. Une connexion sans aucun trafic, en-têtes incomplets compris, est fermée après 5 min ; ce second délai court aussi pendant l'inférence et reste donc au-dessus de l'échéance d'une demande. Valeurs et mesure : [rapport H-25](../../benchmarks/h25/rapport.md).
+Le délai s'arrête avec le corps : la durée de l'inférence n'y compte pas. Une connexion sans aucun trafic, en-têtes incomplets compris, est fermée après 5 min ; ce second délai court aussi pendant l'inférence et reste donc au-dessus de l'échéance d'une demande : sinon, la passerelle ne démarre pas. Une fermeture par `BodyDeadline` ou `OversizedBody` écrit une ligne de journal, avec sa seule raison. Valeurs et mesure : [rapport H-25](../../benchmarks/h25/rapport.md).
 
 ### Traçabilité
 

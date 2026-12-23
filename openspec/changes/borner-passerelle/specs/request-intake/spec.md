@@ -7,7 +7,7 @@ Borne ce qu'un processus local, reconnu ou non, peut faire lire et retenir à la
 ## ADDED Requirements
 
 ### Requirement: ENT-01 — Corps annoncé trop grand refusé avant autorisation
-Le service SHALL refuser par 413 toute demande qui annonce un corps de plus de 262 144 octets, sans lire son jeton ni conserver son corps.
+Le service SHALL refuser par 413 toute demande qui annonce un corps de plus de 262 144 octets, sans lire son jeton ni conserver son corps, et SHALL fermer la connexion quand le client envoie plus de 4 Mio du corps refusé.
 
 #### Scenario: ENT-01-S1 — corps trop grand sans jeton
 - **WHEN** une demande sans jeton annonce 262 145 octets
@@ -19,16 +19,28 @@ Le service SHALL refuser par 413 toute demande qui annonce un corps de plus de 2
 - **WHEN** elle envoie un lot valide de 262 144 octets
 - **THEN** la demande n'est pas refusée pour sa taille
 
+#### Scenario: ENT-01-S3 — corps refusé qui continue
+- **GIVEN** une demande sans jeton qui annonce 100 000 000 000 octets
+- **WHEN** le client envoie son corps malgré le 413
+- **THEN** la connexion est fermée après 4 Mio lus, avant le délai de lecture
+- **AND** une ligne de journal donne la raison, sans rien de ce que le client a envoyé
+
 ### Requirement: ENT-02 — Lecture bornée dans le temps
-Le service SHALL fermer une connexion dont la demande n'est pas entièrement reçue dans le délai de lecture configuré.
+Le service SHALL fermer une connexion dont la demande n'est pas entièrement reçue dans le délai de lecture configuré, et SHALL refuser de démarrer quand l'échéance totale d'une demande atteint le délai d'inactivité d'une connexion.
 
 #### Scenario: ENT-02-S1 — corps interrompu
 - **GIVEN** un client qui annonce un corps, en envoie un octet et s'arrête
 - **WHEN** le délai de lecture expire
 - **THEN** la connexion est fermée
 - **AND** aucune place d'admission n'a été prise et le moteur n'a reçu aucun appel
+- **AND** une ligne de journal donne la raison, sans rien de ce que le client a envoyé
 
 #### Scenario: ENT-02-S2 — autre client pendant une lecture lente
 - **GIVEN** une connexion lente encore ouverte
 - **WHEN** une application autorisée envoie une demande valide
 - **THEN** sa réponse est 200
+
+#### Scenario: ENT-02-S3 — délais incohérents
+- **GIVEN** une échéance totale égale au délai d'inactivité
+- **WHEN** la passerelle démarre
+- **THEN** elle s'arrête avec un message qui nomme les deux réglages

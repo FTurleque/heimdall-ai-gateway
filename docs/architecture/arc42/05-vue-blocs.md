@@ -58,7 +58,7 @@ C4Component
 
     Container_Boundary(passerelle, "Passerelle") {
         Component(bodyDeadline, "BodyDeadline", "Filtre HTTP Quarkus", "Ferme la connexion d'un corps qui n'arrive pas en entier à temps")
-        Component(oversizedBody, "OversizedBody", "Filtre HTTP Quarkus", "Refuse un corps annoncé au-delà de la limite du serveur")
+        Component(oversizedBody, "OversizedBody", "Filtre HTTP Quarkus", "Refuse un corps annoncé au-delà de la limite du serveur et borne ce qui en est lu")
         Component(summaryResource, "SummaryResource", "Jakarta REST", "Lit la demande et traduit la réponse")
         Component(vectorResource, "VectorResource", "Jakarta REST", "Lit le lot et publie la signature")
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
@@ -185,8 +185,8 @@ C4Component
 
 | Composant | Dépendances | Code source (`prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
 | --- | --- | --- |
-| BodyDeadline | Configuration `quarkus.http.read-timeout` | `rest/BodyDeadline.java` |
-| OversizedBody | Configuration `quarkus.http.limits.max-body-size` | `rest/OversizedBody.java` |
+| BodyDeadline | Configuration `quarkus.http.read-timeout` | `rest/BodyDeadline.java`, fermeture journalisée dans `rest/RequestCut.java` |
+| OversizedBody | Configuration `quarkus.http.limits.max-body-size` | `rest/OversizedBody.java`, fermeture partagée avec BodyDeadline |
 | RequestIntake | Cas d'usage de l'opération, pour le droit | `rest/RequestIntake.java`, erreurs dans `rest/FailureResponses.java`, abandon du client dans `rest/Cancellation.java`, lecture du jeton, d'un objet JSON borné et des durées dans `rest/HttpSupport.java` |
 | SummaryResource | RequestIntake, SummarizeUseCase, OutputSchema | `rest/SummaryResource.java` |
 | VectorResource | RequestIntake, EmbedUseCase | `rest/VectorResource.java` |
@@ -209,7 +209,7 @@ C4Component
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java` |
 | ManifestReader | ModelProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE` ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, et lance `ModelKeeper`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE` ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale qui atteint le délai d'inactivité, et lance `ModelKeeper`.
 
 Les compteurs par client, opération et issue viennent après H-08 ; le journal par demande en tient lieu.
 

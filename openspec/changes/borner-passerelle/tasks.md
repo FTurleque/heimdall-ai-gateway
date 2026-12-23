@@ -14,7 +14,7 @@
 ## 3. Bornes de lecture
 
 - [x] 3.1 H-25 — Abaisser la limite du serveur à 262 144 octets (ENT-01, AUD-SEC-11). Preuve : [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), à la borne et au-delà
-- [x] 3.2 H-25 — Mesurer la réception d'un lot maximal, puis fixer les délais de lecture et d'inactivité (ENT-02, AUD-SEC-11). Preuve : [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [mesure](../../../docs/benchmarks/h25/rapport.md)
+- [x] 3.2 H-25 — Mesurer la réception d'un lot maximal, puis fixer les délais de lecture et d'inactivité (ENT-02, AUD-SEC-11). Preuve : [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [`LifecycleTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/LifecycleTest.java), [mesure](../../../docs/benchmarks/h25/rapport.md)
 - [x] 3.3 H-25 — Inscrire au registre des risques l'absence de limitation du débit, acceptée en boucle locale, et mettre à jour D-06 (AUD-SEC-11). Preuve : [R-14](../../../docs/architecture/risks/register.md#r-14), [D-06](../../../docs/architecture/risks/register.md#d-06)
 
 ## 4. Coût d'un lot vectoriel

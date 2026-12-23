@@ -60,9 +60,9 @@ paths:
                 $ref: '#/components/schemas/Failure'
         '413':
           description: >-
-            Corps de plus de 65536 octets. Au-delà de 262144 octets annoncés, le refus précède la lecture du jeton. Un
-            corps envoyé par morceaux au-delà de 262144 octets est coupé par le serveur, qui répond 413 sans corps ; la
-            coupure peut faire perdre cette réponse.
+            Corps de plus de 65536 octets. Au-delà de 262144 octets annoncés, le refus précède la lecture du jeton, et
+            la connexion est fermée si le client envoie plus de 4 Mio. Un corps envoyé par morceaux au-delà de 262144
+            octets est coupé par le serveur, qui répond 413 sans corps ; la coupure peut faire perdre cette réponse.
           content:
             application/json:
               schema:
@@ -176,8 +176,9 @@ paths:
         '413':
           description: >-
             TOO_LARGE : corps de plus de 262144 octets. Quand la longueur est annoncée, le refus précède la lecture du
-            jeton. Un corps envoyé par morceaux au-delà de cette borne est coupé par le serveur, qui répond 413 sans
-            corps ; la coupure peut faire perdre cette réponse.
+            jeton, et la connexion est fermée si le client envoie plus de 4 Mio. Un corps envoyé par morceaux au-delà
+            de cette borne est coupé par le serveur, qui répond 413 sans corps ; la coupure peut faire perdre cette
+            réponse.
           content:
             application/json:
               schema:

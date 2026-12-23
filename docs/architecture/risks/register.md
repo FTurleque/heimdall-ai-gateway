@@ -155,8 +155,8 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 e
 | --- | --- |
 | **Risque** | Débit non limité : un processus local peut répéter sans fin des demandes refusées, ou ouvrir des connexions |
 | **Probabilité · impact · exposition** | Faible · Moyen · Faible |
-| **Signal précoce** | Lignes `client=unknown outcome=UNAUTHENTICATED` en rafale ; processeur occupé sans demande admise |
-| **Mitigation** | Accepté en boucle locale ([SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md)) : ni limitation du débit, ni comptage des échecs d'authentification. Chaque demande coûte au plus 262 144 octets et 10 s de lecture (ENT-01, ENT-02) et ne prend aucune place d'admission avant son autorisation. Des en-têtes envoyés octet par octet ne sont bornés que par leur taille et par le délai d'inactivité. À réexaminer avant toute écoute hors de la boucle locale |
+| **Signal précoce** | Lignes `client=unknown outcome=UNAUTHENTICATED` ou `connection closed reason=…` en rafale ; processeur occupé sans demande admise |
+| **Mitigation** | Accepté en boucle locale ([SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md)) : ni limitation du débit, ni comptage des échecs d'authentification. Chaque demande se lit en 10 s au plus et ne prend aucune place d'admission avant son autorisation (ENT-01, ENT-02). Elle fait conserver au plus 262 144 octets ; un corps annoncé plus grand est refusé, puis lu sans être conservé jusqu'à 4 Mio, au-delà desquels la connexion est fermée. En HTTP/2, cette fermeture termine aussi les autres demandes de la même connexion, donc du même client. Des en-têtes envoyés octet par octet ne sont bornés que par leur taille et par le délai d'inactivité. À réexaminer avant toute écoute hors de la boucle locale |
 | **Propriétaire** | Propriétaire |
 | **Échéance** | Première écoute hors de la boucle locale |
 

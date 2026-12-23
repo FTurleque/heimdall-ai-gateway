@@ -15,7 +15,7 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 ## 8.2 Sécurité
 
 - **Réalisé** : écoute sur la boucle locale, noms d'hôte acceptés limités à la boucle locale et à `host.docker.internal` hors conteneur ([détail](../../benchmarks/h24/rapport.md#hôtes-acceptés)), client HTTP sans proxy ni redirection, propriétés inconnues refusées. `ollama/EngineAddress.java` n'accepte qu'une destination en boucle locale ou un hôte nommé par l'exploitant, et aucun modèle cloud. Aucun texte ne part vers un moteur qui ne déclare pas son cloud désactivé.
-- **Réalisé** : ce qu'un processus fait lire avant d'être reconnu est borné. Une longueur annoncée au-delà de 262 144 octets, la plus grande borne du contrat, reçoit 413 sans lecture du jeton (`rest/OversizedBody.java`) ; un corps incomplet après 10 s ferme la connexion (`rest/BodyDeadline.java`). La borne propre à chaque opération est une constante de `rest`, comparée au contrat par `ContractBoundsTest`.
+- **Réalisé** : ce qu'un processus fait lire avant d'être reconnu est borné. Une longueur annoncée au-delà de 262 144 octets, la plus grande borne du contrat, reçoit 413 sans lecture du jeton, et au plus 4 Mio de ce corps sont lus, sans être conservés, avant la fermeture de la connexion (`rest/OversizedBody.java`) ; un corps incomplet après 10 s ferme la connexion (`rest/BodyDeadline.java`). La borne propre à chaque opération est une constante de `rest`, comparée au contrat par `ContractBoundsTest`.
 - **Réalisé** : le schéma de réponse est une entrée non fiable, limitée à une liste fermée de mots-clés, 4 096 octets et 5 niveaux (`domain/OutputSchema.java`, taille en octets dans `rest/SummaryResource.java`). Le texte est balisé, ses balises sont neutralisées, et le modèle n'a accès à aucun outil.
 - **Cible** : une route associe client, tâche, catégorie de données, modèle et budget. Une politique absente ou illisible refuse.
 - **Réalisé** : chaque appel porte une seule instruction système, dont le propriétaire est déclaré ([ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md)). Sans manifeste, le résumé appelle un modèle de base (`INJECTED`) : son instruction part dans un message `system`, et un runtime qui porte déjà une instruction rend le service non prêt. Avec un manifeste de JARVIS Watchtower (`heimdall.engine.profile-manifest`, [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md)), un profil `EMBEDDED` reçoit le seul texte, sans option de génération, borné par `num_ctx` et `num_predict` du manifeste et par la longueur de l'instruction intégrée, mesurée par `/api/show` sans être conservée. Une stratégie absente ou inconnue, ou une instruction configurée pour un profil `EMBEDDED`, arrête le démarrage. Code : `domain/ModelProfile.java`, `watchtower/ManifestReader.java`, `ollama/OllamaAdapter.java`.
@@ -45,7 +45,7 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 ## 8.6 Résilience
 
 - **Réalisé** : connexion au moteur 2 s, attente 10 s, durée totale 30 s. Aucune répétition ni disjoncteur. Une issue inconnue n'est pas rejouée. Le chargement du modèle, hors demande, accorde 5 min et se répète toutes les 30 s.
-- **Réalisé** : corps d'une demande reçu en 10 s au plus (`quarkus.http.read-timeout`), connexion sans trafic fermée après 5 min (`quarkus.http.idle-timeout`). Ce second délai court pendant l'inférence : il reste au-dessus de `heimdall.admission.max-total` ([mesure](../../benchmarks/h25/rapport.md)).
+- **Réalisé** : corps d'une demande reçu en 10 s au plus (`quarkus.http.read-timeout`), connexion sans trafic fermée après 5 min (`quarkus.http.idle-timeout`). Ce second délai court pendant l'inférence : la passerelle ne démarre pas si `heimdall.admission.max-total` l'atteint (`rest/Lifecycle.java`, [mesure](../../benchmarks/h25/rapport.md)).
 
 ## 8.7 Configuration
 
@@ -54,7 +54,7 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 
 ## 8.8 Observabilité
 
-- **Réalisé** : une ligne de journal par demande, avec alias, issue et durées ; en-tête `Server-Timing` ; une ligne quand le chargement du modèle change d'état.
+- **Réalisé** : une ligne de journal par demande, avec alias, issue et durées ; en-tête `Server-Timing` ; une ligne quand le chargement du modèle change d'état ; une ligne `connection closed reason=…` quand une borne de lecture ferme une connexion, sans rien de ce que le client a envoyé (`rest/RequestCut.java`).
 - **Cible** : compteurs par client, opération, issue et modèle approuvé. Ni texte ni identifiant de demande comme étiquette.
 
 ## 8.9 Persistance
