@@ -5,4 +5,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| suivre-controles-planifies | 1 | 0/4 | Prêt |
+| suivre-controles-planifies | 1 | 4/4 | Intégré localement |
