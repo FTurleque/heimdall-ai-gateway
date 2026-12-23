@@ -85,4 +85,4 @@ Renommage et factorisation d'abord, sans changement de comportement ; bornes ens
 
 ## Open Questions
 
-Aucune. Les délais viennent de la [mesure](../../../docs/benchmarks/h25/rapport.md) : 10 s de lecture, 5 min d'inactivité. `quarkus.http.read-timeout` couvre un corps interrompu, mais s'applique à chaque attente d'octets : le filtre `BodyDeadline` étend la même valeur au corps entier.
+Aucune. Les délais viennent de la [mesure](../../../../docs/benchmarks/h25/rapport.md) : 10 s de lecture, 5 min d'inactivité. `quarkus.http.read-timeout` couvre un corps interrompu, mais s'applique à chaque attente d'octets : le filtre `BodyDeadline` étend la même valeur au corps entier.

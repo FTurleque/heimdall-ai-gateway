@@ -47,3 +47,12 @@ Le service SHALL choisir le modèle d'après l'application et l'opération, et r
 #### Scenario: VEC-05-S1 — modèle imposé
 - **WHEN** le corps contient un champ `model`
 - **THEN** la réponse est 400 sans inférence
+
+### Requirement: VEC-06 — Échéance pendant la recherche de position
+Le service SHALL répondre 504, sans position, quand l'échéance de la demande tombe avant que le texte trop long soit trouvé, et SHALL NOT désigner une position qu'il n'a pas établie.
+
+#### Scenario: VEC-06-S1 — échéance avant la position
+- **GIVEN** un moteur simulé lent et un lot dont le dernier texte dépasse le contexte
+- **WHEN** l'échéance tombe pendant la recherche de position
+- **THEN** la réponse est 504 avec le code `TIMEOUT`, sans `textIndex` ni vecteur
+- **AND** la place d'admission est rendue

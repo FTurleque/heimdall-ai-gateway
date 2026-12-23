@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-23  
 > **But** : Mesurer la réception du plus grand corps permis et justifier les délais de lecture et d'inactivité de la passerelle (ENT-02).
 
-Changement [`borner-passerelle`](../../../openspec/changes/borner-passerelle/proposal.md), constat AUD-SEC-11. Données : [`reception.json`](reception.json) (statuts, compteurs et durées seulement).
+Changement [`borner-passerelle`](../../../openspec/changes/archive/2026-12-23-borner-passerelle/proposal.md), constat AUD-SEC-11. Données : [`reception.json`](reception.json) (statuts, compteurs et durées seulement).
 
 **Conclusion** : un corps de 262 144 octets est reçu en 87,9 ms au plus sur 1 040 demandes, et en 228,5 ms au plus dans un [relevé antérieur](#deux-relevés). Le délai de lecture est de **10 s**, le délai d'inactivité de **5 min**.
 
