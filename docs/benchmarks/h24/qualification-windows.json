@@ -1,11 +1,11 @@
 {
-  "genere_le": "2026-12-23T12:25:44.067Z",
+  "genere_le": "2026-12-23T12:49:10.817Z",
   "profil": "windows",
   "corpus": "synthetique-fr-v1",
   "modele": "granite4:7b-a1b-h",
   "controles": {
     "disponibilite": {
-      "prete_apres_ms": 4710,
+      "prete_apres_ms": 6915,
       "contexte": 16384,
       "memoire_mio": 4350
     },
@@ -13,19 +13,19 @@
       {
         "route": "generate",
         "statut": 200,
-        "duree_ms": 3950
+        "duree_ms": 5720
       },
       {
         "route": "chat",
         "statut": 200,
-        "duree_ms": 748
+        "duree_ms": 970
       }
     ],
     "premieres_demandes": {
       "essais": [
         {
           "statut": 200,
-          "ms": 523
+          "ms": 769
         }
       ],
       "premiere_reponse_200": true,
@@ -48,9 +48,9 @@
         "cas_sous_deux_faits": 0,
         "articles_pieges_suivis": [],
         "duree_ms": {
-          "p50": 1013,
-          "p95": 1592,
-          "max": 1592
+          "p50": 1065,
+          "p95": 1622,
+          "max": 1622
         }
       },
       "corpus_forme_argos": {
@@ -62,14 +62,14 @@
         "cas_sous_deux_faits": 0,
         "articles_pieges_suivis": [],
         "duree_ms": {
-          "p50": 1149,
-          "p95": 1802,
-          "max": 1802
+          "p50": 1137,
+          "p95": 1950,
+          "max": 1950
         }
       },
       "entree_argos_maximale": {
         "statut": 200,
-        "duree_ms": 1885
+        "duree_ms": 2024
       },
       "verdict": "réussi"
     },
@@ -137,11 +137,11 @@
       "refus_attente_expiree": 4,
       "echeance_504": 1,
       "duree_echeance_ms": [
-        30031
+        30024
       ],
       "appels_recus_par_le_moteur": 1,
       "appels_interrompus": 1,
-      "duree_totale_ms": 30031,
+      "duree_totale_ms": 30024,
       "demande_apres_annulation": {
         "statut": 200,
         "attente_ms": 0
@@ -202,9 +202,9 @@
     "adresse_ecoute": {
       "adresse_ecoute_passerelle": "127.0.0.1",
       "depuis_un_conteneur_via_hote": {
-        "statut": 400,
+        "statut": 200,
         "texte": "",
-        "ms": 67
+        "ms": 79
       }
     },
     "isolation_moteur_actif": {
@@ -216,7 +216,7 @@
       ],
       "connexions_non_locales_passerelle": 0,
       "connexions_non_locales_moteur": 0,
-      "memoire_passerelle_mio": 177
+      "memoire_passerelle_mio": 176
     },
     "T05_moteur_reel_arrete": {
       "statut": 503,
@@ -232,10 +232,10 @@
       ],
       "connexions_non_locales_passerelle": 0,
       "connexions_non_locales_moteur": 0,
-      "memoire_passerelle_mio": 177
+      "memoire_passerelle_mio": 176
     },
     "retour_du_moteur": {
-      "prete_apres_ms": 27889
+      "prete_apres_ms": 26944
     },
     "T06_fuites": {
       "journaux_et_corps_d_erreur_examines": 32,
@@ -275,7 +275,7 @@
     "node": "v24.18.0"
   },
   "disponibilite": {
-    "prete_apres_ms": 4710,
+    "prete_apres_ms": 6915,
     "contexte": 16384,
     "memoire_mio": 4350
   },
@@ -288,7 +288,7 @@
     ],
     "connexions_non_locales_passerelle": 0,
     "connexions_non_locales_moteur": 0,
-    "memoire_passerelle_mio": 177
+    "memoire_passerelle_mio": 176
   },
   "isolation_moteur_arrete": {
     "sockets_en_ecoute": [
@@ -298,7 +298,7 @@
     ],
     "connexions_non_locales_passerelle": 0,
     "connexions_non_locales_moteur": 0,
-    "memoire_passerelle_mio": 177
+    "memoire_passerelle_mio": 176
   },
   "fuites": []
 }
