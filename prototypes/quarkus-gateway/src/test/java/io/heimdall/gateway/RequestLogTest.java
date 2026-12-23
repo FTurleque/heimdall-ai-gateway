@@ -1,0 +1,99 @@
+package io.heimdall.gateway;
+
+import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.test.common.http.TestHTTPResource;
+import io.quarkus.test.junit.QuarkusTest;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
+import java.time.Duration;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+
+/** Exact lines each operation writes for a request: one per outcome, under the category of its resource. */
+@QuarkusTest
+@QuarkusTestResource(FakeEngine.class)
+@Timeout(30)
+class RequestLogTest {
+
+    private static final String ARGOS = "test-token-argos";
+    private static final String MINOS = "test-token-minos";
+    private static final String PROFILE = "profile=approved-model version=base strategy=INJECTED";
+
+    @TestHTTPResource("/")
+    URI root;
+
+    @BeforeEach
+    void reset() {
+        FakeEngine.reset();
+    }
+
+    @Test
+    void writesOneLinePerSummary() throws InterruptedException {
+        try (LogCapture log = new LogCapture("io.heimdall.gateway.rest.SummaryResource")) {
+            post("/v1/summaries", ARGOS, "{\"text\":\"a\"}", 200);
+            post("/v1/summaries", "wrong", "{\"text\":\"a\"}", 401);
+            post("/v1/summaries", MINOS, "{\"text\":\"a\"}", 403);
+            post("/v1/summaries", ARGOS, "{", 400);
+            post("/v1/summaries", ARGOS, "{\"text\":\"" + "a".repeat(66_000) + "\"}", 413);
+            FakeEngine.set("delay", "1400");
+            leave("/v1/summaries", ARGOS, "{\"text\":\"a\"}");
+            assertEquals(List.of("summary client=argos " + PROFILE + " outcome=OK queued_ms=# engine_ms=#",
+                    "summary client=unknown " + PROFILE + " outcome=UNAUTHENTICATED",
+                    "summary client=unknown " + PROFILE + " outcome=FORBIDDEN",
+                    "summary client=argos " + PROFILE + " outcome=INVALID_INPUT",
+                    "summary client=argos " + PROFILE + " outcome=TOO_LARGE",
+                    "summary client=argos " + PROFILE + " outcome=CANCELLED"), await(log, 6));
+        }
+    }
+
+    @Test
+    void writesOneLinePerBatch() throws InterruptedException {
+        try (LogCapture log = new LogCapture("io.heimdall.gateway.rest.VectorResource")) {
+            String id = post("/v1/vectors", MINOS, "{\"texts\":[\"a\",\"b\"]}", 200);
+            post("/v1/vectors", "wrong", "{\"texts\":[\"a\"]}", 401);
+            post("/v1/vectors", ARGOS, "{\"texts\":[\"a\"]}", 403);
+            post("/v1/vectors", MINOS, "{", 400);
+            FakeEngine.set("embed.delay", "1400");
+            leave("/v1/vectors", MINOS, "{\"texts\":[\"a\"]}");
+            assertEquals(List.of("vectors client=minos texts=2 dimension=4 signature=" + id + " outcome=OK queued_ms=# engine_ms=#",
+                    "vectors client=unknown outcome=UNAUTHENTICATED",
+                    "vectors client=unknown outcome=FORBIDDEN",
+                    "vectors client=minos outcome=INVALID_INPUT",
+                    "vectors client=minos outcome=CANCELLED"), await(log, 5));
+        }
+    }
+
+    /** Sends a request and returns the identifier of the signature, when the answer carries one. */
+    private static String post(String path, String token, String body, int status) {
+        return given().auth().oauth2(token).contentType("application/json").body(body).post(path).then().statusCode(status)
+                .extract().path("signature.id");
+    }
+
+    /** Sends a request and closes the connection before the engine answers. */
+    private void leave(String path, String token, String body) {
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            HttpRequest request = HttpRequest.newBuilder(root.resolve(path)).timeout(Duration.ofMillis(200))
+                    .header("Content-Type", "application/json").header("Authorization", "Bearer " + token)
+                    .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+            assertThrows(HttpTimeoutException.class, () -> client.send(request, HttpResponse.BodyHandlers.ofString()));
+        }
+    }
+
+    /** Lines written once {@code count} of them are there, with their durations masked. */
+    private static List<String> await(LogCapture log, int count) throws InterruptedException {
+        long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+        while (log.lines().size() < count && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
+        return log.lines().stream().map(line -> line.replaceAll("_ms=\\d+", "_ms=#")).toList();
+    }
+}
