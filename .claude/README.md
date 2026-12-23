@@ -63,7 +63,7 @@ Le plugin [`code-supervisor`](https://github.com/FTurleque/ai-toolkit-registry/t
 
 ## Garde-fous
 
-Les permissions de [`settings.json`](settings.json) autorisent la lecture et les contrôles locaux ; `git push`, fusion de PR, création de PR, archivage OpenSpec, appels HTTP et publication demandent une validation ; les poussées forcées, `--admin`, `--no-verify`, `openspec init --scope project` et la lecture des secrets sont refusés.
+Les permissions de [`settings.json`](settings.json) autorisent la lecture et les contrôles locaux ; appels HTTP, tags, publication et réécriture locale de l'historique demandent une confirmation. `git push`, création et fusion de PR, archivage OpenSpec et suppression de branches n'ont pas de règle dans ce fichier : le mode de permissions du poste s'applique, et leur validation suit la section Livraison de [`gouvernance`](rules/gouvernance.md), qui couvre les campagnes FURY approuvées ; les poussées forcées, `--admin`, `--no-verify`, `openspec init --scope project` et la lecture des secrets sont refusés.
 
 | Hook | Événement | Effet |
 | --- | --- | --- |
