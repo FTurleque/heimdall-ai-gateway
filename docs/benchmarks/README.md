@@ -54,7 +54,7 @@ node benchmarks/h10.mjs windows
 node benchmarks/h10.mjs compose
 ```
 
-Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le profil `windows` démarre un Ollama dédié sur `127.0.0.1:11500` (variables du profil, cloud désactivé) et des passerelles locales. Le profil `compose` construit l'image, copie le modèle de l'hôte vers un volume (rien n'est téléchargé), démarre la pile de [`compose.yaml`](../../prototypes/quarkus-gateway/deploiement/compose.yaml) avec ses profils `simulateur` et `negatif`, puis l'arrête. Il emploie son propre projet Compose, `heimdall-h10`, et supprime ses volumes et son image à la fin : ceux de l'exploitant ne sont pas touchés. Le script publie les mêmes ports que lui : arrêter sa passerelle avant de la lancer. Un second argument, `h23` ou `h29`, range le relevé dans le dossier du même nom ; sans lui, le script remplace `m1/qualification-<profil>.json`. Chaque exécution rejoue T01 à T06 et T10, des avis hostiles synthétiques, la réponse aux envois volumineux et les sondes d'adresse d'écoute depuis un conteneur. Rapports : [synthèse](m1/qualification.md), [Windows](m1/qualification-windows.md), [Compose](m1/qualification-compose.md), [Compose durci, H-23](h23/rapport.md), [images de H-29](h29/rapport.md), [connexions des conteneurs](h23/releve-connexions.md) ; `qualification-<profil>.json` ne contient que des statuts, des compteurs et des durées. La [recette avec ARGOS](m1/recette-argos.md) (`benchmarks/recette-argos.mjs`) joue les trois résumés d'une ARGOS d'essai puis sa collecte passerelle arrêtée. La variable `H10_AFFICHER=1` écrit dans la console seule les résumés des avis hostiles suivis, sans les conserver.
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le profil `windows` démarre un Ollama dédié sur `127.0.0.1:11500` (variables du profil, cloud désactivé) et des passerelles locales. Le profil `compose` construit l'image, copie le modèle de l'hôte vers un volume (rien n'est téléchargé), démarre la pile de [`compose.yaml`](../../prototypes/quarkus-gateway/deploiement/compose.yaml) avec ses profils `simulateur` et `negatif`, puis l'arrête. Il emploie son propre projet Compose, `heimdall-h10`, et supprime ses volumes et son image à la fin : ceux de l'exploitant ne sont pas touchés. Le script publie les mêmes ports que lui : arrêter sa passerelle avant de la lancer. Un second argument, `h23`, `h24` ou `h29`, range le relevé dans le dossier du même nom ; sans lui, le script remplace `m1/qualification-<profil>.json`. Chaque exécution rejoue T01 à T06 et T10, des avis hostiles synthétiques, la réponse aux envois volumineux et les sondes d'adresse d'écoute depuis un conteneur. Rapports : [synthèse](m1/qualification.md), [Windows](m1/qualification-windows.md), [Compose](m1/qualification-compose.md), [Compose durci, H-23](h23/rapport.md), [images de H-29](h29/rapport.md), [Windows et Compose, H-24](h24/rapport.md), [connexions des conteneurs](h23/releve-connexions.md) ; `qualification-<profil>.json` ne contient que des statuts, des compteurs et des durées. La [recette avec ARGOS](m1/recette-argos.md) (`benchmarks/recette-argos.mjs`) joue les trois résumés d'une ARGOS d'essai puis sa collecte passerelle arrêtée. La variable `H10_AFFICHER=1` écrit dans la console seule les résumés des avis hostiles suivis, sans les conserver.
 
 ## Mesurer la délégation locale (H-19)
 
@@ -74,6 +74,21 @@ node benchmarks/essai-system.mjs
 ```
 
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre un Ollama dédié sur `127.0.0.1:11530`, cloud désactivé, crée depuis `granite4:7b-a1b-h` un runtime d'essai à instruction intégrée synthétique, puis le supprime, interruption comprise. Il compare l'appel direct avec et sans message `system`, puis lance la passerelle en profil `EMBEDDED` et en `INJECTED` sur ce runtime. Le résultat ne garde que des marqueurs et des statuts. Résultats : [rapport H-20](h20/rapport.md).
+
+## Modules communs
+
+Les scripts d'entrée (`benchmarks/*.mjs` et `docs/benchmarks/m2/*.mjs`) partagent les mécanismes de `benchmarks/src/`. Un module de `src/` n'importe jamais un script d'entrée.
+
+| Module | Rôle |
+| --- | --- |
+| `gateway.mjs` | Chemin du jar, démarrage de la passerelle, sonde de disponibilité `untilReady` dont chaque appelant fixe le délai |
+| `engine.mjs` | Démarrage du moteur dédié, contrôle du modèle et des 2 Gio de mémoire libre |
+| `docker.mjs` | Appels à `docker` et `docker compose`, lecture d'une sonde lancée en conteneur |
+| `store.mjs` | Lecture des séries enregistrées et écriture atomique |
+| `stats.mjs` | Percentiles, synthèses et décomptes. `rankMedian` rend une valeur mesurée ; `averagedMedian` arrondit la moyenne des deux valeurs centrales |
+| `qualification.mjs` | Jugements des recettes, recherche de fuites, cause d'un échec sans jeton ni chemin personnel |
+
+Une sonde en échec garde un statut absent (`null`) et publie sa cause dans `erreur`. Ce champ n'apparaît que dans ce cas.
 
 ## Tester le banc
 
