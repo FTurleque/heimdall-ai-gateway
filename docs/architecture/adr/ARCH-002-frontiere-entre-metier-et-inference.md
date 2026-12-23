@@ -94,7 +94,7 @@ Les deux tests Java s'exécutent avec `mvn -f prototypes/quarkus-gateway/pom.xml
 
 ## References
 
-- Changements OpenSpec : [`resume-local`](../../../openspec/changes/archive/2026-12-18-resume-local/proposal.md), archivé · [`contrat-vectoriel`](../../../openspec/changes/contrat-vectoriel/proposal.md)
+- Changements OpenSpec : [`resume-local`](../../../openspec/changes/archive/2026-12-18-resume-local/proposal.md), archivé · [`contrat-vectoriel`](../../../openspec/changes/archive/2026-12-23-contrat-vectoriel/proposal.md)
 - Vues arc42 : [§3](../arc42/03-contexte-perimetre.md) · Scénarios : [QS-06](../quality/scenarios.md#qs-06), [QS-08](../quality/scenarios.md#qs-08)
 - Études : [intégration des clients](../../etude/integration.md) · [revue à la fin de M1](../../benchmarks/m1/revue-adr.md)
 - Remplace : — · Remplacé par : —

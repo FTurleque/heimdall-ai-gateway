@@ -187,7 +187,7 @@ Aucun contrôle automatique ne couvre la comparaison faite par l'application ava
 
 ## References
 
-- Changement OpenSpec : [`contrat-vectoriel`](../../../openspec/changes/contrat-vectoriel/design.md) (H-12, échéance de revue de cette décision)
+- Changement OpenSpec : [`contrat-vectoriel`](../../../openspec/changes/archive/2026-12-23-contrat-vectoriel/design.md) (H-12, échéance de revue de cette décision)
 - Vues arc42 : [§8.3 Données](../arc42/08-concepts-transverses.md#83-données) · Scénario : [QS-04](../quality/scenarios.md#qs-04) · Risque : [R-11](../risks/register.md#r-11)
 - Études : [comparaison entre versions d'Ollama](../../benchmarks/m2/signature-vectorielle.md) · [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) · [invariant de lecture et d'écriture](../../etude/integration.md#vecteurs--invariant-de-lecture-et-décriture)
 - Remplace : — · Remplacé par : —
