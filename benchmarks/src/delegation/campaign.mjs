@@ -82,7 +82,7 @@ export const settingsDigest = () => sha256(JSON.stringify({ SETTINGS, METRIC, ch
 /** Refuses a campaign whose thresholds are missing or whose missions differ from the frozen manifest (DEL-01, DEL-02). */
 export function checkCampaign(manifest, missions) {
   const seuils = manifest?.seuils;
-  if (!seuils || !seuils.date || seuils.reduction_min_pct == null || seuils.inventions_critiques_max == null
+  if (!seuils?.date || seuils.reduction_min_pct == null || seuils.inventions_critiques_max == null
     || seuils.hausse_echecs_argos_max == null) {
     throw new Error('Campagne refusée : seuils de poursuite absents du manifeste (DEL-02)');
   }
@@ -103,6 +103,12 @@ export function plan(missions, essais = SETTINGS.essais) {
   return runs;
 }
 
+/** Tokens of every model, null as soon as one count is missing. */
+function tokenTotal(models) {
+  const tokens = models.flatMap((m) => [m.entree, m.sortie, m.cache_ecriture, m.cache_lecture]);
+  return tokens.includes(null) ? null : tokens.reduce((sum, value) => sum + value, 0);
+}
+
 /** Turns the JSON output of `claude -p` into a row without any content. */
 export function readSession(output, mission) {
   const usage = output?.modelUsage ?? null;
@@ -110,11 +116,7 @@ export function readSession(output, mission) {
     entree: u.inputTokens ?? null, sortie: u.outputTokens ?? null, cache_ecriture: u.cacheCreationInputTokens ?? null,
     cache_lecture: u.cacheReadInputTokens ?? null,
   }])) : null;
-  const total = models
-    ? Object.values(models).reduce((sum, m) => (
-      sum === null || Object.values(m).some((v) => v === null) ? null : sum + m.entree + m.sortie + m.cache_ecriture + m.cache_lecture
-    ), 0)
-    : null;
+  const total = models ? tokenTotal(Object.values(models)) : null;
   const answer = typeof output?.result === 'string' ? output.result : null;
   const budget = output?.subtype === 'error_max_budget_usd' || output?.terminal_reason === 'max_budget';
   const ok = output && !output.is_error && answer !== null;

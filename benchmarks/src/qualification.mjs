@@ -31,7 +31,7 @@ export function leakedSecrets(texts, secrets) {
 }
 
 /** A home directory with its owner, on Windows or Unix, whatever the separators. */
-const HOME_DIRECTORY = /(?:[a-z]:)?[\\/]+(?:users|home)[\\/]+[^\\/"'\r\n:]+/gi;
+const HOME_DIRECTORY = /(?:[a-z]:)?[\\/]{1,8}(?:users|home)[\\/]{1,8}[^\\/"'\r\n:]+/gi;
 
 /** End of an error output that may be published: secrets become their name, a home directory a marker. */
 export function errorTail(output, secrets = {}, length = 200) {

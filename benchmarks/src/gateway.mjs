@@ -53,7 +53,10 @@ export async function untilReady(url, { timeoutMs, pollMs }) {
   for (;;) {
     const { statut, erreur } = await readiness(url);
     if (statut === 200) return Math.round(performance.now() - startedAt);
-    if (performance.now() - startedAt > timeoutMs) throw new Error(`${url} ne devient pas prête (${erreur ?? `statut ${statut}`})`);
+    if (performance.now() - startedAt > timeoutMs) {
+      const cause = erreur ?? `statut ${statut}`;
+      throw new Error(`${url} ne devient pas prête (${cause})`);
+    }
     await sleep(pollMs);
   }
 }

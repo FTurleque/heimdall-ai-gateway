@@ -203,12 +203,14 @@ async function flow(gateway, token, articles) {
 async function delegateUntil(signal, { engine, missions, root, callsFile }) {
   let succeeded = 0;
   let lastError = null;
-  for (let count = 0; !signal.aborted; count += 1) {
+  let count = 0;
+  while (!signal.aborted) {
     const mission = missions[count % missions.length];
     const adapter = createAdapter({
       engineUrl: engine.url, engineLog: engine.logFile, model: SETTINGS.modele_local,
       root: join(root, mission.id), statsFile: callsFile, session: `charge-${count}`,
     });
+    count += 1;
     try {
       await adapter.delegate({ fichiers: Object.keys(mission.fichiers), consigne: mission.consigne });
       succeeded += 1;
@@ -324,11 +326,12 @@ function rapport() {
   for (const { id } of missions) {
     for (const p of PATHS) {
       const m = byPath[p].missions[id];
+      const delegations = p === 'C' ? `${m.delegations} (${m.delegations_en_erreur})` : '—';
       lines.push(
         `| ${id} | ${p} | ${m.reussis}/${m.essais} | ${cell(m.jetons_claude_mediane)} | `
           + `${cell(m.duree_ms_mediane === null ? null : Math.round(m.duree_ms_mediane / 1000))} | `
           + `${cell(m.tours_mediane)} | ${cell(m.faits_mediane)} / ${m.faits_attendus} | ${cell(m.inventions)} | `
-          + `${p === 'C' ? `${m.delegations} (${m.delegations_en_erreur})` : '—'} |`,
+          + `${delegations} |`,
       );
     }
   }

@@ -149,10 +149,8 @@ function send(target) {
     for (const request of requests(model)) {
       const id = `${m}.${request.name}`;
       if (request.body) fs.writeFileSync(path.join(inbox, id), JSON.stringify(request.body));
-      script.push(
-        `perl /work/client.pl ${request.body ? 'POST' : 'GET'} ${request.path} `
-          + `${request.body ? `/work/requests/${id}` : '-'} /work/responses/${id}`,
-      );
+      const [method, input] = request.body ? ['POST', `/work/requests/${id}`] : ['GET', '-'];
+      script.push(`perl /work/client.pl ${method} ${request.path} ${input} /work/responses/${id}`);
     }
   });
   fs.writeFileSync(path.join(inbox, 'run.sh'), script.join('\n'));

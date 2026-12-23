@@ -85,6 +85,7 @@ Les scripts d'entrée (`benchmarks/*.mjs` et `docs/benchmarks/m2/*.mjs`) partage
 | `engine.mjs` | Démarrage du moteur dédié, contrôle du modèle et des 2 Gio de mémoire libre |
 | `docker.mjs` | Appels à `docker` et `docker compose`, lecture d'une sonde lancée en conteneur |
 | `store.mjs` | Lecture des séries enregistrées et écriture atomique |
+| `timing.mjs` | Lecture des durées de l’en-tête `Server-Timing` |
 | `stats.mjs` | Percentiles, synthèses et décomptes. `rankMedian` rend une valeur mesurée ; `averagedMedian` arrondit la moyenne des deux valeurs centrales |
 | `qualification.mjs` | Jugements des recettes, recherche de fuites, cause d'un échec sans jeton ni chemin personnel |
 

@@ -25,6 +25,11 @@ const maximum = (values) => (known(values).length ? Math.max(...known(values)) :
 
 /** Number with the precision useful to a reader; an absent measure is written as such. */
 const show = (value, digits = 0) => (value === null || value === undefined ? 'absent' : value.toFixed(digits).replace('.', ','));
+/** Cost added by a candidate, against the witness of its series. */
+const addedCost = ({ candidat, surcout_p95_ms: cost }) => {
+  if (candidat === WITNESS) return 'témoin';
+  return cost === null ? 'non comparable' : show(cost);
+};
 const table = (header, rows) => [header, header.map(() => '---'), ...rows].map((row) => `| ${row.join(' | ')} |`).join('\n');
 
 /** Builds the synthesis from raw series. */
@@ -91,7 +96,7 @@ export function toMarkdown({ groupes, notes }) {
         warm.map((group) => [
           group.candidat, group.concurrence, `${group.succes}/${group.demandes}`, group.refus, group.delais_depasses, group.erreurs,
           show(group.p50_ms), show(group.p95_ms),
-          group.candidat === WITNESS ? 'témoin' : group.surcout_p95_ms === null ? 'non comparable' : show(group.surcout_p95_ms),
+          addedCost(group),
           show(group.debit_succes_min, 1), show(group.rss_pic_mio), show(group.cpu_median_pct, 1),
           ...(real
             ? [

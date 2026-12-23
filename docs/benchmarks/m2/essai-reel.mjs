@@ -22,6 +22,7 @@ import { assertLoopback, nvidiaSmi } from '../../../benchmarks/src/config.mjs';
 import { docker as checkedDocker, installedDocker } from '../../../benchmarks/src/docker.mjs';
 import { requireFreeMemory } from '../../../benchmarks/src/engine.mjs';
 import { GATEWAY_APP_DIR, startGateway as startGatewayProcess } from '../../../benchmarks/src/gateway.mjs';
+import { serverTimings } from '../../../benchmarks/src/timing.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../..');
@@ -250,8 +251,7 @@ async function vectors(body, { token = TOKEN.vectors, contentType = 'application
   const text = await response.text();
   let parsed = null;
   try { parsed = JSON.parse(text); } catch { /* empty or not JSON: the status alone is published */ }
-  const timing = Object.fromEntries([...(response.headers.get('server-timing') ?? '').matchAll(/(\w+);dur=([\d.]+)/g)]
-    .map(([, n, ms]) => [n, Number(ms)]));
+  const timing = serverTimings(response.headers.get('server-timing'));
   return {
     status: response.status, ms: Math.round(performance.now() - startedAt), body: parsed, queueMs: timing.queue ?? null,
     engineMs: timing.engine ?? null,

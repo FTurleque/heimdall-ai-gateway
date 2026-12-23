@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { benchDir, sha256 } from './corpus.mjs';
+import { serverTimings } from './timing.mjs';
 
 export const repoDir = join(benchDir, '..');
 export const workDir = join(benchDir, 'work');
@@ -55,8 +56,7 @@ function quarkus(id, { env, ...definition } = {}) {
     }),
     request: (context, text, token = context.tokens.argos) => ({ path: '/v1/summaries', headers: bearer(token), body: { text } }),
     read: (body, headers) => {
-      const timing = Object.fromEntries([...(headers.get('server-timing') ?? '').matchAll(/(\w+);dur=([\d.]+)/g)]
-        .map(([, name, ms]) => [name, Number(ms)]));
+      const timing = serverTimings(headers.get('server-timing'));
       return { texte: body.summary, attente_ms: timing.queue ?? null, fournisseur_ms: timing.engine ?? null };
     },
     ...definition,
