@@ -268,6 +268,19 @@ const checks = {
     }
     return `${files.length} fichiers`;
   },
+
+  async eol(problems) {
+    // The index is read, not the working tree: a file that Git extracts with CRLF (eol=crlf) is still stored with LF.
+    const result = run('git', ['ls-files', '--eol', '-z'], { cwd: ROOT });
+    const files = result.out.split('\0').filter(Boolean);
+    ensure(problems, result.code === 0 && files.length > 0, `git ls-files --eol a rendu ${result.code} et ${files.length} fichiers`);
+    for (const entry of files) {
+      const stored = /^i\/(crlf|mixed)\s/.exec(entry)?.[1];
+      const file = entry.slice(entry.indexOf('\t') + 1);
+      ensure(problems, !stored, `${file} : fins de ligne enregistrées non normalisées (${stored}), exécuter git add --renormalize`);
+    }
+    return `${files.length} fichiers enregistrés`;
+  },
 };
 
 let failures = 0;
