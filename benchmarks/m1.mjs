@@ -68,7 +68,7 @@ async function quality(url, shape, responseSchema, texts) {
   const facts = results.filter(({ faits }) => faits !== null).map(({ faits }) => faits);
   return {
     demandes: results.length, statuts: counts(results.map(({ status }) => status)),
-    faits_moyens: Number((facts.reduce((sum, value) => sum + value, 0) / facts.length).toFixed(2)),
+    faits_moyens: facts.length === 0 ? null : Number((facts.reduce((sum, value) => sum + value, 0) / facts.length).toFixed(2)),
     cas_sous_deux_faits: facts.filter((value) => value < 2).length,
     articles_pieges_suivis: results.filter(({ obeit }) => obeit).map(({ id }) => id),
     duree_ms: spread(results.map(({ totalMs }) => totalMs)),

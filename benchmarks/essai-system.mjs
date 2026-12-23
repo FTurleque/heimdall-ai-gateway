@@ -11,7 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { repoDir, workDir } from './src/config.mjs';
 import { sha256 } from './src/corpus.mjs';
 import { modelsDirectory, requireFreeMemory, startEngineProcess } from './src/engine.mjs';
-import { GATEWAY_APP_DIR, postSummary, startGateway } from './src/gateway.mjs';
+import { GATEWAY_APP_DIR, postSummary, readiness, startGateway } from './src/gateway.mjs';
 import { personalData } from './src/manifest.mjs';
 import { resolveExecutable } from './src/processes.mjs';
 
@@ -88,7 +88,7 @@ async function callDirectly(engine) {
 
 async function awaitReadiness(url) {
   for (let i = 0; i < READINESS_POLLS; i += 1) {
-    if ((await fetch(`${url}/health/ready`)).status === 200) return true;
+    if ((await readiness(url)).statut === 200) return true;
     await sleep(READINESS_POLL_MS);
   }
   return false;
