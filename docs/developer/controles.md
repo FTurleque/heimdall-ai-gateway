@@ -71,4 +71,17 @@ L'analyse SonarCloud, activée sur le dépôt hors de ces workflows, commente ch
 
 Les rapports sont conservés 14 jours.
 
+### Échec d'un contrôle planifié
+
+GitHub [avertit un seul compte](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs) : celui qui a créé le workflow, ou le dernier à avoir modifié sa ligne `cron`. Si le workflow est suspendu puis réactivé, c'est le compte qui l'a réactivé. Une exécution à la demande avertit le compte qui l'a lancée. Aucun ticket n'est ouvert.
+
+L'avertissement dépend des réglages de ce compte : page [Notifications](https://github.com/settings/notifications), section « System », ligne « Actions ». Choisir le courriel ou le web ; « Only notify for failed workflows » limite l'envoi aux échecs. Avec « Don't notify », rien n'est envoyé.
+
+Le compte averti :
+
+1. Lit la dernière exécution planifiée, même sans notification : `gh run list --workflow planifie.yml --event schedule --limit 1`.
+2. Ouvre le journal des travaux en échec : `gh run view <identifiant> --log-failed`. Les rapports sont joints à l'exécution.
+3. Corrige la cause par une PR, sans abaisser de seuil. Une base NVD indisponible laisse l'analyse des dépendances indéterminée.
+4. Relance les trois travaux sur `main` : `gh workflow run planifie.yml`.
+
 Les résultats obtenus sont dans l'[état du projet](../project/STATUS.md).
