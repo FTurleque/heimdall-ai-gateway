@@ -19,7 +19,7 @@ Au 18 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | Audit — H-22 | Terminé et archivé, fusionné le 22 décembre 2026 ([PR 57](https://github.com/FTurleque/heimdall-ai-gateway/pull/57)) | [Tâches de garde-fous-assistants](../../openspec/changes/archive/2026-12-22-garde-fous-assistants/tasks.md) |
 | Audit — H-23 | Terminé et archivé, fusionné le 22 décembre 2026 ([PR 59](https://github.com/FTurleque/heimdall-ai-gateway/pull/59)) ; recette Compose rejouée sans recul, points indéterminés listés dans le rapport | [Rapport](../benchmarks/h23/rapport.md), [tâches de durcir-conteneurs](../../openspec/changes/archive/2026-12-22-durcir-conteneurs/tasks.md) |
 | Audit — H-24 à H-27 | Cadrés, non commencés ; H-21 à H-27 traitent 38 constats de l'audit du 19 décembre 2026 | [Suivi OpenSpec](../etude/backlog.md#suivi-openspec) |
-| Audit — H-28 | Réalisé le 23 décembre 2026 : destinataire et suite d'un échec planifié écrits | [Conduite à tenir](../developer/controles.md#échec-dun-contrôle-planifié), [tâches de suivre-controles-planifies](../../openspec/changes/suivre-controles-planifies/tasks.md) |
+| Audit — H-28 | Terminé et archivé le 23 décembre 2026 : destinataire et suite d'un échec planifié écrits | [Conduite à tenir](../developer/controles.md#échec-dun-contrôle-planifié), [tâches de suivre-controles-planifies](../../openspec/changes/archive/2026-12-23-suivre-controles-planifies/tasks.md) |
 
 ## Contrôles exécutés
 
