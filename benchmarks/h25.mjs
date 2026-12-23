@@ -25,9 +25,9 @@ const PARALLEL = 64;
 const ROUNDS = 5;
 const ATTEMPTS = 3;
 const LONG_INFERENCE_MS = 170_000;
-/** Engine and idle delays of the check that shows what an idle delay shorter than the inference does. */
-const CUT_INFERENCE_MS = 10_000;
-const SHORT_IDLE = '5S';
+/** Body announced without end in sight, and the most the client sends if nothing stops it. */
+const HUGE_BODY_BYTES = 100_000_000_000;
+const FLOOD_LIMIT_BYTES = 1024 ** 3;
 /** Time the busy threads have to load the processor before the measure. */
 const SATURATION_SETTLE_MS = 500;
 const OUTPUT = join(repoDir, 'docs/benchmarks/h25/reception.json');
@@ -103,16 +103,55 @@ const byteByByte = () => exchange((socket) => {
   socket.once('close', () => clearInterval(timer));
 });
 
+/** A refused body that the client keeps sending as fast as it can: bytes handed to the socket before the close. */
+async function flood() {
+  const chunk = Buffer.alloc(65_536, ' ');
+  let sent = 0;
+  const result = await exchange((socket) => {
+    const push = () => {
+      while (!socket.destroyed && sent < FLOOD_LIMIT_BYTES) {
+        sent += chunk.length;
+        if (!socket.write(chunk)) return;
+      }
+    };
+    socket.on('drain', push);
+    socket.write(head(HUGE_BODY_BYTES));
+    push();
+  });
+  return { ...result, octets: sent };
+}
+
+async function floods() {
+  const results = [];
+  for (let i = 0; i < ATTEMPTS; i += 1) results.push(await flood());
+  return { ...summary(results), octets_envoyes_max: Math.max(...results.map(({ octets }) => octets)) };
+}
+
+/** Whether the gateway refuses to start with a total time that reaches the idle delay. */
+async function incoherentDelays(engine) {
+  try {
+    const gateway = await startGateway({
+      id: 'h25-refus', port: PORT, engine, model: parameters.modele_simule,
+      env: { ...argosClient(TOKEN), HEIMDALL_MAX_TOTAL: '5M' },
+    });
+    await gateway.stop();
+    return { demarrage: 'accepté' };
+  } catch (error) {
+    // The message of startProcess names the exit code, neither a path nor a token.
+    return { demarrage: 'refusé', erreur: error.message };
+  }
+}
+
 async function attempts(run) {
   return summary(await Promise.all(Array.from({ length: ATTEMPTS }, run)));
 }
 
-/** One summary whose engine takes `delayMs`, with the delays of the gateway as shipped unless `env` changes them. */
-async function longInference(simulator, engine, delayMs, env) {
+/** One summary whose engine takes `delayMs`, with the delays of the gateway as shipped. */
+async function longInference(simulator, engine, delayMs) {
   simulator.configure({ delayMs: 20 });
   const gateway = await startGateway({
     id: 'h25-longue', port: PORT, engine, model: parameters.modele_simule,
-    env: { ...argosClient(TOKEN), HEIMDALL_MAX_TOTAL: '180S', ...env },
+    env: { ...argosClient(TOKEN), HEIMDALL_MAX_TOTAL: '180S' },
   });
   try {
     await untilReady(gateway.url, { timeoutMs: 60_000, pollMs: 200 });
@@ -147,6 +186,7 @@ async function reception(engine) {
       },
       corps_interrompu: await attempts(interrupted),
       corps_octet_par_octet: await attempts(byteByByte),
+      corps_sans_fin: await floods(),
     };
   } finally {
     await gateway.stop();
@@ -161,8 +201,10 @@ function unexpected(result) {
     ...Object.fromEntries(series.map(([name, value]) => [name, only(value, '401')])),
     corps_interrompu: only(result.corps_interrompu, 'fermée'),
     corps_octet_par_octet: only(result.corps_octet_par_octet, 'fermée'),
+    // The 413 comes first; the bytes still sent then count up to the bound of the gateway and the socket buffers.
+    corps_sans_fin: only(result.corps_sans_fin, '413') && result.corps_sans_fin.octets_envoyes_max < FLOOD_LIMIT_BYTES,
     inference_longue: result.inference_longue.statut === 200,
-    inactivite_trop_courte: result.inactivite_trop_courte.statut === null,
+    delais_incoherents: result.delais_incoherents.demarrage === 'refusé',
   };
   return Object.entries(checks).filter(([, met]) => !met).map(([name]) => name);
 }
@@ -174,8 +216,8 @@ async function main() {
     const result = {
       date: new Date().toISOString(), threads: availableParallelism(), node: process.version,
       ...await reception(engine),
-      inference_longue: await longInference(simulator, engine, LONG_INFERENCE_MS, {}),
-      inactivite_trop_courte: await longInference(simulator, engine, CUT_INFERENCE_MS, { QUARKUS_HTTP_IDLE_TIMEOUT: SHORT_IDLE }),
+      inference_longue: await longInference(simulator, engine, LONG_INFERENCE_MS),
+      delais_incoherents: await incoherentDelays(engine),
     };
     result.ecarts = unexpected(result);
     mkdirSync(join(repoDir, 'docs/benchmarks/h25'), { recursive: true });

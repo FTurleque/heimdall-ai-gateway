@@ -1,5 +1,5 @@
 {
- "date": "2026-12-23T13:41:02.117Z",
+ "date": "2026-12-23T14:08:03.337Z",
  "threads": 16,
  "node": "v24.18.0",
  "reception": {
@@ -10,9 +10,9 @@
     "401": 200
    },
    "ms": {
-    "p50": 4.5,
-    "p95": 7,
-    "max": 75.5
+    "p50": 3.1,
+    "p95": 4.2,
+    "max": 9.8
    }
   },
   "simultanees": {
@@ -22,9 +22,9 @@
     "401": 320
    },
    "ms": {
-    "p50": 68.2,
-    "p95": 73.6,
-    "max": 228.5
+    "p50": 45.8,
+    "p95": 54.5,
+    "max": 55.7
    }
   },
   "processeur_sature": {
@@ -33,9 +33,9 @@
     "401": 200
    },
    "ms": {
-    "p50": 2.3,
-    "p95": 4.7,
-    "max": 102.3
+    "p50": 2.1,
+    "p95": 3.7,
+    "max": 23.2
    }
   },
   "processeur_sature_simultanees": {
@@ -45,9 +45,9 @@
     "401": 320
    },
    "ms": {
-    "p50": 68.1,
-    "p95": 76.9,
-    "max": 162
+    "p50": 70.3,
+    "p95": 86.8,
+    "max": 87.9
    }
   }
  },
@@ -57,9 +57,9 @@
    "fermée": 3
   },
   "ms": {
-   "p50": 10013.9,
-   "p95": 10014,
-   "max": 10014
+   "p50": 10009.3,
+   "p95": 10009.6,
+   "max": 10009.6
   }
  },
  "corps_octet_par_octet": {
@@ -68,21 +68,31 @@
    "fermée": 3
   },
   "ms": {
-   "p50": 10008.6,
-   "p95": 10009.1,
-   "max": 10009.1
+   "p50": 10007.9,
+   "p95": 10008,
+   "max": 10008
   }
+ },
+ "corps_sans_fin": {
+  "demandes": 3,
+  "statuts": {
+   "413": 3
+  },
+  "ms": {
+   "p50": 7.1,
+   "p95": 9.8,
+   "max": 9.8
+  },
+  "octets_envoyes_max": 9043968
  },
  "inference_longue": {
   "moteur_ms": 170000,
   "statut": 200,
-  "ms": 170079
+  "ms": 170070
  },
- "inactivite_trop_courte": {
-  "moteur_ms": 10000,
-  "statut": null,
-  "erreur": "UND_ERR_SOCKET",
-  "ms": 5038
+ "delais_incoherents": {
+  "demarrage": "refusé",
+  "erreur": "h25-refus ne démarre pas (code 1), voir benchmarks/work/logs"
  },
  "ecarts": []
 }
