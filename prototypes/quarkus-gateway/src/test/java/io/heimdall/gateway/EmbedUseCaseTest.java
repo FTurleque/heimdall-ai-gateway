@@ -148,7 +148,8 @@ class EmbedUseCaseTest {
     @Test
     void refusesWithoutAPolicyAndWithoutCallingTheEngine() {
         EmbedUseCase unconfigured = new EmbedUseCase(clients, gate, Optional.empty(), Duration.ofMillis(50), Duration.ofSeconds(5));
-        assertEquals(Code.UNAVAILABLE, assertThrows(GatewayFailure.class, () -> unconfigured.execute(List.of("a"), System.nanoTime())).code());
+        assertEquals(Code.UNAVAILABLE, assertThrows(GatewayFailure.class,
+                () -> unconfigured.execute(List.of("a"), System.nanoTime())).code());
         assertEquals(List.of(), engine.journal);
     }
 
@@ -178,7 +179,7 @@ class EmbedUseCaseTest {
     }
 
     @Test
-    void aDeadlineThatExpiresWhileLocatingTheTextIsATimeoutWithoutPosition() {
+    void VEC_06_S1_aDeadlineThatExpiresWhileLocatingTheTextIsATimeoutWithoutPosition() throws InterruptedException {
         ScriptedEngine slow = new ScriptedEngine() {
             @Override
             public List<List<Double>> embed(List<String> texts, Duration remaining) throws InterruptedException {
@@ -196,7 +197,8 @@ class EmbedUseCaseTest {
         assertFalse(failure.textIndex().isPresent());
         // The search stopped early: it did not ask the last texts.
         assertTrue(slow.journal.size() < 2 + 1 + 6, slow.journal.toString());
-        assertEquals(0, gate.active());
+        assertEquals(0, gate.active() + gate.queued());
+        assertEquals(1, search.execute(List.of("a"), System.nanoTime()).vectors().size());
     }
 
     @Test

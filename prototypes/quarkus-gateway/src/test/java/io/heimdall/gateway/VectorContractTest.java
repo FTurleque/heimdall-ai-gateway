@@ -253,12 +253,16 @@ class VectorContractTest {
     }
 
     @Test
-    void VEC_04_aDeadlineThatExpiresWhileLocatingTheTextIsATimeoutWithoutPosition() {
+    void VEC_06_S1_aDeadlineThatExpiresWhileLocatingTheTextIsATimeoutWithoutPosition() {
         FakeEngine.set("embed.limit", "5");
         FakeEngine.set("embed.delay", "600");
-        // The batch and the first text take 1.2 s of the 1.5 s allowed: the second text cannot be asked in time.
-        refused(vectors("ok", "toolong"), 504, "TIMEOUT");
-        assertEquals(0, gate.active());
+        // The batch and the first text take 1.2 s of the 1.5 s allowed: the second text cannot be answered in time.
+        ValidatableResponse response = vectors("ok", "toolong");
+        refused(response, 504, "TIMEOUT");
+        response.body("$", not(hasKey("textIndex")));
+        assertEquals(0, gate.active() + gate.queued());
+        FakeEngine.set("embed.delay", "0");
+        vectors("ok").statusCode(200);
     }
 
     @Test
