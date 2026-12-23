@@ -28,7 +28,7 @@ public final class ClientPolicy {
     /** Returns the client allowed to run the operation, or fails before any inference. */
     public Client authorize(String token, String operation) {
         if (token == null || token.isBlank()) {
-            throw new SummaryFailure(SummaryFailure.Code.UNAUTHENTICATED);
+            throw new GatewayFailure(GatewayFailure.Code.UNAUTHENTICATED);
         }
         byte[] candidate = digest(token);
         Client known = null;
@@ -38,10 +38,10 @@ public final class ClientPolicy {
             }
         }
         if (known == null) {
-            throw new SummaryFailure(SummaryFailure.Code.UNAUTHENTICATED);
+            throw new GatewayFailure(GatewayFailure.Code.UNAUTHENTICATED);
         }
         if (!known.mayRun(operation)) {
-            throw new SummaryFailure(SummaryFailure.Code.FORBIDDEN);
+            throw new GatewayFailure(GatewayFailure.Code.FORBIDDEN);
         }
         return known;
     }

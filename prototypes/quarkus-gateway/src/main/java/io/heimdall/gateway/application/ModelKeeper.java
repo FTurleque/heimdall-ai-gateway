@@ -1,8 +1,8 @@
 package io.heimdall.gateway.application;
 
 import io.heimdall.gateway.domain.AdmissionGate;
+import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.InferencePort;
-import io.heimdall.gateway.domain.SummaryFailure;
 import java.lang.System.Logger.Level;
 import java.time.Duration;
 
@@ -71,7 +71,7 @@ public final class ModelKeeper implements AutoCloseable {
                 LOG.log(Level.INFO, "model loaded again");
             }
             failing = false;
-        } catch (SummaryFailure failure) {
+        } catch (GatewayFailure failure) {
             if (!failing) {
                 LOG.log(Level.WARNING, warm ? "model not loaded: {0}" : "model not warmed up: {0}", failure.code());
             }

@@ -4,10 +4,10 @@ import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
+import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.OutputSchema;
-import io.heimdall.gateway.domain.SummaryFailure;
 import java.time.Duration;
 
 /** Authorises, validates, admits and runs one summary. */
@@ -41,7 +41,7 @@ public final class SummarizeUseCase {
      */
     public Summary execute(String text, OutputSchema schema, long receivedAtNanos) throws InterruptedException {
         if (text == null || text.isBlank() || text.length() > MAX_TEXT_LENGTH) {
-            throw new SummaryFailure(SummaryFailure.Code.INVALID_INPUT);
+            throw new GatewayFailure(GatewayFailure.Code.INVALID_INPUT);
         }
         long waitingSince = System.nanoTime();
         try (AdmissionGate.Permit permit = admitter.admit(receivedAtNanos)) {

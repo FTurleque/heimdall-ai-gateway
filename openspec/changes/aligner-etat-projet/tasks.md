@@ -9,7 +9,7 @@
 - [ ] 2.1 H-26 — Aligner `STATUS.md`, `backlog.md`, `integration.md` et les chapitres arc42 03, 05, 06 et 08 sur l'essai du 18 décembre 2026 (AUD-DOC-02). Dépend de : H-25. Corriger aussi l'écart UTF-16 annoncé pour les vecteurs : `EmbedUseCase` compte en points de code. Preuve : aucune occurrence de « sans essai avec Ollama » hors archives
 - [ ] 2.2 H-26 — Remplacer les chiffres de tests de `STATUS.md` par ceux d'une exécution datée et liée (AUD-DOC-04). Dépend de : H-21. Preuve : lien du job
 - [ ] 2.3 H-26 — Écrire l'état de M1 et de M2 dans les mêmes termes dans `README.md`, `STATUS.md` et `docs/ROADMAP.md` (AUD-DOC-10). Preuve : relecture des trois pages
-- [ ] 2.4 H-26 — Retirer l'état de H-10 et de M2 d'`openspec/config.yaml`, au profit d'un renvoi, et corriger `openspec/changes/contrat-vectoriel/proposal.md` (AUD-DOC-07). Preuve : `verify --only=schema,changes`
+- [ ] 2.4 H-26 — Retirer l'état de H-10 et de M2 d'`openspec/config.yaml`, au profit d'un renvoi, et corriger `openspec/changes/archive/2026-12-23-contrat-vectoriel/proposal.md` (AUD-DOC-07). Preuve : `verify --only=schema,changes`
 
 ## 3. Risques et qualité
 

@@ -26,7 +26,7 @@ public record OutputSchema(Map<?, ?> definition) {
     /**
      * Accepts a schema whose root is an object.
      *
-     * @throws SummaryFailure INVALID_INPUT for anything outside the accepted subset
+     * @throws GatewayFailure INVALID_INPUT for anything outside the accepted subset
      */
     public static OutputSchema of(Map<?, ?> definition) {
         check(definition, 1);
@@ -86,7 +86,7 @@ public record OutputSchema(Map<?, ?> definition) {
 
     private static void require(boolean accepted) {
         if (!accepted) {
-            throw new SummaryFailure(SummaryFailure.Code.INVALID_INPUT);
+            throw new GatewayFailure(GatewayFailure.Code.INVALID_INPUT);
         }
     }
 }

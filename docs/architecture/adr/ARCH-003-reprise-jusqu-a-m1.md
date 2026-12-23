@@ -93,7 +93,7 @@ ARGOS garde son fournisseur direct : désactiver l'adaptateur par configuration 
 
 ## References
 
-- Changements OpenSpec : [`resume-local`](../../../openspec/changes/archive/2026-12-18-resume-local/proposal.md), archivé · [`contrat-vectoriel`](../../../openspec/changes/contrat-vectoriel/proposal.md)
+- Changements OpenSpec : [`resume-local`](../../../openspec/changes/archive/2026-12-18-resume-local/proposal.md), archivé · [`contrat-vectoriel`](../../../openspec/changes/archive/2026-12-23-contrat-vectoriel/proposal.md)
 - Vues arc42 : [§4 Stratégie de solution](../arc42/04-strategie-solution.md) · Risque : [R-01](../risks/register.md#r-01)
 - Études : [relevé d'usage](../../benchmarks/m1/releve-usage.md) · [résultats M0](../../benchmarks/m0/rapport-m0.md) · [intégration des clients](../../etude/integration.md)
 - Remplace : [ARCH-001](ARCH-001-choix-du-moteur-de-routage.md) · Remplacé par : —

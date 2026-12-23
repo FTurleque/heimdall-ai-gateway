@@ -79,6 +79,9 @@ public interface GatewayConfig {
         Duration maxWait();
 
         Duration maxTotal();
+
+        /** Time a client has to send its whole body, before any admission. */
+        Duration bodyTimeout();
     }
 
     /** One calling application. */

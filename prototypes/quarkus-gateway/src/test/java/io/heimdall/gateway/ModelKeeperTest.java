@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.heimdall.gateway.application.ModelKeeper;
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
+import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.OutputSchema;
-import io.heimdall.gateway.domain.SummaryFailure;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
@@ -31,7 +31,7 @@ class ModelKeeperTest {
         final AtomicInteger loads = new AtomicInteger();
         final AtomicInteger inferences = new AtomicInteger();
         final Semaphore answers = new Semaphore(0);
-        volatile SummaryFailure.Code failure;
+        volatile GatewayFailure.Code failure;
         volatile boolean loaded = true;
         volatile String text;
         volatile int activeDuringInference;
@@ -44,7 +44,7 @@ class ModelKeeperTest {
             answers.acquire();
             answers.release();
             if (failure != null) {
-                throw new SummaryFailure(failure);
+                throw new GatewayFailure(failure);
             }
             return new Answer.Text("Trois faits.");
         }
@@ -78,7 +78,7 @@ class ModelKeeperTest {
     @Test
     void retriesAFailedWarmUpAndStaysNotReady() throws InterruptedException {
         StubEngine engine = new StubEngine();
-        engine.failure = SummaryFailure.Code.TIMEOUT;
+        engine.failure = GatewayFailure.Code.TIMEOUT;
         engine.answers.release();
         try (ModelKeeper keeper = keeper(engine)) {
             keeper.start();

@@ -30,6 +30,7 @@ Portée : cible · Exigences : ENT-01, ENT-02
 flowchart TD
     D["Connexion"] --> L{"Longueur annoncée au-delà de 262 144 octets ?"}
     L -->|Oui| T["413 TOO_LARGE"]
+    T -->|Plus de 4 Mio envoyés| F
     L -->|Non| R{"Corps reçu dans le délai de lecture ?"}
     R -->|Non| F["Connexion fermée"]
     R -->|Oui| A{"Jeton et opération autorisés ?"}
@@ -47,6 +48,9 @@ flowchart TD
 - **D4 — Limite du serveur à 262 144 octets**, la plus grande borne du contrat.
 - **D5 — Recherche de position inchangée.** Écarté : la dichotomie que propose l'audit. Elle réduit le nombre d'appels, pas les textes recalculés : pour un texte fautif en dernière position, 16 + 8 + 4 + 2 + 1 textes, soit autant qu'un lot. Le rapport établit que la durée suit ce volume. Le contrat annonce donc le 504 (VEC-06).
 - **D6 — Le profil qualifié s'écrit dans le contrat et le guide d'intégration**, sans refus au démarrage : la passerelle ne sait pas si le moteur calcule sur GPU.
+- **D7 — Un corps refusé se lit jusqu'à 4 Mio, puis la connexion est fermée.** Fermer sur des octets non lus fait perdre le 413 : la marge, 16 fois la plus grande borne du contrat, le laisse au client qui envoie tout son corps avant de lire. Écarté : lire jusqu'au délai, qui laisse absorber plusieurs gibioctets.
+- **D8 — Une fermeture termine la connexion entière, HTTP/2 compris.** Écarté après essai : réinitialiser le seul flux. Avec Vert.x 4.5.36, Quarkus continue d'attendre le corps du flux réinitialisé, puis ferme la connexion à son propre délai de lecture.
+- **D9 — Des délais incohérents arrêtent le démarrage**, comme les autres réglages invalides : le délai d'inactivité court pendant l'inférence.
 
 ## Sécurité et confidentialité
 
@@ -58,14 +62,14 @@ Une connexion lente n'occupe pas de place d'admission : le corps est reçu avant
 
 ## Observabilité
 
-Les lignes de journal gardent leur format : un test les compare avant et après le remaniement.
+Les lignes de journal gardent leur format : un test les compare avant et après le remaniement. Une fermeture pour dépassement d'une borne de lecture ajoute une ligne `connection closed reason=…`, limitée à sa raison.
 
 ## Vérification
 
 | Exigence | Preuve |
 | --- | --- |
 | ENT-01 | Tests de contrat à la borne et au-delà, sans jeton, compteur d'appels du moteur simulé |
-| ENT-02 | Test avec un client TCP qui s'interrompt et un délai court |
+| ENT-02 | Test avec un client TCP qui s'interrompt et un délai court ; test des deux côtés de la borne des délais |
 | VEC-06 | `EmbedUseCaseTest` et test de contrat avec un moteur simulé lent |
 | Remaniement | Tests de contrat existants inchangés, ArchUnit, PIT au seuil |
 
@@ -81,4 +85,4 @@ Renommage et factorisation d'abord, sans changement de comportement ; bornes ens
 
 ## Open Questions
 
-- [Question] Valeurs des délais de lecture et d'inactivité : à tirer d'une mesure en boucle locale. **Hypothèse à valider** : `quarkus.http.read-timeout` couvre un corps interrompu ; preuve, le test d'ENT-02. Sinon, borner la lecture par un filtre.
+Aucune. Les délais viennent de la [mesure](../../../../docs/benchmarks/h25/rapport.md) : 10 s de lecture, 5 min d'inactivité. `quarkus.http.read-timeout` couvre un corps interrompu, mais s'applique à chaque attente d'octets : le filtre `BodyDeadline` étend la même valeur au corps entier.

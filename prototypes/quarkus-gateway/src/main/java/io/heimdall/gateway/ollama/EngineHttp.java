@@ -4,8 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.heimdall.gateway.domain.SummaryFailure;
-import io.heimdall.gateway.domain.SummaryFailure.Code;
+import io.heimdall.gateway.domain.GatewayFailure;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -54,7 +54,7 @@ final class EngineHttp {
             return exchange(HttpRequest.newBuilder(engine.resolve(path)).header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body))).build(), remaining, maxBytes);
         } catch (JsonProcessingException e) {
-            throw new SummaryFailure(Code.BAD_RESPONSE);
+            throw new GatewayFailure(Code.BAD_RESPONSE);
         }
     }
 
@@ -62,13 +62,13 @@ final class EngineHttp {
         try {
             return json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(body);
         } catch (IOException e) {
-            throw new SummaryFailure(Code.BAD_RESPONSE);
+            throw new GatewayFailure(Code.BAD_RESPONSE);
         }
     }
 
     private static byte[] success(Reply reply) {
         if (reply.status() != 200) {
-            throw new SummaryFailure(Code.UNAVAILABLE);
+            throw new GatewayFailure(Code.UNAVAILABLE);
         }
         return reply.body();
     }
@@ -84,9 +84,9 @@ final class EngineHttp {
             HttpResponse<byte[]> response = exchange.get(remaining.toNanos(), TimeUnit.NANOSECONDS);
             return new Reply(response.statusCode(), response.body());
         } catch (ExecutionException e) {
-            throw new SummaryFailure(tooLarge(e) ? Code.BAD_RESPONSE : Code.UNAVAILABLE);
+            throw new GatewayFailure(tooLarge(e) ? Code.BAD_RESPONSE : Code.UNAVAILABLE);
         } catch (TimeoutException e) {
-            throw new SummaryFailure(Code.TIMEOUT);
+            throw new GatewayFailure(Code.TIMEOUT);
         } finally {
             // Aborts the transport on timeout or interruption; no effect once completed.
             exchange.cancel(true);

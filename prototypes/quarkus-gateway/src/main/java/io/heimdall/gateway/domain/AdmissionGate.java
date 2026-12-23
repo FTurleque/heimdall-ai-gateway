@@ -26,13 +26,13 @@ public final class AdmissionGate {
     /**
      * Waits for a slot at most the given time.
      *
-     * @throws SummaryFailure BUSY when the queue is full or the wait expires
+     * @throws GatewayFailure BUSY when the queue is full or the wait expires
      * @throws InterruptedException when the caller is cancelled; its place is released
      */
     public Permit acquire(Duration maxWait) throws InterruptedException {
         if (admitted.incrementAndGet() > capacity) {
             admitted.decrementAndGet();
-            throw new SummaryFailure(SummaryFailure.Code.BUSY);
+            throw new GatewayFailure(GatewayFailure.Code.BUSY);
         }
         boolean acquired = false;
         try {
@@ -43,7 +43,7 @@ public final class AdmissionGate {
             }
         }
         if (!acquired) {
-            throw new SummaryFailure(SummaryFailure.Code.BUSY);
+            throw new GatewayFailure(GatewayFailure.Code.BUSY);
         }
         return new Permit();
     }

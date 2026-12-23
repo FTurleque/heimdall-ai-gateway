@@ -1,0 +1,98 @@
+{
+ "date": "2026-12-23T14:08:03.337Z",
+ "threads": 16,
+ "node": "v24.18.0",
+ "reception": {
+  "octets": 262144,
+  "une_a_la_fois": {
+   "demandes": 200,
+   "statuts": {
+    "401": 200
+   },
+   "ms": {
+    "p50": 3.1,
+    "p95": 4.2,
+    "max": 9.8
+   }
+  },
+  "simultanees": {
+   "connexions": 64,
+   "demandes": 320,
+   "statuts": {
+    "401": 320
+   },
+   "ms": {
+    "p50": 45.8,
+    "p95": 54.5,
+    "max": 55.7
+   }
+  },
+  "processeur_sature": {
+   "demandes": 200,
+   "statuts": {
+    "401": 200
+   },
+   "ms": {
+    "p50": 2.1,
+    "p95": 3.7,
+    "max": 23.2
+   }
+  },
+  "processeur_sature_simultanees": {
+   "connexions": 64,
+   "demandes": 320,
+   "statuts": {
+    "401": 320
+   },
+   "ms": {
+    "p50": 70.3,
+    "p95": 86.8,
+    "max": 87.9
+   }
+  }
+ },
+ "corps_interrompu": {
+  "demandes": 3,
+  "statuts": {
+   "fermée": 3
+  },
+  "ms": {
+   "p50": 10009.3,
+   "p95": 10009.6,
+   "max": 10009.6
+  }
+ },
+ "corps_octet_par_octet": {
+  "demandes": 3,
+  "statuts": {
+   "fermée": 3
+  },
+  "ms": {
+   "p50": 10007.9,
+   "p95": 10008,
+   "max": 10008
+  }
+ },
+ "corps_sans_fin": {
+  "demandes": 3,
+  "statuts": {
+   "413": 3
+  },
+  "ms": {
+   "p50": 7.1,
+   "p95": 9.8,
+   "max": 9.8
+  },
+  "octets_envoyes_max": 9043968
+ },
+ "inference_longue": {
+  "moteur_ms": 170000,
+  "statut": 200,
+  "ms": 170070
+ },
+ "delais_incoherents": {
+  "demarrage": "refusé",
+  "erreur": "h25-refus ne démarre pas (code 1), voir benchmarks/work/logs"
+ },
+ "ecarts": []
+}

@@ -1,6 +1,6 @@
 package io.heimdall.gateway.rest;
 
-import io.heimdall.gateway.domain.SummaryFailure.Code;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import jakarta.ws.rs.NotSupportedException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;

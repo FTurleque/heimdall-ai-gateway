@@ -9,7 +9,7 @@ public interface InferencePort {
      * Produces a complete answer within the remaining time.
      *
      * @param schema schema the answer must follow, or {@code null} for a plain summary
-     * @throws SummaryFailure CONTEXT_LIMIT, BAD_RESPONSE, UNAVAILABLE or TIMEOUT
+     * @throws GatewayFailure CONTEXT_LIMIT, BAD_RESPONSE, UNAVAILABLE or TIMEOUT
      * @throws InterruptedException when the caller is cancelled
      */
     Answer summarize(String text, OutputSchema schema, Duration remaining) throws InterruptedException;
@@ -20,7 +20,7 @@ public interface InferencePort {
     /**
      * Loads the approved model, or extends the time it stays loaded. May take minutes on a cold disk.
      *
-     * @throws SummaryFailure UNAVAILABLE or TIMEOUT
+     * @throws GatewayFailure UNAVAILABLE or TIMEOUT
      * @throws InterruptedException when the caller stops
      */
     void load() throws InterruptedException;

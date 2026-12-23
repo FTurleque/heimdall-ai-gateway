@@ -7,6 +7,8 @@ import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import java.time.Duration;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Builds the policy at start-up, so that an unreadable one stops the service instead of failing on the first request,
@@ -17,9 +19,22 @@ public class Lifecycle {
 
     private ModelKeeper keeper;
 
-    void start(@Observes StartupEvent ignored, ModelKeeper modelKeeper, SummarizeUseCase summaries, EmbedUseCase vectors) {
+    void start(@Observes StartupEvent ignored, ModelKeeper modelKeeper, SummarizeUseCase summaries, EmbedUseCase vectors,
+            GatewayConfig config, @ConfigProperty(name = "quarkus.http.idle-timeout") Duration idleTimeout,
+            @ConfigProperty(name = "quarkus.http.read-timeout") Duration readTimeout) {
+        // The idle delay also runs while the engine computes: it would cut requests still allowed to run.
+        requireBelow("heimdall.admission.max-total", config.admission().maxTotal(), "quarkus.http.idle-timeout", idleTimeout);
+        // The server closes without a log line: the deadline over the whole body must come first.
+        requireBelow("heimdall.admission.body-timeout", config.admission().bodyTimeout(), "quarkus.http.read-timeout", readTimeout);
         keeper = modelKeeper;
         keeper.start();
+    }
+
+    /** Stops the start of a service whose delays contradict each other. */
+    static void requireBelow(String name, Duration value, String limitName, Duration limit) {
+        if (value.compareTo(limit) >= 0) {
+            throw new IllegalStateException(name + " (" + value + ") must stay below " + limitName + " (" + limit + ")");
+        }
     }
 
     void stop(@Observes ShutdownEvent ignored) {

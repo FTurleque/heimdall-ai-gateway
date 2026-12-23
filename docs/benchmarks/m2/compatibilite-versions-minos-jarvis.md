@@ -13,7 +13,7 @@
 | 0.40.13 (MINOS) | compatible, GPU et processeur |
 | 0.31.2 (JARVIS) | compatible, GPU et processeur |
 
-Portée : `nomic-embed-text:latest` seul, manifeste `0a109f422b47`, un seul matériel (RTX 3060 et Ryzen 7 5700G), 22 textes synthétiques. Les autres modèles, les index eux-mêmes et la pertinence d'une recherche ne sont pas couverts (section « Non déterminé »). Le critère est celui de la [conception](../../../openspec/changes/contrat-vectoriel/design.md) (D7) : au moins 0,999 pour chaque texte, à matériel égal. La décision d'aligner et d'inscrire ces versions dans la politique de [DATA-001](../../architecture/adr/DATA-001-compatibilite-vectorielle.md) (proposé) revient au propriétaire.
+Portée : `nomic-embed-text:latest` seul, manifeste `0a109f422b47`, un seul matériel (RTX 3060 et Ryzen 7 5700G), 22 textes synthétiques. Les autres modèles, les index eux-mêmes et la pertinence d'une recherche ne sont pas couverts (section « Non déterminé »). Le critère est celui de la [conception](../../../openspec/changes/archive/2026-12-23-contrat-vectoriel/design.md) (D7) : au moins 0,999 pour chaque texte, à matériel égal. La décision d'aligner et d'inscrire ces versions dans la politique de [DATA-001](../../architecture/adr/DATA-001-compatibilite-vectorielle.md) (proposé) revient au propriétaire.
 
 ## Protocole
 

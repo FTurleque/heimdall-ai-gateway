@@ -1,7 +1,7 @@
 package io.heimdall.gateway.application;
 
 import io.heimdall.gateway.domain.AdmissionGate;
-import io.heimdall.gateway.domain.SummaryFailure;
+import io.heimdall.gateway.domain.GatewayFailure;
 import java.time.Duration;
 
 /** Gives a request its place in the admission queue and the time it has left, for every operation alike. */
@@ -23,7 +23,7 @@ final class Admitter {
         boolean deadlineFirst = remaining.compareTo(maxWait) < 0;
         try {
             return gate.acquire(deadlineFirst ? remaining : maxWait);
-        } catch (SummaryFailure refused) {
+        } catch (GatewayFailure refused) {
             if (deadlineFirst) {
                 remaining(receivedAtNanos);
             }
@@ -35,7 +35,7 @@ final class Admitter {
     Duration remaining(long receivedAtNanos) {
         Duration left = maxTotal.minusNanos(System.nanoTime() - receivedAtNanos);
         if (left.isNegative() || left.isZero()) {
-            throw new SummaryFailure(SummaryFailure.Code.TIMEOUT);
+            throw new GatewayFailure(GatewayFailure.Code.TIMEOUT);
         }
         return left;
     }

@@ -3,7 +3,7 @@
 ## 1. Préalable
 
 - [ ] 1.1 H-13 — Livrer H-11 et H-12. Fin : T07 et T08 réussis côté HEIMDALL. Preuve : tâches closes de `isolation-clients` et `contrat-vectoriel`
-- [ ] 1.2 H-13 — Relever la signature de l'index pgvector et les destinations approuvées de MINOS, en lecture seule. Preuve : tableau dans `docs/etude/integration.md`
+- [ ] 1.2 H-13 — Relever la signature de l'index pgvector et les destinations approuvées de MINOS, en lecture seule. Reprend les données « Non déterminé » de `docs/benchmarks/m2/releve-partage.md`. Preuve : tableau dans `docs/etude/integration.md`
 
 ## 2. Fournisseur, dans le dépôt MINOS
 

@@ -4,7 +4,7 @@ import java.io.Serial;
 import java.util.OptionalInt;
 
 /** Refusal or failure of an operation, reduced to a stable code that carries no request content. */
-public final class SummaryFailure extends RuntimeException {
+public final class GatewayFailure extends RuntimeException {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -19,12 +19,12 @@ public final class SummaryFailure extends RuntimeException {
     /** Position of the text at fault in a batch, or -1. */
     private final int textIndex;
 
-    public SummaryFailure(Code code) {
+    public GatewayFailure(Code code) {
         this(code, -1);
     }
 
     /** Failure that designates the text at {@code textIndex} of a batch, counted from zero. */
-    public SummaryFailure(Code code, int textIndex) {
+    public GatewayFailure(Code code, int textIndex) {
         super(code.name(), null, false, false);
         this.code = code;
         this.textIndex = textIndex;

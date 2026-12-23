@@ -75,7 +75,7 @@ Même passerelle, même modèle, moteurs différents ; le lot est celui du corpu
 | Même nom, autre manifeste (ancienne disposition du volume de MINOS) | 0.40.21, manifeste `8688dbc0926c` | `ollama/0.40.21` | `3a832ce58fdd` : **différent** | non mesuré |
 
 - Le condensé du modèle est identique sur 0.32.0 et 0.40.21 (mêmes manifestes) : **seule la version du moteur fait différer l'`id`**, ce que la [comparaison entre versions](signature-vectorielle.md) avait établi sans passerelle.
-- Le critère des vecteurs témoins de la [conception](../../../openspec/changes/contrat-vectoriel/design.md) (cosinus d'au moins 0,999 pour chaque texte) est atteint entre 0.32.0 et 0.40.21 : minimum 0,9999988 (`nomic-embed-text`) et 0,9999986 (`bge-m3`), mesuré par la passerelle sur les 22 textes. Les versions 0.32.0 et 0.40.21 sont donc qualifiables pour ces deux modèles, comme la conception le retient.
+- Le critère des vecteurs témoins de la [conception](../../../openspec/changes/archive/2026-12-23-contrat-vectoriel/design.md) (cosinus d'au moins 0,999 pour chaque texte) est atteint entre 0.32.0 et 0.40.21 : minimum 0,9999988 (`nomic-embed-text`) et 0,9999986 (`bge-m3`), mesuré par la passerelle sur les 22 textes. Les versions 0.32.0 et 0.40.21 sont donc qualifiables pour ces deux modèles, comme la conception le retient.
 - **(a) ne donne pas un 503.** Un refus 503 sans appel d'embedding quand `reference-version` diffère de la version du moteur n'est pas le comportement conçu : la décision D7 donne à une version non listée **son propre numéro** dans la signature. Avec la référence 0.99.0 et un moteur 0.40.21, la réponse est 200 et l'`id` est celui d'une référence 0.40.21, puisque les deux écrivent `ollama/0.40.21`. Le refus 503 sans appel au moteur s'observe pour un modèle absent du moteur (ligne « Modèle absent »). Le refus par la version passe donc par le changement d'`id`, que l'application compare avant d'écrire.
 - **Même nom, autre manifeste.** L'ancienne disposition du volume de MINOS en production (`manifests/registry.ollama.ai/…`) compte une couche de plus que celle de la comparaison (mêmes couches de poids `970aa74c0a90`, de licence `c71d239df917` et de paramètres `ce4a164fc046`). Les vecteurs des 22 textes sont identiques bit à bit, et l'`id` est différent : c'est le coût de D2 (condensé du manifeste, pas des poids). Le même volume porte aussi la disposition `manifests-v2/…`, de manifeste `0a109f422b47`, que lit le moteur 0.40.13 en production : le condensé annoncé par un moteur dépend donc de la disposition de modèles qu'il lit. La cause de la couche supplémentaire n'est pas établie.
 - Le matériel n'entre pas dans la signature : l'`id` mesuré sur GPU pour `nomic-embed-text` est identique à celui du processeur.
@@ -103,7 +103,7 @@ La limite appliquée est de 2 048 jetons pour les deux modèles ; `/api/ps` anno
 
 - Les statuts 400 et 413 du moteur donnent le même 422 : le libellé du refus reste le critère.
 - La relecture ne dépasse pas 32 appels (33 appels au total avec le lot, borne du banc respectée).
-- **Comparaison avec le contrat.** La borne de 12 000 caractères dépasse de 42 % à 77 % ce que les deux moteurs acceptent pour ce texte ; le texte de 12 000 caractères donne 422, comme la conception le prévoit ([risque « limite de contexte »](../../../openspec/changes/contrat-vectoriel/design.md)). La limite en caractères dépend de la langue et du contenu ; seule la limite de 2 048 jetons est une mesure du moteur.
+- **Comparaison avec le contrat.** La borne de 12 000 caractères dépasse de 42 % à 77 % ce que les deux moteurs acceptent pour ce texte ; le texte de 12 000 caractères donne 422, comme la conception le prévoit ([risque « limite de contexte »](../../../openspec/changes/archive/2026-12-23-contrat-vectoriel/design.md)). La limite en caractères dépend de la langue et du contenu ; seule la limite de 2 048 jetons est une mesure du moteur.
 - **Observation.** La recherche de position recalcule les textes un à un : son coût en durée est celui d'un lot complet, pas celui de ses appels. Sur processeur, un lot de 32 textes avec un texte trop long en dernier dure 29,7 s pour `nomic-embed-text` et dépasse 30 s pour `bge-m3` : le client reçoit alors un **504** au lieu du 422 qui désigne le texte fautif. Rendue à ses appels (au plus 32), la borne de la conception tient ; rendue en temps, elle suit la durée d'un lot (voir ci-dessous).
 
 ## VEC-05, isolation du client
@@ -192,8 +192,9 @@ Aucun de ces constats n'a été corrigé dans le code, les ADR ou la conception.
 1. **Échéance et taille du lot** (décision du 18 décembre 2026). Le profil qualifié pour les vecteurs est celui avec GPU : le contrat garde 30 s et 32 textes. Sur processeur seul, le lot maximal demande de 61 s à 233 s : ce profil n'est **pas qualifié** et se rouvre par une nouvelle décision (borne de lot plus basse, `max-total` plus long pour les vecteurs, ou GPU exigé).
 2. **Statuts dans la [matrice de traçabilité](../../project/TRACEABILITY.md)** (décision du 18 décembre 2026) : VEC-01 et VEC-05 passent à **prouvé** ; VEC-02, VEC-03 et VEC-04 restent **partiels**, pour les raisons de la note de la matrice.
 
-## Décision attendue du propriétaire
-- **Tâche 1.1 de `contrat-vectoriel`** (relevé de partage) : non cochée par cet essai ; le volume de MINOS en production porte deux manifestes pour le même nom, dont un seul est lu par son moteur (E4).
+## Suite donnée au relevé de partage
+
+- **Tâche 1.1 de `contrat-vectoriel`** (relevé de partage) : tranchée par la [validation du relevé](releve-partage.md#7-clôture), hors de cet essai ; le volume de MINOS en production porte deux manifestes pour le même nom, dont un seul est lu par son moteur (E4).
 
 ## Reproduire
 

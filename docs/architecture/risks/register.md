@@ -1,10 +1,10 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.9.0  
-> **LastUpdate** : 2026-12-22  
+> **Version** : 1.10.0  
+> **LastUpdate** : 2026-12-23  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
-Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
+Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 et R-14 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un jalon.
 
 ## R-01
 
@@ -149,6 +149,17 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11
 | **Propriétaire** | Propriétaire |
 | **Échéance** | Prochain usage de LiteLLM, au plus tard le 31 mars 2027 |
 
+## R-14
+
+| Attribut | Valeur |
+| --- | --- |
+| **Risque** | Débit non limité : un processus local peut répéter sans fin des demandes refusées, ou ouvrir des connexions |
+| **Probabilité · impact · exposition** | Faible · Moyen · Faible |
+| **Signal précoce** | Lignes `client=unknown outcome=UNAUTHENTICATED` ou `connection closed reason=…` en rafale ; processeur occupé sans demande admise |
+| **Mitigation** | Accepté en boucle locale ([SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md)) : ni limitation du débit, ni comptage des échecs d'authentification. Chaque demande se lit en 10 s au plus et ne prend aucune place d'admission avant son autorisation (ENT-01, ENT-02). Elle fait conserver au plus 262 144 octets ; un corps annoncé plus grand est refusé, puis lu sans être conservé jusqu'à 4 Mio, au-delà desquels la connexion est fermée. En HTTP/2, cette fermeture termine aussi les autres demandes de la même connexion, donc du même client. Des en-têtes envoyés octet par octet ne sont bornés que par leur taille et par le délai d'inactivité. À réexaminer avant toute écoute hors de la boucle locale |
+| **Propriétaire** | Propriétaire |
+| **Échéance** | Première écoute hors de la boucle locale |
+
 ## D-01
 
 | Attribut | Valeur |
@@ -197,9 +208,9 @@ Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06 et R-11
 
 | Attribut | Valeur |
 | --- | --- |
-| **Dette** | Réponse 413 sans corps JSON, parfois perdue, pour un envoi fragmenté de plus de 1 Mio |
+| **Dette** | Réponse 413 sans corps JSON, parfois perdue, pour un envoi fragmenté de plus de 262 144 octets |
 | **Origine** | Limite du serveur HTTP, qui coupe pendant la lecture |
-| **Coût de portage** | Écart au contrat pour un client qui n'annonce pas la taille |
+| **Coût de portage** | Écart annoncé dans le [contrat](../../api/heimdall.yaml), pour un client qui n'annonce pas la taille. ARGOS envoie moins de 64 Kio |
 | **Remboursement** | Borner la lecture dans la passerelle |
 | **Propriétaire** | Développeur |
 | **Échéance** | H-10 |

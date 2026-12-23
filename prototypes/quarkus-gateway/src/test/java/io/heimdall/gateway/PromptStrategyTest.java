@@ -11,9 +11,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.PromptStrategy;
-import io.heimdall.gateway.domain.SummaryFailure;
 import io.heimdall.gateway.ollama.OllamaAdapter;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -128,8 +128,8 @@ class PromptStrategyTest {
         adapter.load();
         // Fits the 8192 tokens of the base model, not the 4096 of the profile less its 256 reserved for the answer.
         String text = "a".repeat(3_900);
-        SummaryFailure refusal = assertThrows(SummaryFailure.class, () -> adapter.summarize(text, null, Duration.ofSeconds(5)));
-        assertEquals(SummaryFailure.Code.CONTEXT_LIMIT, refusal.code());
+        GatewayFailure refusal = assertThrows(GatewayFailure.class, () -> adapter.summarize(text, null, Duration.ofSeconds(5)));
+        assertEquals(GatewayFailure.Code.CONTEXT_LIMIT, refusal.code());
         assertEquals(0, calls.get());
         show.set("{}");
         OllamaAdapter base = adapter(BASE, INSTRUCTION);
@@ -142,9 +142,9 @@ class PromptStrategyTest {
         show.set("{\"system\":\"" + "b".repeat(3_700) + "\"}");
         OllamaAdapter adapter = adapter(EMBEDDED, null);
         adapter.load();
-        SummaryFailure refusal = assertThrows(SummaryFailure.class,
+        GatewayFailure refusal = assertThrows(GatewayFailure.class,
                 () -> adapter.summarize("a".repeat(100), null, Duration.ofSeconds(5)));
-        assertEquals(SummaryFailure.Code.CONTEXT_LIMIT, refusal.code());
+        assertEquals(GatewayFailure.Code.CONTEXT_LIMIT, refusal.code());
         assertEquals(0, calls.get());
     }
 
@@ -153,8 +153,8 @@ class PromptStrategyTest {
         OllamaAdapter adapter = adapter(EMBEDDED, null);
         adapter.load();
         assertFalse(adapter.ready());
-        assertEquals(SummaryFailure.Code.UNAVAILABLE,
-                assertThrows(SummaryFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5))).code());
+        assertEquals(GatewayFailure.Code.UNAVAILABLE,
+                assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5))).code());
         assertEquals(0, calls.get());
     }
 
@@ -177,8 +177,8 @@ class PromptStrategyTest {
         OllamaAdapter adapter = adapter(BASE, INSTRUCTION);
         adapter.load();
         assertFalse(adapter.ready());
-        assertEquals(SummaryFailure.Code.UNAVAILABLE,
-                assertThrows(SummaryFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5))).code());
+        assertEquals(GatewayFailure.Code.UNAVAILABLE,
+                assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5))).code());
         assertEquals(0, calls.get());
         show.set("{\"system\":\"\"}");
         assertTrue(adapter.ready(), "an empty instruction is no instruction");
@@ -187,7 +187,7 @@ class PromptStrategyTest {
 
     @Test
     void noInferenceBeforeTheRuntimeHasBeenInspected() {
-        assertEquals(SummaryFailure.Code.UNAVAILABLE, assertThrows(SummaryFailure.class,
+        assertEquals(GatewayFailure.Code.UNAVAILABLE, assertThrows(GatewayFailure.class,
                 () -> adapter(BASE, INSTRUCTION).summarize("a", null, Duration.ofSeconds(5))).code());
         assertEquals(0, calls.get());
     }
@@ -216,7 +216,7 @@ class PromptStrategyTest {
     void anUnreadableDescriptionOfTheRuntimeKeepsTheServiceNotReady() throws Exception {
         show.set("[]");
         OllamaAdapter adapter = adapter(BASE, INSTRUCTION);
-        assertThrows(SummaryFailure.class, adapter::load);
+        assertThrows(GatewayFailure.class, adapter::load);
         assertFalse(adapter.ready());
         show.set("{\"system\":42}");
         assertFalse(adapter.ready());

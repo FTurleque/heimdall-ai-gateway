@@ -4,8 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.domain.EmbeddingPort;
 import io.heimdall.gateway.domain.EngineIdentity;
-import io.heimdall.gateway.domain.SummaryFailure;
-import io.heimdall.gateway.domain.SummaryFailure.Code;
+import io.heimdall.gateway.domain.GatewayFailure;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -55,7 +55,7 @@ public final class OllamaEmbeddings implements EmbeddingPort {
         long deadline = System.nanoTime() + remaining.toNanos();
         // A local model name can point to a remote one: only an engine with its cloud disabled keeps content here.
         if (!http.tree(http.get("/api/status", until(deadline), MAX_STATE_BYTES)).path("cloud").path("disabled").asBoolean(false)) {
-            throw new SummaryFailure(Code.UNAVAILABLE);
+            throw new GatewayFailure(Code.UNAVAILABLE);
         }
         String digest = null;
         for (JsonNode model : http.tree(http.get("/api/tags", until(deadline), MAX_STATE_BYTES)).path("models")) {
@@ -64,13 +64,13 @@ public final class OllamaEmbeddings implements EmbeddingPort {
             }
         }
         if (digest == null) {
-            throw new SummaryFailure(Code.UNAVAILABLE);
+            throw new GatewayFailure(Code.UNAVAILABLE);
         }
         String version = http.tree(http.get("/api/version", until(deadline), MAX_STATE_BYTES)).path("version").asText("");
         try {
             return new EngineIdentity(PRODUCT, version, HEX_DIGEST.matcher(digest).matches() ? "sha256:" + digest : digest);
         } catch (IllegalArgumentException e) {
-            throw new SummaryFailure(Code.BAD_RESPONSE);
+            throw new GatewayFailure(Code.BAD_RESPONSE);
         }
     }
 
@@ -83,25 +83,25 @@ public final class OllamaEmbeddings implements EmbeddingPort {
         EngineHttp.Reply reply = http.postForReply("/api/embed", body, remaining, MAX_VECTORS_BYTES);
         return switch (reply.status()) {
             case 200 -> vectors(http.tree(reply.body()));
-            case 400, 413 -> throw new SummaryFailure(overflow(reply.body()) ? Code.CONTEXT_LIMIT : Code.BAD_RESPONSE);
-            default -> throw new SummaryFailure(Code.UNAVAILABLE);
+            case 400, 413 -> throw new GatewayFailure(overflow(reply.body()) ? Code.CONTEXT_LIMIT : Code.BAD_RESPONSE);
+            default -> throw new GatewayFailure(Code.UNAVAILABLE);
         };
     }
 
     private static List<List<Double>> vectors(JsonNode root) {
         JsonNode embeddings = root.path("embeddings");
         if (!embeddings.isArray()) {
-            throw new SummaryFailure(Code.BAD_RESPONSE);
+            throw new GatewayFailure(Code.BAD_RESPONSE);
         }
         List<List<Double>> vectors = new ArrayList<>();
         for (JsonNode vector : embeddings) {
             if (!vector.isArray()) {
-                throw new SummaryFailure(Code.BAD_RESPONSE);
+                throw new GatewayFailure(Code.BAD_RESPONSE);
             }
             List<Double> values = new ArrayList<>(vector.size());
             for (JsonNode value : vector) {
                 if (!value.isNumber()) {
-                    throw new SummaryFailure(Code.BAD_RESPONSE);
+                    throw new GatewayFailure(Code.BAD_RESPONSE);
                 }
                 values.add(value.doubleValue());
             }
@@ -115,7 +115,7 @@ public final class OllamaEmbeddings implements EmbeddingPort {
         try {
             String message = http.tree(body).path("error").asText("").toLowerCase(Locale.ROOT);
             return OVERFLOW_LABELS.stream().anyMatch(message::contains);
-        } catch (SummaryFailure unreadable) {
+        } catch (GatewayFailure unreadable) {
             return false;
         }
     }
@@ -123,7 +123,7 @@ public final class OllamaEmbeddings implements EmbeddingPort {
     private static Duration until(long deadline) {
         long left = deadline - System.nanoTime();
         if (left <= 0) {
-            throw new SummaryFailure(Code.TIMEOUT);
+            throw new GatewayFailure(Code.TIMEOUT);
         }
         return Duration.ofNanos(left);
     }

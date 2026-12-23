@@ -3,7 +3,7 @@
 ## 1. Préalable
 
 - [ ] 1.1 H-14 — Livrer H-11 et H-12. Preuve : tâches closes de `isolation-clients` et `contrat-vectoriel`
-- [ ] 1.2 H-14 — Relever la signature de la collection Qdrant, en lecture seule. Preuve : tableau dans `docs/etude/integration.md`
+- [ ] 1.2 H-14 — Relever la signature de la collection Qdrant, en lecture seule. Reprend les données « Non déterminé » de `docs/benchmarks/m2/releve-partage.md`. Preuve : tableau dans `docs/etude/integration.md`
 
 ## 2. Intégration, dans le dépôt JARVIS
 

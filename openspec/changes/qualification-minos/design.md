@@ -2,7 +2,7 @@
 
 ## Context
 
-Contrat actuel de MINOS : `docs/etude/integration.md`. Contrat vectoriel : `openspec/changes/contrat-vectoriel/`.
+Contrat actuel de MINOS : `docs/etude/integration.md`. Contrat vectoriel : `openspec/changes/archive/2026-12-23-contrat-vectoriel/`.
 
 ## Goals / Non-Goals
 
