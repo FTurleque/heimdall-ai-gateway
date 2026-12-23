@@ -220,6 +220,7 @@
                 <param>io.heimdall.gateway.VectorBatchTest</param>
                 <param>io.heimdall.gateway.VectorSignatureTest</param>
                 <param>io.heimdall.gateway.EmbeddingEnginePolicyTest</param>
+                <param>io.heimdall.gateway.rest.ContractBoundsTest</param>
               </targetTests>
               <mutationThreshold>75</mutationThreshold>
               <timestampedReports>false</timestampedReports>
