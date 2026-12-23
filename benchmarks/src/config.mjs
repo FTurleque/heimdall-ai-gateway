@@ -35,7 +35,8 @@ const readOpenAi = (body) => ({
   jetons_sortie: body.usage?.completion_tokens ?? null,
 });
 
-const quarkusJar = 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar';
+/** Jar of the gateway, relative to the repository. */
+export const quarkusJar = 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar';
 
 function quarkus(id, { env, ...definition } = {}) {
   return {

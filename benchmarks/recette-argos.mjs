@@ -13,14 +13,14 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { parameters, repoDir } from './src/config.mjs';
 import { sha256 } from './src/corpus.mjs';
+import { GATEWAY_JAR, argosClient, startGateway } from './src/gateway.mjs';
 import { findJava, resolveExecutable, startProcess, startSampler } from './src/processes.mjs';
 import { aiCallRows, engineRequests, leakedSecrets } from './src/qualification.mjs';
 
 const ARGOS_DIR = process.env.ARGOS_DIR;
 if (!ARGOS_DIR || !existsSync(join(ARGOS_DIR, 'e2e', 'support', 'pile.mjs'))) throw new Error('ARGOS_DIR doit désigner un dépôt ARGOS');
-const JAR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar');
 const ARGOS_JAR = join(ARGOS_DIR, 'argos-server/target/quarkus-app/quarkus-run.jar');
-for (const jar of [JAR, ARGOS_JAR]) if (!existsSync(jar)) throw new Error(`Application non construite : ${jar}`);
+for (const jar of [GATEWAY_JAR, ARGOS_JAR]) if (!existsSync(jar)) throw new Error(`Application non construite : ${jar}`);
 
 const PORTS = { base: 55433, keycloak: 8181, sources: 8099, argos: 8090, passerelle: 8085, moteur: 11500, ollamaDirect: 11601 };
 const PROJECT = 'argos-h10';
@@ -173,12 +173,14 @@ const directOllama = createServer((req, res) => {
 });
 let samplers = {};
 
-async function start(options) {
+/** Starts one process of the stack, when enough memory is free, and keeps it for the final stop. */
+async function own(launch) {
   requireFreeMemory();
-  const started = await startProcess(options);
+  const started = await launch();
   running.push(started);
   return started;
 }
+const start = (options) => own(() => startProcess(options));
 
 const engine = () => start({
   id: 'argos-moteur', file: resolveExecutable('ollama'), args: ['serve'], port: PORTS.moteur, ready: '/api/version',
@@ -188,13 +190,10 @@ const engine = () => start({
   },
 });
 
-const gateway = () => start({
-  id: 'argos-passerelle', file: findJava(), args: [LIMITS.passerelle, '-jar', JAR], port: PORTS.passerelle, ready: '/health/ready', timeoutMs: 400_000,
-  env: {
-    HEIMDALL_PORT: String(PORTS.passerelle), HEIMDALL_ENGINE_URL: `http://127.0.0.1:${PORTS.moteur}`, HEIMDALL_ENGINE_MODEL: parameters.modele,
-    HEIMDALL_CLIENTS_ARGOS_TOKEN: token, HEIMDALL_CLIENTS_ARGOS_OPERATIONS: 'summary',
-  },
-});
+const gateway = () => own(() => startGateway({
+  id: 'argos-passerelle', port: PORTS.passerelle, engine: `http://127.0.0.1:${PORTS.moteur}`, model: parameters.modele, env: argosClient(token),
+  jvm: [LIMITS.passerelle], ready: '/health/ready', timeoutMs: 400_000,
+}));
 
 const argos = () => start({
   id: 'argos-serveur', file: findJava(), args: [LIMITS.argos, '-jar', ARGOS_JAR], port: PORTS.argos, ready: '/q/health/ready', timeoutMs: 300_000,
@@ -307,7 +306,7 @@ try {
     heimdall: commit(repoDir), argos: commit(ARGOS_DIR),
     ollama: (await (await fetch(`${ollama.url}/api/version`)).json()).version,
   };
-  report.empreintes = { passerelle: fingerprint(JAR), argos: fingerprint(ARGOS_JAR) };
+  report.empreintes = { passerelle: fingerprint(GATEWAY_JAR), argos: fingerprint(ARGOS_JAR) };
   step = 'préparation';
   await prepare();
   requireFreeMemory();

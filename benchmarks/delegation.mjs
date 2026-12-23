@@ -12,8 +12,9 @@ import { spawnSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { repoDir, workDir } from './src/config.mjs';
 import { loadCorpus, sha256 } from './src/corpus.mjs';
+import { argosClient, postSummary, startGateway } from './src/gateway.mjs';
 import { personalData } from './src/manifest.mjs';
-import { findJava, resolveExecutable, startProcess, cleanEnvironment } from './src/processes.mjs';
+import { resolveExecutable, startProcess, cleanEnvironment } from './src/processes.mjs';
 import { percentile } from './src/stats.mjs';
 import { ADAPTER_VERSION, GENERATION, LIMITS, createAdapter } from './src/delegation/adapter.mjs';
 import {
@@ -144,10 +145,7 @@ const MIXED_SETTINGS = { demandes: 20, intervalle_ms: 6000, delai_client_ms: 90_
 async function summary(gateway, token, text) {
   const startedAt = performance.now();
   try {
-    const response = await fetch(`${gateway}/v1/summaries`, {
-      method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ text }),
-      signal: AbortSignal.timeout(MIXED_SETTINGS.delai_client_ms),
-    });
+    const response = await postSummary(gateway, { token, body: { text }, timeoutMs: MIXED_SETTINGS.delai_client_ms });
     const body = await response.json().catch(() => ({}));
     return { statut: response.status, code: response.ok ? null : body.code ?? null, ms: Math.round(performance.now() - startedAt) };
   } catch (error) {
@@ -175,10 +173,9 @@ async function chargeMixte() {
   const engine = await startEngine();
   const token = `h19-${randomBytes(12).toString('hex')}`;
   requireFreeMemory();
-  const gateway = await startProcess({
-    id: 'h19-passerelle', file: findJava(), args: ['-Xmx256m', '-jar', join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar')],
-    port: PORTS.passerelle, ready: '/health/ready', timeoutMs: 400_000,
-    env: { HEIMDALL_PORT: String(PORTS.passerelle), HEIMDALL_ENGINE_URL: engine.url, HEIMDALL_ENGINE_MODEL: SETTINGS.modele_local, HEIMDALL_CLIENTS_ARGOS_TOKEN: token, HEIMDALL_CLIENTS_ARGOS_OPERATIONS: 'summary' },
+  const gateway = await startGateway({
+    id: 'h19-passerelle', port: PORTS.passerelle, engine: engine.url, model: SETTINGS.modele_local, env: argosClient(token),
+    jvm: ['-Xmx256m'], ready: '/health/ready', timeoutMs: 400_000,
   });
   running.push(gateway);
   const articles = loadCorpus().articles;

@@ -11,14 +11,12 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { repoDir, workDir } from './src/config.mjs';
 import { sha256 } from './src/corpus.mjs';
+import { GATEWAY_APP_DIR, postSummary, startGateway } from './src/gateway.mjs';
 import { personalData } from './src/manifest.mjs';
-import { findJava, resolveExecutable, startProcess } from './src/processes.mjs';
+import { resolveExecutable, startProcess } from './src/processes.mjs';
 
 const OUT = join(repoDir, 'docs', 'benchmarks', 'h20');
 const WORK = join(workDir, 'h20');
-const JAR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar');
-/** Folder of the jar that holds the code of the gateway; the launcher above only points to it. */
-const APP_DIR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/app');
 const PORTS = { moteur: 11530, passerelle: 8096 };
 const BASE = 'granite4:7b-a1b-h';
 const RUNTIME = 'heimdall-essai-system:0.1.0';
@@ -103,10 +101,7 @@ async function awaitReadiness(url) {
 }
 
 async function summarize(server, token) {
-  const response = await fetch(`${server.url}/v1/summaries`, {
-    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: SUMMARY_TEXT }), signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
+  const response = await postSummary(server.url, { token, body: { text: SUMMARY_TEXT }, timeoutMs: REQUEST_TIMEOUT_MS });
   const body = await response.json();
   const strategy = /strategy=(EMBEDDED|INJECTED)/.exec(server.output());
   return { statut: response.status, ...markers(body.summary ?? ''), journal_strategie: strategy ? strategy[1] : null };
@@ -120,12 +115,9 @@ async function gateway(engine, id, env) {
   const refused = () => existsSync(logFile) && STARTUP_REFUSAL.test(readFileSync(logFile, 'utf8').slice(before));
   let server;
   try {
-    server = await startProcess({
-      id, file: findJava(), args: ['-Xmx256m', '-jar', JAR], port: PORTS.passerelle, ready: '/health/live',
-      env: {
-        HEIMDALL_PORT: String(PORTS.passerelle), HEIMDALL_ENGINE_URL: engine, HEIMDALL_CLIENTS_ESSAI_TOKEN: token,
-        HEIMDALL_CLIENTS_ESSAI_OPERATIONS: 'summary', HEIMDALL_MAX_TOTAL: '120S', HEIMDALL_MAX_WAIT: '60S', ...env,
-      },
+    server = await startGateway({
+      id, port: PORTS.passerelle, engine, jvm: ['-Xmx256m'],
+      env: { HEIMDALL_CLIENTS_ESSAI_TOKEN: token, HEIMDALL_CLIENTS_ESSAI_OPERATIONS: 'summary', HEIMDALL_MAX_TOTAL: '120S', HEIMDALL_MAX_WAIT: '60S', ...env },
     });
   } catch {
     // A refused start-up is a result: the log tells why, the run goes on.
@@ -211,12 +203,12 @@ async function main() {
 function gatewayBuild() {
   const gitFile = resolveExecutable('git');
   const git = (...args) => execFileSync(gitFile, args, { cwd: repoDir, encoding: 'utf8' }).trim();
-  const jars = readdirSync(APP_DIR).filter((name) => name.endsWith('.jar'));
-  if (jars.length !== 1) throw new Error(`Un seul jar attendu dans ${APP_DIR} : lancer mvn package`);
+  const jars = readdirSync(GATEWAY_APP_DIR).filter((name) => name.endsWith('.jar'));
+  if (jars.length !== 1) throw new Error(`Un seul jar attendu dans ${GATEWAY_APP_DIR} : lancer mvn package`);
   return {
     commit: git('rev-parse', 'HEAD'),
     arbre_modifie: git('status', '--porcelain', '--', 'prototypes/quarkus-gateway').length > 0,
-    empreinte_jar: createHash('sha256').update(readFileSync(join(APP_DIR, jars[0]))).digest('hex'),
+    empreinte_jar: createHash('sha256').update(readFileSync(join(GATEWAY_APP_DIR, jars[0]))).digest('hex'),
   };
 }
 

@@ -16,8 +16,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { findJava, startProcess, startSampler } from '../../../benchmarks/src/processes.mjs';
+import { findJava, startSampler } from '../../../benchmarks/src/processes.mjs';
 import { assertLoopback, nvidiaSmi } from '../../../benchmarks/src/config.mjs';
+import { GATEWAY_APP_DIR, startGateway as startGatewayProcess } from '../../../benchmarks/src/gateway.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../..');
@@ -197,8 +198,7 @@ class Engine {
 
 // ---- gateway -----------------------------------------------------------------------------
 
-const JAR = path.join(REPO, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar');
-const APP_JAR = fs.readdirSync(path.join(REPO, 'prototypes/quarkus-gateway/target/quarkus-app/app')).find((f) => f.endsWith('.jar'));
+const APP_JAR = fs.readdirSync(GATEWAY_APP_DIR).find((f) => f.endsWith('.jar'));
 let gatewaySequence = 0;
 
 async function startGateway({ engine, model, reference, equivalent = [], maxTotal = '30S' }) {
@@ -216,11 +216,9 @@ async function startGateway({ engine, model, reference, equivalent = [], maxTota
     'heimdall.clients.sansvecteurs.operations=summary',
     '',
   ].join('\n'));
-  assertLoopback(engine.url);
-  const processInfo = await startProcess({
-    id, file: findJava(), args: ['-jar', JAR], port: PORTS.gateway, ready: '/health/live',
+  const processInfo = await startGatewayProcess({
     // The summary model is absent from the engines: the model keeper then fails quietly and never loads anything.
-    env: { HEIMDALL_MAX_TOTAL: maxTotal, HEIMDALL_PORT: String(PORTS.gateway), HEIMDALL_ENGINE_URL: engine.url, HEIMDALL_ENGINE_MODEL: 'absent-synthetic-summary:none' },
+    id, port: PORTS.gateway, engine: engine.url, model: 'absent-synthetic-summary:none', env: { HEIMDALL_MAX_TOTAL: maxTotal },
   });
   const sampler = startSampler(processInfo.pid);
   gateway = { process: processInfo, sampler, url: processInfo.url, id, model, reference, equivalent, maxTotal };
@@ -610,7 +608,7 @@ try {
     node: process.version, java: versionOf(findJava(), ['-version']), maven: versionOf('mvn.cmd', ['--version']) ?? versionOf('mvn', ['--version']),
     docker: docker(['version', '--format', '{{.Server.Version}}']).trim(), dockerCpus: Number(docker(['info', '--format', '{{.NCPU}}']).trim()),
     host: { processor: os.cpus()[0].model.trim(), logicalCores: os.cpus().length, freeMemoryGiB: round(os.freemem() / 1024 ** 3, 2), totalMemoryGiB: round(os.totalmem() / 1024 ** 3, 2) },
-    gatewayJarSha256: sha256(fs.readFileSync(path.join(REPO, 'prototypes/quarkus-gateway/target/quarkus-app/app', APP_JAR))),
+    gatewayJarSha256: sha256(fs.readFileSync(path.join(GATEWAY_APP_DIR, APP_JAR))),
     repositoryCommit: spawnSync(GIT, ['-C', REPO, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim(),
     corpus: { texts: texts.length, ids: texts.map((t) => t.id), sha256: sha256(JSON.stringify(texts.map((t) => t.text))) },
     engineIsolation: { network: 'bridge par défaut, port publié sur 127.0.0.1 seulement', outboundTrafficBlocked: 'indéterminé', cloud: 'OLLAMA_NO_CLOUD=1, état lu par la passerelle avant chaque lot' },

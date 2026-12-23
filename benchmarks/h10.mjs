@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parameters, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
+import { argosClient, postSummary, queueTime, readiness, startGateway, untilReady as untilGatewayReady } from './src/gateway.mjs';
 import { findJava, resolveExecutable, startProcess, startSampler } from './src/processes.mjs';
 import { ARGOS_SCHEMA, CGROUP_FILES, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls, engineRequests, followed, hostileReviews, isOpaqueId, leakedSecrets, resourceVerdict, verdict } from './src/qualification.mjs';
 import { createSimulator } from './src/simulator.mjs';
@@ -21,7 +22,6 @@ if (!['windows', 'compose'].includes(profile)) throw new Error('Profil attendu :
 const campaign = ['m1', 'h23', 'h29'].find((name) => name === (process.argv[3] ?? 'm1'));
 if (!campaign) throw new Error('Dossier de relevé attendu : m1, h23 ou h29');
 
-const JAR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar');
 const COMPOSE_FILE = join(repoDir, 'prototypes/quarkus-gateway/deploiement/compose.yaml');
 // Own project and image tag: the recipe never touches the containers, volumes and image of the operator.
 const PROJECT = 'heimdall-h10';
@@ -46,36 +46,23 @@ async function call(url, { token, body, raw, type = 'application/json', headers 
   const startedAt = performance.now();
   const base = { ms: 0 };
   try {
-    const response = await fetch(url + path, {
-      method: 'POST', signal: AbortSignal.timeout(timeoutMs),
-      headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), 'content-type': type, ...headers },
-      body: raw ?? JSON.stringify(body),
-    });
+    const response = await postSummary(url, { token, body, raw, type, headers, timeoutMs, path });
     const text = await response.text();
     let json = null;
     try { json = JSON.parse(text); } catch { /* an error body may be empty */ }
     if (response.status !== 200) failureBodies.push(text);
-    const queue = /queue;dur=([\d.]+)/.exec(response.headers.get('server-timing') ?? '');
-    return { ...base, status: response.status, code: json?.code ?? null, json, text, queueMs: queue ? Math.round(Number(queue[1])) : null, ms: Math.round(performance.now() - startedAt) };
+    return { ...base, status: response.status, code: json?.code ?? null, json, text, queueMs: queueTime(response), ms: Math.round(performance.now() - startedAt) };
   } catch (error) {
     return { ...base, status: null, code: error.name, json: null, text: '', queueMs: null, ms: Math.round(performance.now() - startedAt) };
   }
 }
 
 const summarize = (url, text, schema) => call(url, { token: secrets.jeton_argos, body: schema ? { text, responseSchema: schema } : { text } });
-const readyStatus = async (url) => { try { return (await fetch(`${url}/health/ready`, { signal: AbortSignal.timeout(5000) })).status; } catch { return null; } };
+const readyStatus = async (url) => (await readiness(url)).statut;
+const untilReady = (url) => untilGatewayReady(url, { timeoutMs: 400_000, pollMs: 250 });
 const statusOf = (responses) => responses.map(({ status }) => status);
 const spread = (values) => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: values.length ? Math.max(...values) : null });
 const counts = (values) => values.reduce((total, value) => ({ ...total, [value]: (total[value] ?? 0) + 1 }), {});
-
-async function untilReady(url, timeoutMs = 400_000) {
-  const startedAt = performance.now();
-  while ((await readyStatus(url)) !== 200) {
-    if (performance.now() - startedAt > timeoutMs) throw new Error(`${url} ne devient pas prête`);
-    await sleep(250);
-  }
-  return Math.round(performance.now() - startedAt);
-}
 
 const simControl = async (url, changes) => (await fetch(`${url}/_sim/config`, { method: 'POST', body: JSON.stringify(changes) })).json();
 const simStats = async (url) => (await fetch(`${url}/_sim/stats`)).json();
@@ -90,12 +77,9 @@ async function windowsProfile() {
   const samplers = { moteur: startSampler(ollama.pid) };
   const gateways = [];
   const gateway = async (id, port, engine, extra = {}, clients = true) => {
-    const process_ = await startProcess({
-      id, file: java, args: ['-jar', JAR], port, ready: '/health/live',
-      env: {
-        HEIMDALL_PORT: String(port), HEIMDALL_ENGINE_URL: engine, HEIMDALL_ENGINE_MODEL: extra.model ?? parameters.modele,
-        ...(clients ? { HEIMDALL_CLIENTS_ARGOS_TOKEN: secrets.jeton_argos, HEIMDALL_CLIENTS_ARGOS_OPERATIONS: 'summary', HEIMDALL_CLIENTS_PROBE_TOKEN: secrets.jeton_sonde } : {}),
-      },
+    const process_ = await startGateway({
+      id, port, engine, model: extra.model ?? parameters.modele,
+      env: clients ? { ...argosClient(secrets.jeton_argos), HEIMDALL_CLIENTS_PROBE_TOKEN: secrets.jeton_sonde } : {},
     });
     gateways.push(process_);
     return process_;
