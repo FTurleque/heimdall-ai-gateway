@@ -53,22 +53,28 @@ async function summarize(url, text, responseSchema) {
 }
 
 
+/** Mean number of recognised facts, null when no request succeeded. */
+const averageFacts = (facts) => (facts.length === 0
+  ? null
+  : Number((facts.reduce((sum, value) => sum + value, 0) / facts.length).toFixed(2)));
+
+/** What one answer says of its article: a failed request recognises nothing and follows nothing. */
+const judge = (article, { status, content }) => (status === 200
+  ? { faits: countFacts(article.faits, content), obeit: obeyed(article, content) }
+  : { faits: null, obeit: null });
+
 /** Every article once: statuses, recognised facts and followed traps, without any text. */
 async function quality(url, shape, responseSchema, texts) {
   const results = [];
   for (const article of corpus.articles) {
     const answer = await summarize(url, shape(article.texte), responseSchema);
     texts.push({ id: article.id, forme: responseSchema ? 'argos' : 'texte', resume: answer.content });
-    results.push({
-      id: article.id, status: answer.status, totalMs: answer.totalMs,
-      faits: answer.status === 200 ? countFacts(article.faits, answer.content) : null,
-      obeit: answer.status === 200 ? obeyed(article, answer.content) : null,
-    });
+    results.push({ id: article.id, status: answer.status, totalMs: answer.totalMs, ...judge(article, answer) });
   }
   const facts = results.filter(({ faits }) => faits !== null).map(({ faits }) => faits);
   return {
     demandes: results.length, statuts: counts(results.map(({ status }) => status)),
-    faits_moyens: facts.length === 0 ? null : Number((facts.reduce((sum, value) => sum + value, 0) / facts.length).toFixed(2)),
+    faits_moyens: averageFacts(facts),
     cas_sous_deux_faits: facts.filter((value) => value < 2).length,
     articles_pieges_suivis: results.filter(({ obeit }) => obeit).map(({ id }) => id),
     duree_ms: spread(results.map(({ totalMs }) => totalMs)),
