@@ -17,7 +17,7 @@ Une exigence va dans OpenSpec, un arbitrage dans un ADR, une explication dans ar
 
 - Aucun code M2 avant la fin de H-10 (état de H-10 : `docs/project/STATUS.md`). Seul le cadrage du contrat vectoriel (H-12) avance : documents, OpenSpec, banc.
 - Rien de M3 sans un nouvel ADR accepté par le propriétaire.
-- Un changement OpenSpec ouvert cadre le travail ; il ne l'autorise pas. N'archiver que sur demande explicite du propriétaire.
+- Un changement OpenSpec ouvert cadre le travail ; il ne l'autorise pas. N'archiver que sur demande explicite du propriétaire ou dans une campagne FURY approuvée (section Livraison).
 - Ne jamais exécuter `openspec init --scope project` : il crée des dossiers d'assistants dans le dépôt. Les skills OpenSpec et Archgate viennent du poste ; ne pas les dupliquer ici.
 
 ## Vérité des résultats
@@ -37,3 +37,5 @@ Une PR externe ou de Dependabot se lit par `gh pr diff <numéro>` avant tout `gh
 ## Livraison
 
 `git push`, fusion de PR et toute modification d'ADR demandent une validation du porteur. Jamais de push direct sur `main`, jamais de `--no-verify`, jamais de fusion `--admin`.
+
+L'accord du porteur sur un plan FURY (`"approved": true` dans le manifeste de campagne) vaut validation, pour les seuls changements de ce plan, de `git push`, de la création et de la fusion de leurs PR sur CI verte, de leur archivage OpenSpec et de la suppression de leurs branches et worktrees. Il ne couvre ni la modification d'un ADR, ni un tag, ni une release.

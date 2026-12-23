@@ -73,12 +73,6 @@
       "PowerShell(gh run view*)"
     ],
     "ask": [
-      "Bash(git push*)",
-      "PowerShell(git push*)",
-      "Bash(gh pr merge*)",
-      "PowerShell(gh pr merge*)",
-      "Bash(gh pr create*)",
-      "PowerShell(gh pr create*)",
       "Bash(gh pr ready*)",
       "Bash(gh pr close*)",
       "Bash(gh release*)",
@@ -86,10 +80,6 @@
       "Bash(git tag*)",
       "Bash(git reset*)",
       "Bash(git rebase*)",
-      "Bash(git worktree remove*)",
-      "Bash(git branch -d*)",
-      "Bash(git branch -D*)",
-      "Bash(openspec archive*)",
       "Bash(openspec init*)",
       "Bash(archgate init*)",
       "Bash(mvn*deploy*)",
