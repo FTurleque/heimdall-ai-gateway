@@ -5,4 +5,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| mutualiser-banc | 1 | 0/10 | En attente |
+| mutualiser-banc | 1 | 0/10 | Prêt |
