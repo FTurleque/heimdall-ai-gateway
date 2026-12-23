@@ -113,8 +113,10 @@ paths:
         ou échoue en entier (VEC-02). Aucun texte n'est tronqué (VEC-04). Le serveur choisit
         le modèle (VEC-05). Corps UTF-8 limité à 262144 octets : 32 textes de 12 000 caractères n'y tiennent pas.
         Aucun repli, aucune reprise. Un corps qui n'est pas reçu en entier dans le délai de lecture du serveur, 10 s par
-        défaut, ferme la connexion sans réponse. Le profil qualifié a un GPU : modèle chargé, un lot maximal y tient sous
-        l'échéance de 30 s. La première demande d'un moteur qui démarre peut la dépasser et recevoir 504. Le processeur seul n'est pas qualifié : un lot maximal y dépasse l'échéance et reçoit 504
+        défaut, ferme la connexion sans réponse. Le profil qualifié a un GPU : modèle chargé, un lot maximal y
+        tient sous l'échéance de 30 s. La première demande d'un moteur qui démarre peut la dépasser et
+        recevoir 504. Le processeur seul n'est pas qualifié : un lot maximal y dépasse l'échéance et reçoit
+        504
         ([décision du 18 décembre 2026](../benchmarks/m2/essai-reel-vecteurs.md#décisions-du-propriétaire)).
       security:
         - clientToken: []
