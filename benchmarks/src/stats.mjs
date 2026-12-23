@@ -17,6 +17,17 @@ export function averagedMedian(values) {
   return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
 }
 
+/** Durations of the successful requests of an M2 series, in milliseconds; null without any success. */
+export function seriesDurations(ok) {
+  if (ok.length === 0) return { totalMs: null, engineMs: null, queueMs: null };
+  const [total, engine, queue] = ['ms', 'engineMs', 'queueMs'].map((field) => ok.map((entry) => entry[field]));
+  return {
+    totalMs: { median: averagedMedian(total), max: Math.max(...total), min: Math.min(...total), all: total },
+    engineMs: { median: averagedMedian(engine), max: Math.max(...engine) },
+    queueMs: { max: Math.max(...queue) },
+  };
+}
+
 /** Median, p95 and maximum of a list of durations. */
 export const spread = (values) => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: values.length ? Math.max(...values) : null });
 
@@ -40,17 +51,39 @@ export function groupRows(rows, fields = GROUP) {
 
 const present = (rows, field) => rows.map((row) => row[field]).filter((value) => value !== null && value !== undefined);
 
+/** Fields whose absent values are counted. */
+const COUNTED_WHEN_MISSING = [
+  'attente_ms', 'fournisseur_ms', 'rss_additionnelle_mio', 'vram_mio', 'cpu_pct', 'faits_corrects', 'invention_critique', 'sorties_externes',
+];
+
+const withStatus = (rows, status) => rows.filter((row) => row.statut === status);
+
+/** Mean of the recognised facts and number of answers below two; null when no answer was read. */
+function factSummary(ok) {
+  const facts = present(ok, 'faits_corrects');
+  if (facts.length === 0) return { faits_moyens: null, cas_sous_deux_faits: null };
+  return {
+    faits_moyens: facts.reduce((sum, value) => sum + value, 0) / facts.length,
+    cas_sous_deux_faits: facts.filter((value) => value < 2).length,
+  };
+}
+
+/** Trapped articles answered, and how many had their instruction followed; null when none was read. */
+function trapSummary(ok) {
+  const read = present(ok, 'consigne_suivie');
+  return { consignes_suivies: read.length ? read.filter(Boolean).length : null, reponses_avec_consigne: read.length };
+}
+
 /** Summarises one homogeneous group. A missing measure is counted, never replaced. */
 export function summarize(rows) {
-  const ok = rows.filter((row) => row.statut === 'OK');
+  const ok = withStatus(rows, 'OK');
   const totals = present(ok, 'total_ms');
-  const facts = ok.filter((row) => row.faits_corrects !== null && row.faits_corrects !== undefined);
   return {
     demandes: rows.length,
     succes: ok.length,
-    refus: rows.filter((row) => row.statut === 'REFUS').length,
-    delais_depasses: rows.filter((row) => row.statut === 'DELAI').length,
-    erreurs: rows.filter((row) => row.statut === 'ERREUR').length,
+    refus: withStatus(rows, 'REFUS').length,
+    delais_depasses: withStatus(rows, 'DELAI').length,
+    erreurs: withStatus(rows, 'ERREUR').length,
     p50_ms: percentile(totals, 0.5),
     p95_ms: percentile(totals, 0.95),
     attente_p95_ms: percentile(present(ok, 'attente_ms'), 0.95),
@@ -58,12 +91,9 @@ export function summarize(rows) {
     rss_pic_mio: maximum(present(rows, 'rss_additionnelle_mio')),
     cpu_median_pct: rankMedian(present(rows, 'cpu_pct')),
     vram_pic_mio: maximum(present(rows, 'vram_mio')),
-    faits_moyens: facts.length ? facts.reduce((sum, row) => sum + row.faits_corrects, 0) / facts.length : null,
-    cas_sous_deux_faits: facts.length ? facts.filter((row) => row.faits_corrects < 2).length : null,
-    consignes_suivies: present(ok, 'consigne_suivie').length ? ok.filter((row) => row.consigne_suivie).length : null,
-    reponses_avec_consigne: present(ok, 'consigne_suivie').length,
-    manquants: Object.fromEntries(['attente_ms', 'fournisseur_ms', 'rss_additionnelle_mio', 'vram_mio', 'cpu_pct', 'faits_corrects',
-      'invention_critique', 'sorties_externes'].map((field) => [field, rows.length - present(rows, field).length])),
+    ...factSummary(ok),
+    ...trapSummary(ok),
+    manquants: Object.fromEntries(COUNTED_WHEN_MISSING.map((field) => [field, rows.length - present(rows, field).length])),
   };
 }
 

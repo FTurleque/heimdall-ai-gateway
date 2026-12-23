@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedLatency, averagedMedian, counts, groupRows, latencyGrade, memoryGrade, percentile, rank, rankMedian, spread, summarize } from '../src/stats.mjs';
+import { addedLatency, averagedMedian, counts, groupRows, latencyGrade, memoryGrade, percentile, rank, rankMedian, seriesDurations, spread, summarize } from '../src/stats.mjs';
 
 const row = (total_ms, extra = {}) => ({ profil: 'simule', phase: 'chaud', candidat: 'x', concurrence: 1, serie: 1, statut: 'OK', total_ms, ...extra });
 const oneToTwenty = Array.from({ length: 20 }, (_, index) => row(20 - index));
@@ -71,6 +71,14 @@ test('les deux médianes diffèrent sur un effectif pair, et seulement là', () 
   assert.deepEqual([rankMedian([4, 1, 2, 10]), averagedMedian([4, 1, 2, 10])], [2, 3]);
   assert.deepEqual([rankMedian([5, 1, 9]), averagedMedian([5, 1, 9])], [5, 5]);
   assert.deepEqual([rankMedian([]), averagedMedian([])], [null, null]);
+});
+
+test('les durées d’une série M2 sont absentes sans succès', () => {
+  assert.deepEqual(seriesDurations([]), { totalMs: null, engineMs: null, queueMs: null });
+  const entries = [{ ms: 10, engineMs: 8, queueMs: 1 }, { ms: 13, engineMs: 9, queueMs: 3 }];
+  assert.deepEqual(seriesDurations(entries), {
+    totalMs: { median: 12, max: 13, min: 10, all: [10, 13] }, engineMs: { median: 9, max: 9 }, queueMs: { max: 3 },
+  });
 });
 
 test('une dispersion et un décompte sans valeur ne valent pas zéro', () => {

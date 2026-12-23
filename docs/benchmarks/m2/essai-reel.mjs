@@ -17,7 +17,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { findJava, startSampler } from '../../../benchmarks/src/processes.mjs';
-import { averagedMedian } from '../../../benchmarks/src/stats.mjs';
+import { averagedMedian, seriesDurations } from '../../../benchmarks/src/stats.mjs';
 import { assertLoopback, nvidiaSmi } from '../../../benchmarks/src/config.mjs';
 import { docker as checkedDocker, installedDocker } from '../../../benchmarks/src/docker.mjs';
 import { requireFreeMemory } from '../../../benchmarks/src/engine.mjs';
@@ -254,6 +254,8 @@ const SENTENCE = corpus.overflow.sentence;
 const cycle = (count) => Array.from({ length: count }, (_, i) => texts[i % texts.length].text);
 /** A synthetic text of `repetitions` sentences, numbered so that two texts of a batch differ. */
 const sentences = (repetitions, label = '') => `${label}${SENTENCE.repeat(repetitions)}`;
+/** Largest body the gateway accepts on /v1/vectors. */
+const MAX_BODY_BYTES = 262_144;
 const utf8 = (value) => Buffer.byteLength(JSON.stringify(value), 'utf8');
 
 const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
@@ -483,18 +485,19 @@ function maxChars(chars) { return Math.ceil(chars / SENTENCE.length); }
 
 // ---- stage 4 : durations ------------------------------------------------------------------
 
+/** Unloads the model and says whether it is really out of the memory of the engine. */
+async function unloadModel(engine, model) {
+  engine.unload(model);
+  for (let wait = 0; wait < 20 && (await engine.loaded(model)).loaded; wait++) await sleep(250);
+  return !(await engine.loaded(model)).loaded;
+}
+
 async function series(engine, model, label, body, { cold, repetitions = REPETITIONS }) {
   const entries = [];
   for (let i = 0; i < repetitions; i++) {
     guard();
-    let unloadedBefore = null;
-    if (cold) {
-      engine.unload(model);
-      for (let wait = 0; wait < 20 && (await engine.loaded(model)).loaded; wait++) await sleep(250);
-      unloadedBefore = !(await engine.loaded(model)).loaded;
-    } else if (i === 0) {
-      await vectors(body);
-    }
+    const unloadedBefore = cold ? await unloadModel(engine, model) : null;
+    if (!cold && i === 0) await vectors(body);
     const r = await vectors(body);
     entries.push({ ...outcome(r), unloadedBefore });
     if (r.status !== 200) await sleep(5000);
@@ -504,11 +507,31 @@ async function series(engine, model, label, body, { cold, repetitions = REPETITI
   return {
     label, cold, repetitions, bodyBytes: Buffer.byteLength(JSON.stringify(body)), texts: body.texts.length,
     ok: ok.length, failures: failures.map((f) => ({ status: f.status, code: f.code, ms: f.ms })),
-    totalMs: ok.length ? { median: averagedMedian(ok.map((e) => e.ms)), max: Math.max(...ok.map((e) => e.ms)), min: Math.min(...ok.map((e) => e.ms)), all: ok.map((e) => e.ms) } : null,
-    engineMs: ok.length ? { median: averagedMedian(ok.map((e) => e.engineMs)), max: Math.max(...ok.map((e) => e.engineMs)) } : null,
-    queueMs: ok.length ? { max: Math.max(...ok.map((e) => e.queueMs)) } : null,
+    ...seriesDurations(ok),
     unloadedBeforeEveryColdRun: cold ? entries.every((e) => e.unloadedBefore === true) : null,
   };
+}
+
+/** The largest batch the gateway admits: 32 texts, each near the largest accepted text, body at most 262 144 bytes. */
+function buildMaximalBatch(limit) {
+  let repetitions = Math.max(1, Math.floor(limit.acceptedRepetitions * 0.97));
+  const build = () => ({ texts: Array.from({ length: 32 }, (_, i) => sentences(repetitions, `D${String(i).padStart(2, '0')}. `)) });
+  while (utf8(build()) > MAX_BODY_BYTES && repetitions > 1) repetitions--;
+  return { batch: build(), repetitions };
+}
+
+/** The maximal batch asked of the engine directly, without gateway and without deadline: what the 30 s must cover. */
+async function directDurations(engine, model, input) {
+  await warm(engine, model);
+  const directMaximalBatch = [];
+  for (let i = 0; i < REPETITIONS; i++) {
+    guard();
+    const r = await engine.post('/api/embed', { model, input, truncate: false }, 900_000);
+    directMaximalBatch.push({ status: r.status, ms: r.ms });
+  }
+  const ok = directMaximalBatch.filter((d) => d.status === 200).map((d) => d.ms);
+  const [max, min] = ok.length ? [Math.max(...ok), Math.min(...ok)] : [null, null];
+  return { directMaximalBatch, directMaximalSummary: { ok: ok.length, median: averagedMedian(ok), max, min } };
 }
 
 async function stageDurations(engine, limits, label) {
@@ -516,12 +539,8 @@ async function stageDurations(engine, limits, label) {
   for (const [key, model] of Object.entries(MODELS)) {
     const entry = { model, device: label, startedAt: now(), series: [] };
     await startGateway({ engine, model, reference: engine.version });
-    // The largest batch the gateway admits : 32 texts, each near the largest accepted text, body at most 262 144 bytes.
-    let repetitions = Math.max(1, Math.floor(limits[key].acceptedRepetitions * 0.97));
-    const build = () => ({ texts: Array.from({ length: 32 }, (_, i) => sentences(repetitions, `D${String(i).padStart(2, '0')}. `)) });
-    while (Buffer.byteLength(JSON.stringify(build()), 'utf8') > 262_144 && repetitions > 1) repetitions--;
-    const maximal = build();
-    entry.maximalBatch = { texts: 32, repetitionsPerText: repetitions, bodyBytes: Buffer.byteLength(JSON.stringify(maximal), 'utf8'), bodyLimitBytes: 262_144,
+    const { batch: maximal, repetitions } = buildMaximalBatch(limits[key]);
+    entry.maximalBatch = { texts: 32, repetitionsPerText: repetitions, bodyBytes: utf8(maximal), bodyLimitBytes: MAX_BODY_BYTES,
       charsPerText: maximal.texts[0].length, limitedBy: limits[key].reachedWithinContract ? 'engine context' : 'contract' };
     const sizes = [['1 text', { texts: cycle(1) }], ['8 texts', { texts: cycle(8) }], ['32 texts', { texts: cycle(32) }], ['32 texts, maximal batch', maximal]];
     for (const [name, body] of sizes) {
@@ -529,16 +548,7 @@ async function stageDurations(engine, limits, label) {
         entry.series.push(await series(engine, model, name, body, { cold }));
       }
     }
-    // The same maximal batch asked of the engine directly, without gateway and without deadline: what the 30 s must cover.
-    await warm(engine, model);
-    entry.directMaximalBatch = [];
-    for (let i = 0; i < REPETITIONS; i++) {
-      guard();
-      const r = await engine.post('/api/embed', { model, input: maximal.texts, truncate: false }, 900_000);
-      entry.directMaximalBatch.push({ status: r.status, ms: r.ms });
-    }
-    const directOk = entry.directMaximalBatch.filter((d) => d.status === 200).map((d) => d.ms);
-    entry.directMaximalSummary = { ok: directOk.length, median: averagedMedian(directOk), max: directOk.length ? Math.max(...directOk) : null, min: directOk.length ? Math.min(...directOk) : null };
+    Object.assign(entry, await directDurations(engine, model, maximal.texts));
     const state = await engine.loaded(model);
     entry.onGpu = state.onGpu;
     entry.contextLengthReportedByEngine = state.contextLength;
