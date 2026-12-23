@@ -18,6 +18,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { findJava, startSampler } from '../../../benchmarks/src/processes.mjs';
 import { assertLoopback, nvidiaSmi } from '../../../benchmarks/src/config.mjs';
+import { docker as checkedDocker, installedDocker } from '../../../benchmarks/src/docker.mjs';
 import { requireFreeMemory } from '../../../benchmarks/src/engine.mjs';
 import { GATEWAY_APP_DIR, startGateway as startGatewayProcess } from '../../../benchmarks/src/gateway.mjs';
 
@@ -32,9 +33,7 @@ const WORK = options('work')[0] ?? path.join(REPO, 'benchmarks/work/essai-vecteu
 const OUT = options('out')[0] ?? path.join(HERE, 'essai-reel-vecteurs.json');
 const QUICK = flag('quick');
 const GPU = !flag('no-gpu');
-const DOCKER = options('docker')[0] ?? (process.platform === 'win32'
-  ? ['C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe'].find((f) => fs.existsSync(f))
-  : ['/usr/bin/docker', '/usr/local/bin/docker'].find((f) => fs.existsSync(f)));
+const DOCKER = options('docker')[0] ?? installedDocker();
 const GIT = options('git')[0] ?? (process.platform === 'win32'
   ? ['C:\\Program Files\\Git\\cmd\\git.exe'].find((f) => fs.existsSync(f))
   : ['/usr/bin/git', '/usr/local/bin/git'].find((f) => fs.existsSync(f)));
@@ -72,11 +71,7 @@ function guard() {
 
 // ---- docker ------------------------------------------------------------------------------
 
-function docker(args, { allowFailure = false } = {}) {
-  const result = spawnSync(DOCKER, args, { encoding: 'utf8', maxBuffer: 256 << 20 });
-  if (result.status !== 0 && !allowFailure) throw new Error(`docker ${args[0]} ${args[1] ?? ''}: ${result.stderr}`);
-  return result.stdout ?? '';
-}
+const docker = (args, extra = {}) => checkedDocker(args, { executable: DOCKER, ...extra });
 
 const COPY = String.raw`
 set -eu

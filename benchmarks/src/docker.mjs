@@ -1,0 +1,38 @@
+// Docker as the campaigns call it: one place for the executable, the output limit and the reading of a probe.
+// Nothing is pulled here: each caller passes `--pull never` or uses images that are already present.
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { windows } from './config.mjs';
+import { resolveExecutable } from './processes.mjs';
+
+const MAX_OUTPUT_BYTES = 256 * 1024 ** 2;
+
+/** Docker at its usual installation path, never looked up through PATH; undefined when it is not there. */
+export const installedDocker = () => (windows
+  ? [String.raw`C:\Program Files\Docker\Docker\resources\bin\docker.exe`]
+  : ['/usr/bin/docker', '/usr/local/bin/docker']).find((file) => existsSync(file));
+
+/** Runs docker and gives its status and outputs, whatever they are. */
+export const runDocker = (args, { executable = resolveExecutable('docker'), ...options } = {}) => spawnSync(executable, args, { encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES, ...options });
+
+/** Runs docker and gives its standard output; a failure throws, unless it is allowed. */
+export function docker(args, { allowFailure = false, ...options } = {}) {
+  const run = runDocker(args, options);
+  if (run.status !== 0 && !allowFailure) throw new Error(`docker ${args.slice(0, 3).join(' ')} : ${(run.stderr || run.error?.code || '').slice(-600)}`);
+  return run.stdout ?? '';
+}
+
+const composeArguments = ({ file, project }, args) => ['compose', '-f', file, '-p', project, ...args];
+
+/** The same two forms on a Compose stack, `{ file, project }`. */
+export const runCompose = (stack, args, options) => runDocker(composeArguments(stack, args), options);
+export const compose = (stack, args, options) => docker(composeArguments(stack, args), options);
+
+/** Answer of `sonde.mjs` run in a container: its last line of output. Without a readable one, a null status and the cause. */
+export function readProbe(run) {
+  try {
+    return JSON.parse(run.stdout.trim().split('\n').at(-1));
+  } catch {
+    return { statut: null, erreur: (run.stderr || 'sortie illisible').slice(0, 200) };
+  }
+}

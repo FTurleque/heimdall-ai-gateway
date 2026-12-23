@@ -10,9 +10,10 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parameters, ports, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
+import { readProbe, runCompose, runDocker } from './src/docker.mjs';
 import { startEngineProcess } from './src/engine.mjs';
 import { argosClient, postSummary, queueTime, readiness, startGateway, untilReady as untilGatewayReady } from './src/gateway.mjs';
-import { findJava, resolveExecutable, startSampler } from './src/processes.mjs';
+import { findJava, startSampler } from './src/processes.mjs';
 import { ARGOS_SCHEMA, CGROUP_FILES, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls, engineRequests, followed, hostileReviews, isOpaqueId, leakedSecrets, resourceVerdict, verdict } from './src/qualification.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { percentile } from './src/stats.mjs';
@@ -145,9 +146,6 @@ async function windowsProfile() {
   };
 }
 
-function docker(args, options = {}) {
-  return spawnSync(resolveExecutable('docker'), args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, ...options });
-}
 const SERVICES = ['ollama', 'heimdall', 'simulateur', 'heimdall-sim', 'heimdall-sans-client', 'ollama-cloud-actif', 'heimdall-cloud-actif'];
 const publishedOn = (bindings) => (bindings ?? []).map(({ HostIp, HostPort }) => `${HostIp}:${HostPort}`).join(',') || 'aucun';
 
@@ -161,12 +159,11 @@ function fragmentedBody(controller) {
   controller.enqueue(encoder.encode('"}'));
   controller.close();
 }
-const compose = (args, options = {}) => docker(['compose', '-f', COMPOSE_FILE, '-p', PROJECT, ...args], options);
+const compose = (args, options) => runCompose({ file: COMPOSE_FILE, project: PROJECT }, args, options);
 
 /** One request issued from a throwaway container, to know what a containerised client reaches. */
 function dockerProbe(url, extra = []) {
-  const run = docker(['run', '--rm', '--pull', 'never', ...extra, '-v', `${join(repoDir, 'benchmarks', 'src').replaceAll('\\', '/')}:/bench:ro`, '--entrypoint', 'node', PROBE_IMAGE, '/bench/sonde.mjs', url, '8000']);
-  try { return JSON.parse(run.stdout.trim().split('\n').at(-1)); } catch { return { statut: null, erreur: (run.stderr || 'sortie illisible').slice(0, 200) }; }
+  return readProbe(runDocker(['run', '--rm', '--pull', 'never', ...extra, '-v', `${join(repoDir, 'benchmarks', 'src').replaceAll('\\', '/')}:/bench:ro`, '--entrypoint', 'node', PROBE_IMAGE, '/bench/sonde.mjs', url, '8000']));
 }
 
 /** DPL-01-S2: without a clients file, the start fails and names what is missing. */
@@ -203,15 +200,15 @@ async function composeProfile() {
   // A first start has an empty compute cache: volumes of an interrupted run are dropped so that the report shows it.
   const dropAll = () => {
     compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans', '--volumes'], { env });
-    docker(['image', 'rm', `heimdall-gateway:${IMAGE_TAG}`]);
+    runDocker(['image', 'rm', `heimdall-gateway:${IMAGE_TAG}`]);
   };
   for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.once(signal, () => { dropAll(); process.exit(code); });
   dropAll();
   const missingClients = startWithoutClients(env);
   const loader = `${PROJECT}-chargement`;
   const loading = compose(['--profile', 'outils', 'run', '--name', loader, '-T', 'chargement-poids'], { env });
-  const loaderLimits = loading.status === 0 ? containerLimits(JSON.parse(docker(['inspect', loader]).stdout)[0]) : null;
-  docker(['rm', '--force', loader]);
+  const loaderLimits = loading.status === 0 ? containerLimits(JSON.parse(runDocker(['inspect', loader]).stdout)[0]) : null;
+  runDocker(['rm', '--force', loader]);
   if (loading.status !== 0) {
     dropAll();
     throw new Error(`Le chargement des poids a échoué : ${loading.stderr.slice(-400)}`);
@@ -247,12 +244,12 @@ async function composeProfile() {
     engineUrl: () => 'http://ollama:11434', url: 'http://127.0.0.1:8085', simGatewayUrl: 'http://127.0.0.1:8086', simUrl: 'http://127.0.0.1:11600',
     noClientUrl: 'http://127.0.0.1:18087', noCloudUrl: 'http://127.0.0.1:18088', readyMs, startupRequests, startedAt, samplers: {},
     engineCalls, nativeCalls: async () => engineCalls('ollama-cloud-actif'), missingClients,
-    inspections: () => SERVICES.map((service) => docker(['inspect', `${PROJECT}-${service}-1`]).stdout),
-    clientsMount: () => JSON.parse(docker(['inspect', `${PROJECT}-heimdall-1`]).stdout)[0].Mounts.find(({ Destination }) => Destination === '/run/secrets/clients.properties'),
+    inspections: () => SERVICES.map((service) => runDocker(['inspect', `${PROJECT}-${service}-1`]).stdout),
+    clientsMount: () => JSON.parse(runDocker(['inspect', `${PROJECT}-heimdall-1`]).stdout)[0].Mounts.find(({ Destination }) => Destination === '/run/secrets/clients.properties'),
     resources: () => ({
       'chargement-poids': loaderLimits,
       ...Object.fromEntries(SERVICES.map((service) => [service, {
-        ...containerLimits(JSON.parse(docker(['inspect', `${PROJECT}-${service}-1`]).stdout)[0]),
+        ...containerLimits(JSON.parse(runDocker(['inspect', `${PROJECT}-${service}-1`]).stdout)[0]),
         ...cgroupUsage(exec(service, ['grep', '-H', '', ...CGROUP_FILES.map((name) => `/sys/fs/cgroup/${name}`)]).stdout),
       }])),
     }),
@@ -281,12 +278,13 @@ async function composeProfile() {
     startGateway: async () => { compose(['start', 'heimdall'], { env }); await untilReady('http://127.0.0.1:8085'); },
     directEngine: async (body) => {
       const run = exec('simulateur', ['node', '/bench/src/sonde.mjs', 'http://ollama:11434/api/chat'], JSON.stringify(body));
-      try { const out = JSON.parse(run.stdout.trim().split('\n').at(-1)); return { status: out.statut, text: out.texte ?? '', ms: out.ms }; } catch { return { status: null, text: '', ms: 0 }; }
+      const out = readProbe(run);
+      return { status: out.statut, text: out.texte ?? '', ms: out.ms ?? 0 };
     },
     versions: async () => ({
       ollama: exec('ollama', ['ollama', '--version']).stdout.match(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\b/)?.[0] ?? null,
-      image_ollama: docker(['inspect', `${PROJECT}-ollama-1`, '--format', '{{.Config.Image}}']).stdout.trim(),
-      java: exec('heimdall', ['java', '-version']).stderr.split(/\r?\n/)[0], docker: docker(['version', '--format', '{{.Server.Version}}']).stdout.trim(),
+      image_ollama: runDocker(['inspect', `${PROJECT}-ollama-1`, '--format', '{{.Config.Image}}']).stdout.trim(),
+      java: exec('heimdall', ['java', '-version']).stderr.split(/\r?\n/)[0], docker: runDocker(['version', '--format', '{{.Server.Version}}']).stdout.trim(),
       systeme: `${process.platform} ${process.arch}`, node: process.version,
     }),
     loaded: async () => {
@@ -295,8 +293,8 @@ async function composeProfile() {
       return { contexte: Number(cells[4]) || null, memoire: cells[2] ?? null, processeur: cells[3] ?? null };
     },
     isolation: async (moment) => {
-      const inspect = (name) => JSON.parse(docker(['inspect', `${PROJECT}-${name}`]).stdout)[0];
-      const net = (name) => JSON.parse(docker(['network', 'inspect', `${PROJECT}_${name}`]).stdout)[0];
+      const inspect = (name) => JSON.parse(runDocker(['inspect', `${PROJECT}-${name}`]).stdout)[0];
+      const net = (name) => JSON.parse(runDocker(['network', 'inspect', `${PROJECT}_${name}`]).stdout)[0];
       const summary = (name) => {
         const item = inspect(name);
         return { utilisateur: item.Config.User || 'root', capacites_retirees: item.HostConfig.CapDrop, lecture_seule: item.HostConfig.ReadonlyRootfs, ports: Object.entries(item.NetworkSettings.Ports).map(([port, bindings]) => `${port}->${publishedOn(bindings)}`) };

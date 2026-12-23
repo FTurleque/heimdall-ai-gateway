@@ -12,6 +12,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { parameters, repoDir } from './src/config.mjs';
 import { sha256 } from './src/corpus.mjs';
+import { compose, docker } from './src/docker.mjs';
 import { modelsDirectory, requireFreeMemory, startEngineProcess } from './src/engine.mjs';
 import { GATEWAY_JAR, argosClient, startGateway } from './src/gateway.mjs';
 import { findJava, resolveExecutable, startProcess, startSampler } from './src/processes.mjs';
@@ -54,12 +55,7 @@ const report = {
 };
 const record = (id, value) => { report.controles[id] = value; console.log(`${id} : ${JSON.stringify(value)}`); };
 
-const docker = (args, options = {}) => {
-  const run = spawnSync(resolveExecutable('docker'), args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...options });
-  if (run.status !== 0) throw new Error(`docker ${args.slice(0, 3).join(' ')} : ${(run.stderr ?? '').slice(-600)}`);
-  return run.stdout;
-};
-const database = (args, options = {}) => docker(['compose', '-f', join(ARGOS_DIR, 'e2e/compose.yaml'), '-p', PROJECT, ...args],
+const database = (args, options = {}) => compose({ file: join(ARGOS_DIR, 'e2e/compose.yaml'), project: PROJECT }, args,
   { env: { ...process.env, ARGOS_E2E_PORT_BASE: String(PORTS.base) }, ...options });
 const psql = (args, input) => database(['exec', '-T', 'postgres', 'psql', '-U', ROLES_BASE_E2E.proprietaire, '-d', 'argos', '-v', 'ON_ERROR_STOP=1', '-q', ...args], { input });
 const dataset = (file, variables) => psql(Object.entries(variables).flatMap(([name, value]) => ['-v', `${name}=${value}`]), readFileSync(join(ARGOS_DIR, 'e2e/donnees', file)));
@@ -213,7 +209,7 @@ async function stack() {
 }
 
 function cleanUp() {
-  spawnSync(resolveExecutable('docker'), ['rm', '-f', KEYCLOAK], { encoding: 'utf8' });
+  docker(['rm', '-f', KEYCLOAK], { allowFailure: true });
   try { database(['down', '--volumes']); } catch (error) { console.error(error.message); }
 }
 

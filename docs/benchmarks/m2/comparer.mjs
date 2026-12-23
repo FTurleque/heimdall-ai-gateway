@@ -12,11 +12,11 @@
 // One ephemeral container per version, without any network: requests are sent from inside
 // the container to its own loopback. Model sources are mounted read-only and copied into the
 // container, so neither the host nor the volumes are written to. Nothing is downloaded.
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { docker as checkedDocker, installedDocker, runDocker } from '../../../benchmarks/src/docker.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../..');
@@ -27,10 +27,7 @@ const VERSIONS = options('version').length ? options('version') : ['0.12.6', '0.
 const MODELS = options('model').length ? options('model')
   : ['nomic-embed-text:latest', 'bge-m3:latest', 'embeddinggemma:latest', 'qwen3-embedding:0.6b'];
 // Docker is run from a fixed location, never found through PATH.
-const DOCKER_LOCATIONS = process.platform === 'win32'
-  ? ['C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe']
-  : ['/usr/bin/docker', '/usr/local/bin/docker'];
-const DOCKER = options('docker')[0] ?? DOCKER_LOCATIONS.find((location) => fs.existsSync(location));
+const DOCKER = options('docker')[0] ?? installedDocker();
 const OUT = options('out')[0] ?? path.join(HERE, 'signature-vectorielle.json');
 const DEVICES = ['gpu', 'cpu'];
 const CONTAINER = options('container')[0] ?? 'heimdall-vec-compare';
@@ -42,11 +39,7 @@ if (fs.existsSync(WORK) && fs.readdirSync(WORK).length > 0) throw new Error('--w
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 
-function docker(args, { allowFailure = false } = {}) {
-  const result = spawnSync(DOCKER, args, { encoding: 'utf8', maxBuffer: 256 << 20 });
-  if (result.status !== 0 && !allowFailure) throw new Error(`docker ${args.join(' ')}: ${result.stderr}`);
-  return result.stdout ?? '';
-}
+const docker = (args, extra = {}) => checkedDocker(args, { executable: DOCKER, ...extra });
 
 // ---- inputs ------------------------------------------------------------------------------
 
@@ -131,7 +124,7 @@ function serve(device) {
   const env = device === 'cpu' ? ['-e', 'CUDA_VISIBLE_DEVICES=-1'] : [];
   docker(['exec', '-d', ...env, CONTAINER, 'bash', '-c', `exec ollama serve > /work/serve-${device}.log 2>&1`]);
   for (let attempt = 0; attempt < 120; attempt++) {
-    const probe = spawnSync(DOCKER, ['exec', CONTAINER, 'perl', '/work/client.pl', 'GET', '/api/version', '-', '/work/probe'], { encoding: 'utf8' });
+    const probe = runDocker(['exec', CONTAINER, 'perl', '/work/client.pl', 'GET', '/api/version', '-', '/work/probe'], { executable: DOCKER });
     if (probe.status === 0) return;
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
   }
