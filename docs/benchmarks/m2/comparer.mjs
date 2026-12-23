@@ -119,6 +119,9 @@ function parseResponse(file) {
   return { status, body };
 }
 
+/** Pause between two probes of a starting engine, in milliseconds. */
+const SERVE_POLL_MS = 500;
+
 function serve(device) {
   docker(['restart', '-t', '1', CONTAINER]);
   const env = device === 'cpu' ? ['-e', 'CUDA_VISIBLE_DEVICES=-1'] : [];
@@ -126,7 +129,7 @@ function serve(device) {
   for (let attempt = 0; attempt < 120; attempt++) {
     const probe = runDocker(['exec', CONTAINER, 'perl', '/work/client.pl', 'GET', '/api/version', '-', '/work/probe'], { executable: DOCKER });
     if (probe.status === 0) return;
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, SERVE_POLL_MS);
   }
   throw new Error('engine not ready');
 }
