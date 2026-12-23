@@ -101,4 +101,4 @@ Le propriétaire valide ce relevé le 23 décembre 2026, avec ce constat :
 - Le partage est visé à travers HEIMDALL, qui calcule les vecteurs des deux applications.
 - Les données absentes restent **Non déterminé**. Elles passent à [H-11](../../../openspec/changes/isolation-clients/tasks.md) pour la charge, à [H-13](../../../openspec/changes/qualification-minos/tasks.md) pour l'index de MINOS et à [H-14](../../../openspec/changes/qualification-jarvis/tasks.md) pour l'index et les modèles de vision de JARVIS.
 
-Cette validation clôt la tâche 1.1 de [`contrat-vectoriel`](../../../openspec/changes/contrat-vectoriel/tasks.md).
+Cette validation clôt la tâche 1.1 de [`contrat-vectoriel`](../../../openspec/changes/archive/2026-12-23-contrat-vectoriel/tasks.md).

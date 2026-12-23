@@ -8,7 +8,7 @@ Mesure du 14 décembre 2026 pour la tâche 1.2 du changement `contrat-vectoriel`
 - **0.12.6** produit un autre espace que les deux suivantes pour trois modèles sur quatre, avec des similarités qui descendent à 0,36.
 - **Rien ne signale ce changement** dans les identifiants du modèle : condensé des poids, condensé du manifeste, dimension et normalisation sont identiques sur les trois versions. Seule la version du moteur diffère.
 
-Une signature limitée au modèle, à la dimension, à la normalisation et à la préparation déclare donc compatibles deux espaces qui ne le sont pas. La composition retenue est dans la [conception](../../../openspec/changes/contrat-vectoriel/design.md).
+Une signature limitée au modèle, à la dimension, à la normalisation et à la préparation déclare donc compatibles deux espaces qui ne le sont pas. La composition retenue est dans la [conception](../../../openspec/changes/archive/2026-12-23-contrat-vectoriel/design.md).
 
 ## Protocole
 

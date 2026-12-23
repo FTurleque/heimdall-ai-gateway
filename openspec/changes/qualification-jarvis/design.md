@@ -2,7 +2,7 @@
 
 ## Context
 
-Contrats actuels de JARVIS : `docs/etude/integration.md` (vecteurs `nomic-embed-text` en 768 dimensions, lots de 32). Contrat vectoriel : `openspec/changes/contrat-vectoriel/`.
+Contrats actuels de JARVIS : `docs/etude/integration.md` (vecteurs `nomic-embed-text` en 768 dimensions, lots de 32). Contrat vectoriel : `openspec/changes/archive/2026-12-23-contrat-vectoriel/`.
 
 ## Goals / Non-Goals
 

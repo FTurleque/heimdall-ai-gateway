@@ -2,7 +2,7 @@
 
 ## Context
 
-Besoin : `proposal.md`. Invariant de lecture et d'écriture : `docs/etude/integration.md`. [Existant vérifié] Les clients appellent `POST /api/embed` ; MINOS demande la troncature et JARVIS ignore en silence un vecteur manquant. [Existant vérifié] À modèle, dimension et normalisation égaux, Ollama 0.12.6 et 0.32.0 produisent des espaces différents pour trois modèles sur quatre, et aucun condensé du modèle ne change ([comparaison entre versions](../../../docs/benchmarks/m2/signature-vectorielle.md)).
+Besoin : `proposal.md`. Invariant de lecture et d'écriture : `docs/etude/integration.md`. [Existant vérifié] Les clients appellent `POST /api/embed` ; MINOS demande la troncature et JARVIS ignore en silence un vecteur manquant. [Existant vérifié] À modèle, dimension et normalisation égaux, Ollama 0.12.6 et 0.32.0 produisent des espaces différents pour trois modèles sur quatre, et aucun condensé du modèle ne change ([comparaison entre versions](../../../../docs/benchmarks/m2/signature-vectorielle.md)).
 
 ## Goals / Non-Goals
 
@@ -12,11 +12,11 @@ Besoin : `proposal.md`. Invariant de lecture et d'écriture : `docs/etude/integr
 
 ## Composants et contrats
 
-[Proposition] L'opération `POST /v1/vectors`, sa demande, sa réponse, sa signature et ses erreurs sont décrites dans le [contrat OpenAPI](../../../docs/api/heimdall.yaml), avec leurs [exemples valides et invalides](../../../docs/api/exemples.json). Elle est réalisée dans la passerelle, sur moteur simulé seulement : `EmbedUseCase` (`prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/application/EmbedUseCase.java`), `VectorResource` (`rest/VectorResource.java`) et `OllamaEmbeddings` (`ollama/OllamaEmbeddings.java`). Aucun essai contre Ollama réel : indéterminé. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative) ni client portant l'opération `vectors`, elle répond 503. `POST /v1/summaries` ne change pas.
+[Proposition] L'opération `POST /v1/vectors`, sa demande, sa réponse, sa signature et ses erreurs sont décrites dans le [contrat OpenAPI](../../../../docs/api/heimdall.yaml), avec leurs [exemples valides et invalides](../../../../docs/api/exemples.json). Elle est réalisée dans la passerelle, sur moteur simulé seulement : `EmbedUseCase` (`prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/application/EmbedUseCase.java`), `VectorResource` (`rest/VectorResource.java`) et `OllamaEmbeddings` (`ollama/OllamaEmbeddings.java`). Aucun essai contre Ollama réel : indéterminé. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative) ni client portant l'opération `vectors`, elle répond 503. `POST /v1/summaries` ne change pas.
 
 ### Signature
 
-Contenu de chaque champ : `VectorSignature` dans le [contrat](../../../docs/api/heimdall.yaml). Le condensé `model` est le `digest` du manifeste que rend `/api/tags`.
+Contenu de chaque champ : `VectorSignature` dans le [contrat](../../../../docs/api/heimdall.yaml). Le condensé `model` est le `digest` du manifeste que rend `/api/tags`.
 
 | Champ | Change quand |
 | --- | --- |
@@ -30,7 +30,7 @@ Contenu de chaque champ : `VectorSignature` dans le [contrat](../../../docs/api/
 
 Le contrat fixe le calcul de `id`. Le client compare `id` et conserve les autres champs pour expliquer une différence.
 
-Le découpage et la distance appartiennent à l'index du client : il les ajoute à sa propre signature ([DATA-001](../../../docs/architecture/adr/DATA-001-compatibilite-vectorielle.md), proposé). Le préfixe de tâche qu'attendent certains modèles fait partie du texte envoyé : il relève de la même signature d'index.
+Le découpage et la distance appartiennent à l'index du client : il les ajoute à sa propre signature ([DATA-001](../../../../docs/architecture/adr/DATA-001-compatibilite-vectorielle.md), proposé). Le préfixe de tâche qu'attendent certains modèles fait partie du texte envoyé : il relève de la même signature d'index.
 
 ## Flux et états
 
@@ -71,7 +71,7 @@ Le service annonce la signature ; l'application décide, car elle seule possède
 - **D2 — Condensé du manifeste**, pas le nom : une étiquette peut désigner un autre contenu demain. Il couvre les poids, le gabarit et les paramètres. Écarté : condensé des seuls poids, qui laisserait passer un changement de paramètre dont l'effet sur les vecteurs n'est pas mesuré. Coût accepté : un changement de licence seul impose aussi une réindexation. Le service le lit avant et après l'inférence : un modèle remplacé sous la même étiquette fait échouer le lot (503).
 - **D3 — `truncate=false`** vers Ollama, pour transformer un dépassement en erreur.
 - **D4 — Refus du lot entier** plutôt qu'un résultat partiel : un décalage entre textes et vecteurs ne se voit pas.
-- **D5 — Chemin `/v1/vectors`.** Écarté : `/v1/embeddings`, qui est aussi le chemin de l'API compatible OpenAI d'Ollama et laisse croire à une façade générique ([ARCH-002](../../../docs/architecture/adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé).
+- **D5 — Chemin `/v1/vectors`.** Écarté : `/v1/embeddings`, qui est aussi le chemin de l'API compatible OpenAI d'Ollama et laisse croire à une façade générique ([ARCH-002](../../../../docs/architecture/adr/ARCH-002-frontiere-entre-metier-et-inference.md), proposé).
 - **D6 — Un seul appel au moteur par lot ; position cherchée après l'erreur.** Le moteur ne dit pas quel texte dépasse. Les textes sont alors soumis un à un, sous la même place d'admission et la même échéance, et aucun vecteur de ce passage n'est rendu. Le dépassement se reconnaît aux statuts 400 et 413 et aux deux libellés relevés ; un autre refus 400 ou 413 donne 502. Écarté : un appel par texte pour chaque lot, qui multiplie les appels en régime normal. Écarté : compter les jetons dans le service, qui dupliquerait le découpage en jetons de chaque modèle.
 - **D7 — La version de référence du moteur entre dans la signature.** La politique du serveur liste, par modèle, les versions qualifiées équivalentes à une référence ; 0.32.0 et 0.40.21 le sont pour les quatre modèles mesurés. Une version absente de la liste porte son propre numéro : l'`id` change et l'application bloque avant d'écrire. Elle rejoint la liste après comparaison de vecteurs témoins : cosinus d'au moins 0,999 pour chaque texte, à matériel égal, témoins longs et NFD compris. Cette qualification est manuelle, avec le script de la mesure. Écarté pour commencer : des témoins rejoués par la passerelle au démarrage, qui demandent du code et des vecteurs de référence à conserver. Écarté : ignorer la version du moteur, qui déclare compatibles des espaces différents. Écarté : la version exacte, qui impose une réindexation à chaque mise à jour, même sans effet. Écarté : un condensé de vecteurs témoins, instable d'un matériel à l'autre. Le matériel (GPU ou processeur) n'entre pas dans la signature : son écart reste au niveau du bruit mesuré.
 
