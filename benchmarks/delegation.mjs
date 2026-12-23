@@ -119,7 +119,7 @@ async function mesurer() {
     });
     writeFileSync(join(WORK, 'brut', `${run.id}.json`), JSON.stringify({ code: result.code, stdout: result.stdout, stderr: result.stderr }));
     let output = null;
-    try { output = JSON.parse(result.stdout); } catch { output = null; }
+    try { output = JSON.parse(result.stdout); } catch { /* the session gave no readable result: readSession counts it as a failure, the raw output is kept */ }
     const row = { ...run, debut: startedAt, ...readSession(output, mission), modele_principal: output?.modelUsage ? Object.keys(output.modelUsage)[0] : null };
     appendFileSync(SESSIONS, `${JSON.stringify(row)}\n`);
     console.log(`${run.id} : ${row.issue}, ${row.jetons_claude ?? '?'} jetons, ${row.faits_trouves ?? '?'}/${row.faits_attendus} faits, ${row.inventions ?? '?'} invention(s), ${Math.round((row.duree_ms ?? 0) / 1000)} s`);
@@ -134,6 +134,7 @@ async function summary(gateway, token, text) {
   const startedAt = performance.now();
   try {
     const response = await postSummary(gateway, { token, body: { text }, timeoutMs: MIXED_SETTINGS.delai_client_ms });
+    // Without a JSON body, the status alone names the failure.
     const body = await response.json().catch(() => ({}));
     return { statut: response.status, code: response.ok ? null : body.code ?? null, ms: Math.round(performance.now() - startedAt) };
   } catch (error) {

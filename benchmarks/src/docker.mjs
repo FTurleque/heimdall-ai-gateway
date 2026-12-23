@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { windows } from './config.mjs';
 import { resolveExecutable } from './processes.mjs';
+import { errorTail } from './qualification.mjs';
 
 const MAX_OUTPUT_BYTES = 256 * 1024 ** 2;
 
@@ -28,11 +29,14 @@ const composeArguments = ({ file, project }, args) => ['compose', '-f', file, '-
 export const runCompose = (stack, args, options) => runDocker(composeArguments(stack, args), options);
 export const compose = (stack, args, options) => docker(composeArguments(stack, args), options);
 
-/** Answer of `sonde.mjs` run in a container: its last line of output. Without a readable one, a null status and the cause. */
-export function readProbe(run) {
+/**
+ * Answer of `sonde.mjs` run in a container: its last line of output. Without a readable one, a null status and the cause:
+ * the end of the error output without the given secrets, or the code of the failed start of docker.
+ */
+export function readProbe(run, secrets) {
   try {
     return JSON.parse(run.stdout.trim().split('\n').at(-1));
   } catch {
-    return { statut: null, erreur: (run.stderr || 'sortie illisible').slice(0, 200) };
+    return { statut: null, erreur: errorTail(run.stderr ?? '', secrets) || run.error?.code || 'sortie illisible' };
   }
 }

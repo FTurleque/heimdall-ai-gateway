@@ -115,7 +115,7 @@ function parseResponse(file) {
   const status = Number(raw.subarray(0, raw.indexOf('\r\n')).toString().split(' ')[1]);
   const text = raw.subarray(split + 4).toString('utf8');
   let body;
-  try { body = JSON.parse(text); } catch { body = { unparsed: text.slice(0, 300) }; }
+  try { body = JSON.parse(text); } catch { body = { unparsed: text.slice(0, 300) }; /* kept as it is: the run is then published as an error */ }
   return { status, body };
 }
 

@@ -76,6 +76,7 @@ async function controlCandidate(candidate, corpus, java) {
       try {
         return candidate.read(JSON.parse(response.texte), response.entetes).texte;
       } catch {
+        // An unreadable answer has no text: the control that reads it fails.
         return undefined;
       }
     };

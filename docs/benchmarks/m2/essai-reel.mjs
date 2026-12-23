@@ -89,11 +89,14 @@ for model in "$@"; do
 done
 `;
 
+/** A body that is empty or not JSON is null: the caller publishes the status. */
+const NO_JSON_BODY = () => null;
+
 const containers = new Set();
 let gateway = null;
 
 async function cleanup() {
-  if (gateway) { await gateway.process.stop().catch(() => {}); gateway.sampler?.stop(); gateway = null; }
+  if (gateway) { await gateway.process.stop().catch(() => { /* the containers below must be removed anyway */ }); gateway.sampler?.stop(); gateway = null; }
   for (const name of containers) docker(['rm', '-f', name], { allowFailure: true });
   containers.clear();
 }
@@ -135,7 +138,7 @@ class Engine {
       try {
         const response = await fetch(`${this.url}/api/version`, { signal: AbortSignal.timeout(1000) });
         if (response.ok) { this.version = (await response.json()).version; this.serveMs = Math.round(performance.now() - startedAt); return; }
-      } catch { /* not ready */ }
+      } catch { /* not ready: asked again until the last attempt, which throws */ }
       await sleep(250);
     }
     throw new Error(`engine ${this.label} not ready`);
@@ -148,7 +151,7 @@ class Engine {
 
   async get(route) {
     const response = await fetch(`${this.url}${route}`, { signal: AbortSignal.timeout(30_000) });
-    return { status: response.status, body: await response.json().catch(() => null) };
+    return { status: response.status, body: await response.json().catch(NO_JSON_BODY) };
   }
 
   async post(route, body, timeoutMs = 300_000) {
@@ -156,7 +159,7 @@ class Engine {
     const response = await fetch(`${this.url}${route}`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
     });
-    return { status: response.status, body: await response.json().catch(() => null), ms: Math.round(performance.now() - startedAt) };
+    return { status: response.status, body: await response.json().catch(NO_JSON_BODY), ms: Math.round(performance.now() - startedAt) };
   }
 
   /** Number of /api/embed requests the engine has logged since the container was created; null when unreadable. */
@@ -235,7 +238,7 @@ async function vectors(body, { token = TOKEN.vectors, contentType = 'application
   });
   const text = await response.text();
   let parsed = null;
-  try { parsed = JSON.parse(text); } catch { /* empty or not JSON */ }
+  try { parsed = JSON.parse(text); } catch { /* empty or not JSON: the status alone is published */ }
   const timing = Object.fromEntries([...(response.headers.get('server-timing') ?? '').matchAll(/(\w+);dur=([\d.]+)/g)].map(([, n, ms]) => [n, Number(ms)]));
   return { status: response.status, ms: Math.round(performance.now() - startedAt), body: parsed, queueMs: timing.queue ?? null, engineMs: timing.engine ?? null };
 }
@@ -588,7 +591,7 @@ async function stageIsolation(engine) {
 
 let current;
 const processes = ['SIGINT', 'SIGTERM'];
-for (const signal of processes) process.on(signal, () => { void cleanup().catch(() => undefined).finally(() => process.exit(130)); });
+for (const signal of processes) process.on(signal, () => { void cleanup().catch(() => { /* the script stops on this signal, cleaned or not */ }).finally(() => process.exit(130)); });
 
 try {
   fs.mkdirSync(WORK, { recursive: true });

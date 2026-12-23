@@ -30,6 +30,15 @@ export function leakedSecrets(texts, secrets) {
   return Object.entries(secrets).filter(([, value]) => value && texts.some((text) => text.includes(value))).map(([name]) => name);
 }
 
+/** A home directory with its owner, on Windows or Unix, whatever the separators. */
+const HOME_DIRECTORY = /(?:[a-z]:)?[\\/]+(?:users|home)[\\/]+[^\\/"'\r\n:]+/gi;
+
+/** End of an error output that may be published: secrets become their name, a home directory a marker. */
+export function errorTail(output, secrets = {}, length = 200) {
+  const masked = Object.entries(secrets).filter(([, value]) => value).reduce((text, [name, value]) => text.replaceAll(value, `<${name}>`), output);
+  return masked.replace(HOME_DIRECTORY, '<dossier personnel>').trim().slice(-length);
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const isOpaqueId = (value) => typeof value === 'string' && UUID.test(value);
 

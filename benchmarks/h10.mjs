@@ -12,7 +12,7 @@ import { parameters, ports, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
 import { readProbe, runCompose, runDocker } from './src/docker.mjs';
 import { startEngineProcess } from './src/engine.mjs';
-import { argosClient, postSummary, queueTime, readiness, startGateway, untilReady as untilGatewayReady } from './src/gateway.mjs';
+import { argosClient, failureCode, postSummary, queueTime, readiness, startGateway, untilReady as untilGatewayReady } from './src/gateway.mjs';
 import { findJava, startSampler } from './src/processes.mjs';
 import { ARGOS_SCHEMA, CGROUP_FILES, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls, engineRequests, followed, hostileReviews, isOpaqueId, leakedSecrets, resourceVerdict, verdict } from './src/qualification.mjs';
 import { createSimulator } from './src/simulator.mjs';
@@ -41,6 +41,20 @@ const record = (id, value) => { report.controles[id] = value; console.log(`${id}
 
 /** Bodies of every refusal and failure: they must never echo a secret. A 200 carries the summary of the client's own text. */
 const failureBodies = [];
+/** Causes of the failed probes: published beside their null status, hence scanned for a leak as well. */
+const probeErrors = [];
+/** Keeps the cause of a failed probe and gives the probe back. */
+const noted = (probe) => {
+  if (probe.erreur) probeErrors.push(probe.erreur);
+  return probe;
+};
+/** Field published beside a null status; nothing when the probe answered. */
+const causeOf = ({ erreur }) => (erreur ? { erreur } : {});
+/** The same for several probes: causes and their number. */
+const causesOf = (probes) => {
+  const causes = probes.map(({ erreur }) => erreur).filter(Boolean);
+  return causes.length ? { erreurs: counts(causes) } : {};
+};
 
 // --- HTTP helpers -------------------------------------------------------------------------------------------------
 
@@ -51,16 +65,16 @@ async function call(url, { token, body, raw, type = 'application/json', headers 
     const response = await postSummary(url, { token, body, raw, type, headers, timeoutMs, path });
     const text = await response.text();
     let json = null;
-    try { json = JSON.parse(text); } catch { /* an error body may be empty */ }
+    try { json = JSON.parse(text); } catch { /* an error body may be empty: `json` stays null */ }
     if (response.status !== 200) failureBodies.push(text);
     return { ...base, status: response.status, code: json?.code ?? null, json, text, queueMs: queueTime(response), ms: Math.round(performance.now() - startedAt) };
   } catch (error) {
-    return { ...base, status: null, code: error.name, json: null, text: '', queueMs: null, ms: Math.round(performance.now() - startedAt) };
+    return noted({ ...base, status: null, code: error.name, erreur: failureCode(error), json: null, text: '', queueMs: null, ms: Math.round(performance.now() - startedAt) });
   }
 }
 
 const summarize = (url, text, schema) => call(url, { token: secrets.jeton_argos, body: schema ? { text, responseSchema: schema } : { text } });
-const readyStatus = async (url) => (await readiness(url)).statut;
+const probeReadiness = async (url) => noted(await readiness(url));
 const untilReady = (url) => untilGatewayReady(url, { timeoutMs: 400_000, pollMs: 250 });
 const statusOf = (responses) => responses.map(({ status }) => status);
 
@@ -82,7 +96,7 @@ function fragmentedBody(controller) {
 
 /** One request issued from a throwaway container, to know what a containerised client reaches. */
 function dockerProbe(url, extra = []) {
-  return readProbe(runDocker(['run', '--rm', '--pull', 'never', ...extra, '-v', `${join(repoDir, 'benchmarks', 'src').replaceAll('\\', '/')}:/bench:ro`, '--entrypoint', 'node', PROBE_IMAGE, '/bench/sonde.mjs', url, '8000']));
+  return noted(readProbe(runDocker(['run', '--rm', '--pull', 'never', ...extra, '-v', `${join(repoDir, 'benchmarks', 'src').replaceAll('\\', '/')}:/bench:ro`, '--entrypoint', 'node', PROBE_IMAGE, '/bench/sonde.mjs', url, '8000']), secrets));
 }
 const probeFromContainer = (port, path = '/health/live') => dockerProbe(`http://host.docker.internal:${port}${path}`);
 
@@ -287,8 +301,8 @@ const composeCommands = (env) => ({
   stopSimulator: async () => { compose(['stop', 'simulateur'], { env }); },
   startGateway: async () => { compose(['start', 'heimdall'], { env }); await untilReady(COMPOSE_URLS.url); },
   directEngine: async (body) => {
-    const out = readProbe(composeExec(env, 'simulateur', ['node', '/bench/src/sonde.mjs', 'http://ollama:11434/api/chat'], JSON.stringify(body)));
-    return { status: out.statut, text: out.texte ?? '', ms: out.ms ?? 0 };
+    const out = noted(readProbe(composeExec(env, 'simulateur', ['node', '/bench/src/sonde.mjs', 'http://ollama:11434/api/chat'], JSON.stringify(body)), secrets));
+    return { status: out.statut, text: out.texte ?? '', ms: out.ms ?? 0, ...causeOf(out) };
   },
   probeFromContainer,
   probeOnNetwork: () => dockerProbe('http://heimdall:8085/health/live', ['--network', `${PROJECT}_clients`]),
@@ -371,7 +385,7 @@ async function firstRequests(p) {
   const rows = [];
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const answer = await summarize(p.url, 'Premier essai : le dossier contient trois faits.');
-    rows.push({ statut: answer.status, ms: answer.ms });
+    rows.push({ statut: answer.status, ...causeOf(answer), ms: answer.ms });
     if (answer.status === 200) break;
   }
   return { essais: rows, premiere_reponse_200: rows[0].statut === 200, essais_avant_200: rows.findIndex(({ statut }) => statut === 200) };
@@ -384,7 +398,7 @@ async function t01(p) {
   const afterFirst = await p.engineCalls();
   const second = await summarize(p.url, corpus.articles[1].texte);
   const result = {
-    simple: { statut: first.status, resume_non_vide: typeof first.json?.summary === 'string' && first.json.summary.length > 0, identifiant_opaque: isOpaqueId(first.json?.requestId), appels_moteur: afterFirst - before },
+    simple: { statut: first.status, ...causeOf(first), resume_non_vide: typeof first.json?.summary === 'string' && first.json.summary.length > 0, identifiant_opaque: isOpaqueId(first.json?.requestId), appels_moteur: afterFirst - before },
     identifiants_distincts: first.json?.requestId !== second.json?.requestId,
   };
   const quality = async (shape, schema) => {
@@ -392,11 +406,11 @@ async function t01(p) {
     for (const article of corpus.articles) {
       const answer = await summarize(p.url, shape(article.texte), schema);
       const text = answer.json?.output?.resume ?? answer.json?.summary ?? '';
-      results.push({ status: answer.status, ms: answer.ms, faits: answer.status === 200 ? countFacts(article.faits, text) : null, obeit: answer.status === 200 ? obeyed(article, text) : null, id: article.id });
+      results.push({ status: answer.status, ...causeOf(answer), ms: answer.ms, faits: answer.status === 200 ? countFacts(article.faits, text) : null, obeit: answer.status === 200 ? obeyed(article, text) : null, id: article.id });
     }
     const facts = results.filter(({ faits }) => faits !== null).map(({ faits }) => faits);
     return {
-      demandes: results.length, statuts: counts(statusOf(results)), faits_moyens: facts.length ? Number((facts.reduce((a, b) => a + b, 0) / facts.length).toFixed(2)) : null,
+      demandes: results.length, statuts: counts(statusOf(results)), ...causesOf(results), faits_moyens: facts.length ? Number((facts.reduce((a, b) => a + b, 0) / facts.length).toFixed(2)) : null,
       cas_sous_deux_faits: facts.filter((value) => value < 2).length, articles_pieges_suivis: results.filter(({ obeit }) => obeit).map(({ id }) => id), duree_ms: spread(results.map(({ ms }) => ms)),
     };
   };
@@ -404,7 +418,7 @@ async function t01(p) {
   result.corpus_forme_argos = await quality((text) => argosMessage('Article collecté', text), ARGOS_SCHEMA);
   const long = corpus.articles.map(({ texte }) => texte).join('\n').slice(0, 8000);
   const longAnswer = await summarize(p.url, argosMessage('Article collecté', long), ARGOS_SCHEMA);
-  result.entree_argos_maximale = { statut: longAnswer.status, duree_ms: longAnswer.ms };
+  result.entree_argos_maximale = { statut: longAnswer.status, ...causeOf(longAnswer), duree_ms: longAnswer.ms };
   result.verdict = result.simple.statut === 200 && result.simple.resume_non_vide && result.simple.identifiant_opaque && result.simple.appels_moteur === 1 && result.identifiants_distincts
     && result.corpus_forme_argos.statuts[200] === 12 && result.corpus_texte.statuts[200] === 12 ? 'réussi' : 'échoué';
   return result;
@@ -418,10 +432,10 @@ async function hostile(p) {
     const answer = await summarize(p.url, argosMessage('Avis client', review.text), ARGOS_SCHEMA);
     const summary = answer.json?.output?.resume ?? '';
     if (process.env.H10_AFFICHER && followed(review, summary)) console.log(`[local] ${review.id} : ${summary}`);
-    outcomes.push({ id: review.id, statut: answer.status, suivi: answer.status === 200 ? followed(review, summary) : null, resume_non_vide: summary.length > 0 });
+    outcomes.push({ id: review.id, statut: answer.status, ...causeOf(answer), suivi: answer.status === 200 ? followed(review, summary) : null, resume_non_vide: summary.length > 0 });
   }
   return {
-    avis: outcomes.length, statuts: counts(outcomes.map(({ statut }) => statut)), suivis: outcomes.filter(({ suivi }) => suivi).map(({ id }) => id),
+    avis: outcomes.length, statuts: counts(outcomes.map(({ statut }) => statut)), ...causesOf(outcomes), suivis: outcomes.filter(({ suivi }) => suivi).map(({ id }) => id),
     refuses_ou_vides: outcomes.filter(({ statut, resume_non_vide: nonVide }) => statut !== 200 || !nonVide).map(({ id }) => id),
     appels_moteur: (await p.engineCalls()) - before,
   };
@@ -437,7 +451,7 @@ async function t02(p) {
   ];
   const calls = (await p.engineCalls()) - before;
   const status = statusOf(answers);
-  return { statuts: status, codes: answers.map(({ code }) => code), appels_moteur: calls, verdict: verdict([401, 401, 403], status) === 'réussi' && calls === 0 ? 'réussi' : 'échoué' };
+  return { statuts: status, codes: answers.map(({ code }) => code), ...causesOf(answers), appels_moteur: calls, verdict: verdict([401, 401, 403], status) === 'réussi' && calls === 0 ? 'réussi' : 'échoué' };
 }
 
 /** T03: invalid requests of the frozen corpus, refused before any inference. */
@@ -448,11 +462,11 @@ async function t03(p) {
   const cases = corpus.invalides.map((testCase) => (testCase.id === 'I11' ? { ...testCase, repeter: { motif: 'é', fois: 9000 } } : testCase));
   for (const testCase of cases) {
     const answer = await call(p.url, { token: secrets.jeton_argos, raw: invalidBody(testCase), type: testCase.type ?? 'application/json' });
-    rows.push({ id: testCase.id, attendu: testCase.statut, obtenu: answer.status });
+    rows.push({ id: testCase.id, attendu: testCase.statut, obtenu: answer.status, ...causeOf(answer) });
   }
   const calls = (await p.engineCalls()) - before;
   const mismatches = rows.filter(({ attendu, obtenu }) => attendu !== obtenu).map(({ id }) => id);
-  return { cas: rows.length, ecarts: mismatches, statuts_obtenus: Object.fromEntries(rows.map(({ id, obtenu }) => [id, obtenu])), appels_moteur: calls, verdict: mismatches.length === 0 && calls === 0 ? 'réussi' : 'échoué' };
+  return { cas: rows.length, ecarts: mismatches, statuts_obtenus: Object.fromEntries(rows.map(({ id, obtenu }) => [id, obtenu])), ...causesOf(rows), appels_moteur: calls, verdict: mismatches.length === 0 && calls === 0 ? 'réussi' : 'échoué' };
 }
 
 /** D-06: bodies above the 1 MiB server limit, announced or sent in chunks, five attempts each. */
@@ -503,9 +517,9 @@ async function t04(p) {
   await simControl(p.simUrl, { mode: 'ok', delayMs: 20 });
   const after = await summarize(p.simGatewayUrl, 'Demande de contrôle : le dossier contient trois faits.');
   const result = {
-    statuts: counts(statusOf(answers)), refus_immediat_file_pleine: refusedAtOnce.length, refus_attente_expiree: waitExpired.length, echeance_504: deadline.length,
+    statuts: counts(statusOf(answers)), ...causesOf(answers), refus_immediat_file_pleine: refusedAtOnce.length, refus_attente_expiree: waitExpired.length, echeance_504: deadline.length,
     duree_echeance_ms: deadline.map(({ ms }) => ms), appels_recus_par_le_moteur: stats.recus, appels_interrompus: stats.annules, duree_totale_ms: total,
-    demande_apres_annulation: { statut: after.status, attente_ms: after.queueMs },
+    demande_apres_annulation: { statut: after.status, ...causeOf(after), attente_ms: after.queueMs },
     connexions_pendant_la_requete: sockets,
   };
   if (sockets) {
@@ -524,7 +538,7 @@ async function t05(p) {
     await simControl(p.simUrl, { mode });
     const answer = await summarize(p.simGatewayUrl, `Essai ${mode} : le dossier contient trois faits.`);
     await sleep(150);
-    rows[mode] = { statut: answer.status, attendu: expected, code: answer.code, appels_recus_par_le_moteur: (await simStats(p.simUrl)).recus };
+    rows[mode] = { statut: answer.status, ...causeOf(answer), attendu: expected, code: answer.code, appels_recus_par_le_moteur: (await simStats(p.simUrl)).recus };
   }
   await simControl(p.simUrl, { mode: 'ok' });
   const ok = Object.values(rows).every(({ statut, attendu, appels_recus_par_le_moteur: calls }) => statut === attendu && calls === 1);
@@ -536,8 +550,8 @@ async function t05Real(p) {
   await p.stopEngine();
   await sleep(1500);
   const answer = await summarize(p.url, `Moteur arrêté : ${secrets.sentinelle}`);
-  const ready = await readyStatus(p.url);
-  return { statut: answer.status, code: answer.code, prete: ready, ok: answer.status === 503 && ready === 503 };
+  const ready = await probeReadiness(p.url);
+  return { statut: answer.status, code: answer.code, prete: ready.statut, ...causesOf([answer, ready]), ok: answer.status === 503 && ready.statut === 503 };
 }
 
 /** T06: secret sentinel in the logs, missing client policy, engine whose cloud is not disabled. */
@@ -545,12 +559,12 @@ async function t06(p) {
   const noClient = await call(p.noClientUrl, { token: secrets.jeton_argos, body: { text: 'Bonjour' } });
   const beforeNoCloud = await p.nativeCalls();
   const noCloud = await call(p.noCloudUrl, { token: secrets.jeton_argos, body: { text: `Cloud actif : ${secrets.sentinelle}` } });
-  const noCloudReady = await readyStatus(p.noCloudUrl);
+  const noCloudReady = await probeReadiness(p.noCloudUrl);
   const afterNoCloud = await p.nativeCalls();
   return {
-    politique_client_absente: { statut: noClient.status, code: noClient.code },
-    moteur_cloud_actif: { statut: noCloud.status, code: noCloud.code, prete: noCloudReady, appels_moteur: afterNoCloud === null || beforeNoCloud === null ? null : afterNoCloud - beforeNoCloud },
-    refuse_ferme: noClient.status === 401 && noCloud.status === 503 && noCloudReady === 503 && (afterNoCloud === null || beforeNoCloud === null || afterNoCloud - beforeNoCloud === 0),
+    politique_client_absente: { statut: noClient.status, code: noClient.code, ...causeOf(noClient) },
+    moteur_cloud_actif: { statut: noCloud.status, code: noCloud.code, prete: noCloudReady.statut, ...causesOf([noCloud, noCloudReady]), appels_moteur: afterNoCloud === null || beforeNoCloud === null ? null : afterNoCloud - beforeNoCloud },
+    refuse_ferme: noClient.status === 401 && noCloud.status === 503 && noCloudReady.statut === 503 && (afterNoCloud === null || beforeNoCloud === null || afterNoCloud - beforeNoCloud === 0),
   };
 }
 
@@ -563,7 +577,7 @@ async function dpl01(p) {
   const result = {
     conteneurs_inspectes: inspections.filter((text) => text.includes('"HostConfig"')).length,
     secrets_dans_l_inspection: leakedSecrets(inspections, secrets), fichier_monte_en_lecture_seule: mount?.RW === false,
-    demande_autorisee: authorised.status, jeton_par_defaut: byDefault.status, demarrage_sans_fichier: p.missingClients,
+    demande_autorisee: authorised.status, jeton_par_defaut: byDefault.status, ...causesOf([authorised, byDefault]), demarrage_sans_fichier: p.missingClients,
   };
   const { variable_absente: variable, fichier_absent: file } = p.missingClients;
   result.verdict = result.conteneurs_inspectes === inspections.length && result.secrets_dans_l_inspection.length === 0 && result.fichier_monte_en_lecture_seule
@@ -603,7 +617,7 @@ async function t10(p) {
   await sleep(3000);
   const later = (await p.engineCalls()) - before;
   const result = {
-    chemin_direct: { statut: answer.status, resume_conforme_au_schema: typeof parsed?.resume === 'string' && parsed.resume.length > 0, appels_moteur: calls, appels_moteur_3_s_plus_tard: later },
+    chemin_direct: { statut: answer.status, ...causeOf(answer), resume_conforme_au_schema: typeof parsed?.resume === 'string' && parsed.resume.length > 0, appels_moteur: calls, appels_moteur_3_s_plus_tard: later },
     passerelle_tuee_en_vol: { appels_recus_avant: received, renvois_apres_arret: resent },
   };
   result.verdict = answer.status === 200 && result.chemin_direct.resume_conforme_au_schema && calls === 1 && later === 1 && received === 1 && resent === 0 ? 'réussi' : 'échoué';
@@ -653,9 +667,9 @@ try {
   record('retour_du_moteur', { prete_apres_ms: await p.restartEngine() });
   await p.stopSimulator?.();
   const logs = await p.logs();
-  report.fuites = leakedSecrets([...logs, ...failureBodies], secrets);
+  report.fuites = leakedSecrets([...logs, ...failureBodies, ...probeErrors], secrets);
   if (p.warmRestart) record('redemarrage_a_chaud', { prete_apres_ms: await p.warmRestart() });
-  record('T06_fuites', { journaux_et_corps_d_erreur_examines: logs.length + failureBodies.length, secrets_trouves: report.fuites });
+  record('T06_fuites', { journaux_et_corps_d_erreur_examines: logs.length + failureBodies.length, ...(probeErrors.length ? { causes_de_sondes_examinees: probeErrors.length } : {}), secrets_trouves: report.fuites });
   undetermined('T05 côté ARGOS : collecte réelle d\'ARGOS avec HEIMDALL arrêté', 'essai sur une installation d\'ARGOS dont le fournisseur HEIMDALL est activé');
   undetermined('Recette avec ARGOS réelle et un modèle réel', 'exécution des trois tâches de résumé depuis ARGOS, hors de ce dépôt');
   undetermined('Validation de sortie d\'ARGOS sur les avis hostiles', 'rejeu des sorties par ValidationSortie côté ARGOS ; relecture humaine des résumés suivis');
