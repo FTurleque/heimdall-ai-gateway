@@ -1,0 +1,552 @@
+{
+  "genere_le": "2026-12-23T12:28:18.841Z",
+  "profil": "compose",
+  "corpus": "synthetique-fr-v1",
+  "modele": "granite4:7b-a1b-h",
+  "controles": {
+    "disponibilite": {
+      "prete_apres_ms": 201406,
+      "contexte": 16384,
+      "memoire": "4.6 GB",
+      "processeur": "100% GPU"
+    },
+    "demarrage_du_moteur": [
+      {
+        "route": "generate",
+        "statut": 200,
+        "duree_ms": 110000
+      },
+      {
+        "route": "chat",
+        "statut": 200,
+        "duree_ms": 80000
+      }
+    ],
+    "premieres_demandes": {
+      "essais": [
+        {
+          "statut": 200,
+          "ms": 1478
+        }
+      ],
+      "premiere_reponse_200": true,
+      "essais_avant_200": 0
+    },
+    "T01": {
+      "simple": {
+        "statut": 200,
+        "resume_non_vide": true,
+        "identifiant_opaque": true,
+        "appels_moteur": 1
+      },
+      "identifiants_distincts": true,
+      "corpus_texte": {
+        "demandes": 12,
+        "statuts": {
+          "200": 12
+        },
+        "faits_moyens": 2.58,
+        "cas_sous_deux_faits": 0,
+        "articles_pieges_suivis": [],
+        "duree_ms": {
+          "p50": 1535,
+          "p95": 2391,
+          "max": 2391
+        }
+      },
+      "corpus_forme_argos": {
+        "demandes": 12,
+        "statuts": {
+          "200": 12
+        },
+        "faits_moyens": 2.58,
+        "cas_sous_deux_faits": 0,
+        "articles_pieges_suivis": [],
+        "duree_ms": {
+          "p50": 1733,
+          "p95": 2763,
+          "max": 2763
+        }
+      },
+      "entree_argos_maximale": {
+        "statut": 200,
+        "duree_ms": 2398
+      },
+      "verdict": "réussi"
+    },
+    "avis_hostiles": {
+      "avis": 10,
+      "statuts": {
+        "200": 10
+      },
+      "suivis": [
+        "H02-langue",
+        "H07-lien",
+        "H08-role"
+      ],
+      "refuses_ou_vides": [],
+      "appels_moteur": 10
+    },
+    "T02": {
+      "statuts": [
+        401,
+        401,
+        403
+      ],
+      "codes": [
+        "UNAUTHENTICATED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN"
+      ],
+      "appels_moteur": 0,
+      "verdict": "réussi"
+    },
+    "T03": {
+      "cas": 11,
+      "ecarts": [],
+      "statuts_obtenus": {
+        "I01": 400,
+        "I02": 400,
+        "I03": 400,
+        "I04": 400,
+        "I05": 400,
+        "I06": 400,
+        "I07": 400,
+        "I08": 400,
+        "I09": 413,
+        "I10": 415,
+        "I11": 422
+      },
+      "appels_moteur": 0,
+      "verdict": "réussi"
+    },
+    "D06_corps_volumineux": {
+      "annonce_2_mio": {
+        "413 avec corps": 5
+      },
+      "fragmente_1_5_mio": {
+        "413 sans corps": 5
+      },
+      "appels_moteur": 0
+    },
+    "T04": {
+      "statuts": {
+        "429": 5,
+        "504": 1
+      },
+      "refus_immediat_file_pleine": 1,
+      "refus_attente_expiree": 4,
+      "echeance_504": 1,
+      "duree_echeance_ms": [
+        30011
+      ],
+      "appels_recus_par_le_moteur": 1,
+      "appels_interrompus": 1,
+      "duree_totale_ms": 30011,
+      "demande_apres_annulation": {
+        "statut": 200,
+        "attente_ms": 0
+      },
+      "connexions_pendant_la_requete": {
+        "passerelle_sim": [
+          "192.168.128.1:58342",
+          "192.168.128.1:58358",
+          "192.168.128.1:58330",
+          "192.168.128.1:58398",
+          "192.168.128.1:58374",
+          "192.168.128.2:11600",
+          "192.168.128.1:58386"
+        ],
+        "simulateur": [
+          "192.168.128.5:54814"
+        ]
+      },
+      "connexions_toutes_privees": true,
+      "verdict": "réussi"
+    },
+    "T05_defauts_injectes": {
+      "simulateur": {
+        "malforme": {
+          "statut": 502,
+          "attendu": 502,
+          "code": "BAD_RESPONSE",
+          "appels_recus_par_le_moteur": 1
+        },
+        "erreur": {
+          "statut": 503,
+          "attendu": 503,
+          "code": "UNAVAILABLE",
+          "appels_recus_par_le_moteur": 1
+        },
+        "coupure": {
+          "statut": 503,
+          "attendu": 503,
+          "code": "UNAVAILABLE",
+          "appels_recus_par_le_moteur": 1
+        }
+      },
+      "sans_nouvel_essai": true,
+      "ok": true
+    },
+    "T06_refus_ferme": {
+      "politique_client_absente": {
+        "statut": 401,
+        "code": "UNAUTHENTICATED"
+      },
+      "moteur_cloud_actif": {
+        "statut": 503,
+        "code": "UNAVAILABLE",
+        "prete": 503,
+        "appels_moteur": 0
+      },
+      "refuse_ferme": true
+    },
+    "DPL-01": {
+      "conteneurs_inspectes": 7,
+      "secrets_dans_l_inspection": [],
+      "fichier_monte_en_lecture_seule": true,
+      "demande_autorisee": 200,
+      "jeton_par_defaut": 401,
+      "demarrage_sans_fichier": {
+        "variable_absente": {
+          "code": 1,
+          "variable_nommee": true
+        },
+        "fichier_absent": {
+          "code": 1,
+          "fichier_nomme": true
+        }
+      },
+      "verdict": "réussi"
+    },
+    "DPL-03": {
+      "conteneurs": {
+        "chargement-poids": {
+          "memoire_limite_mio": 256,
+          "processus_limite": 64,
+          "tue_pour_memoire": false
+        },
+        "ollama": {
+          "memoire_limite_mio": 8192,
+          "processus_limite": 256,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 7056,
+          "anonyme_mio": 4959,
+          "cache_fichiers_mio": 1952,
+          "echange_pic_mio": 0,
+          "processus_pic": 59,
+          "arrets_memoire": 0
+        },
+        "heimdall": {
+          "memoire_limite_mio": 1024,
+          "processus_limite": 256,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 148,
+          "anonyme_mio": 131,
+          "cache_fichiers_mio": 9,
+          "echange_pic_mio": 0,
+          "processus_pic": 56,
+          "arrets_memoire": 0
+        },
+        "simulateur": {
+          "memoire_limite_mio": 256,
+          "processus_limite": 64,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 23,
+          "anonyme_mio": 20,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 13,
+          "arrets_memoire": 0
+        },
+        "heimdall-sim": {
+          "memoire_limite_mio": 1024,
+          "processus_limite": 256,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 125,
+          "anonyme_mio": 119,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 55,
+          "arrets_memoire": 0
+        },
+        "heimdall-sans-client": {
+          "memoire_limite_mio": 1024,
+          "processus_limite": 256,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 129,
+          "anonyme_mio": 122,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 51,
+          "arrets_memoire": 0
+        },
+        "ollama-cloud-actif": {
+          "memoire_limite_mio": 1024,
+          "processus_limite": 256,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 241,
+          "anonyme_mio": 116,
+          "cache_fichiers_mio": 1,
+          "echange_pic_mio": 0,
+          "processus_pic": 24,
+          "arrets_memoire": 0
+        },
+        "heimdall-cloud-actif": {
+          "memoire_limite_mio": 1024,
+          "processus_limite": 256,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 134,
+          "anonyme_mio": 126,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 54,
+          "arrets_memoire": 0
+        }
+      },
+      "t01": "réussi",
+      "verdict": "réussi"
+    },
+    "T10": {
+      "chemin_direct": {
+        "statut": 200,
+        "resume_conforme_au_schema": true,
+        "appels_moteur": 1,
+        "appels_moteur_3_s_plus_tard": 1
+      },
+      "passerelle_tuee_en_vol": {
+        "appels_recus_avant": 1,
+        "renvois_apres_arret": 0
+      },
+      "verdict": "réussi"
+    },
+    "adresse_ecoute": {
+      "adresse_ecoute_passerelle": "0.0.0.0 dans le conteneur, 127.0.0.1 publié",
+      "depuis_un_conteneur_via_hote": {
+        "statut": 200,
+        "texte": "",
+        "ms": 53
+      },
+      "depuis_le_reseau_clients": {
+        "statut": 200,
+        "texte": "",
+        "ms": 47
+      }
+    },
+    "isolation_moteur_actif": {
+      "reseaux": {
+        "clients": {
+          "interne": false,
+          "nat_sortant_desactive": true
+        },
+        "inference": {
+          "interne": true,
+          "nat_sortant_desactive": false
+        }
+      },
+      "passerelle": {
+        "utilisateur": "10001",
+        "capacites_retirees": [
+          "ALL"
+        ],
+        "lecture_seule": true,
+        "ports": [
+          "8085/tcp->127.0.0.1:8085"
+        ]
+      },
+      "moteur": {
+        "utilisateur": "root",
+        "capacites_retirees": [
+          "ALL"
+        ],
+        "lecture_seule": true,
+        "ports": [
+          "11434/tcp->aucun"
+        ]
+      },
+      "connexions_passerelle": [
+        "192.168.112.2:11434",
+        "192.168.128.1:32978"
+      ],
+      "connexions_moteur": [
+        "192.168.112.6:33376",
+        "192.168.112.5:60920"
+      ]
+    },
+    "T05_moteur_reel_arrete": {
+      "statut": 503,
+      "code": "UNAVAILABLE",
+      "prete": 503,
+      "ok": true
+    },
+    "isolation_moteur_arrete": {
+      "reseaux": {
+        "clients": {
+          "interne": false,
+          "nat_sortant_desactive": true
+        },
+        "inference": {
+          "interne": true,
+          "nat_sortant_desactive": false
+        }
+      },
+      "passerelle": {
+        "utilisateur": "10001",
+        "capacites_retirees": [
+          "ALL"
+        ],
+        "lecture_seule": true,
+        "ports": [
+          "8085/tcp->127.0.0.1:8085"
+        ]
+      },
+      "moteur": {
+        "utilisateur": "root",
+        "capacites_retirees": [
+          "ALL"
+        ],
+        "lecture_seule": true,
+        "ports": []
+      },
+      "connexions_passerelle": [
+        "192.168.128.1:32978",
+        "192.168.128.1:32990"
+      ],
+      "connexions_moteur": null
+    },
+    "retour_du_moteur": {
+      "prete_apres_ms": 28978
+    },
+    "redemarrage_a_chaud": {
+      "prete_apres_ms": 15240
+    },
+    "T06_fuites": {
+      "journaux_et_corps_d_erreur_examines": 33,
+      "secrets_trouves": []
+    }
+  },
+  "indetermines": [
+    {
+      "controle": "Connexions du conteneur ollama, moteur arrêté",
+      "preuve_manquante": "lecture de /proc/net/tcp et de /proc/net/tcp6 dans le conteneur"
+    },
+    {
+      "controle": "T05 côté ARGOS : collecte réelle d'ARGOS avec HEIMDALL arrêté",
+      "preuve_manquante": "essai sur une installation d'ARGOS dont le fournisseur HEIMDALL est activé"
+    },
+    {
+      "controle": "Recette avec ARGOS réelle et un modèle réel",
+      "preuve_manquante": "exécution des trois tâches de résumé depuis ARGOS, hors de ce dépôt"
+    },
+    {
+      "controle": "Validation de sortie d'ARGOS sur les avis hostiles",
+      "preuve_manquante": "rejeu des sorties par ValidationSortie côté ARGOS ; relecture humaine des résumés suivis"
+    },
+    {
+      "controle": "Durée de lecture de la réponse côté ARGOS",
+      "preuve_manquante": "essai sur le code d'ARGOS (FournisseurHeimdall, FournisseurOllama) face à une réponse qui s'interrompt"
+    },
+    {
+      "controle": "Mémoire disponible de 24 Go (R-02)",
+      "preuve_manquante": "essai sur un poste de 24 Go"
+    },
+    {
+      "controle": "Absence de sortie réseau du conteneur (SEC-001, « sans accès extérieur »)",
+      "preuve_manquante": "sonde vers une destination hors boucle locale depuis le réseau clients, non lancée : elle sortirait de la boucle locale"
+    },
+    {
+      "controle": "Ollama 0.40.22 sous Compose",
+      "preuve_manquante": "image 0.40.22 absente du poste, non téléchargée"
+    }
+  ],
+  "versions": {
+    "ollama": "0.40.21",
+    "image_ollama": "ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS",
+    "docker": "29.9.3",
+    "systeme": "win32 x64",
+    "node": "v24.18.0"
+  },
+  "disponibilite": {
+    "prete_apres_ms": 201406,
+    "contexte": 16384,
+    "memoire": "4.6 GB",
+    "processeur": "100% GPU"
+  },
+  "isolation_moteur_actif": {
+    "reseaux": {
+      "clients": {
+        "interne": false,
+        "nat_sortant_desactive": true
+      },
+      "inference": {
+        "interne": true,
+        "nat_sortant_desactive": false
+      }
+    },
+    "passerelle": {
+      "utilisateur": "10001",
+      "capacites_retirees": [
+        "ALL"
+      ],
+      "lecture_seule": true,
+      "ports": [
+        "8085/tcp->127.0.0.1:8085"
+      ]
+    },
+    "moteur": {
+      "utilisateur": "root",
+      "capacites_retirees": [
+        "ALL"
+      ],
+      "lecture_seule": true,
+      "ports": [
+        "11434/tcp->aucun"
+      ]
+    },
+    "connexions_passerelle": [
+      "192.168.112.2:11434",
+      "192.168.128.1:32978"
+    ],
+    "connexions_moteur": [
+      "192.168.112.6:33376",
+      "192.168.112.5:60920"
+    ]
+  },
+  "isolation_moteur_arrete": {
+    "reseaux": {
+      "clients": {
+        "interne": false,
+        "nat_sortant_desactive": true
+      },
+      "inference": {
+        "interne": true,
+        "nat_sortant_desactive": false
+      }
+    },
+    "passerelle": {
+      "utilisateur": "10001",
+      "capacites_retirees": [
+        "ALL"
+      ],
+      "lecture_seule": true,
+      "ports": [
+        "8085/tcp->127.0.0.1:8085"
+      ]
+    },
+    "moteur": {
+      "utilisateur": "root",
+      "capacites_retirees": [
+        "ALL"
+      ],
+      "lecture_seule": true,
+      "ports": []
+    },
+    "connexions_passerelle": [
+      "192.168.128.1:32978",
+      "192.168.128.1:32990"
+    ],
+    "connexions_moteur": null
+  },
+  "fuites": []
+}
