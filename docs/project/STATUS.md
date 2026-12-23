@@ -20,6 +20,7 @@ Au 18 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 | Audit — H-23 | Terminé et archivé, fusionné le 22 décembre 2026 ([PR 59](https://github.com/FTurleque/heimdall-ai-gateway/pull/59)) ; recette Compose rejouée sans recul, points indéterminés listés dans le rapport | [Rapport](../benchmarks/h23/rapport.md), [tâches de durcir-conteneurs](../../openspec/changes/archive/2026-12-22-durcir-conteneurs/tasks.md) |
 | Audit — H-24 à H-27 | Cadrés, non commencés ; H-21 à H-27 traitent 38 constats de l'audit du 19 décembre 2026 | [Suivi OpenSpec](../etude/backlog.md#suivi-openspec) |
 | Audit — H-28 | Terminé et archivé le 23 décembre 2026 : destinataire et suite d'un échec planifié écrits | [Conduite à tenir](../developer/controles.md#échec-dun-contrôle-planifié), [tâches de suivre-controles-planifies](../../openspec/changes/archive/2026-12-23-suivre-controles-planifies/tasks.md) |
+| Audit — H-29 | Réalisé sur la branche `ci/requalifier-compose`, non fusionné ; recette Compose rejouée le 23 décembre 2026 sur les images de `main`, mêmes statuts que H-23 ; étapes d'image essayées sur le poste, leur exécution sur GitHub Actions est indéterminée | [Rapport](../benchmarks/h29/rapport.md), [tâches de requalifier-compose](../../openspec/changes/requalifier-compose/tasks.md) |
 
 ## Contrôles exécutés
 
@@ -41,7 +42,7 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 | OpenSpec | 2.4.1 |
 | Archgate | 0.61.0 |
 | Ollama | 0.40.22, modèle `granite4:7b-a1b-h` |
-| Image Ollama du profil Compose | 0.40.21 (seule image présente sur le poste), JRE 21.0.13 dans l'image de la passerelle |
+| Images du profil Compose | Ollama 0.40.21, JRE 21.0.13.1 dans l'image de la passerelle, Node.js 26.15.1 ([rapport H-29](../benchmarks/h29/rapport.md#images)) |
 | LiteLLM Proxy, Portkey Gateway | 1.108.26, 1.15.2 |
 | Quarkus, Java | 3.40.2.1, 21 |
 
