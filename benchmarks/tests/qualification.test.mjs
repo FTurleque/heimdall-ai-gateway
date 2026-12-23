@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aiCallRows, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls, engineRequests, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, resourceVerdict, verdict } from '../src/qualification.mjs';
+import { aiCallRows, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls, engineRequests, errorTail, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, resourceVerdict, verdict } from '../src/qualification.mjs';
 import { createSimulator } from '../src/simulator.mjs';
 
 test('les appels au moteur se comptent sur les seules lignes POST /api/chat', () => {
@@ -44,6 +44,16 @@ test('une fuite se nomme sans jamais rendre la valeur', () => {
   assert.deepEqual(leakedSecrets(['rien', 'ligne avec SENTINELLE-2'], secrets), ['sentinelle']);
   assert.deepEqual(leakedSecrets(['rien'], secrets), []);
   assert.ok(!JSON.stringify(leakedSecrets(['h10-secret-1'], secrets)).includes('h10-secret-1'));
+});
+
+test('une fin de sortie d’erreur se publie sans jeton ni dossier personnel', () => {
+  const secrets = { jeton: 'jeton-fictif', absent: '' };
+  const sample = ['C:', 'Users', 'Prénom Nom', 'x'].join('\\');
+  assert.equal(errorTail(`refus jeton-fictif pour "${sample}"\n`, secrets), 'refus <jeton> pour "<dossier personnel>\\x"');
+  assert.equal(errorTail(`montage ${['', 'home', 'compte', 'x'].join('/')} absent`), 'montage <dossier personnel>/x absent');
+  // The mask comes before the cut: a secret split by the cut would no longer be recognised.
+  assert.equal(errorTail('jeton-fictif fin', secrets, 8).includes('fictif'), false);
+  assert.equal(errorTail('début, puis fin', {}, 3), 'fin');
 });
 
 test('un identifiant opaque est un UUID', () => {

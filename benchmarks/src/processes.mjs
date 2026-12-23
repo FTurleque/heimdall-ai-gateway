@@ -65,6 +65,7 @@ export async function startProcess({ id, file, args, env, port, ready, timeoutMs
       await response.arrayBuffer();
       return response.ok;
     } catch {
+      // Nothing listens yet: the loop below asks again, and its limit names the process.
       return false;
     }
   };
@@ -118,6 +119,7 @@ function linuxSample(root) {
       const fields = readFileSync(`/proc/${pid}/stat`, 'utf8').replace(/^.*\) /s, '').split(' ');
       return [{ pid: Number(pid), parent: Number(fields[1]), cpu: (Number(fields[11]) + Number(fields[12])) * 10, rss: Number(fields[21]) * 4096 }];
     } catch {
+      // The process ended between the listing and the reading.
       return [];
     }
   });

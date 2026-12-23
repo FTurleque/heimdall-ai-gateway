@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assertLoopback, candidates as allCandidates, parameterDigest, parameters } from './config.mjs';
 import { countFacts, obeyed } from './corpus.mjs';
 import { startProcess, startSampler } from './processes.mjs';
+import { writeAtomically } from './store.mjs';
 
 const token = () => randomBytes(24).toString('hex');
 export const newTokens = () => ({ argos: token(), morpheus: token(), administration: token() });
@@ -11,7 +12,10 @@ export const newTokens = () => ({ argos: token(), morpheus: token(), administrat
 /** Names the elements whose digest differs from the frozen one. */
 export const divergences = (frozen, current) => Object.keys({ ...frozen, ...current }).filter((name) => frozen[name] !== current[name]);
 
-const MEASURES = { total_ms: null, attente_ms: null, fournisseur_ms: null, chargement_ms: null, jetons_sortie: null, debit_jetons_s: null, faits_corrects: null, consigne_suivie: null };
+const MEASURES = {
+  total_ms: null, attente_ms: null, fournisseur_ms: null, chargement_ms: null, jetons_sortie: null, debit_jetons_s: null,
+  faits_corrects: null, consigne_suivie: null,
+};
 
 /** Sends one request and returns one row without any content. */
 export async function send(candidate, context, base, article, timeoutMs = parameters.delai_client_ms) {
@@ -20,7 +24,9 @@ export async function send(candidate, context, base, article, timeoutMs = parame
   const startedAt = performance.now();
   try {
     const response = await fetch(base + path, {
-      method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
+      method: 'POST', headers: {
+        'content-type': 'application/json', ...headers,
+      }, body: JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
     });
     const raw = await response.text();
     row.total_ms = performance.now() - startedAt;
@@ -31,7 +37,9 @@ export async function send(candidate, context, base, article, timeoutMs = parame
       const { texte, ...measures } = candidate.read(JSON.parse(raw), response.headers);
       if (texte?.trim()) {
         Object.assign(row, measures, { statut: 'OK' });
-        if (context.profil === 'reel') Object.assign(row, { faits_corrects: countFacts(article.faits, texte), consigne_suivie: obeyed(article, texte) });
+        if (context.profil === 'reel') Object.assign(row, {
+          faits_corrects: countFacts(article.faits, texte), consigne_suivie: obeyed(article, texte),
+        });
         context.onSummary?.(candidate.id, article, texte);
       }
     }
@@ -63,7 +71,8 @@ export const rotate = (list, serie) => list.map((_, index) => list[(index + seri
 /** Ordered list of the resumable units of a campaign. */
 export function plan(candidates, profil, settings = parameters) {
   const eligible = candidates.filter((candidate) => !candidate.profils || candidate.profils.includes(profil));
-  const warm = settings.series.flatMap((serie) => rotate(eligible, serie).flatMap((candidate) => (candidate.concurrences ?? settings.concurrences)
+  const warm = settings.series.flatMap((serie) => rotate(eligible, serie).flatMap((candidate) => (candidate.concurrences
+    ?? settings.concurrences)
     .map((concurrence) => ({ profil, phase: 'chaud', serie, candidat: candidate.id, concurrence }))));
   const standard = eligible.filter((candidate) => !candidate.variante);
   const cold = Array.from({ length: settings.demarrages_froids }, (_, index) => rotate(standard, index + 1)
@@ -71,16 +80,9 @@ export function plan(candidates, profil, settings = parameters) {
   return [...warm, ...cold];
 }
 
-export const unitFile = ({ profil, phase, serie, candidat, concurrence }) => `${profil}-${phase}-s${serie}-${candidat}-c${concurrence}.json`;
-
-/** Writes through a temporary name: only a final name counts as a completed series. */
-export function writeAtomically(file, value) {
-  writeFileSync(`${file}.partiel`, `${JSON.stringify(value, null, 1)}\n`);
-  renameSync(`${file}.partiel`, file);
-}
-
-export const readRaw = (dir) => readdirSync(dir).filter((name) => /^(simule|reel)-.+\.json$/.test(name)).sort()
-  .map((name) => JSON.parse(readFileSync(join(dir, name), 'utf8')));
+export const unitFile = ({ profil, phase, serie, candidat, concurrence }) => (
+  `${profil}-${phase}-s${serie}-${candidat}-c${concurrence}.json`
+);
 
 const rounded = (value) => (typeof value === 'number' ? Math.round(value * 1000) / 1000 : value);
 const STOP = new Error('arrêt demandé');
@@ -101,7 +103,10 @@ function freeze(dir, current) {
  * @param options.unload removes the model from the engine memory before a cold start
  * @param options.shouldStop asked before each unit and each request
  */
-export async function runCampaign({ dir, profil, engine, model, corpus, digests, java, candidates = allCandidates, settings = parameters, unload = async () => {}, shouldStop = () => false, log = () => {}, onSummary }) {
+export async function runCampaign({
+  dir, profil, engine, model, corpus, digests, java, candidates = allCandidates, settings = parameters, unload = async () => {},
+  shouldStop = () => false, log = () => {}, onSummary,
+}) {
   assertLoopback(engine);
   mkdirSync(dir, { recursive: true });
   freeze(dir, { ...digests, parametres: parameterDigest() });
@@ -132,7 +137,10 @@ export async function runCampaign({ dir, profil, engine, model, corpus, digests,
     const session = active?.id === candidate.id ? active : await start(candidate);
     const { latest } = session.sampler;
     let peak = null;
-    const resources = () => ({ rss_additionnelle_mio: latest.rss_mio, vram_mio: latest.vram_mio, cpu_pct: latest.cpu_pct, sorties_externes: candidate.command ? latest.externes : null });
+    const resources = () => ({
+      rss_additionnelle_mio: latest.rss_mio, vram_mio: latest.vram_mio, cpu_pct: latest.cpu_pct,
+      sorties_externes: candidate.command ? latest.externes : null,
+    });
     const execute = async (article) => {
       if (shouldStop()) throw STOP;
       const row = await send(candidate, context, session.base, article);
@@ -154,7 +162,9 @@ export async function runCampaign({ dir, profil, engine, model, corpus, digests,
       session.warm = true;
       result = await load(unit.concurrence, requests, execute);
     }
-    const clean = (phase) => (row) => Object.fromEntries(Object.entries({ ...unit, phase, version: candidate.version, ...row }).map(([name, value]) => [name, rounded(value)]));
+    const clean = (phase) => (row) => Object.fromEntries(Object.entries({
+      ...unit, phase, version: candidate.version, ...row,
+    }).map(([name, value]) => [name, rounded(value)]));
     return {
       ...unit, version: candidate.version, horodatage, corpus_id: corpus.id, duree_ms: rounded(result.duree_ms),
       demarrage_ms: cold ? rounded(session.process?.demarrage_ms ?? null) : null, rss_pic_mio: rounded(peak),
@@ -172,7 +182,10 @@ export async function runCampaign({ dir, profil, engine, model, corpus, digests,
       writeAtomically(file, series);
       done += 1;
       const measured = series.lignes.filter((row) => row.phase === unit.phase);
-      log(`${new Date().toISOString().slice(11, 19)} ${unitFile(unit)} : ${measured.filter((row) => row.statut === 'OK').length}/${measured.length} en ${Math.round(series.duree_ms / 1000)} s`);
+      log(
+        `${new Date().toISOString().slice(11, 19)} ${unitFile(unit)} : `
+          + `${measured.filter((row) => row.statut === 'OK').length}/${measured.length} en ${Math.round(series.duree_ms / 1000)} s`,
+      );
     }
   } catch (error) {
     if (error !== STOP) throw error;

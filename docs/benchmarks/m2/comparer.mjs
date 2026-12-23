@@ -12,11 +12,11 @@
 // One ephemeral container per version, without any network: requests are sent from inside
 // the container to its own loopback. Model sources are mounted read-only and copied into the
 // container, so neither the host nor the volumes are written to. Nothing is downloaded.
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { docker as checkedDocker, installedDocker, runDocker } from '../../../benchmarks/src/docker.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../..');
@@ -27,10 +27,7 @@ const VERSIONS = options('version').length ? options('version') : ['0.12.6', '0.
 const MODELS = options('model').length ? options('model')
   : ['nomic-embed-text:latest', 'bge-m3:latest', 'embeddinggemma:latest', 'qwen3-embedding:0.6b'];
 // Docker is run from a fixed location, never found through PATH.
-const DOCKER_LOCATIONS = process.platform === 'win32'
-  ? ['C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe']
-  : ['/usr/bin/docker', '/usr/local/bin/docker'];
-const DOCKER = options('docker')[0] ?? DOCKER_LOCATIONS.find((location) => fs.existsSync(location));
+const DOCKER = options('docker')[0] ?? installedDocker();
 const OUT = options('out')[0] ?? path.join(HERE, 'signature-vectorielle.json');
 const DEVICES = ['gpu', 'cpu'];
 const CONTAINER = options('container')[0] ?? 'heimdall-vec-compare';
@@ -42,11 +39,7 @@ if (fs.existsSync(WORK) && fs.readdirSync(WORK).length > 0) throw new Error('--w
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 
-function docker(args, { allowFailure = false } = {}) {
-  const result = spawnSync(DOCKER, args, { encoding: 'utf8', maxBuffer: 256 << 20 });
-  if (result.status !== 0 && !allowFailure) throw new Error(`docker ${args.join(' ')}: ${result.stderr}`);
-  return result.stdout ?? '';
-}
+const docker = (args, extra = {}) => checkedDocker(args, { executable: DOCKER, ...extra });
 
 // ---- inputs ------------------------------------------------------------------------------
 
@@ -90,7 +83,8 @@ my $body = '';
 if ($in ne '-') { open my $fh, '<:raw', $in or die "$in: $!"; local $/; $body = <$fh>; }
 my $socket = IO::Socket::INET->new(PeerAddr => '127.0.0.1:11434') or die "connect: $!";
 binmode $socket;
-print $socket "$method $path HTTP/1.0\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: " . length($body) . "\r\n\r\n" . $body;
+print $socket "$method $path HTTP/1.0\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: "
+  . length($body) . "\r\n\r\n" . $body;
 local $/; my $response = <$socket>;
 open my $fh, '>:raw', $out or die "$out: $!"; print $fh $response;
 `;
@@ -122,18 +116,25 @@ function parseResponse(file) {
   const status = Number(raw.subarray(0, raw.indexOf('\r\n')).toString().split(' ')[1]);
   const text = raw.subarray(split + 4).toString('utf8');
   let body;
-  try { body = JSON.parse(text); } catch { body = { unparsed: text.slice(0, 300) }; }
+  try { body = JSON.parse(text); } catch {
+    body = { unparsed: text.slice(0, 300) };
+  }
   return { status, body };
 }
+
+/** Pause between two probes of a starting engine, in milliseconds. */
+const SERVE_POLL_MS = 500;
 
 function serve(device) {
   docker(['restart', '-t', '1', CONTAINER]);
   const env = device === 'cpu' ? ['-e', 'CUDA_VISIBLE_DEVICES=-1'] : [];
   docker(['exec', '-d', ...env, CONTAINER, 'bash', '-c', `exec ollama serve > /work/serve-${device}.log 2>&1`]);
   for (let attempt = 0; attempt < 120; attempt++) {
-    const probe = spawnSync(DOCKER, ['exec', CONTAINER, 'perl', '/work/client.pl', 'GET', '/api/version', '-', '/work/probe'], { encoding: 'utf8' });
+    const probe = runDocker(
+      ['exec', CONTAINER, 'perl', '/work/client.pl', 'GET', '/api/version', '-', '/work/probe'], { executable: DOCKER },
+    );
     if (probe.status === 0) return;
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, SERVE_POLL_MS);
   }
   throw new Error('engine not ready');
 }
@@ -148,7 +149,8 @@ function send(target) {
     for (const request of requests(model)) {
       const id = `${m}.${request.name}`;
       if (request.body) fs.writeFileSync(path.join(inbox, id), JSON.stringify(request.body));
-      script.push(`perl /work/client.pl ${request.body ? 'POST' : 'GET'} ${request.path} ${request.body ? `/work/requests/${id}` : '-'} /work/responses/${id}`);
+      const [method, input] = request.body ? ['POST', `/work/requests/${id}`] : ['GET', '-'];
+      script.push(`perl /work/client.pl ${method} ${request.path} ${input} /work/responses/${id}`);
     }
   });
   fs.writeFileSync(path.join(inbox, 'run.sh'), script.join('\n'));
@@ -173,7 +175,9 @@ function collect(version) {
     docker(['exec', CONTAINER, 'mkdir', '-p', '/work']);
     docker(['cp', path.join(WORK, 'client.pl'), `${CONTAINER}:/work/client.pl`]);
     docker(['cp', path.join(WORK, 'copy.sh'), `${CONTAINER}:/work/copy.sh`]);
-    const manifests = Object.fromEntries(docker(['exec', CONTAINER, 'bash', '/work/copy.sh', ...MODELS]).trim().split('\n').map((l) => l.split(' ')));
+    const manifests = Object.fromEntries(docker([
+      'exec', CONTAINER, 'bash', '/work/copy.sh', ...MODELS,
+    ]).trim().split('\n').map((l) => l.split(' ')));
     const runs = {};
     for (const device of DEVICES) {
       serve(device);
@@ -251,7 +255,10 @@ function measure(collected) {
         const norms = set.map((v) => Math.sqrt(dot(v, v)));
         const id = (label) => texts.findIndex((t) => t.id === label);
         const overflow = {};
-        for (const name of ['medium-strict', 'medium-truncate', 'huge-strict', 'huge-truncate', 'huge-in-batch', 'empty-string', 'empty-among-texts']) {
+        for (const name of [
+          'medium-strict', 'medium-truncate', 'huge-strict', 'huge-truncate', 'huge-in-batch', 'empty-string',
+          'empty-among-texts',
+        ]) {
           const { status, body } = load(first, name);
           overflow[name] = {
             status,

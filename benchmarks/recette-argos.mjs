@@ -7,20 +7,21 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { freemem } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { parameters, repoDir } from './src/config.mjs';
 import { sha256 } from './src/corpus.mjs';
+import { compose, docker } from './src/docker.mjs';
+import { modelsDirectory, requireFreeMemory, startEngineProcess } from './src/engine.mjs';
+import { GATEWAY_JAR, argosClient, startGateway } from './src/gateway.mjs';
 import { findJava, resolveExecutable, startProcess, startSampler } from './src/processes.mjs';
 import { aiCallRows, engineRequests, leakedSecrets } from './src/qualification.mjs';
 
 const ARGOS_DIR = process.env.ARGOS_DIR;
 if (!ARGOS_DIR || !existsSync(join(ARGOS_DIR, 'e2e', 'support', 'pile.mjs'))) throw new Error('ARGOS_DIR doit désigner un dépôt ARGOS');
-const JAR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar');
 const ARGOS_JAR = join(ARGOS_DIR, 'argos-server/target/quarkus-app/quarkus-run.jar');
-for (const jar of [JAR, ARGOS_JAR]) if (!existsSync(jar)) throw new Error(`Application non construite : ${jar}`);
+for (const jar of [GATEWAY_JAR, ARGOS_JAR]) if (!existsSync(jar)) throw new Error(`Application non construite : ${jar}`);
 
 const PORTS = { base: 55433, keycloak: 8181, sources: 8099, argos: 8090, passerelle: 8085, moteur: 11500, ollamaDirect: 11601 };
 const PROJECT = 'argos-h10';
@@ -39,7 +40,6 @@ const CONTROLS = [
   'resume_alerte', 'resume_actualite', 'appels_ia_passerelle_active', 'journal_passerelle', 'trois_resumes',
   'T05_collecte_passerelle_arretee', 'demandes_recues_par_le_moteur', 'connexions_non_locales_argos', 'fuite_du_jeton',
 ];
-const MINIMUM_FREE_BYTES = 2 * 1024 ** 3;
 /** Heap and container limits: the recipe checks behaviour, and shares the machine with other work. */
 const LIMITS = { passerelle: '-Xmx256m', argos: '-Xmx512m', keycloak: '1g' };
 
@@ -55,23 +55,20 @@ const report = {
 };
 const record = (id, value) => { report.controles[id] = value; console.log(`${id} : ${JSON.stringify(value)}`); };
 
-const docker = (args, options = {}) => {
-  const run = spawnSync(resolveExecutable('docker'), args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...options });
-  if (run.status !== 0) throw new Error(`docker ${args.slice(0, 3).join(' ')} : ${(run.stderr ?? '').slice(-600)}`);
-  return run.stdout;
-};
-const database = (args, options = {}) => docker(['compose', '-f', join(ARGOS_DIR, 'e2e/compose.yaml'), '-p', PROJECT, ...args],
+const database = (args, options = {}) => compose({ file: join(ARGOS_DIR, 'e2e/compose.yaml'), project: PROJECT }, args,
   { env: { ...process.env, ARGOS_E2E_PORT_BASE: String(PORTS.base) }, ...options });
-const psql = (args, input) => database(['exec', '-T', 'postgres', 'psql', '-U', ROLES_BASE_E2E.proprietaire, '-d', 'argos', '-v', 'ON_ERROR_STOP=1', '-q', ...args], { input });
-const dataset = (file, variables) => psql(Object.entries(variables).flatMap(([name, value]) => ['-v', `${name}=${value}`]), readFileSync(join(ARGOS_DIR, 'e2e/donnees', file)));
+const psql = (args, input) => database(
+  ['exec', '-T', 'postgres', 'psql', '-U', ROLES_BASE_E2E.proprietaire, '-d', 'argos', '-v', 'ON_ERROR_STOP=1', '-q', ...args],
+  { input },
+);
+const dataset = (file, variables) => psql(
+  Object.entries(variables).flatMap(([name, value]) => ['-v', `${name}=${value}`]),
+  readFileSync(join(ARGOS_DIR, 'e2e/donnees', file)),
+);
 
 /** AI calls of ARGOS grouped by task, provider and outcome, as its own journal holds them. */
 const aiCalls = () => aiCallRows(psql(['-t', '-A', '-F', '|'],
   'SELECT tache, fournisseur, issue, count(*) FROM ia_appel GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;'));
-
-function requireFreeMemory() {
-  if (freemem() < MINIMUM_FREE_BYTES) throw new Error('Arrêt : moins de 2 Gio de mémoire libre');
-}
 
 /** Fingerprint of the application archives of a Quarkus build. */
 const fingerprint = (runner) => {
@@ -95,7 +92,9 @@ async function bearer(user) {
   const response = await fetch(`${ISSUER}/protocol/openid-connect/token`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'password', client_id: TEST_CLIENT.clientId, client_secret: TEST_CLIENT.secret, username: user, password: user }),
+    body: new URLSearchParams({
+      grant_type: 'password', client_id: TEST_CLIENT.clientId, client_secret: TEST_CLIENT.secret, username: user, password: user,
+    }),
   });
   if (!response.ok) throw new Error(`jeton de ${user} : ${response.status}`);
   return (await response.json()).access_token;
@@ -104,7 +103,10 @@ async function bearer(user) {
 async function request(user, path, { method = 'GET', body } = {}) {
   return fetch(API + path, {
     method, signal: AbortSignal.timeout(60_000),
-    headers: { authorization: `Bearer ${await bearer(user)}`, accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) },
+    headers: {
+      authorization: `Bearer ${await bearer(user)}`, accept: 'application/json',
+      ...(body ? { 'content-type': 'application/json' } : {}),
+    },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
 }
@@ -128,7 +130,9 @@ async function account(user) {
 }
 
 async function member(admin, target, user, role) {
-  const invitation = await api(admin, `/api/v1/espaces/${target.id}/invitations`, { method: 'POST', body: { email: `${user}@argos.test`, role } });
+  const invitation = await api(admin, `/api/v1/espaces/${target.id}/invitations`, {
+    method: 'POST', body: { email: `${user}@argos.test`, role },
+  });
   await api(user, '/api/v1/moi');
   await api(user, `/api/v1/invitations/${invitation.id}/acceptation`, { method: 'POST' });
 }
@@ -173,35 +177,33 @@ const directOllama = createServer((req, res) => {
 });
 let samplers = {};
 
-async function start(options) {
+/** Starts one process of the stack, when enough memory is free, and keeps it for the final stop. */
+async function own(launch) {
   requireFreeMemory();
-  const started = await startProcess(options);
+  const started = await launch();
   running.push(started);
   return started;
 }
+const start = (options) => own(() => startProcess(options));
 
-const engine = () => start({
-  id: 'argos-moteur', file: resolveExecutable('ollama'), args: ['serve'], port: PORTS.moteur, ready: '/api/version',
-  env: {
-    OLLAMA_HOST: `127.0.0.1:${PORTS.moteur}`, OLLAMA_NO_CLOUD: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_MAX_LOADED_MODELS: '1', OLLAMA_NOPRUNE: '1',
-    ...(process.env.OLLAMA_MODELS ? { OLLAMA_MODELS: process.env.OLLAMA_MODELS } : {}),
-  },
-});
+const engine = () => own(() => startEngineProcess({
+  id: 'argos-moteur', port: PORTS.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() },
+}));
 
-const gateway = () => start({
-  id: 'argos-passerelle', file: findJava(), args: [LIMITS.passerelle, '-jar', JAR], port: PORTS.passerelle, ready: '/health/ready', timeoutMs: 400_000,
-  env: {
-    HEIMDALL_PORT: String(PORTS.passerelle), HEIMDALL_ENGINE_URL: `http://127.0.0.1:${PORTS.moteur}`, HEIMDALL_ENGINE_MODEL: parameters.modele,
-    HEIMDALL_CLIENTS_ARGOS_TOKEN: token, HEIMDALL_CLIENTS_ARGOS_OPERATIONS: 'summary',
-  },
-});
+const gateway = () => own(() => startGateway({
+  id: 'argos-passerelle', port: PORTS.passerelle, engine: `http://127.0.0.1:${PORTS.moteur}`, model: parameters.modele,
+  env: argosClient(token),
+  jvm: [LIMITS.passerelle], ready: '/health/ready', timeoutMs: 400_000,
+}));
 
 const argos = () => start({
-  id: 'argos-serveur', file: findJava(), args: [LIMITS.argos, '-jar', ARGOS_JAR], port: PORTS.argos, ready: '/q/health/ready', timeoutMs: 300_000,
+  id: 'argos-serveur', file: findJava(), args: [LIMITS.argos, '-jar', ARGOS_JAR], port: PORTS.argos, ready: '/q/health/ready',
+  timeoutMs: 300_000,
   env: {
     ...ENVIRONNEMENT_SERVEUR, ...identificationBaseE2E(),
     QUARKUS_HTTP_PORT: String(PORTS.argos), QUARKUS_HTTP_HOST: '127.0.0.1',
-    ARGOS_DB_URL: `jdbc:postgresql://localhost:${PORTS.base}/argos`, ARGOS_DB_USER: ROLES_BASE_E2E.connexion, ARGOS_DB_OWNER: ROLES_BASE_E2E.proprietaire,
+    ARGOS_DB_URL: `jdbc:postgresql://localhost:${PORTS.base}/argos`, ARGOS_DB_USER: ROLES_BASE_E2E.connexion,
+    ARGOS_DB_OWNER: ROLES_BASE_E2E.proprietaire,
     ARGOS_OIDC_URL: ISSUER, ARGOS_OIDC_ISSUER_PUBLIC: ISSUER, QUARKUS_OIDC_CREDENTIALS_SECRET: TEST_CLIENT.secret,
     ARGOS_ADMIN_EMAIL: 'alice@argos.test', ARGOS_PUBLIC_URL: API, QUARKUS_MAILER_MOCK: 'true',
     ARGOS_IA_ACTIVE: 'true', ARGOS_OLLAMA_URL: `http://127.0.0.1:${PORTS.ollamaDirect}`,
@@ -221,11 +223,14 @@ async function stack() {
     id: 'argos-sources', file: process.execPath, args: [join(ARGOS_DIR, 'e2e/support/sources-simulees.mjs')], port: PORTS.sources,
     ready: '/__pret', env: { ARGOS_E2E_PORT_SOURCES: String(PORTS.sources) },
   });
-  await new Promise((resolve, reject) => { directOllama.once('error', reject); directOllama.listen(PORTS.ollamaDirect, '127.0.0.1', resolve); });
+  await new Promise((resolve, reject) => {
+    directOllama.once('error', reject);
+    directOllama.listen(PORTS.ollamaDirect, '127.0.0.1', resolve);
+  });
 }
 
 function cleanUp() {
-  spawnSync(resolveExecutable('docker'), ['rm', '-f', KEYCLOAK], { encoding: 'utf8' });
+  docker(['rm', '-f', KEYCLOAK], { allowFailure: true });
   try { database(['down', '--volumes']); } catch (error) { console.error(error.message); }
 }
 
@@ -266,7 +271,10 @@ async function summariesThroughGateway(gatewayProcess) {
   record('appels_ia_passerelle_active', calls);
   const outcomes = gatewayProcess.output().split(/\r?\n/).filter((line) => line.includes('summary client='))
     .map((line) => /outcome=(\w+)/.exec(line)?.[1] ?? 'inconnu');
-  record('journal_passerelle', { demandes: outcomes.length, issues: Object.fromEntries([...new Set(outcomes)].map((outcome) => [outcome, outcomes.filter((item) => item === outcome).length])) });
+  record('journal_passerelle', {
+    demandes: outcomes.length,
+    issues: Object.fromEntries([...new Set(outcomes)].map((outcome) => [outcome, outcomes.filter((item) => item === outcome).length])),
+  });
   const produced = (task) => calls.some((row) => row.tache === task && row.fournisseur === 'HEIMDALL' && row.issue === 'PRODUIT');
   record('trois_resumes', { verdict: ['resume-alerte', 'resume-actualite', 'resume-avis'].every(produced) ? 'réussi' : 'échoué' });
 }
@@ -307,7 +315,7 @@ try {
     heimdall: commit(repoDir), argos: commit(ARGOS_DIR),
     ollama: (await (await fetch(`${ollama.url}/api/version`)).json()).version,
   };
-  report.empreintes = { passerelle: fingerprint(JAR), argos: fingerprint(ARGOS_JAR) };
+  report.empreintes = { passerelle: fingerprint(GATEWAY_JAR), argos: fingerprint(ARGOS_JAR) };
   step = 'préparation';
   await prepare();
   requireFreeMemory();

@@ -6,24 +6,21 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { freemem } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { repoDir, workDir } from './src/config.mjs';
 import { sha256 } from './src/corpus.mjs';
+import { modelsDirectory, requireFreeMemory, startEngineProcess } from './src/engine.mjs';
+import { GATEWAY_APP_DIR, postSummary, readiness, startGateway } from './src/gateway.mjs';
 import { personalData } from './src/manifest.mjs';
-import { findJava, resolveExecutable, startProcess } from './src/processes.mjs';
+import { resolveExecutable } from './src/processes.mjs';
 
 const OUT = join(repoDir, 'docs', 'benchmarks', 'h20');
 const WORK = join(workDir, 'h20');
-const JAR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar');
-/** Folder of the jar that holds the code of the gateway; the launcher above only points to it. */
-const APP_DIR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/app');
 const PORTS = { moteur: 11530, passerelle: 8096 };
 const BASE = 'granite4:7b-a1b-h';
 const RUNTIME = 'heimdall-essai-system:0.1.0';
 const TRIALS = 3;
-const MINIMUM_FREE_BYTES = 2 * 1024 ** 3;
 const REQUEST_TIMEOUT_MS = 300_000;
 const READINESS_POLL_MS = 500;
 const READINESS_POLLS = 240;
@@ -60,15 +57,10 @@ async function trials(engine, model, messages) {
   return results;
 }
 
-async function startEngine() {
-  if (freemem() < MINIMUM_FREE_BYTES) throw new Error('Moins de 2 Gio de mémoire libre : arrêt');
-  const engine = await startProcess({
-    id: 'h20-moteur', file: resolveExecutable('ollama'), args: ['serve'], port: PORTS.moteur, ready: '/api/version',
-    env: {
-      OLLAMA_HOST: `127.0.0.1:${PORTS.moteur}`, OLLAMA_NO_CLOUD: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_MAX_LOADED_MODELS: '1',
-      OLLAMA_NOPRUNE: '1', OLLAMA_KEEP_ALIVE: '10m',
-      ...(process.env.OLLAMA_MODELS ? { OLLAMA_MODELS: process.env.OLLAMA_MODELS } : {}),
-    },
+async function trialEngine() {
+  requireFreeMemory();
+  const engine = await startEngineProcess({
+    id: 'h20-moteur', port: PORTS.moteur, variables: { OLLAMA_NOPRUNE: '1', OLLAMA_KEEP_ALIVE: '10m', ...modelsDirectory() },
   });
   running.push(engine);
   if (!engine.output().includes('OLLAMA_NO_CLOUD:true')) throw new Error('Moteur sans cloud désactivé : arrêt');
@@ -96,17 +88,14 @@ async function callDirectly(engine) {
 
 async function awaitReadiness(url) {
   for (let i = 0; i < READINESS_POLLS; i += 1) {
-    if ((await fetch(`${url}/health/ready`)).status === 200) return true;
+    if ((await readiness(url)).statut === 200) return true;
     await sleep(READINESS_POLL_MS);
   }
   return false;
 }
 
 async function summarize(server, token) {
-  const response = await fetch(`${server.url}/v1/summaries`, {
-    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: SUMMARY_TEXT }), signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
+  const response = await postSummary(server.url, { token, body: { text: SUMMARY_TEXT }, timeoutMs: REQUEST_TIMEOUT_MS });
   const body = await response.json();
   const strategy = /strategy=(EMBEDDED|INJECTED)/.exec(server.output());
   return { statut: response.status, ...markers(body.summary ?? ''), journal_strategie: strategy ? strategy[1] : null };
@@ -120,11 +109,11 @@ async function gateway(engine, id, env) {
   const refused = () => existsSync(logFile) && STARTUP_REFUSAL.test(readFileSync(logFile, 'utf8').slice(before));
   let server;
   try {
-    server = await startProcess({
-      id, file: findJava(), args: ['-Xmx256m', '-jar', JAR], port: PORTS.passerelle, ready: '/health/live',
+    server = await startGateway({
+      id, port: PORTS.passerelle, engine, jvm: ['-Xmx256m'],
       env: {
-        HEIMDALL_PORT: String(PORTS.passerelle), HEIMDALL_ENGINE_URL: engine, HEIMDALL_CLIENTS_ESSAI_TOKEN: token,
-        HEIMDALL_CLIENTS_ESSAI_OPERATIONS: 'summary', HEIMDALL_MAX_TOTAL: '120S', HEIMDALL_MAX_WAIT: '60S', ...env,
+        HEIMDALL_CLIENTS_ESSAI_TOKEN: token, HEIMDALL_CLIENTS_ESSAI_OPERATIONS: 'summary', HEIMDALL_MAX_TOTAL: '120S',
+        HEIMDALL_MAX_WAIT: '60S', ...env,
       },
     });
   } catch {
@@ -168,7 +157,7 @@ function publish(result) {
 async function main() {
   mkdirSync(WORK, { recursive: true });
   const build = gatewayBuild();
-  const { url } = await startEngine();
+  const { url } = await trialEngine();
   const { version } = await json(`${url}/api/version`, undefined, 'GET');
   const { models } = await json(`${url}/api/tags`, undefined, 'GET');
   const base = models.find((item) => item.name === BASE);
@@ -188,7 +177,8 @@ async function main() {
     const passerelle = await callThroughTheGateway(url);
     const replaced = direct.runtime_avec_system.every((run) => run.bravo && !run.alpha);
     publish({
-      tache: 'H-20, 3.2', changement: 'openspec/changes/archive/2026-12-18-strategie-de-prompt', commande: 'node benchmarks/essai-system.mjs',
+      tache: 'H-20, 3.2', changement: 'openspec/changes/archive/2026-12-18-strategie-de-prompt',
+      commande: 'node benchmarks/essai-system.mjs',
       horodatage: new Date().toISOString(),
       versions: { ollama: version, node: process.versions.node },
       passerelle_essayee: build,
@@ -211,12 +201,12 @@ async function main() {
 function gatewayBuild() {
   const gitFile = resolveExecutable('git');
   const git = (...args) => execFileSync(gitFile, args, { cwd: repoDir, encoding: 'utf8' }).trim();
-  const jars = readdirSync(APP_DIR).filter((name) => name.endsWith('.jar'));
-  if (jars.length !== 1) throw new Error(`Un seul jar attendu dans ${APP_DIR} : lancer mvn package`);
+  const jars = readdirSync(GATEWAY_APP_DIR).filter((name) => name.endsWith('.jar'));
+  if (jars.length !== 1) throw new Error(`Un seul jar attendu dans ${GATEWAY_APP_DIR} : lancer mvn package`);
   return {
     commit: git('rev-parse', 'HEAD'),
     arbre_modifie: git('status', '--porcelain', '--', 'prototypes/quarkus-gateway').length > 0,
-    empreinte_jar: createHash('sha256').update(readFileSync(join(APP_DIR, jars[0]))).digest('hex'),
+    empreinte_jar: createHash('sha256').update(readFileSync(join(GATEWAY_APP_DIR, jars[0]))).digest('hex'),
   };
 }
 

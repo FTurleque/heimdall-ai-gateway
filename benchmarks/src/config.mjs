@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { benchDir, sha256 } from './corpus.mjs';
+import { serverTimings } from './timing.mjs';
 
 export const repoDir = join(benchDir, '..');
 export const workDir = join(benchDir, 'work');
@@ -35,7 +36,8 @@ const readOpenAi = (body) => ({
   jetons_sortie: body.usage?.completion_tokens ?? null,
 });
 
-const quarkusJar = 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar';
+/** Jar of the gateway, relative to the repository. */
+export const quarkusJar = 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar';
 
 function quarkus(id, { env, ...definition } = {}) {
   return {
@@ -54,7 +56,7 @@ function quarkus(id, { env, ...definition } = {}) {
     }),
     request: (context, text, token = context.tokens.argos) => ({ path: '/v1/summaries', headers: bearer(token), body: { text } }),
     read: (body, headers) => {
-      const timing = Object.fromEntries([...(headers.get('server-timing') ?? '').matchAll(/(\w+);dur=([\d.]+)/g)].map(([, name, ms]) => [name, Number(ms)]));
+      const timing = serverTimings(headers.get('server-timing'));
       return { texte: body.summary, attente_ms: timing.queue ?? null, fournisseur_ms: timing.engine ?? null };
     },
     ...definition,
@@ -77,7 +79,10 @@ export const candidates = [
       body: {
         model: context.model, stream: false,
         messages: [{ role: 'system', content: context.prompt }, { role: 'user', content: text }],
-        options: { temperature: parameters.temperature, seed: parameters.graine, num_ctx: parameters.contexte_jetons, num_predict: parameters.sortie_jetons },
+        options: {
+          temperature: parameters.temperature, seed: parameters.graine, num_ctx: parameters.contexte_jetons,
+          num_predict: parameters.sortie_jetons,
+        },
       },
     }),
     read: (body) => ({
@@ -99,7 +104,9 @@ export const candidates = [
         CUSTOM_TIKTOKEN_CACHE_DIR: join(repoDir, tokenizerCache), PYTHONUTF8: '1',
       },
     }),
-    request: (context, text, token = context.tokens.argos) => ({ path: '/v1/chat/completions', headers: bearer(token), body: openAiBody(context, text, 'resume-local') }),
+    request: (context, text, token = context.tokens.argos) => ({
+      path: '/v1/chat/completions', headers: bearer(token), body: openAiBody(context, text, 'resume-local'),
+    }),
     read: (body, headers) => {
       const elapsed = Number.parseFloat(headers.get('x-litellm-response-duration-ms'));
       const overhead = Number.parseFloat(headers.get('x-litellm-overhead-duration-ms'));
@@ -108,10 +115,16 @@ export const candidates = [
   },
   {
     id: 'portkey-gateway', version: '1.15.2', port: ports.portkey, ready: '/', files: [portkey],
-    command: () => ({ file: process.execPath, args: [join(repoDir, portkey), '--headless', `--port=${ports.portkey}`], env: { NODE_ENV: 'production' } }),
+    command: () => ({
+      file: process.execPath, args: [join(repoDir, portkey), '--headless', `--port=${ports.portkey}`],
+      env: { NODE_ENV: 'production' },
+    }),
     request: (context, text, token = context.tokens.argos) => ({
       path: '/v1/chat/completions',
-      headers: { ...bearer(token), 'x-portkey-provider': 'ollama', 'x-portkey-custom-host': context.engine, 'x-portkey-request-timeout': '30000' },
+      headers: {
+        ...bearer(token), 'x-portkey-provider': 'ollama', 'x-portkey-custom-host': context.engine,
+        'x-portkey-request-timeout': '30000',
+      },
       body: openAiBody(context, text, context.model),
     }),
     read: (body) => readOpenAi(body),

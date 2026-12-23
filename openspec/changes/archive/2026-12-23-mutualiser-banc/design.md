@@ -32,6 +32,7 @@ Non applicable : l'enchaînement des campagnes ne change pas.
 - **D3 — Garder les deux médianes.** Celle de `docs/benchmarks/m2/essai-reel.mjs` moyenne les deux valeurs centrales, celle de `stats.mjs` prend le rang supérieur. Les confondre changerait des chiffres publiés : les nommer différemment.
 - **D4 — Pas de seuil de longueur outillé.** Chaque étape d'un profil devient une fonction dont le nom dit le rôle. Écarté : un contrôle automatique pour deux fonctions.
 - **D5 — Une sonde en échec rend `erreur` à côté du statut nul**, avec un code ou un nom d'erreur, jamais le corps de la réponse.
+- **D6 — Nommer les hôtes acceptés.** La passerelle du poste accepte la boucle locale et `host.docker.internal`. Écarté : désactiver le contrôle de Quarkus, qui protège du détournement de noms. Le profil Compose vide la liste, car ses voisins emploient le nom `heimdall`.
 
 ## Sécurité et confidentialité
 

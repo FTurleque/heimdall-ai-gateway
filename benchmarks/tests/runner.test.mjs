@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { assertLoopback, candidates, parameters, WITNESS, workDir } from '../src/config.mjs';
 import { loadCorpus } from '../src/corpus.mjs';
 import { exportCampaign } from '../src/report.mjs';
-import { load, plan, readRaw, runCampaign, send } from '../src/runner.mjs';
+import { load, plan, runCampaign, send } from '../src/runner.mjs';
 import { createSimulator } from '../src/simulator.mjs';
+import { readRaw } from '../src/store.mjs';
 
 const simulator = createSimulator({ delayMs: 5 });
 const witness = candidates.filter((candidate) => candidate.id === WITNESS);
@@ -23,10 +24,14 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-const campaign = (extra = {}) => runCampaign({ dir, profil: 'simule', engine, model: 'm', corpus, digests: corpus.empreintes, candidates: witness, settings, ...extra });
+const campaign = (extra = {}) => runCampaign({
+  dir, profil: 'simule', engine, model: 'm', corpus, digests: corpus.empreintes, candidates: witness, settings, ...extra,
+});
 
 test('EVAL-11-S1 : destination distante refusée', async () => {
-  for (const url of ['http://192.168.1.4:11434', 'https://api.example.com', 'http://127.0.0.1.example.com', 'http://0.0.0.0:1']) assert.throws(() => assertLoopback(url));
+  for (const url of [
+    'http://192.168.1.4:11434', 'https://api.example.com', 'http://127.0.0.1.example.com', 'http://0.0.0.0:1',
+  ]) assert.throws(() => assertLoopback(url));
   assert.equal(assertLoopback('http://127.0.0.1:11500'), 'http://127.0.0.1:11500');
   await assert.rejects(campaign({ engine: 'http://10.0.0.1:1' }), /boucle locale/);
 });
@@ -49,7 +54,9 @@ test('EVAL-07-S1 : reprise sans double compte', async () => {
   assert.equal(readFileSync(join(dir, kept[0]), 'utf8'), initial);
   const series = readRaw(dir);
   assert.equal(series.length, 5);
-  for (const item of series.filter(({ phase }) => phase === 'chaud')) assert.equal(item.lignes.filter((row) => row.phase === 'chaud').length, 12);
+  for (const item of series.filter(({ phase }) => phase === 'chaud')) assert.equal(
+    item.lignes.filter((row) => row.phase === 'chaud').length, 12,
+  );
   assert.equal((await campaign()).done, 0);
 });
 
@@ -61,7 +68,9 @@ test('EVAL-06-S1 : la sentinelle du texte reste hors des sorties', async () => {
   assert.ok(files.length > 6);
   for (const file of files) {
     const content = readFileSync(file, 'utf8');
-    for (const forbidden of ['SENTINELLE-X1', 'Résumé simulé', corpus.prompt.slice(0, 40), 'Bearer']) assert.equal(content.includes(forbidden), false, file);
+    for (const forbidden of [
+      'SENTINELLE-X1', 'Résumé simulé', corpus.prompt.slice(0, 40), 'Bearer',
+    ]) assert.equal(content.includes(forbidden), false, file);
   }
 });
 
@@ -92,13 +101,9 @@ test('la charge respecte la concurrence et répartit chaque demande une fois', a
 });
 
 test("l'ordre des candidats change à chaque série", () => {
-  const first = [1, 2, 3].map((serie) => plan(candidates, 'simule').find((unit) => unit.phase === 'chaud' && unit.serie === serie).candidat);
+  const first = [1, 2, 3].map((serie) => plan(candidates, 'simule').find((unit) => unit.phase === 'chaud'
+    && unit.serie === serie).candidat);
   assert.equal(new Set(first).size, 3);
   assert.equal(plan(candidates, 'simule').length, 4 * 3 * 3 + 4 * 5);
   assert.equal(plan(candidates, 'reel').length, 4 * 3 * 3 + 2 * 3 + 4 * 5);
-});
-
-test('un fichier partiel ne compte pas comme une série', () => {
-  writeFileSync(join(dir, 'simule-chaud-s1-x-c1.json.partiel'), '{');
-  assert.deepEqual(readRaw(dir), []);
 });

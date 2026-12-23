@@ -69,6 +69,8 @@ services:
     <<: [*passerelle, *clients]
     environment:
       QUARKUS_HTTP_HOST: "0.0.0.0"
+      # No host list here: neighbours reach the gateway by its service name, and the port is published on loopback only.
+      QUARKUS_HTTP_HOST_VALIDATION_ALLOWED_HOSTS: ""
       HEIMDALL_ENGINE_URL: http://ollama:11434
       HEIMDALL_ENGINE_ALLOWED_HOSTS: ollama
       QUARKUS_CONFIG_LOCATIONS: /run/secrets/clients.properties
@@ -119,6 +121,8 @@ services:
     profiles: ["simulateur"]
     environment:
       QUARKUS_HTTP_HOST: "0.0.0.0"
+      # No host list here: neighbours reach the gateway by its service name, and the port is published on loopback only.
+      QUARKUS_HTTP_HOST_VALIDATION_ALLOWED_HOSTS: ""
       HEIMDALL_ENGINE_URL: http://simulateur:11600
       HEIMDALL_ENGINE_MODEL: simulateur
       HEIMDALL_ENGINE_ALLOWED_HOSTS: simulateur
@@ -133,6 +137,8 @@ services:
     profiles: ["negatif"]
     environment:
       QUARKUS_HTTP_HOST: "0.0.0.0"
+      # No host list here: neighbours reach the gateway by its service name, and the port is published on loopback only.
+      QUARKUS_HTTP_HOST_VALIDATION_ALLOWED_HOSTS: ""
       HEIMDALL_ENGINE_URL: http://ollama:11434
       HEIMDALL_ENGINE_ALLOWED_HOSTS: ollama
     ports: ["127.0.0.1:18087:8085"]
@@ -163,6 +169,8 @@ services:
     profiles: ["negatif"]
     environment:
       QUARKUS_HTTP_HOST: "0.0.0.0"
+      # No host list here: neighbours reach the gateway by its service name, and the port is published on loopback only.
+      QUARKUS_HTTP_HOST_VALIDATION_ALLOWED_HOSTS: ""
       HEIMDALL_ENGINE_URL: http://ollama-cloud-actif:11434
       HEIMDALL_ENGINE_ALLOWED_HOSTS: ollama-cloud-actif
       QUARKUS_CONFIG_LOCATIONS: /run/secrets/clients.properties

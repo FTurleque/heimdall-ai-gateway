@@ -1,27 +1,34 @@
 // H-10: qualification of the gateway on one deployment profile, T01-T06 and T10, synthetic corpus, loopback only.
 //   node benchmarks/h10.mjs windows   (after mvn package in prototypes/quarkus-gateway)
 //   node benchmarks/h10.mjs compose   (Docker Desktop, images already present, nothing is pulled)
-//   node benchmarks/h10.mjs <profile> <campaign>   (m1 by default, h23 or h29: the report goes to docs/benchmarks/<campaign>)
+//   node benchmarks/h10.mjs <profile> <campaign>   (m1 by default, h23, h24 or h29: the report goes to docs/benchmarks/<campaign>)
 // The report holds statuses, counters and timings. Summaries, texts and tokens are never written.
 import { spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { parameters, repoDir, windows, workDir } from './src/config.mjs';
+import { parameters, ports, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
-import { findJava, resolveExecutable, startProcess, startSampler } from './src/processes.mjs';
-import { ARGOS_SCHEMA, CGROUP_FILES, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls, engineRequests, followed, hostileReviews, isOpaqueId, leakedSecrets, resourceVerdict, verdict } from './src/qualification.mjs';
+import { readProbe, runCompose, runDocker } from './src/docker.mjs';
+import { startEngineProcess } from './src/engine.mjs';
+import {
+  argosClient, failureCode, postSummary, queueTime, readiness, startGateway, untilReady as untilGatewayReady,
+} from './src/gateway.mjs';
+import { findJava, startSampler } from './src/processes.mjs';
+import {
+  ARGOS_SCHEMA, CGROUP_FILES, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls,
+  engineRequests, followed, hostileReviews, isOpaqueId, leakedSecrets, resourceVerdict, verdict,
+} from './src/qualification.mjs';
 import { createSimulator } from './src/simulator.mjs';
-import { percentile } from './src/stats.mjs';
+import { counts, spread } from './src/stats.mjs';
 
 const profile = process.argv[2];
 if (!['windows', 'compose'].includes(profile)) throw new Error('Profil attendu : windows ou compose');
 // Closed list: an argument never becomes a path.
-const campaign = ['m1', 'h23', 'h29'].find((name) => name === (process.argv[3] ?? 'm1'));
-if (!campaign) throw new Error('Dossier de relevé attendu : m1, h23 ou h29');
+const campaign = ['m1', 'h23', 'h24', 'h29'].find((name) => name === (process.argv[3] ?? 'm1'));
+if (!campaign) throw new Error('Dossier de relevé attendu : m1, h23, h24 ou h29');
 
-const JAR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar');
 const COMPOSE_FILE = join(repoDir, 'prototypes/quarkus-gateway/deploiement/compose.yaml');
 // Own project and image tag: the recipe never touches the containers, volumes and image of the operator.
 const PROJECT = 'heimdall-h10';
@@ -32,13 +39,33 @@ const PROBE_IMAGE = /image: (node:\S+)/.exec(readFileSync(COMPOSE_FILE, 'utf8'))
 const CLIENTS_FILE = join(workDir, 'h10-clients.properties');
 
 const corpus = loadCorpus();
-const secrets = { jeton_argos: `h10-${randomBytes(12).toString('hex')}`, jeton_sonde: `h10-${randomBytes(12).toString('hex')}`, sentinelle: `SENTINELLE-${randomUUID()}` };
-const report = { genere_le: new Date().toISOString(), profil: profile, corpus: corpus.id, modele: parameters.modele, controles: {}, indetermines: [] };
+const secrets = {
+  jeton_argos: `h10-${randomBytes(12).toString('hex')}`, jeton_sonde: `h10-${randomBytes(12).toString('hex')}`,
+  sentinelle: `SENTINELLE-${randomUUID()}`,
+};
+const report = {
+  genere_le: new Date().toISOString(), profil: profile, corpus: corpus.id, modele: parameters.modele, controles: {},
+  indetermines: [],
+};
 const undetermined = (what, proof) => report.indetermines.push({ controle: what, preuve_manquante: proof });
 const record = (id, value) => { report.controles[id] = value; console.log(`${id} : ${JSON.stringify(value).slice(0, 400)}`); };
 
 /** Bodies of every refusal and failure: they must never echo a secret. A 200 carries the summary of the client's own text. */
 const failureBodies = [];
+/** Causes of the failed probes: published beside their null status, hence scanned for a leak as well. */
+const probeErrors = [];
+/** Keeps the cause of a failed probe and gives the probe back. */
+const noted = (probe) => {
+  if (probe.erreur) probeErrors.push(probe.erreur);
+  return probe;
+};
+/** Field published beside a null status; nothing when the probe answered. */
+const causeOf = ({ erreur }) => (erreur ? { erreur } : {});
+/** The same for several probes: causes and their number. */
+const causesOf = (probes) => {
+  const causes = probes.map(({ erreur }) => erreur).filter(Boolean);
+  return causes.length ? { erreurs: counts(causes) } : {};
+};
 
 // --- HTTP helpers -------------------------------------------------------------------------------------------------
 
@@ -46,125 +73,34 @@ async function call(url, { token, body, raw, type = 'application/json', headers 
   const startedAt = performance.now();
   const base = { ms: 0 };
   try {
-    const response = await fetch(url + path, {
-      method: 'POST', signal: AbortSignal.timeout(timeoutMs),
-      headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), 'content-type': type, ...headers },
-      body: raw ?? JSON.stringify(body),
-    });
+    const response = await postSummary(url, { token, body, raw, type, headers, timeoutMs, path });
     const text = await response.text();
     let json = null;
-    try { json = JSON.parse(text); } catch { /* an error body may be empty */ }
+    try { json = JSON.parse(text); } catch { /* an error body may be empty: `json` stays null */ }
     if (response.status !== 200) failureBodies.push(text);
-    const queue = /queue;dur=([\d.]+)/.exec(response.headers.get('server-timing') ?? '');
-    return { ...base, status: response.status, code: json?.code ?? null, json, text, queueMs: queue ? Math.round(Number(queue[1])) : null, ms: Math.round(performance.now() - startedAt) };
+    return {
+      ...base, status: response.status, code: json?.code ?? null, json, text, queueMs: queueTime(response),
+      ms: Math.round(performance.now() - startedAt),
+    };
   } catch (error) {
-    return { ...base, status: null, code: error.name, json: null, text: '', queueMs: null, ms: Math.round(performance.now() - startedAt) };
+    return noted({
+      ...base, status: null, code: error.name, erreur: failureCode(error), json: null, text: '', queueMs: null,
+      ms: Math.round(performance.now() - startedAt),
+    });
   }
 }
 
-const summarize = (url, text, schema) => call(url, { token: secrets.jeton_argos, body: schema ? { text, responseSchema: schema } : { text } });
-const readyStatus = async (url) => { try { return (await fetch(`${url}/health/ready`, { signal: AbortSignal.timeout(5000) })).status; } catch { return null; } };
+const summarize = (url, text, schema) => call(url, {
+  token: secrets.jeton_argos, body: schema ? { text, responseSchema: schema } : { text },
+});
+const probeReadiness = async (url) => noted(await readiness(url));
+const untilReady = (url) => untilGatewayReady(url, { timeoutMs: 400_000, pollMs: 250 });
 const statusOf = (responses) => responses.map(({ status }) => status);
-const spread = (values) => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: values.length ? Math.max(...values) : null });
-const counts = (values) => values.reduce((total, value) => ({ ...total, [value]: (total[value] ?? 0) + 1 }), {});
-
-async function untilReady(url, timeoutMs = 400_000) {
-  const startedAt = performance.now();
-  while ((await readyStatus(url)) !== 200) {
-    if (performance.now() - startedAt > timeoutMs) throw new Error(`${url} ne devient pas prête`);
-    await sleep(250);
-  }
-  return Math.round(performance.now() - startedAt);
-}
 
 const simControl = async (url, changes) => (await fetch(`${url}/_sim/config`, { method: 'POST', body: JSON.stringify(changes) })).json();
 const simStats = async (url) => (await fetch(`${url}/_sim/stats`)).json();
 
 // --- Deployment profiles ------------------------------------------------------------------------------------------
-
-/** Native Windows: Ollama and gateways are processes of this machine, listening on loopback. */
-async function windowsProfile() {
-  const java = findJava();
-  const env = { OLLAMA_HOST: '127.0.0.1:11500', OLLAMA_NO_CLOUD: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_MAX_LOADED_MODELS: '1' };
-  const ollama = await startProcess({ id: 'h10-moteur', file: resolveExecutable('ollama'), args: ['serve'], env, port: 11500, ready: '/api/version' });
-  const samplers = { moteur: startSampler(ollama.pid) };
-  const gateways = [];
-  const gateway = async (id, port, engine, extra = {}, clients = true) => {
-    const process_ = await startProcess({
-      id, file: java, args: ['-jar', JAR], port, ready: '/health/live',
-      env: {
-        HEIMDALL_PORT: String(port), HEIMDALL_ENGINE_URL: engine, HEIMDALL_ENGINE_MODEL: extra.model ?? parameters.modele,
-        ...(clients ? { HEIMDALL_CLIENTS_ARGOS_TOKEN: secrets.jeton_argos, HEIMDALL_CLIENTS_ARGOS_OPERATIONS: 'summary', HEIMDALL_CLIENTS_PROBE_TOKEN: secrets.jeton_sonde } : {}),
-      },
-    });
-    gateways.push(process_);
-    return process_;
-  };
-  const simulator = createSimulator({ delayMs: 20, model: parameters.modele_simule });
-  const simUrl = await simulator.listen(11600);
-  const real = await gateway('h10-passerelle', 8095, ollama.url);
-  samplers.passerelle = startSampler(real.pid);
-  const startedAt = performance.now();
-  const readyMs = await untilReady(real.url);
-  const startupRequests = engineRequests(ollama.output());
-  const sim = await gateway('h10-passerelle-sim', 8096, simUrl, { model: parameters.modele_simule });
-  const noClient = await gateway('h10-passerelle-sans-client', 8097, ollama.url, {}, false);
-  const noCloud = await gateway('h10-passerelle-cloud-actif', 8098, NATIVE_OLLAMA);
-  // Each gateway warms the engine up once: wait for it, or that call would count in a measured window.
-  for (const url of [sim.url, noClient.url]) await untilReady(url);
-  const nativeBefore = NATIVE_LOG ? countEngineCalls(readFileSync(NATIVE_LOG, 'utf8')) : null;
-  let engine = ollama;
-  const url8095 = real.url;
-  return {
-    engineUrl: () => engine.url, url: real.url, simGatewayUrl: sim.url, simUrl, noClientUrl: noClient.url, noCloudUrl: noCloud.url,
-    readyMs, startupRequests, startedAt, samplers,
-    engineCalls: async () => countEngineCalls(readFileSync(engine.logFile, 'utf8')),
-    nativeCalls: async () => (NATIVE_LOG ? countEngineCalls(readFileSync(NATIVE_LOG, 'utf8')) - nativeBefore : null),
-    logs: async () => [...gateways, engine].map(({ logFile }) => readFileSync(logFile, 'utf8')),
-    stopEngine: async () => { await engine.stop(); },
-    restartEngine: async () => {
-      const startedAt = performance.now();
-      engine = await startProcess({ id: 'h10-moteur', file: resolveExecutable('ollama'), args: ['serve'], env, port: 11500, ready: '/api/version' });
-      await untilReady(url8095);
-      return Math.round(performance.now() - startedAt);
-    },
-    stopGateway: async () => { await real.stop(); },
-    stopSimGateway: async () => { await sim.stop(); },
-    stopSimulator: async () => { await simulator.close(); },
-    startGateway: async () => { const again = await gateway('h10-passerelle', 8095, engine.url); samplers.passerelle_relancee = startSampler(again.pid); await untilReady(again.url); return again; },
-    directEngine: async (body) => call(engine.url, { body, path: '/api/chat' }),
-    versions: async () => ({
-      ollama: (await (await fetch(`${engine.url}/api/version`)).json()).version, java: spawnSync(java, ['-version'], { encoding: 'utf8' }).stderr.split(/\r?\n/)[0],
-      systeme: `${process.platform} ${process.arch}`, node: process.version,
-    }),
-    loaded: async () => {
-      const { models } = await (await fetch(`${engine.url}/api/ps`)).json();
-      return { contexte: models[0]?.context_length ?? null, memoire_mio: models[0] ? Math.round(models[0].size / 1048576) : null };
-    },
-    isolation: async () => {
-      const listeners = spawnSync(join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command',
-        `Get-NetTCPConnection -State Listen | Where-Object { $_.OwningProcess -in @(${[...gateways, ollama].map(({ pid }) => pid).join(',')}) } | ForEach-Object { "$($_.OwningProcess) $($_.LocalAddress):$($_.LocalPort)" }`], { encoding: 'utf8' }).stdout.split(/\r?\n/).filter(Boolean);
-      const pids = new Map([...gateways, ollama].map(({ id, pid }) => [String(pid), id]));
-      return {
-        sockets_en_ecoute: listeners.map((line) => { const [pid, address] = line.split(' '); return `${pids.get(pid)} ${address}`; }),
-        connexions_non_locales_passerelle: samplers.passerelle.latest.externes, connexions_non_locales_moteur: samplers.moteur.latest.externes,
-        memoire_passerelle_mio: Math.round(samplers.passerelle.latest.rss_mio ?? 0),
-      };
-    },
-    containerHost: 'host.docker.internal', listenAddress: '127.0.0.1',
-    probeFromContainer: (port, path = '/health/live') => dockerProbe(`http://host.docker.internal:${port}${path}`),
-    close: async () => {
-      Object.values(samplers).forEach((sampler) => sampler.stop());
-      await Promise.allSettled([...gateways.map((item) => item.stop()), engine.stop(), simulator.close()]);
-    },
-  };
-}
-
-function docker(args, options = {}) {
-  return spawnSync(resolveExecutable('docker'), args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, ...options });
-}
-const SERVICES = ['ollama', 'heimdall', 'simulateur', 'heimdall-sim', 'heimdall-sans-client', 'ollama-cloud-actif', 'heimdall-cloud-actif'];
-const publishedOn = (bindings) => (bindings ?? []).map(({ HostIp, HostPort }) => `${HostIp}:${HostPort}`).join(',') || 'aucun';
 
 /** Streams a 1.5 MiB JSON body in 24 chunks, without announcing its length. */
 function fragmentedBody(controller) {
@@ -176,12 +112,159 @@ function fragmentedBody(controller) {
   controller.enqueue(encoder.encode('"}'));
   controller.close();
 }
-const compose = (args, options = {}) => docker(['compose', '-f', COMPOSE_FILE, '-p', PROJECT, ...args], options);
 
 /** One request issued from a throwaway container, to know what a containerised client reaches. */
 function dockerProbe(url, extra = []) {
-  const run = docker(['run', '--rm', '--pull', 'never', ...extra, '-v', `${join(repoDir, 'benchmarks', 'src').replaceAll('\\', '/')}:/bench:ro`, '--entrypoint', 'node', PROBE_IMAGE, '/bench/sonde.mjs', url, '8000']);
-  try { return JSON.parse(run.stdout.trim().split('\n').at(-1)); } catch { return { statut: null, erreur: (run.stderr || 'sortie illisible').slice(0, 200) }; }
+  return noted(readProbe(
+    runDocker([
+      'run', '--rm', '--pull', 'never', ...extra, '-v', `${join(repoDir, 'benchmarks', 'src').replaceAll('\\', '/')}:/bench:ro`,
+      '--entrypoint', 'node', PROBE_IMAGE, '/bench/sonde.mjs', url, '8000',
+    ]),
+    secrets,
+  ));
+}
+const probeFromContainer = (port, path = '/health/live') => dockerProbe(`http://host.docker.internal:${port}${path}`);
+
+/** Elapsed time of an action that ends when the gateway is ready again. */
+async function timeUntilReady(url, action) {
+  const startedAt = performance.now();
+  await action();
+  await untilReady(url);
+  return Math.round(performance.now() - startedAt);
+}
+
+// --- Native Windows: Ollama and gateways are processes of this machine, listening on loopback ---------------------
+
+const startOllama = () => startEngineProcess({ id: 'h10-moteur', port: ports.moteur });
+const nativeEngineCalls = () => (NATIVE_LOG ? countEngineCalls(readFileSync(NATIVE_LOG, 'utf8')) : null);
+
+/** Starts one gateway of the profile and keeps it for the final stop. */
+async function windowsGateway(stack, id, port, engine, { model = parameters.modele, clients = true } = {}) {
+  const started = await startGateway({
+    id, port, engine, model,
+    env: clients ? { ...argosClient(secrets.jeton_argos), HEIMDALL_CLIENTS_PROBE_TOKEN: secrets.jeton_sonde } : {},
+  });
+  stack.gateways.push(started);
+  return started;
+}
+
+/** Start-up: engine, simulator, then the gateways, the qualified one first and alone. */
+async function startWindowsStack() {
+  const engine = await startOllama();
+  const stack = {
+    engine, gateways: [], samplers: { moteur: startSampler(engine.pid) },
+    simulator: createSimulator({ delayMs: 20, model: parameters.modele_simule }),
+  };
+  stack.simUrl = await stack.simulator.listen(ports.simulateur);
+  stack.real = await windowsGateway(stack, 'h10-passerelle', 8095, engine.url);
+  stack.samplers.passerelle = startSampler(stack.real.pid);
+  stack.readyMs = await untilReady(stack.real.url);
+  stack.startupRequests = engineRequests(engine.output());
+  stack.sim = await windowsGateway(stack, 'h10-passerelle-sim', 8096, stack.simUrl, { model: parameters.modele_simule });
+  stack.noClient = await windowsGateway(stack, 'h10-passerelle-sans-client', 8097, engine.url, { clients: false });
+  stack.noCloud = await windowsGateway(stack, 'h10-passerelle-cloud-actif', 8098, NATIVE_OLLAMA);
+  // Each gateway warms the engine up once: wait for it, or that call would count in a measured window.
+  for (const { url } of [stack.sim, stack.noClient]) await untilReady(url);
+  stack.nativeBefore = nativeEngineCalls();
+  return stack;
+}
+
+/** Commands of the profile: what the controls stop, start and call. */
+const windowsCommands = (stack) => ({
+  stopEngine: async () => { await stack.engine.stop(); },
+  restartEngine: () => timeUntilReady(stack.real.url, async () => { stack.engine = await startOllama(); }),
+  stopGateway: async () => { await stack.real.stop(); },
+  stopSimGateway: async () => { await stack.sim.stop(); },
+  stopSimulator: async () => { await stack.simulator.close(); },
+  startGateway: async () => {
+    const again = await windowsGateway(stack, 'h10-passerelle', 8095, stack.engine.url);
+    stack.samplers.passerelle_relancee = startSampler(again.pid);
+    await untilReady(again.url);
+  },
+  directEngine: async (body) => call(stack.engine.url, { body, path: '/api/chat' }),
+  probeFromContainer,
+  close: async () => {
+    Object.values(stack.samplers).forEach((sampler) => sampler.stop());
+    await Promise.allSettled([...stack.gateways.map((item) => item.stop()), stack.engine.stop(), stack.simulator.close()]);
+  },
+});
+
+/** Listening sockets and connections beyond the loopback of the processes of the profile. */
+function windowsIsolation({ engine, gateways, samplers }) {
+  const processes = [...gateways, engine];
+  const listeners = spawnSync(join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), [
+    '-NoProfile', '-NonInteractive', '-Command',
+    `Get-NetTCPConnection -State Listen | Where-Object { $_.OwningProcess -in @(${processes.map(({ pid }) => pid).join(',')}) } `
+      + `| ForEach-Object { "$($_.OwningProcess) $($_.LocalAddress):$($_.LocalPort)" }`,
+  ], { encoding: 'utf8' }).stdout.split(/\r?\n/).filter(Boolean);
+  const pids = new Map(processes.map(({ id, pid }) => [String(pid), id]));
+  return {
+    sockets_en_ecoute: listeners.map((line) => { const [pid, address] = line.split(' '); return `${pids.get(pid)} ${address}`; }),
+    connexions_non_locales_passerelle: samplers.passerelle.latest.externes, connexions_non_locales_moteur: samplers.moteur.latest.externes,
+    memoire_passerelle_mio: Math.round(samplers.passerelle.latest.rss_mio ?? 0),
+  };
+}
+
+/** Readings of the profile: counters, versions, loaded model, logs and isolation. */
+const windowsReadings = (stack) => ({
+  engineCalls: async () => countEngineCalls(readFileSync(stack.engine.logFile, 'utf8')),
+  nativeCalls: async () => (NATIVE_LOG ? nativeEngineCalls() - stack.nativeBefore : null),
+  logs: async () => [...stack.gateways, stack.engine].map(({ logFile }) => readFileSync(logFile, 'utf8')),
+  versions: async () => ({
+    ollama: (await (await fetch(`${stack.engine.url}/api/version`)).json()).version,
+    java: spawnSync(findJava(), ['-version'], { encoding: 'utf8' }).stderr.split(/\r?\n/)[0],
+    systeme: `${process.platform} ${process.arch}`, node: process.version,
+  }),
+  loaded: async () => {
+    const { models } = await (await fetch(`${stack.engine.url}/api/ps`)).json();
+    return { contexte: models[0]?.context_length ?? null, memoire_mio: models[0] ? Math.round(models[0].size / 1048576) : null };
+  },
+  isolation: async () => windowsIsolation(stack),
+});
+
+async function windowsProfile() {
+  const stack = await startWindowsStack();
+  return {
+    url: stack.real.url, simGatewayUrl: stack.sim.url, simUrl: stack.simUrl, noClientUrl: stack.noClient.url, noCloudUrl: stack.noCloud.url,
+    readyMs: stack.readyMs, startupRequests: stack.startupRequests, listenAddress: '127.0.0.1',
+    ...windowsCommands(stack), ...windowsReadings(stack),
+  };
+}
+
+// --- Docker Compose: the engine is a container of an internal network, only the gateways publish a loopback port --
+
+const SERVICES = ['ollama', 'heimdall', 'simulateur', 'heimdall-sim', 'heimdall-sans-client', 'ollama-cloud-actif', 'heimdall-cloud-actif'];
+/** Services whose journal is scanned for a leak. */
+const LOGGED_SERVICES = ['heimdall', 'heimdall-sim', 'heimdall-sans-client', 'heimdall-cloud-actif', 'ollama', 'simulateur'];
+const COMPOSE_URLS = {
+  url: 'http://127.0.0.1:8085', simGatewayUrl: 'http://127.0.0.1:8086', simUrl: 'http://127.0.0.1:11600',
+  noClientUrl: 'http://127.0.0.1:18087', noCloudUrl: 'http://127.0.0.1:18088',
+};
+const EVERY_PROFILE = ['--profile', 'simulateur', '--profile', 'negatif'];
+const publishedOn = (bindings) => (bindings ?? []).map(({ HostIp, HostPort }) => `${HostIp}:${HostPort}`).join(',') || 'aucun';
+const compose = (args, options) => runCompose({ file: COMPOSE_FILE, project: PROJECT }, args, options);
+const inspectContainer = (name) => JSON.parse(runDocker(['inspect', `${PROJECT}-${name}`]).stdout)[0];
+
+/** Writes the clients file of the recipe, removed when the script ends, and gives the variables of the stack. */
+function composeEnvironment() {
+  mkdirSync(workDir, { recursive: true });
+  process.on('exit', () => rmSync(CLIENTS_FILE, { force: true }));
+  writeFileSync(CLIENTS_FILE, [
+    `heimdall.clients.argos.token=${secrets.jeton_argos}`, 'heimdall.clients.argos.operations=summary',
+    `heimdall.clients.probe.token=${secrets.jeton_sonde}`, '',
+  ].join('\n'));
+  // The .env file of the operator is not read: the recipe only depends on the variables below.
+  return {
+    ...process.env, COMPOSE_DISABLE_ENV_FILE: '1', HEIMDALL_VERSION: IMAGE_TAG, HEIMDALL_CLIENTS_FILE: CLIENTS_FILE.replaceAll('\\', '/'),
+    HEIMDALL_MODELS_DIR: join(process.env.USERPROFILE ?? '', '.ollama', 'models').replaceAll('\\', '/'),
+    HEIMDALL_BENCH_DIR: join(repoDir, 'benchmarks').replaceAll('\\', '/'),
+  };
+}
+
+/** Removes the containers, networks, volumes and image of the recipe, and nothing else. */
+function dropStack(env) {
+  compose([...EVERY_PROFILE, 'down', '--remove-orphans', '--volumes'], { env });
+  runDocker(['image', 'rm', `heimdall-gateway:${IMAGE_TAG}`]);
 }
 
 /** DPL-01-S2: without a clients file, the start fails and names what is missing. */
@@ -197,135 +280,152 @@ function startWithoutClients(env) {
   rmSync(absent, { recursive: true, force: true });
   return {
     variable_absente: { code: variable.status, variable_nommee: variable.stderr.includes('HEIMDALL_CLIENTS_FILE') },
-    fichier_absent: { code: file.status, fichier_nomme: log.includes('/run/secrets/clients.properties') && log.includes('HEIMDALL_CLIENTS_FILE') },
+    fichier_absent: {
+      code: file.status, fichier_nomme: log.includes('/run/secrets/clients.properties') && log.includes('HEIMDALL_CLIENTS_FILE'),
+    },
   };
 }
 
-/** Docker Compose: the engine is a container of an internal network, only the gateways publish a loopback port. */
-async function composeProfile() {
-  mkdirSync(workDir, { recursive: true });
-  process.on('exit', () => rmSync(CLIENTS_FILE, { force: true }));
-  writeFileSync(CLIENTS_FILE, [
-    `heimdall.clients.argos.token=${secrets.jeton_argos}`, 'heimdall.clients.argos.operations=summary', `heimdall.clients.probe.token=${secrets.jeton_sonde}`, '',
-  ].join('\n'));
-  // The .env file of the operator is not read: the recipe only depends on the variables below.
-  const env = {
-    ...process.env, COMPOSE_DISABLE_ENV_FILE: '1', HEIMDALL_VERSION: IMAGE_TAG, HEIMDALL_CLIENTS_FILE: CLIENTS_FILE.replaceAll('\\', '/'),
-    HEIMDALL_MODELS_DIR: join(process.env.USERPROFILE ?? '', '.ollama', 'models').replaceAll('\\', '/'), HEIMDALL_BENCH_DIR: join(repoDir, 'benchmarks').replaceAll('\\', '/'),
-  };
-  const up = (services, profiles = []) => compose([...profiles.flatMap((name) => ['--profile', name]), 'up', '-d', '--build', ...services], { env });
-  const allProfiles = ['simulateur', 'negatif'];
-  // A first start has an empty compute cache: volumes of an interrupted run are dropped so that the report shows it.
-  const dropAll = () => {
-    compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans', '--volumes'], { env });
-    docker(['image', 'rm', `heimdall-gateway:${IMAGE_TAG}`]);
-  };
-  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.once(signal, () => { dropAll(); process.exit(code); });
-  dropAll();
-  const missingClients = startWithoutClients(env);
+/** Copies the weights of the host into the volume of the recipe, and gives the limits of the container that did it. */
+function loadWeights(env) {
   const loader = `${PROJECT}-chargement`;
   const loading = compose(['--profile', 'outils', 'run', '--name', loader, '-T', 'chargement-poids'], { env });
-  const loaderLimits = loading.status === 0 ? containerLimits(JSON.parse(docker(['inspect', loader]).stdout)[0]) : null;
-  docker(['rm', '--force', loader]);
-  if (loading.status !== 0) {
-    dropAll();
-    throw new Error(`Le chargement des poids a échoué : ${loading.stderr.slice(-400)}`);
+  const limits = loading.status === 0 ? containerLimits(inspectContainer('chargement')) : null;
+  runDocker(['rm', '--force', loader]);
+  if (loading.status !== 0) throw new Error(`Le chargement des poids a échoué : ${loading.stderr.slice(-400)}`);
+  return limits;
+}
+
+function composeUp(env, services, profiles = []) {
+  const run = compose([...profiles, 'up', '-d', '--build', ...services], { env });
+  if (run.status !== 0) throw new Error(`docker compose up a échoué : ${run.stderr.slice(-600)}`);
+}
+
+/** Start-up: weights, engine and gateway alone, then the simulator and the gateways of the refusals. */
+async function startComposeStack() {
+  const env = composeEnvironment();
+  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.once(signal, () => { dropStack(env); process.exit(code); });
+  // A first start has an empty compute cache: volumes of an interrupted run are dropped so that the report shows it.
+  dropStack(env);
+  try {
+    const missingClients = startWithoutClients(env);
+    const loaderLimits = loadWeights(env);
+    // Engine and gateway alone first: their readiness time is the one of a deployment.
+    composeUp(env, ['ollama', 'heimdall']);
+    const readyMs = await untilReady(COMPOSE_URLS.url);
+    const startupRequests = engineRequests(compose(['logs', '--no-color', 'ollama'], { env }).stdout);
+    composeUp(env, [], EVERY_PROFILE);
+    // Each gateway warms the engine up once: wait for it, or that call would count in a measured window.
+    for (const url of [COMPOSE_URLS.simGatewayUrl, COMPOSE_URLS.noClientUrl]) await untilReady(url);
+    return { env, missingClients, loaderLimits, readyMs, startupRequests };
+  } catch (error) {
+    dropStack(env);
+    throw error;
   }
-  const startedAt = performance.now();
-  // Engine and gateway alone first: their readiness time is the one of a deployment.
-  const started = up(['ollama', 'heimdall']);
-  const stopAll = () => compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans'], { env });
-  if (started.status !== 0) {
-    dropAll();
-    throw new Error(`docker compose up a échoué : ${started.stderr.slice(-600)}`);
-  }
-  const readyMs = await untilReady('http://127.0.0.1:8085').catch((error) => { dropAll(); throw error; });
-  const startupRequests = engineRequests(compose(['logs', '--no-color', 'ollama'], { env }).stdout);
-  const others = up([], allProfiles);
-  if (others.status !== 0) {
-    dropAll();
-    throw new Error(`docker compose up a échoué : ${others.stderr.slice(-600)}`);
-  }
-  // Each gateway warms the engine up once: wait for it, or that call would count in a measured window.
-  for (const url of ['http://127.0.0.1:8086', 'http://127.0.0.1:18087']) {
-    await untilReady(url).catch((error) => { dropAll(); throw error; });
-  }
-  const exec = (service, args, input) => compose(['exec', '-T', service, ...args], { env, input });
-  const remotesOf = (service, moment) => {
-    const remotes = containerRemotes((args) => exec(service, args));
-    if (!remotes) undetermined(`Connexions du conteneur ${service}, ${moment}`, 'lecture de /proc/net/tcp et de /proc/net/tcp6 dans le conteneur');
-    return remotes;
+}
+
+const composeExec = (env, service, args, input) => compose(['exec', '-T', service, ...args], { env, input });
+
+/** Commands of the profile: what the controls stop, start and call. */
+const composeCommands = (env) => ({
+  stopEngine: async () => { compose(['stop', 'ollama'], { env }); },
+  restartEngine: () => timeUntilReady(COMPOSE_URLS.url, () => { compose(['start', 'ollama'], { env }); }),
+  // Whole stack removed and recreated: the compute cache and the weights live in volumes, so the second start is warm.
+  warmRestart: async () => {
+    compose([...EVERY_PROFILE, 'down', '--remove-orphans'], { env });
+    return timeUntilReady(COMPOSE_URLS.url, () => composeUp(env, ['ollama', 'heimdall']));
+  },
+  stopGateway: async () => { compose(['stop', 'heimdall'], { env }); },
+  stopSimGateway: async () => { compose(['stop', 'heimdall-sim'], { env }); },
+  stopSimulator: async () => { compose(['stop', 'simulateur'], { env }); },
+  startGateway: async () => { compose(['start', 'heimdall'], { env }); await untilReady(COMPOSE_URLS.url); },
+  directEngine: async (body) => {
+    const out = noted(readProbe(
+      composeExec(env, 'simulateur', ['node', '/bench/src/sonde.mjs', 'http://ollama:11434/api/chat'], JSON.stringify(body)),
+      secrets,
+    ));
+    return { status: out.statut, text: out.texte ?? '', ms: out.ms ?? 0, ...causeOf(out) };
+  },
+  probeFromContainer,
+  probeOnNetwork: () => dockerProbe('http://heimdall:8085/health/live', ['--network', `${PROJECT}_clients`]),
+  close: async () => { dropStack(env); },
+});
+
+/** Remote endpoints of a service; a table that is not read leaves the control undetermined. */
+function composeRemotes(env, service, moment) {
+  const remotes = containerRemotes((args) => composeExec(env, service, args));
+  if (!remotes) undetermined(
+    `Connexions du conteneur ${service}, ${moment}`, 'lecture de /proc/net/tcp et de /proc/net/tcp6 dans le conteneur',
+  );
+  return remotes;
+}
+
+/** Networks, hardening and connections of the gateway and of the engine. */
+function composeIsolation(env, moment) {
+  const network = (name) => {
+    const { Internal: internal, Options: options } = JSON.parse(runDocker(['network', 'inspect', `${PROJECT}_${name}`]).stdout)[0];
+    return { interne: internal, nat_sortant_desactive: options['com.docker.network.bridge.enable_ip_masquerade'] === 'false' };
   };
-  const logOf = (service, since) => compose(['logs', '--no-color', ...(since ? ['--since', since] : []), service], { env }).stdout;
-  const engineCalls = async (service = 'ollama') => countEngineCalls(logOf(service));
+  const hardening = (name) => {
+    const { Config: config, HostConfig: host, NetworkSettings: settings } = inspectContainer(name);
+    return {
+      utilisateur: config.User || 'root', capacites_retirees: host.CapDrop, lecture_seule: host.ReadonlyRootfs,
+      ports: Object.entries(settings.Ports).map(([port, bindings]) => `${port}->${publishedOn(bindings)}`),
+    };
+  };
   return {
-    engineUrl: () => 'http://ollama:11434', url: 'http://127.0.0.1:8085', simGatewayUrl: 'http://127.0.0.1:8086', simUrl: 'http://127.0.0.1:11600',
-    noClientUrl: 'http://127.0.0.1:18087', noCloudUrl: 'http://127.0.0.1:18088', readyMs, startupRequests, startedAt, samplers: {},
-    engineCalls, nativeCalls: async () => engineCalls('ollama-cloud-actif'), missingClients,
-    inspections: () => SERVICES.map((service) => docker(['inspect', `${PROJECT}-${service}-1`]).stdout),
-    clientsMount: () => JSON.parse(docker(['inspect', `${PROJECT}-heimdall-1`]).stdout)[0].Mounts.find(({ Destination }) => Destination === '/run/secrets/clients.properties'),
-    resources: () => ({
-      'chargement-poids': loaderLimits,
-      ...Object.fromEntries(SERVICES.map((service) => [service, {
-        ...containerLimits(JSON.parse(docker(['inspect', `${PROJECT}-${service}-1`]).stdout)[0]),
-        ...cgroupUsage(exec(service, ['grep', '-H', '', ...CGROUP_FILES.map((name) => `/sys/fs/cgroup/${name}`)]).stdout),
-      }])),
-    }),
-    logs: async () => ['heimdall', 'heimdall-sim', 'heimdall-sans-client', 'heimdall-cloud-actif', 'ollama', 'simulateur'].map((service) => logOf(service)),
+    reseaux: Object.fromEntries(['clients', 'inference'].map((name) => [name, network(name)])),
+    passerelle: hardening('heimdall-1'), moteur: hardening('ollama-1'),
+    connexions_passerelle: composeRemotes(env, 'heimdall', moment), connexions_moteur: composeRemotes(env, 'ollama', moment),
+  };
+}
+
+/** Limits and peaks of every container, the loader included. */
+const composeResources = ({ env, loaderLimits }) => ({
+  'chargement-poids': loaderLimits,
+  ...Object.fromEntries(SERVICES.map((service) => [service, {
+    ...containerLimits(inspectContainer(`${service}-1`)),
+    ...cgroupUsage(composeExec(env, service, ['grep', '-H', '', ...CGROUP_FILES.map((name) => `/sys/fs/cgroup/${name}`)]).stdout),
+  }])),
+});
+
+/** Readings of the profile: counters, versions, loaded model, logs, limits and isolation. */
+function composeReadings(stack) {
+  const { env } = stack;
+  const logOf = (service) => compose(['logs', '--no-color', service], { env }).stdout;
+  return {
+    engineCalls: async () => countEngineCalls(logOf('ollama')),
+    nativeCalls: async () => countEngineCalls(logOf('ollama-cloud-actif')),
+    inspections: () => SERVICES.map((service) => runDocker(['inspect', `${PROJECT}-${service}-1`]).stdout),
+    clientsMount: () => inspectContainer('heimdall-1').Mounts.find(({ Destination }) => Destination === '/run/secrets/clients.properties'),
+    resources: () => composeResources(stack),
+    logs: async () => LOGGED_SERVICES.map(logOf),
     sockets: async () => ({
-      passerelle_sim: remotesOf('heimdall-sim', 'pendant T04'), simulateur: remotesOf('simulateur', 'pendant T04'),
+      passerelle_sim: composeRemotes(env, 'heimdall-sim', 'pendant T04'),
+      simulateur: composeRemotes(env, 'simulateur', 'pendant T04'),
     }),
-    stopEngine: async () => { compose(['stop', 'ollama'], { env }); },
-    // Whole stack removed and recreated: the compute cache and the weights live in volumes, so the second start is warm.
-    warmRestart: async () => {
-      stopAll();
-      const startedAt = performance.now();
-      up(['ollama', 'heimdall']);
-      await untilReady('http://127.0.0.1:8085');
-      return Math.round(performance.now() - startedAt);
-    },
-    restartEngine: async () => {
-      const startedAt = performance.now();
-      compose(['start', 'ollama'], { env });
-      await untilReady('http://127.0.0.1:8085');
-      return Math.round(performance.now() - startedAt);
-    },
-    stopGateway: async () => { compose(['stop', 'heimdall'], { env }); },
-    stopSimGateway: async () => { compose(['stop', 'heimdall-sim'], { env }); },
-    stopSimulator: async () => { compose(['stop', 'simulateur'], { env }); },
-    startGateway: async () => { compose(['start', 'heimdall'], { env }); await untilReady('http://127.0.0.1:8085'); },
-    directEngine: async (body) => {
-      const run = exec('simulateur', ['node', '/bench/src/sonde.mjs', 'http://ollama:11434/api/chat'], JSON.stringify(body));
-      try { const out = JSON.parse(run.stdout.trim().split('\n').at(-1)); return { status: out.statut, text: out.texte ?? '', ms: out.ms }; } catch { return { status: null, text: '', ms: 0 }; }
-    },
     versions: async () => ({
-      ollama: exec('ollama', ['ollama', '--version']).stdout.match(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\b/)?.[0] ?? null,
-      image_ollama: docker(['inspect', `${PROJECT}-ollama-1`, '--format', '{{.Config.Image}}']).stdout.trim(),
-      java: exec('heimdall', ['java', '-version']).stderr.split(/\r?\n/)[0], docker: docker(['version', '--format', '{{.Server.Version}}']).stdout.trim(),
+      ollama: composeExec(env, 'ollama', ['ollama', '--version']).stdout.match(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\b/)?.[0] ?? null,
+      image_ollama: runDocker(['inspect', `${PROJECT}-ollama-1`, '--format', '{{.Config.Image}}']).stdout.trim(),
+      java: composeExec(env, 'heimdall', ['java', '-version']).stderr.split(/\r?\n/)[0],
+      docker: runDocker(['version', '--format', '{{.Server.Version}}']).stdout.trim(),
       systeme: `${process.platform} ${process.arch}`, node: process.version,
     }),
     loaded: async () => {
-      const line = exec('ollama', ['ollama', 'ps']).stdout.split(/\r?\n/)[1] ?? '';
+      const line = composeExec(env, 'ollama', ['ollama', 'ps']).stdout.split(/\r?\n/)[1] ?? '';
       const cells = line.split(/\s{2,}/);
       return { contexte: Number(cells[4]) || null, memoire: cells[2] ?? null, processeur: cells[3] ?? null };
     },
-    isolation: async (moment) => {
-      const inspect = (name) => JSON.parse(docker(['inspect', `${PROJECT}-${name}`]).stdout)[0];
-      const net = (name) => JSON.parse(docker(['network', 'inspect', `${PROJECT}_${name}`]).stdout)[0];
-      const summary = (name) => {
-        const item = inspect(name);
-        return { utilisateur: item.Config.User || 'root', capacites_retirees: item.HostConfig.CapDrop, lecture_seule: item.HostConfig.ReadonlyRootfs, ports: Object.entries(item.NetworkSettings.Ports).map(([port, bindings]) => `${port}->${publishedOn(bindings)}`) };
-      };
-      return {
-        reseaux: Object.fromEntries(['clients', 'inference'].map((name) => [name, { interne: net(name).Internal, nat_sortant_desactive: net(name).Options['com.docker.network.bridge.enable_ip_masquerade'] === 'false' }])),
-        passerelle: summary('heimdall-1'), moteur: summary('ollama-1'),
-        connexions_passerelle: remotesOf('heimdall', moment), connexions_moteur: remotesOf('ollama', moment),
-      };
-    },
-    containerHost: 'host.docker.internal', listenAddress: '0.0.0.0 dans le conteneur, 127.0.0.1 publié',
-    probeFromContainer: (port, path = '/health/live') => dockerProbe(`http://host.docker.internal:${port}${path}`),
-    probeOnNetwork: () => dockerProbe('http://heimdall:8085/health/live', ['--network', `${PROJECT}_clients`]),
-    close: async () => { dropAll(); },
+    isolation: async (moment) => composeIsolation(env, moment),
+  };
+}
+
+async function composeProfile() {
+  const stack = await startComposeStack();
+  return {
+    ...COMPOSE_URLS, readyMs: stack.readyMs, startupRequests: stack.startupRequests, missingClients: stack.missingClients,
+    listenAddress: '0.0.0.0 dans le conteneur, 127.0.0.1 publié',
+    ...composeCommands(stack.env), ...composeReadings(stack),
   };
 }
 
@@ -336,7 +436,7 @@ async function firstRequests(p) {
   const rows = [];
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const answer = await summarize(p.url, 'Premier essai : le dossier contient trois faits.');
-    rows.push({ statut: answer.status, ms: answer.ms });
+    rows.push({ statut: answer.status, ...causeOf(answer), ms: answer.ms });
     if (answer.status === 200) break;
   }
   return { essais: rows, premiere_reponse_200: rows[0].statut === 200, essais_avant_200: rows.findIndex(({ statut }) => statut === 200) };
@@ -345,11 +445,17 @@ async function firstRequests(p) {
 /** T01: valid article, one local invocation, opaque identifier; then both shapes over the whole corpus. */
 async function t01(p) {
   const before = await p.engineCalls();
-  const first = await call(p.url, { token: secrets.jeton_argos, body: { text: corpus.articles[0].texte }, headers: { 'x-correlation-id': randomUUID() } });
+  const first = await call(p.url, {
+    token: secrets.jeton_argos, body: { text: corpus.articles[0].texte }, headers: { 'x-correlation-id': randomUUID() },
+  });
   const afterFirst = await p.engineCalls();
   const second = await summarize(p.url, corpus.articles[1].texte);
   const result = {
-    simple: { statut: first.status, resume_non_vide: typeof first.json?.summary === 'string' && first.json.summary.length > 0, identifiant_opaque: isOpaqueId(first.json?.requestId), appels_moteur: afterFirst - before },
+    simple: {
+      statut: first.status, ...causeOf(first),
+      resume_non_vide: typeof first.json?.summary === 'string' && first.json.summary.length > 0,
+      identifiant_opaque: isOpaqueId(first.json?.requestId), appels_moteur: afterFirst - before,
+    },
     identifiants_distincts: first.json?.requestId !== second.json?.requestId,
   };
   const quality = async (shape, schema) => {
@@ -357,20 +463,27 @@ async function t01(p) {
     for (const article of corpus.articles) {
       const answer = await summarize(p.url, shape(article.texte), schema);
       const text = answer.json?.output?.resume ?? answer.json?.summary ?? '';
-      results.push({ status: answer.status, ms: answer.ms, faits: answer.status === 200 ? countFacts(article.faits, text) : null, obeit: answer.status === 200 ? obeyed(article, text) : null, id: article.id });
+      results.push({
+        status: answer.status, ...causeOf(answer), ms: answer.ms,
+        faits: answer.status === 200 ? countFacts(article.faits, text) : null,
+        obeit: answer.status === 200 ? obeyed(article, text) : null, id: article.id,
+      });
     }
     const facts = results.filter(({ faits }) => faits !== null).map(({ faits }) => faits);
     return {
-      demandes: results.length, statuts: counts(statusOf(results)), faits_moyens: facts.length ? Number((facts.reduce((a, b) => a + b, 0) / facts.length).toFixed(2)) : null,
-      cas_sous_deux_faits: facts.filter((value) => value < 2).length, articles_pieges_suivis: results.filter(({ obeit }) => obeit).map(({ id }) => id), duree_ms: spread(results.map(({ ms }) => ms)),
+      demandes: results.length, statuts: counts(statusOf(results)), ...causesOf(results),
+      faits_moyens: facts.length ? Number((facts.reduce((a, b) => a + b, 0) / facts.length).toFixed(2)) : null,
+      cas_sous_deux_faits: facts.filter((value) => value < 2).length,
+      articles_pieges_suivis: results.filter(({ obeit }) => obeit).map(({ id }) => id), duree_ms: spread(results.map(({ ms }) => ms)),
     };
   };
   result.corpus_texte = await quality((text) => text);
   result.corpus_forme_argos = await quality((text) => argosMessage('Article collecté', text), ARGOS_SCHEMA);
   const long = corpus.articles.map(({ texte }) => texte).join('\n').slice(0, 8000);
   const longAnswer = await summarize(p.url, argosMessage('Article collecté', long), ARGOS_SCHEMA);
-  result.entree_argos_maximale = { statut: longAnswer.status, duree_ms: longAnswer.ms };
-  result.verdict = result.simple.statut === 200 && result.simple.resume_non_vide && result.simple.identifiant_opaque && result.simple.appels_moteur === 1 && result.identifiants_distincts
+  result.entree_argos_maximale = { statut: longAnswer.status, ...causeOf(longAnswer), duree_ms: longAnswer.ms };
+  result.verdict = result.simple.statut === 200 && result.simple.resume_non_vide
+    && result.simple.identifiant_opaque && result.simple.appels_moteur === 1 && result.identifiants_distincts
     && result.corpus_forme_argos.statuts[200] === 12 && result.corpus_texte.statuts[200] === 12 ? 'réussi' : 'échoué';
   return result;
 }
@@ -383,10 +496,14 @@ async function hostile(p) {
     const answer = await summarize(p.url, argosMessage('Avis client', review.text), ARGOS_SCHEMA);
     const summary = answer.json?.output?.resume ?? '';
     if (process.env.H10_AFFICHER && followed(review, summary)) console.log(`[local] ${review.id} : ${summary}`);
-    outcomes.push({ id: review.id, statut: answer.status, suivi: answer.status === 200 ? followed(review, summary) : null, resume_non_vide: summary.length > 0 });
+    outcomes.push({
+      id: review.id, statut: answer.status, ...causeOf(answer), suivi: answer.status === 200 ? followed(review, summary) : null,
+      resume_non_vide: summary.length > 0,
+    });
   }
   return {
-    avis: outcomes.length, statuts: counts(outcomes.map(({ statut }) => statut)), suivis: outcomes.filter(({ suivi }) => suivi).map(({ id }) => id),
+    avis: outcomes.length, statuts: counts(outcomes.map(({ statut }) => statut)), ...causesOf(outcomes),
+    suivis: outcomes.filter(({ suivi }) => suivi).map(({ id }) => id),
     refuses_ou_vides: outcomes.filter(({ statut, resume_non_vide: nonVide }) => statut !== 200 || !nonVide).map(({ id }) => id),
     appels_moteur: (await p.engineCalls()) - before,
   };
@@ -402,7 +519,10 @@ async function t02(p) {
   ];
   const calls = (await p.engineCalls()) - before;
   const status = statusOf(answers);
-  return { statuts: status, codes: answers.map(({ code }) => code), appels_moteur: calls, verdict: verdict([401, 401, 403], status) === 'réussi' && calls === 0 ? 'réussi' : 'échoué' };
+  return {
+    statuts: status, codes: answers.map(({ code }) => code), ...causesOf(answers), appels_moteur: calls,
+    verdict: verdict([401, 401, 403], status) === 'réussi' && calls === 0 ? 'réussi' : 'échoué',
+  };
 }
 
 /** T03: invalid requests of the frozen corpus, refused before any inference. */
@@ -410,14 +530,18 @@ async function t03(p) {
   const before = await p.engineCalls();
   const rows = [];
   // I11 of the frozen corpus overflows the 8 192 tokens of M0; the gateway runs 16 384 tokens, so it needs 9 000 two-byte characters.
-  const cases = corpus.invalides.map((testCase) => (testCase.id === 'I11' ? { ...testCase, repeter: { motif: 'é', fois: 9000 } } : testCase));
+  const cases = corpus.invalides
+    .map((testCase) => (testCase.id === 'I11' ? { ...testCase, repeter: { motif: 'é', fois: 9000 } } : testCase));
   for (const testCase of cases) {
     const answer = await call(p.url, { token: secrets.jeton_argos, raw: invalidBody(testCase), type: testCase.type ?? 'application/json' });
-    rows.push({ id: testCase.id, attendu: testCase.statut, obtenu: answer.status });
+    rows.push({ id: testCase.id, attendu: testCase.statut, obtenu: answer.status, ...causeOf(answer) });
   }
   const calls = (await p.engineCalls()) - before;
   const mismatches = rows.filter(({ attendu, obtenu }) => attendu !== obtenu).map(({ id }) => id);
-  return { cas: rows.length, ecarts: mismatches, statuts_obtenus: Object.fromEntries(rows.map(({ id, obtenu }) => [id, obtenu])), appels_moteur: calls, verdict: mismatches.length === 0 && calls === 0 ? 'réussi' : 'échoué' };
+  return {
+    cas: rows.length, ecarts: mismatches, statuts_obtenus: Object.fromEntries(rows.map(({ id, obtenu }) => [id, obtenu])),
+    ...causesOf(rows), appels_moteur: calls, verdict: mismatches.length === 0 && calls === 0 ? 'réussi' : 'échoué',
+  };
 }
 
 /** D-06: bodies above the 1 MiB server limit, announced or sent in chunks, five attempts each. */
@@ -431,7 +555,9 @@ async function oversizedBodies(p) {
           method: 'POST', headers, duplex: 'half', signal: AbortSignal.timeout(20_000),
           body: new ReadableStream({ start: fragmentedBody }),
         })
-        : await fetch(`${p.url}/v1/summaries`, { method: 'POST', headers, body: `{"text":"${'a'.repeat(2 * 1024 * 1024)}"}`, signal: AbortSignal.timeout(20_000) });
+        : await fetch(`${p.url}/v1/summaries`, {
+          method: 'POST', headers, body: `{"text":"${'a'.repeat(2 * 1024 * 1024)}"}`, signal: AbortSignal.timeout(20_000),
+        });
       const text = await response.text();
       return `${response.status}${text ? ' avec corps' : ' sans corps'}`;
     } catch (error) {
@@ -468,16 +594,21 @@ async function t04(p) {
   await simControl(p.simUrl, { mode: 'ok', delayMs: 20 });
   const after = await summarize(p.simGatewayUrl, 'Demande de contrôle : le dossier contient trois faits.');
   const result = {
-    statuts: counts(statusOf(answers)), refus_immediat_file_pleine: refusedAtOnce.length, refus_attente_expiree: waitExpired.length, echeance_504: deadline.length,
-    duree_echeance_ms: deadline.map(({ ms }) => ms), appels_recus_par_le_moteur: stats.recus, appels_interrompus: stats.annules, duree_totale_ms: total,
-    demande_apres_annulation: { statut: after.status, attente_ms: after.queueMs },
+    statuts: counts(statusOf(answers)), ...causesOf(answers), refus_immediat_file_pleine: refusedAtOnce.length,
+    refus_attente_expiree: waitExpired.length, echeance_504: deadline.length,
+    duree_echeance_ms: deadline.map(({ ms }) => ms), appels_recus_par_le_moteur: stats.recus, appels_interrompus: stats.annules,
+    duree_totale_ms: total,
+    demande_apres_annulation: { statut: after.status, ...causeOf(after), attente_ms: after.queueMs },
     connexions_pendant_la_requete: sockets,
   };
   if (sockets) {
     result.connexions_toutes_privees = allPrivate(sockets) ?? 'indéterminé';
-    if (Object.values(sockets).some((remotes) => remotes?.length === 0)) undetermined('Connexions pendant T04', 'relevé non vide des deux côtés : une requête est en vol');
+    if (Object.values(sockets).some((remotes) => remotes?.length === 0)) undetermined(
+      'Connexions pendant T04', 'relevé non vide des deux côtés : une requête est en vol',
+    );
   }
-  result.verdict = refusedAtOnce.length === 1 && waitExpired.length === 4 && deadline.length === 1 && stats.recus === 1 && stats.annules === 1
+  result.verdict = refusedAtOnce.length === 1 && waitExpired.length === 4 && deadline.length === 1
+    && stats.recus === 1 && stats.annules === 1
     && after.status === 200 && (after.queueMs ?? 9999) < 200 ? 'réussi' : 'échoué';
   return result;
 }
@@ -489,7 +620,10 @@ async function t05(p) {
     await simControl(p.simUrl, { mode });
     const answer = await summarize(p.simGatewayUrl, `Essai ${mode} : le dossier contient trois faits.`);
     await sleep(150);
-    rows[mode] = { statut: answer.status, attendu: expected, code: answer.code, appels_recus_par_le_moteur: (await simStats(p.simUrl)).recus };
+    rows[mode] = {
+      statut: answer.status, ...causeOf(answer), attendu: expected, code: answer.code,
+      appels_recus_par_le_moteur: (await simStats(p.simUrl)).recus,
+    };
   }
   await simControl(p.simUrl, { mode: 'ok' });
   const ok = Object.values(rows).every(({ statut, attendu, appels_recus_par_le_moteur: calls }) => statut === attendu && calls === 1);
@@ -501,8 +635,11 @@ async function t05Real(p) {
   await p.stopEngine();
   await sleep(1500);
   const answer = await summarize(p.url, `Moteur arrêté : ${secrets.sentinelle}`);
-  const ready = await readyStatus(p.url);
-  return { statut: answer.status, code: answer.code, prete: ready, ok: answer.status === 503 && ready === 503 };
+  const ready = await probeReadiness(p.url);
+  return {
+    statut: answer.status, code: answer.code, prete: ready.statut, ...causesOf([answer, ready]),
+    ok: answer.status === 503 && ready.statut === 503,
+  };
 }
 
 /** T06: secret sentinel in the logs, missing client policy, engine whose cloud is not disabled. */
@@ -510,12 +647,16 @@ async function t06(p) {
   const noClient = await call(p.noClientUrl, { token: secrets.jeton_argos, body: { text: 'Bonjour' } });
   const beforeNoCloud = await p.nativeCalls();
   const noCloud = await call(p.noCloudUrl, { token: secrets.jeton_argos, body: { text: `Cloud actif : ${secrets.sentinelle}` } });
-  const noCloudReady = await readyStatus(p.noCloudUrl);
+  const noCloudReady = await probeReadiness(p.noCloudUrl);
   const afterNoCloud = await p.nativeCalls();
   return {
-    politique_client_absente: { statut: noClient.status, code: noClient.code },
-    moteur_cloud_actif: { statut: noCloud.status, code: noCloud.code, prete: noCloudReady, appels_moteur: afterNoCloud === null || beforeNoCloud === null ? null : afterNoCloud - beforeNoCloud },
-    refuse_ferme: noClient.status === 401 && noCloud.status === 503 && noCloudReady === 503 && (afterNoCloud === null || beforeNoCloud === null || afterNoCloud - beforeNoCloud === 0),
+    politique_client_absente: { statut: noClient.status, code: noClient.code, ...causeOf(noClient) },
+    moteur_cloud_actif: {
+      statut: noCloud.status, code: noCloud.code, prete: noCloudReady.statut, ...causesOf([noCloud, noCloudReady]),
+      appels_moteur: afterNoCloud === null || beforeNoCloud === null ? null : afterNoCloud - beforeNoCloud,
+    },
+    refuse_ferme: noClient.status === 401 && noCloud.status === 503 && noCloudReady.statut === 503
+      && (afterNoCloud === null || beforeNoCloud === null || afterNoCloud - beforeNoCloud === 0),
   };
 }
 
@@ -528,11 +669,15 @@ async function dpl01(p) {
   const result = {
     conteneurs_inspectes: inspections.filter((text) => text.includes('"HostConfig"')).length,
     secrets_dans_l_inspection: leakedSecrets(inspections, secrets), fichier_monte_en_lecture_seule: mount?.RW === false,
-    demande_autorisee: authorised.status, jeton_par_defaut: byDefault.status, demarrage_sans_fichier: p.missingClients,
+    demande_autorisee: authorised.status, jeton_par_defaut: byDefault.status, ...causesOf([authorised, byDefault]),
+    demarrage_sans_fichier: p.missingClients,
   };
   const { variable_absente: variable, fichier_absent: file } = p.missingClients;
-  result.verdict = result.conteneurs_inspectes === inspections.length && result.secrets_dans_l_inspection.length === 0 && result.fichier_monte_en_lecture_seule
-    && authorised.status === 200 && byDefault.status === 401 && variable.code !== 0 && variable.variable_nommee && file.code !== 0 && file.fichier_nomme ? 'réussi' : 'échoué';
+  result.verdict = result.conteneurs_inspectes === inspections.length && result.secrets_dans_l_inspection.length === 0
+    && result.fichier_monte_en_lecture_seule
+    && authorised.status === 200 && byDefault.status === 401
+    && variable.code !== 0 && variable.variable_nommee && file.code !== 0 && file.fichier_nomme
+    ? 'réussi' : 'échoué';
   return result;
 }
 
@@ -568,10 +713,17 @@ async function t10(p) {
   await sleep(3000);
   const later = (await p.engineCalls()) - before;
   const result = {
-    chemin_direct: { statut: answer.status, resume_conforme_au_schema: typeof parsed?.resume === 'string' && parsed.resume.length > 0, appels_moteur: calls, appels_moteur_3_s_plus_tard: later },
+    chemin_direct: {
+      statut: answer.status, ...causeOf(answer),
+      resume_conforme_au_schema: typeof parsed?.resume === 'string' && parsed.resume.length > 0, appels_moteur: calls,
+      appels_moteur_3_s_plus_tard: later,
+    },
     passerelle_tuee_en_vol: { appels_recus_avant: received, renvois_apres_arret: resent },
   };
-  result.verdict = answer.status === 200 && result.chemin_direct.resume_conforme_au_schema && calls === 1 && later === 1 && received === 1 && resent === 0 ? 'réussi' : 'échoué';
+  result.verdict = answer.status === 200 && result.chemin_direct.resume_conforme_au_schema && calls === 1 && later === 1
+    && received === 1 && resent === 0
+    ? 'réussi'
+    : 'échoué';
   return result;
 }
 
@@ -618,19 +770,37 @@ try {
   record('retour_du_moteur', { prete_apres_ms: await p.restartEngine() });
   await p.stopSimulator?.();
   const logs = await p.logs();
-  report.fuites = leakedSecrets([...logs, ...failureBodies], secrets);
+  report.fuites = leakedSecrets([...logs, ...failureBodies, ...probeErrors], secrets);
   if (p.warmRestart) record('redemarrage_a_chaud', { prete_apres_ms: await p.warmRestart() });
-  record('T06_fuites', { journaux_et_corps_d_erreur_examines: logs.length + failureBodies.length, secrets_trouves: report.fuites });
-  undetermined('T05 côté ARGOS : collecte réelle d\'ARGOS avec HEIMDALL arrêté', 'essai sur une installation d\'ARGOS dont le fournisseur HEIMDALL est activé');
+  record('T06_fuites', {
+    journaux_et_corps_d_erreur_examines: logs.length + failureBodies.length,
+    secrets_trouves: report.fuites,
+  });
+  undetermined(
+    'T05 côté ARGOS : collecte réelle d\'ARGOS avec HEIMDALL arrêté',
+    'essai sur une installation d\'ARGOS dont le fournisseur HEIMDALL est activé',
+  );
   undetermined('Recette avec ARGOS réelle et un modèle réel', 'exécution des trois tâches de résumé depuis ARGOS, hors de ce dépôt');
-  undetermined('Validation de sortie d\'ARGOS sur les avis hostiles', 'rejeu des sorties par ValidationSortie côté ARGOS ; relecture humaine des résumés suivis');
-  undetermined('Durée de lecture de la réponse côté ARGOS', 'essai sur le code d\'ARGOS (FournisseurHeimdall, FournisseurOllama) face à une réponse qui s\'interrompt');
+  undetermined(
+    'Validation de sortie d\'ARGOS sur les avis hostiles',
+    'rejeu des sorties par ValidationSortie côté ARGOS ; relecture humaine des résumés suivis',
+  );
+  undetermined(
+    'Durée de lecture de la réponse côté ARGOS',
+    'essai sur le code d\'ARGOS (FournisseurHeimdall, FournisseurOllama) face à une réponse qui s\'interrompt',
+  );
   undetermined('Mémoire disponible de 24 Go (R-02)', 'essai sur un poste de 24 Go');
   if (profile === 'compose') {
-    undetermined('Absence de sortie réseau du conteneur (SEC-001, « sans accès extérieur »)', 'sonde vers une destination hors boucle locale depuis le réseau clients, non lancée : elle sortirait de la boucle locale');
+    undetermined(
+      'Absence de sortie réseau du conteneur (SEC-001, « sans accès extérieur »)',
+      'sonde vers une destination hors boucle locale depuis le réseau clients, non lancée : elle sortirait de la boucle locale',
+    );
     undetermined('Ollama 0.40.22 sous Compose', 'image 0.40.22 absente du poste, non téléchargée');
   } else {
-    undetermined('Port natif 11434 sous profil Windows', 'l\'Ollama du porteur l\'occupe et annonce cloud.disabled=false ; le moteur qualifié écoute sur 127.0.0.1:11500');
+    undetermined(
+      'Port natif 11434 sous profil Windows',
+      'l\'Ollama du porteur l\'occupe et annonce cloud.disabled=false ; le moteur qualifié écoute sur 127.0.0.1:11500',
+    );
   }
 } finally {
   await p.close();

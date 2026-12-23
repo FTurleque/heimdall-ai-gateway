@@ -16,8 +16,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { findJava, startProcess, startSampler } from '../../../benchmarks/src/processes.mjs';
+import { findJava, startSampler } from '../../../benchmarks/src/processes.mjs';
+import { averagedMedian, seriesDurations } from '../../../benchmarks/src/stats.mjs';
 import { assertLoopback, nvidiaSmi } from '../../../benchmarks/src/config.mjs';
+import { docker as checkedDocker, installedDocker } from '../../../benchmarks/src/docker.mjs';
+import { requireFreeMemory } from '../../../benchmarks/src/engine.mjs';
+import { GATEWAY_APP_DIR, startGateway as startGatewayProcess } from '../../../benchmarks/src/gateway.mjs';
+import { serverTimings } from '../../../benchmarks/src/timing.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../..');
@@ -30,9 +35,7 @@ const WORK = options('work')[0] ?? path.join(REPO, 'benchmarks/work/essai-vecteu
 const OUT = options('out')[0] ?? path.join(HERE, 'essai-reel-vecteurs.json');
 const QUICK = flag('quick');
 const GPU = !flag('no-gpu');
-const DOCKER = options('docker')[0] ?? (process.platform === 'win32'
-  ? ['C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe'].find((f) => fs.existsSync(f))
-  : ['/usr/bin/docker', '/usr/local/bin/docker'].find((f) => fs.existsSync(f)));
+const DOCKER = options('docker')[0] ?? installedDocker();
 const GIT = options('git')[0] ?? (process.platform === 'win32'
   ? ['C:\\Program Files\\Git\\cmd\\git.exe'].find((f) => fs.existsSync(f))
   : ['/usr/bin/git', '/usr/local/bin/git'].find((f) => fs.existsSync(f)));
@@ -48,34 +51,23 @@ const EXPECTED_MANIFEST = { nomic: '0a109f422b47', bge: '790764642607' };
 const TOKEN = { vectors: 'jeton-fictif-essai-vecteurs-0001', other: 'jeton-fictif-essai-vecteurs-0002' };
 /** Functional stages check behaviour, not the deadline: a CPU batch of the whole corpus can outlast 30 s. */
 const FUNCTIONAL_DEADLINE = '180S';
-const MIN_FREE_BYTES = 2 * 1024 ** 3;
 const REPETITIONS = QUICK ? 2 : 5;
 const RUN = createHash('sha256').update(String(Date.now())).digest('hex').slice(0, 6);
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const round = (x, digits = 6) => (x === null || x === undefined ? null : Number(x.toFixed(digits)));
-const median = (values) => {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = sorted.length >> 1;
-  return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
-};
 const now = () => new Date().toISOString();
 
 // ---- guards ------------------------------------------------------------------------------
 
 function guard() {
   if (fs.existsSync(path.join(REPO, 'benchmarks/work/ARRET'))) throw new Error('stop file benchmarks/work/ARRET present');
-  if (os.freemem() < MIN_FREE_BYTES) throw new Error(`free memory below 2 GiB: ${(os.freemem() / 1024 ** 3).toFixed(2)} GiB`);
+  requireFreeMemory();
 }
 
 // ---- docker ------------------------------------------------------------------------------
 
-function docker(args, { allowFailure = false } = {}) {
-  const result = spawnSync(DOCKER, args, { encoding: 'utf8', maxBuffer: 256 << 20 });
-  if (result.status !== 0 && !allowFailure) throw new Error(`docker ${args[0]} ${args[1] ?? ''}: ${result.stderr}`);
-  return result.stdout ?? '';
-}
+const docker = (args, extra = {}) => checkedDocker(args, { executable: DOCKER, ...extra });
 
 const COPY = String.raw`
 set -eu
@@ -98,11 +90,18 @@ for model in "$@"; do
 done
 `;
 
+/** A body that is empty or not JSON is null: the caller publishes the status. */
+const NO_JSON_BODY = () => null;
+
 const containers = new Set();
 let gateway = null;
 
 async function cleanup() {
-  if (gateway) { await gateway.process.stop().catch(() => {}); gateway.sampler?.stop(); gateway = null; }
+  if (gateway) {
+    await gateway.process.stop().catch(() => { /* the containers below must be removed anyway */ });
+    gateway.sampler?.stop();
+    gateway = null;
+  }
   for (const name of containers) docker(['rm', '-f', name], { allowFailure: true });
   containers.clear();
 }
@@ -132,7 +131,8 @@ class Engine {
     fs.writeFileSync(script, COPY);
     docker(['exec', this.name, 'mkdir', '-p', '/work']);
     docker(['cp', script, `${this.name}:/work/copy.sh`]);
-    this.manifests = Object.fromEntries(docker(['exec', this.name, 'bash', '/work/copy.sh', ...this.models]).trim().split('\n').map((l) => l.split(' ')));
+    this.manifests = Object.fromEntries(docker(['exec', this.name, 'bash', '/work/copy.sh', ...this.models])
+      .trim().split('\n').map((l) => l.split(' ')));
     await this.serve();
     return this;
   }
@@ -143,8 +143,12 @@ class Engine {
     for (let attempt = 0; attempt < 240; attempt++) {
       try {
         const response = await fetch(`${this.url}/api/version`, { signal: AbortSignal.timeout(1000) });
-        if (response.ok) { this.version = (await response.json()).version; this.serveMs = Math.round(performance.now() - startedAt); return; }
-      } catch { /* not ready */ }
+        if (response.ok) {
+          this.version = (await response.json()).version;
+          this.serveMs = Math.round(performance.now() - startedAt);
+          return;
+        }
+      } catch { /* not ready: asked again until the last attempt, which throws */ }
       await sleep(250);
     }
     throw new Error(`engine ${this.label} not ready`);
@@ -157,7 +161,7 @@ class Engine {
 
   async get(route) {
     const response = await fetch(`${this.url}${route}`, { signal: AbortSignal.timeout(30_000) });
-    return { status: response.status, body: await response.json().catch(() => null) };
+    return { status: response.status, body: await response.json().catch(NO_JSON_BODY) };
   }
 
   async post(route, body, timeoutMs = 300_000) {
@@ -165,7 +169,7 @@ class Engine {
     const response = await fetch(`${this.url}${route}`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
     });
-    return { status: response.status, body: await response.json().catch(() => null), ms: Math.round(performance.now() - startedAt) };
+    return { status: response.status, body: await response.json().catch(NO_JSON_BODY), ms: Math.round(performance.now() - startedAt) };
   }
 
   /** Number of /api/embed requests the engine has logged since the container was created; null when unreadable. */
@@ -181,7 +185,9 @@ class Engine {
   async loaded(model) {
     const { body } = await this.get('/api/ps');
     const entry = (body?.models ?? []).find((m) => m.name === model || m.model === model);
-    return entry ? { loaded: true, onGpu: (entry.size_vram ?? 0) > 0, contextLength: entry.context_length ?? null } : { loaded: false, onGpu: false, contextLength: null };
+    return entry
+      ? { loaded: true, onGpu: (entry.size_vram ?? 0) > 0, contextLength: entry.context_length ?? null }
+      : { loaded: false, onGpu: false, contextLength: null };
   }
 
   async digest(model) {
@@ -197,8 +203,7 @@ class Engine {
 
 // ---- gateway -----------------------------------------------------------------------------
 
-const JAR = path.join(REPO, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar');
-const APP_JAR = fs.readdirSync(path.join(REPO, 'prototypes/quarkus-gateway/target/quarkus-app/app')).find((f) => f.endsWith('.jar'));
+const APP_JAR = fs.readdirSync(GATEWAY_APP_DIR).find((f) => f.endsWith('.jar'));
 let gatewaySequence = 0;
 
 async function startGateway({ engine, model, reference, equivalent = [], maxTotal = '30S' }) {
@@ -216,11 +221,9 @@ async function startGateway({ engine, model, reference, equivalent = [], maxTota
     'heimdall.clients.sansvecteurs.operations=summary',
     '',
   ].join('\n'));
-  assertLoopback(engine.url);
-  const processInfo = await startProcess({
-    id, file: findJava(), args: ['-jar', JAR], port: PORTS.gateway, ready: '/health/live',
+  const processInfo = await startGatewayProcess({
     // The summary model is absent from the engines: the model keeper then fails quietly and never loads anything.
-    env: { HEIMDALL_MAX_TOTAL: maxTotal, HEIMDALL_PORT: String(PORTS.gateway), HEIMDALL_ENGINE_URL: engine.url, HEIMDALL_ENGINE_MODEL: 'absent-synthetic-summary:none' },
+    id, port: PORTS.gateway, engine: engine.url, model: 'absent-synthetic-summary:none', env: { HEIMDALL_MAX_TOTAL: maxTotal },
   });
   const sampler = startSampler(processInfo.pid);
   gateway = { process: processInfo, sampler, url: processInfo.url, id, model, reference, equivalent, maxTotal };
@@ -247,9 +250,12 @@ async function vectors(body, { token = TOKEN.vectors, contentType = 'application
   });
   const text = await response.text();
   let parsed = null;
-  try { parsed = JSON.parse(text); } catch { /* empty or not JSON */ }
-  const timing = Object.fromEntries([...(response.headers.get('server-timing') ?? '').matchAll(/(\w+);dur=([\d.]+)/g)].map(([, n, ms]) => [n, Number(ms)]));
-  return { status: response.status, ms: Math.round(performance.now() - startedAt), body: parsed, queueMs: timing.queue ?? null, engineMs: timing.engine ?? null };
+  try { parsed = JSON.parse(text); } catch { /* empty or not JSON: the status alone is published */ }
+  const timing = serverTimings(response.headers.get('server-timing'));
+  return {
+    status: response.status, ms: Math.round(performance.now() - startedAt), body: parsed, queueMs: timing.queue ?? null,
+    engineMs: timing.engine ?? null,
+  };
 }
 
 // ---- inputs ------------------------------------------------------------------------------
@@ -263,6 +269,8 @@ const SENTENCE = corpus.overflow.sentence;
 const cycle = (count) => Array.from({ length: count }, (_, i) => texts[i % texts.length].text);
 /** A synthetic text of `repetitions` sentences, numbered so that two texts of a batch differ. */
 const sentences = (repetitions, label = '') => `${label}${SENTENCE.repeat(repetitions)}`;
+/** Largest body the gateway accepts on /v1/vectors. */
+const MAX_BODY_BYTES = 262_144;
 const utf8 = (value) => Buffer.byteLength(JSON.stringify(value), 'utf8');
 
 const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
@@ -270,17 +278,26 @@ const norm = (v) => Math.sqrt(dot(v, v));
 const cosine = (a, b) => dot(a, b) / (norm(a) * norm(b));
 const vectorSummary = (set) => {
   const norms = set.map(norm);
-  return { count: set.length, dimension: set[0]?.length ?? null, normMin: round(Math.min(...norms), 7), normMax: round(Math.max(...norms), 7),
-    allFinite: set.every((v) => v.every(Number.isFinite)), withinTolerance: norms.every((n) => Math.abs(n - 1) <= 1e-3), sha256: sha256(JSON.stringify(set)) };
+  return { count: set.length, dimension: set[0]?.length ?? null,
+    normMin: round(Math.min(...norms), 7), normMax: round(Math.max(...norms), 7),
+    allFinite: set.every((v) => v.every(Number.isFinite)), withinTolerance: norms.every((n) => Math.abs(n - 1) <= 1e-3),
+    sha256: sha256(JSON.stringify(set)) };
 };
 const signatureSummary = (body) => body?.signature
   ? { id: body.signature.id, format: body.signature.format, model: body.signature.model, dimension: body.signature.dimension,
     normalization: body.signature.normalization, preparation: body.signature.preparation, engine: body.signature.engine } : null;
-const outcome = (r) => ({ status: r.status, code: r.body?.code ?? null, textIndex: r.body?.textIndex ?? null, ms: r.ms, queueMs: r.queueMs, engineMs: r.engineMs });
+const outcome = (r) => ({
+  status: r.status, code: r.body?.code ?? null, textIndex: r.body?.textIndex ?? null, ms: r.ms, queueMs: r.queueMs,
+  engineMs: r.engineMs,
+});
 
 // ---- report ------------------------------------------------------------------------------
 
-const report = { schema: 1, date: now(), command: `node docs/benchmarks/m2/essai-reel.mjs ${QUICK ? '--quick ' : ''}${GPU ? '' : '--no-gpu '}(sources by volume and directory)`, simulated: false, stages: {} };
+const report = {
+  schema: 1, date: now(),
+  command: `node docs/benchmarks/m2/essai-reel.mjs ${QUICK ? '--quick ' : ''}${GPU ? '' : '--no-gpu '}(sources by volume and directory)`,
+  simulated: false, stages: {},
+};
 
 function versionOf(command, args) {
   const result = spawnSync(command, args, { encoding: 'utf8' });
@@ -297,7 +314,10 @@ async function warm(engine, model) {
 async function stageVectors(engine) {
   const result = {};
   for (const [key, model] of Object.entries(MODELS)) {
-    const entry = { model, startedAt: now(), engineVersion: engine.version, manifestSha256: engine.manifests[model]?.slice(0, 12), manifestExpected: EXPECTED_MANIFEST[key] };
+    const entry = {
+      model, startedAt: now(), engineVersion: engine.version, manifestSha256: engine.manifests[model]?.slice(0, 12),
+      manifestExpected: EXPECTED_MANIFEST[key],
+    };
     const status = await engine.get('/api/status');
     entry.engineCloudDisabled = status.body?.cloud?.disabled ?? null;
     entry.engineTagDigest = (await engine.digest(model))?.slice(0, 12) ?? null;
@@ -306,13 +326,17 @@ async function stageVectors(engine) {
     const directSet = direct.body?.embeddings ?? [];
     entry.direct = { status: direct.status, ms: direct.ms, ...(directSet.length ? vectorSummary(directSet) : {}) };
     const published = path.join(HERE, 'signature-vectorielle.json');
-    const reference = fs.existsSync(published) ? JSON.parse(fs.readFileSync(published, 'utf8')).models?.[model]?.runs?.['0.40.21 cpu']?.vectorsSha256 : undefined;
+    const reference = fs.existsSync(published)
+      ? JSON.parse(fs.readFileSync(published, 'utf8')).models?.[model]?.runs?.['0.40.21 cpu']?.vectorsSha256
+      : undefined;
     entry.publishedCpuSha256Equal = reference === undefined ? null : reference === entry.direct.sha256;
 
     await startGateway({ engine, model, reference: engine.version, maxTotal: FUNCTIONAL_DEADLINE });
     const first = await vectors({ texts: texts.map((t) => t.text) });
     const second = await vectors({ texts: texts.map((t) => t.text) });
-    const summarize = (r) => ({ ...outcome(r), signature: signatureSummary(r.body), ...(r.body?.vectors ? vectorSummary(r.body.vectors) : {}) });
+    const summarize = (r) => ({
+      ...outcome(r), signature: signatureSummary(r.body), ...(r.body?.vectors ? vectorSummary(r.body.vectors) : {}),
+    });
     entry.first = summarize(first);
     entry.second = summarize(second);
     entry.sameSignatureTwoCalls = first.body?.signature?.id !== undefined && first.body?.signature?.id === second.body?.signature?.id;
@@ -323,13 +347,17 @@ async function stageVectors(engine) {
     const singles = [];
     for (const text of texts) singles.push((await vectors({ texts: [text.text] })).body?.vectors?.[0] ?? null);
     const batch = first.body?.vectors ?? [];
-    entry.singleVsBatch = { texts: texts.length, identical: singles.filter((v, i) => v && JSON.stringify(v) === JSON.stringify(batch[i])).length,
+    entry.singleVsBatch = { texts: texts.length,
+      identical: singles.filter((v, i) => v && JSON.stringify(v) === JSON.stringify(batch[i])).length,
       minCosine: round(Math.min(...singles.map((v, i) => (v && batch[i] ? cosine(v, batch[i]) : 0))), 7) };
     const e03 = texts.findIndex((t) => t.id === 'E03');
     const e04 = texts.findIndex((t) => t.id === 'E04');
     entry.duplicatesIdentical = batch.length > 0 && JSON.stringify(batch[e03]) === JSON.stringify(batch[e04]);
     const another = await vectors({ texts: [texts[1].text, texts[0].text] });
-    entry.orderSwap = { status: another.status, firstIsSecond: JSON.stringify(another.body?.vectors?.[0]) === JSON.stringify(batch[1]), secondIsFirst: JSON.stringify(another.body?.vectors?.[1]) === JSON.stringify(batch[0]) };
+    entry.orderSwap = {
+      status: another.status, firstIsSecond: JSON.stringify(another.body?.vectors?.[0]) === JSON.stringify(batch[1]),
+      secondIsFirst: JSON.stringify(another.body?.vectors?.[1]) === JSON.stringify(batch[0]),
+    };
     const firstClosed = await stopGateway();
 
     // A new engine process and a new gateway: same space, same signature.
@@ -374,7 +402,10 @@ async function stageSignature(current, previous, alternate) {
       return { r, embedCalls: before === null || after === null ? null : after - before, privacy: privacy(closed.log) };
     };
     const entry = { model, startedAt: now() };
-    const view = ({ r, embedCalls }) => ({ ...outcome(r), signature: signatureSummary(r.body), embedCalls, vectorsSha256: r.body?.vectors ? vectorSummary(r.body.vectors).sha256 : null });
+    const view = ({ r, embedCalls }) => ({
+      ...outcome(r), signature: signatureSummary(r.body), embedCalls,
+      vectorsSha256: r.body?.vectors ? vectorSummary(r.body.vectors).sha256 : null,
+    });
     const base = await run(current, current.version);
     entry.current_0_40_21 = view(base);
     // (a) a reference version that the engine does not report; by design the unqualified engine carries its own number.
@@ -382,10 +413,15 @@ async function stageSignature(current, previous, alternate) {
     entry.referenceDiffersFromEngine = { referenceVersion: '0.99.0', engineVersion: current.version, ...view(unlisted) };
     entry.referenceDiffersFromEngine.sameIdAsReference0_40_21 = unlisted.r.body?.signature?.id === base.r.body?.signature?.id;
     // Same name, a model that the engine does not hold: refused before any embedding.
-    await startGateway({ engine: current, model: 'absent-synthetic-vector:none', reference: current.version, maxTotal: FUNCTIONAL_DEADLINE });
+    await startGateway({
+      engine: current, model: 'absent-synthetic-vector:none', reference: current.version, maxTotal: FUNCTIONAL_DEADLINE,
+    });
     const countBefore = current.embedCount();
     const absent = await vectors(batch);
-    entry.modelAbsentInEngine = { ...outcome(absent), embedCalls: current.embedCount() === null || countBefore === null ? null : current.embedCount() - countBefore };
+    entry.modelAbsentInEngine = {
+      ...outcome(absent),
+      embedCalls: current.embedCount() === null || countBefore === null ? null : current.embedCount() - countBefore,
+    };
     await stopGateway();
     if (previous) {
       // (b) the other engine version, unqualified then qualified.
@@ -397,15 +433,25 @@ async function stageSignature(current, previous, alternate) {
       entry.previousQualifiedAgainst_0_40_21 = view(qual);
       const sig = (v) => v?.signature?.id ?? null;
       entry.comparisons = {
-        idDiffersBetweenVersions: sig(entry.current_0_40_21) && sig(entry.previous_0_32_0) ? sig(entry.current_0_40_21) !== sig(entry.previous_0_32_0) : null,
-        sameModelDigestBetweenVersions: entry.current_0_40_21.signature && entry.previous_0_32_0.signature ? entry.current_0_40_21.signature.model === entry.previous_0_32_0.signature.model : null,
-        unqualifiedPreviousKeepsOwnId: sig(entry.previous_0_32_0) ? sig(entry.previous_0_32_0) === sig(entry.previousUnqualifiedAgainst_0_40_21) : null,
-        qualifiedPreviousGivesReferenceId: sig(entry.current_0_40_21) ? sig(entry.current_0_40_21) === sig(entry.previousQualifiedAgainst_0_40_21) : null,
+        idDiffersBetweenVersions: sig(entry.current_0_40_21) && sig(entry.previous_0_32_0)
+          ? sig(entry.current_0_40_21) !== sig(entry.previous_0_32_0)
+          : null,
+        sameModelDigestBetweenVersions: entry.current_0_40_21.signature && entry.previous_0_32_0.signature
+          ? entry.current_0_40_21.signature.model === entry.previous_0_32_0.signature.model
+          : null,
+        unqualifiedPreviousKeepsOwnId: sig(entry.previous_0_32_0)
+          ? sig(entry.previous_0_32_0) === sig(entry.previousUnqualifiedAgainst_0_40_21)
+          : null,
+        qualifiedPreviousGivesReferenceId: sig(entry.current_0_40_21)
+          ? sig(entry.current_0_40_21) === sig(entry.previousQualifiedAgainst_0_40_21)
+          : null,
       };
       // Witness criterion of the design (cosine of at least 0.999 for every text) between the two engines, from the gateway.
       if (base.r.body?.vectors && old.r.body?.vectors) {
         const cosines = base.r.body.vectors.map((v, i) => cosine(v, old.r.body.vectors[i]));
-        entry.witnessCosine = { texts: cosines.length, min: round(Math.min(...cosines), 7), criterion: 0.999, met: Math.min(...cosines) >= 0.999 };
+        entry.witnessCosine = {
+          texts: cosines.length, min: round(Math.min(...cosines), 7), criterion: 0.999, met: Math.min(...cosines) >= 0.999,
+        };
       }
     } else {
       entry.previous_0_32_0 = null;
@@ -414,11 +460,14 @@ async function stageSignature(current, previous, alternate) {
       // Same name and tag, another manifest: another model digest, another id.
       const alt = await run(alternate, alternate.version);
       entry.sameNameOtherManifest = { manifestSha256: alternate.manifests[model]?.slice(0, 12), ...view(alt) };
-      entry.sameNameOtherManifest.idDiffers = alt.r.body?.signature?.id && base.r.body?.signature?.id ? alt.r.body.signature.id !== base.r.body.signature.id : null;
+      entry.sameNameOtherManifest.idDiffers = alt.r.body?.signature?.id && base.r.body?.signature?.id
+        ? alt.r.body.signature.id !== base.r.body.signature.id
+        : null;
       if (alt.r.body?.vectors && base.r.body?.vectors) {
         const cosines = base.r.body.vectors.map((v, i) => cosine(v, alt.r.body.vectors[i]));
         entry.sameNameOtherManifest.minCosineToFirstManifest = round(Math.min(...cosines), 7);
-        entry.sameNameOtherManifest.identicalVectors = vectorSummary(alt.r.body.vectors).sha256 === vectorSummary(base.r.body.vectors).sha256;
+        entry.sameNameOtherManifest.identicalVectors = vectorSummary(alt.r.body.vectors).sha256
+        === vectorSummary(base.r.body.vectors).sha256;
       }
     }
     result[key] = entry;
@@ -471,14 +520,22 @@ async function stageContext(engine) {
       return { ...outcome(r), embedCalls: before === null || after === null ? null : after - before };
     };
     entry.cases = {};
-    entry.cases.overflowAtIndex2 = { batchSize: 4, expectedIndex: 2, ...(await countCalls({ texts: [short(0), short(4), over, short(1)] })) };
+    entry.cases.overflowAtIndex2 = {
+      batchSize: 4, expectedIndex: 2, ...(await countCalls({ texts: [short(0), short(4), over, short(1)] })),
+    };
     entry.cases.overflowAtIndex0Alone = { batchSize: 1, expectedIndex: 0, ...(await countCalls({ texts: [over] })) };
     entry.cases.overflowAtIndex31OfShort = { batchSize: 32, expectedIndex: 31, ...(await countCalls({ texts: [...cycle(31), over] })) };
     entry.cases.largestAcceptedAlone = { batchSize: 1, ...(await countCalls({ texts: [sentences(limit.acceptedRepetitions)] })) };
-    entry.cases.contractMaxChars = { batchSize: 1, chars: CONTRACT_CHARS, ...(await countCalls({ texts: [sentences(maxChars(CONTRACT_CHARS)).slice(0, CONTRACT_CHARS)] })) };
+    entry.cases.contractMaxChars = {
+      batchSize: 1, chars: CONTRACT_CHARS,
+      ...(await countCalls({ texts: [sentences(maxChars(CONTRACT_CHARS)).slice(0, CONTRACT_CHARS)] })),
+    };
     // The search of the position costs one call per text before the position: worst case, with texts near the limit.
     const near = Math.max(1, Math.floor(limit.acceptedRepetitions * 0.5));
-    entry.cases.worstCaseSearch = { batchSize: 32, expectedIndex: 31, textRepetitions: near, ...(await countCalls({ texts: [...Array.from({ length: 31 }, (_, i) => sentences(near, `D${i}. `)), over] })) };
+    entry.cases.worstCaseSearch = {
+      batchSize: 32, expectedIndex: 31, textRepetitions: near,
+      ...(await countCalls({ texts: [...Array.from({ length: 31 }, (_, i) => sentences(near, `D${i}. `)), over] })),
+    };
     const closed = await stopGateway();
     entry.gatewayLog = privacy(closed.log);
     result[key] = entry;
@@ -492,18 +549,19 @@ function maxChars(chars) { return Math.ceil(chars / SENTENCE.length); }
 
 // ---- stage 4 : durations ------------------------------------------------------------------
 
+/** Unloads the model and says whether it is really out of the memory of the engine. */
+async function unloadModel(engine, model) {
+  engine.unload(model);
+  for (let wait = 0; wait < 20 && (await engine.loaded(model)).loaded; wait++) await sleep(250);
+  return !(await engine.loaded(model)).loaded;
+}
+
 async function series(engine, model, label, body, { cold, repetitions = REPETITIONS }) {
   const entries = [];
   for (let i = 0; i < repetitions; i++) {
     guard();
-    let unloadedBefore = null;
-    if (cold) {
-      engine.unload(model);
-      for (let wait = 0; wait < 20 && (await engine.loaded(model)).loaded; wait++) await sleep(250);
-      unloadedBefore = !(await engine.loaded(model)).loaded;
-    } else if (i === 0) {
-      await vectors(body);
-    }
+    const unloadedBefore = cold ? await unloadModel(engine, model) : null;
+    if (!cold && i === 0) await vectors(body);
     const r = await vectors(body);
     entries.push({ ...outcome(r), unloadedBefore });
     if (r.status !== 200) await sleep(5000);
@@ -513,11 +571,31 @@ async function series(engine, model, label, body, { cold, repetitions = REPETITI
   return {
     label, cold, repetitions, bodyBytes: Buffer.byteLength(JSON.stringify(body)), texts: body.texts.length,
     ok: ok.length, failures: failures.map((f) => ({ status: f.status, code: f.code, ms: f.ms })),
-    totalMs: ok.length ? { median: median(ok.map((e) => e.ms)), max: Math.max(...ok.map((e) => e.ms)), min: Math.min(...ok.map((e) => e.ms)), all: ok.map((e) => e.ms) } : null,
-    engineMs: ok.length ? { median: median(ok.map((e) => e.engineMs)), max: Math.max(...ok.map((e) => e.engineMs)) } : null,
-    queueMs: ok.length ? { max: Math.max(...ok.map((e) => e.queueMs)) } : null,
+    ...seriesDurations(ok),
     unloadedBeforeEveryColdRun: cold ? entries.every((e) => e.unloadedBefore === true) : null,
   };
+}
+
+/** The largest batch the gateway admits: 32 texts, each near the largest accepted text, body at most 262 144 bytes. */
+function buildMaximalBatch(limit) {
+  let repetitions = Math.max(1, Math.floor(limit.acceptedRepetitions * 0.97));
+  const build = () => ({ texts: Array.from({ length: 32 }, (_, i) => sentences(repetitions, `D${String(i).padStart(2, '0')}. `)) });
+  while (utf8(build()) > MAX_BODY_BYTES && repetitions > 1) repetitions--;
+  return { batch: build(), repetitions };
+}
+
+/** The maximal batch asked of the engine directly, without gateway and without deadline: what the 30 s must cover. */
+async function directDurations(engine, model, input) {
+  await warm(engine, model);
+  const directMaximalBatch = [];
+  for (let i = 0; i < REPETITIONS; i++) {
+    guard();
+    const r = await engine.post('/api/embed', { model, input, truncate: false }, 900_000);
+    directMaximalBatch.push({ status: r.status, ms: r.ms });
+  }
+  const ok = directMaximalBatch.filter((d) => d.status === 200).map((d) => d.ms);
+  const [max, min] = ok.length ? [Math.max(...ok), Math.min(...ok)] : [null, null];
+  return { directMaximalBatch, directMaximalSummary: { ok: ok.length, median: averagedMedian(ok), max, min } };
 }
 
 async function stageDurations(engine, limits, label) {
@@ -525,29 +603,19 @@ async function stageDurations(engine, limits, label) {
   for (const [key, model] of Object.entries(MODELS)) {
     const entry = { model, device: label, startedAt: now(), series: [] };
     await startGateway({ engine, model, reference: engine.version });
-    // The largest batch the gateway admits : 32 texts, each near the largest accepted text, body at most 262 144 bytes.
-    let repetitions = Math.max(1, Math.floor(limits[key].acceptedRepetitions * 0.97));
-    const build = () => ({ texts: Array.from({ length: 32 }, (_, i) => sentences(repetitions, `D${String(i).padStart(2, '0')}. `)) });
-    while (Buffer.byteLength(JSON.stringify(build()), 'utf8') > 262_144 && repetitions > 1) repetitions--;
-    const maximal = build();
-    entry.maximalBatch = { texts: 32, repetitionsPerText: repetitions, bodyBytes: Buffer.byteLength(JSON.stringify(maximal), 'utf8'), bodyLimitBytes: 262_144,
+    const { batch: maximal, repetitions } = buildMaximalBatch(limits[key]);
+    entry.maximalBatch = { texts: 32, repetitionsPerText: repetitions, bodyBytes: utf8(maximal), bodyLimitBytes: MAX_BODY_BYTES,
       charsPerText: maximal.texts[0].length, limitedBy: limits[key].reachedWithinContract ? 'engine context' : 'contract' };
-    const sizes = [['1 text', { texts: cycle(1) }], ['8 texts', { texts: cycle(8) }], ['32 texts', { texts: cycle(32) }], ['32 texts, maximal batch', maximal]];
+    const sizes = [
+      ['1 text', { texts: cycle(1) }], ['8 texts', { texts: cycle(8) }], ['32 texts', { texts: cycle(32) }],
+      ['32 texts, maximal batch', maximal],
+    ];
     for (const [name, body] of sizes) {
       for (const cold of [true, false]) {
         entry.series.push(await series(engine, model, name, body, { cold }));
       }
     }
-    // The same maximal batch asked of the engine directly, without gateway and without deadline: what the 30 s must cover.
-    await warm(engine, model);
-    entry.directMaximalBatch = [];
-    for (let i = 0; i < REPETITIONS; i++) {
-      guard();
-      const r = await engine.post('/api/embed', { model, input: maximal.texts, truncate: false }, 900_000);
-      entry.directMaximalBatch.push({ status: r.status, ms: r.ms });
-    }
-    const directOk = entry.directMaximalBatch.filter((d) => d.status === 200).map((d) => d.ms);
-    entry.directMaximalSummary = { ok: directOk.length, median: median(directOk), max: directOk.length ? Math.max(...directOk) : null, min: directOk.length ? Math.min(...directOk) : null };
+    Object.assign(entry, await directDurations(engine, model, maximal.texts));
     const state = await engine.loaded(model);
     entry.onGpu = state.onGpu;
     entry.contextLengthReportedByEngine = state.contextLength;
@@ -600,35 +668,58 @@ async function stageIsolation(engine) {
 
 let current;
 const processes = ['SIGINT', 'SIGTERM'];
-for (const signal of processes) process.on(signal, () => { void cleanup().catch(() => undefined).finally(() => process.exit(130)); });
+for (const signal of processes) process.on(signal, () => {
+  void cleanup().catch(() => { /* the script stops on this signal, cleaned or not */ }).finally(() => process.exit(130));
+});
 
 try {
   fs.mkdirSync(WORK, { recursive: true });
   const engines = { current: undefined, previous: undefined, alternate: undefined, gpu: undefined };
   const sources = [{ volume: NOMIC_VOLUME }, { directory: MODELS_DIR }];
   report.environment = {
-    node: process.version, java: versionOf(findJava(), ['-version']), maven: versionOf('mvn.cmd', ['--version']) ?? versionOf('mvn', ['--version']),
-    docker: docker(['version', '--format', '{{.Server.Version}}']).trim(), dockerCpus: Number(docker(['info', '--format', '{{.NCPU}}']).trim()),
-    host: { processor: os.cpus()[0].model.trim(), logicalCores: os.cpus().length, freeMemoryGiB: round(os.freemem() / 1024 ** 3, 2), totalMemoryGiB: round(os.totalmem() / 1024 ** 3, 2) },
-    gatewayJarSha256: sha256(fs.readFileSync(path.join(REPO, 'prototypes/quarkus-gateway/target/quarkus-app/app', APP_JAR))),
+    node: process.version, java: versionOf(findJava(), ['-version']),
+    maven: versionOf('mvn.cmd', ['--version']) ?? versionOf('mvn', ['--version']),
+    docker: docker(['version', '--format', '{{.Server.Version}}']).trim(),
+    dockerCpus: Number(docker(['info', '--format', '{{.NCPU}}']).trim()),
+    host: {
+      processor: os.cpus()[0].model.trim(), logicalCores: os.cpus().length, freeMemoryGiB: round(os.freemem() / 1024 ** 3, 2),
+      totalMemoryGiB: round(os.totalmem() / 1024 ** 3, 2),
+    },
+    gatewayJarSha256: sha256(fs.readFileSync(path.join(GATEWAY_APP_DIR, APP_JAR))),
     repositoryCommit: spawnSync(GIT, ['-C', REPO, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim(),
     corpus: { texts: texts.length, ids: texts.map((t) => t.id), sha256: sha256(JSON.stringify(texts.map((t) => t.text))) },
-    engineIsolation: { network: 'bridge par défaut, port publié sur 127.0.0.1 seulement', outboundTrafficBlocked: 'indéterminé', cloud: 'OLLAMA_NO_CLOUD=1, état lu par la passerelle avant chaque lot' },
+    engineIsolation: {
+      network: 'bridge par défaut, port publié sur 127.0.0.1 seulement', outboundTrafficBlocked: 'indéterminé',
+      cloud: 'OLLAMA_NO_CLOUD=1, état lu par la passerelle avant chaque lot',
+    },
     contractBounds: { maxTexts: 32, maxCharsPerText: CONTRACT_CHARS, maxBodyBytes: 262_144, totalDeadlineSeconds: 30 },
     quick: QUICK, repetitions: REPETITIONS,
   };
   report.corpusLabel = 'synthétique, 12 articles et 10 cas limites';
 
-  current = await new Engine({ label: 'courant', image: IMAGES.current, port: PORTS.current, sources, models: Object.values(MODELS) }).start();
+  current = await new Engine({
+    label: 'courant', image: IMAGES.current, port: PORTS.current, sources, models: Object.values(MODELS),
+  }).start();
   engines.current = current;
-  report.environment.engines = { current: { image: IMAGES.current, imageId: current.imageId.slice(7, 19), version: current.version, manifests: current.manifests } };
+  report.environment.engines = {
+    current: { image: IMAGES.current, imageId: current.imageId.slice(7, 19), version: current.version, manifests: current.manifests },
+  };
   await stageVectors(current);
 
-  const previous = await new Engine({ label: 'precedent', image: IMAGES.previous, port: PORTS.previous, sources, models: Object.values(MODELS) }).start();
-  report.environment.engines.previous = { image: IMAGES.previous, imageId: previous.imageId.slice(7, 19), version: previous.version, manifests: previous.manifests };
+  const previous = await new Engine({
+    label: 'precedent', image: IMAGES.previous, port: PORTS.previous, sources, models: Object.values(MODELS),
+  }).start();
+  report.environment.engines.previous = {
+    image: IMAGES.previous, imageId: previous.imageId.slice(7, 19), version: previous.version, manifests: previous.manifests,
+  };
   const alternate = NOMIC_ALT_VOLUME
-    ? await new Engine({ label: 'manifeste', image: IMAGES.current, port: PORTS.alternate, sources: [{ volume: NOMIC_ALT_VOLUME }], models: [MODELS.nomic] }).start() : null;
-  if (alternate) report.environment.engines.alternate = { image: IMAGES.current, version: alternate.version, manifests: alternate.manifests };
+    ? await new Engine({
+      label: 'manifeste', image: IMAGES.current, port: PORTS.alternate, sources: [{ volume: NOMIC_ALT_VOLUME }],
+      models: [MODELS.nomic],
+    }).start() : null;
+  if (alternate) report.environment.engines.alternate = {
+    image: IMAGES.current, version: alternate.version, manifests: alternate.manifests,
+  };
   await stageSignature(current, previous, alternate);
   await previous.remove();
   if (alternate) await alternate.remove();
@@ -643,7 +734,9 @@ try {
     report.environment.gpuFreeMiB = /^\d+$/.test(free) ? Number(free) : null;
     if (report.environment.gpuFreeMiB !== null && report.environment.gpuFreeMiB >= 3000) {
       await current.remove();
-      const gpu = await new Engine({ label: 'gpu', image: IMAGES.current, port: PORTS.gpu, gpu: true, sources, models: Object.values(MODELS) }).start();
+      const gpu = await new Engine({
+        label: 'gpu', image: IMAGES.current, port: PORTS.gpu, gpu: true, sources, models: Object.values(MODELS),
+      }).start();
       current = gpu;
       report.stages.durations.gpu = await stageDurations(gpu, limits, 'gpu');
       // The signature does not depend on the hardware: the id on the GPU must be the id on the processor.

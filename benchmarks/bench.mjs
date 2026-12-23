@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { parameters, ports, repoDir, workDir } from './src/config.mjs';
 import { runControls } from './src/controls.mjs';
 import { corpusDefects, loadCorpus } from './src/corpus.mjs';
-import { startEngine } from './src/engine.mjs';
+import { MINIMUM_FREE_BYTES, startEngine } from './src/engine.mjs';
 import { buildManifest, frozenDigests } from './src/manifest.mjs';
 import { prepareCandidates } from './src/prepare.mjs';
 import { findJava } from './src/processes.mjs';
@@ -22,7 +22,6 @@ const USAGE = `Usage : run <commande>
   exporter    produit CSV, JSON et Markdown à partir des séries terminées
 Arrêt propre : Ctrl+C, ou création du fichier benchmarks/work/ARRET. Relancer la même commande reprend les séries manquantes.`;
 
-const MINIMUM_FREE_BYTES = 2 * 2 ** 30;
 const outDir = join(repoDir, 'docs', 'benchmarks', 'm0');
 const manifestFile = join(outDir, 'manifest.json');
 const stopFile = join(workDir, 'ARRET');
@@ -46,7 +45,9 @@ const shouldStop = () => {
 function frozen() {
   if (!existsSync(manifestFile)) throw new Error('Manifeste absent : lancer d’abord la commande manifeste');
   const digests = frozenDigests(JSON.parse(readFileSync(manifestFile, 'utf8')));
-  for (const name of ['corpus', 'prompt']) if (digests[name] !== corpus.empreintes[name]) throw new Error(`Campagne gelée, élément modifié : ${name}`);
+  for (const name of ['corpus', 'prompt']) if (digests[name] !== corpus.empreintes[name]) throw new Error(
+    `Campagne gelée, élément modifié : ${name}`,
+  );
   return digests;
 }
 
@@ -72,7 +73,10 @@ async function campaign(profil, dir, settings = parameters) {
     // Null when the engine log does not state the setting.
     const declared = /OLLAMA_NO_CLOUD:(true|false)/.exec(readFileSync(engine.logFile, 'utf8'));
     const cloudDisabled = declared && declared[1] === 'true';
-    writeJson(join(dir, 'moteur.json'), { environnement: engine.environnement, connexions_hors_boucle_locale: externes, rss_mio: rss && Math.round(rss), cloud_desactive_dans_le_journal: cloudDisabled });
+    writeJson(join(dir, 'moteur.json'), {
+      environnement: engine.environnement, connexions_hors_boucle_locale: externes, rss_mio: rss && Math.round(rss),
+      cloud_desactive_dans_le_journal: cloudDisabled,
+    });
     if (summaries.size) writeJson(join(dir, 'resumes-a-relire.json'), [...summaries.values()]);
     await engine.stop();
   }

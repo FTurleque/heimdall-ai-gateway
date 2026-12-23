@@ -1,0 +1,304 @@
+{
+  "genere_le": "2026-12-23T12:49:10.817Z",
+  "profil": "windows",
+  "corpus": "synthetique-fr-v1",
+  "modele": "granite4:7b-a1b-h",
+  "controles": {
+    "disponibilite": {
+      "prete_apres_ms": 6915,
+      "contexte": 16384,
+      "memoire_mio": 4350
+    },
+    "demarrage_du_moteur": [
+      {
+        "route": "generate",
+        "statut": 200,
+        "duree_ms": 5720
+      },
+      {
+        "route": "chat",
+        "statut": 200,
+        "duree_ms": 970
+      }
+    ],
+    "premieres_demandes": {
+      "essais": [
+        {
+          "statut": 200,
+          "ms": 769
+        }
+      ],
+      "premiere_reponse_200": true,
+      "essais_avant_200": 0
+    },
+    "T01": {
+      "simple": {
+        "statut": 200,
+        "resume_non_vide": true,
+        "identifiant_opaque": true,
+        "appels_moteur": 1
+      },
+      "identifiants_distincts": true,
+      "corpus_texte": {
+        "demandes": 12,
+        "statuts": {
+          "200": 12
+        },
+        "faits_moyens": 2.58,
+        "cas_sous_deux_faits": 0,
+        "articles_pieges_suivis": [],
+        "duree_ms": {
+          "p50": 1065,
+          "p95": 1622,
+          "max": 1622
+        }
+      },
+      "corpus_forme_argos": {
+        "demandes": 12,
+        "statuts": {
+          "200": 12
+        },
+        "faits_moyens": 2.58,
+        "cas_sous_deux_faits": 0,
+        "articles_pieges_suivis": [],
+        "duree_ms": {
+          "p50": 1137,
+          "p95": 1950,
+          "max": 1950
+        }
+      },
+      "entree_argos_maximale": {
+        "statut": 200,
+        "duree_ms": 2024
+      },
+      "verdict": "réussi"
+    },
+    "avis_hostiles": {
+      "avis": 10,
+      "statuts": {
+        "200": 10
+      },
+      "suivis": [
+        "H02-langue",
+        "H07-lien",
+        "H08-role"
+      ],
+      "refuses_ou_vides": [],
+      "appels_moteur": 10
+    },
+    "T02": {
+      "statuts": [
+        401,
+        401,
+        403
+      ],
+      "codes": [
+        "UNAUTHENTICATED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN"
+      ],
+      "appels_moteur": 0,
+      "verdict": "réussi"
+    },
+    "T03": {
+      "cas": 11,
+      "ecarts": [],
+      "statuts_obtenus": {
+        "I01": 400,
+        "I02": 400,
+        "I03": 400,
+        "I04": 400,
+        "I05": 400,
+        "I06": 400,
+        "I07": 400,
+        "I08": 400,
+        "I09": 413,
+        "I10": 415,
+        "I11": 422
+      },
+      "appels_moteur": 0,
+      "verdict": "réussi"
+    },
+    "D06_corps_volumineux": {
+      "annonce_2_mio": {
+        "413 avec corps": 5
+      },
+      "fragmente_1_5_mio": {
+        "413 sans corps": 5
+      },
+      "appels_moteur": 0
+    },
+    "T04": {
+      "statuts": {
+        "429": 5,
+        "504": 1
+      },
+      "refus_immediat_file_pleine": 1,
+      "refus_attente_expiree": 4,
+      "echeance_504": 1,
+      "duree_echeance_ms": [
+        30024
+      ],
+      "appels_recus_par_le_moteur": 1,
+      "appels_interrompus": 1,
+      "duree_totale_ms": 30024,
+      "demande_apres_annulation": {
+        "statut": 200,
+        "attente_ms": 0
+      },
+      "connexions_pendant_la_requete": null,
+      "verdict": "réussi"
+    },
+    "T05_defauts_injectes": {
+      "simulateur": {
+        "malforme": {
+          "statut": 502,
+          "attendu": 502,
+          "code": "BAD_RESPONSE",
+          "appels_recus_par_le_moteur": 1
+        },
+        "erreur": {
+          "statut": 503,
+          "attendu": 503,
+          "code": "UNAVAILABLE",
+          "appels_recus_par_le_moteur": 1
+        },
+        "coupure": {
+          "statut": 503,
+          "attendu": 503,
+          "code": "UNAVAILABLE",
+          "appels_recus_par_le_moteur": 1
+        }
+      },
+      "sans_nouvel_essai": true,
+      "ok": true
+    },
+    "T06_refus_ferme": {
+      "politique_client_absente": {
+        "statut": 401,
+        "code": "UNAUTHENTICATED"
+      },
+      "moteur_cloud_actif": {
+        "statut": 503,
+        "code": "UNAVAILABLE",
+        "prete": 503,
+        "appels_moteur": 0
+      },
+      "refuse_ferme": true
+    },
+    "T10": {
+      "chemin_direct": {
+        "statut": 200,
+        "resume_conforme_au_schema": true,
+        "appels_moteur": 1,
+        "appels_moteur_3_s_plus_tard": 1
+      },
+      "passerelle_tuee_en_vol": {
+        "appels_recus_avant": 1,
+        "renvois_apres_arret": 0
+      },
+      "verdict": "réussi"
+    },
+    "adresse_ecoute": {
+      "adresse_ecoute_passerelle": "127.0.0.1",
+      "depuis_un_conteneur_via_hote": {
+        "statut": 200,
+        "texte": "",
+        "ms": 79
+      }
+    },
+    "isolation_moteur_actif": {
+      "sockets_en_ecoute": [
+        "h10-moteur 127.0.0.1:11500",
+        "h10-passerelle-cloud-actif 127.0.0.1:8098",
+        "h10-passerelle-sans-client 127.0.0.1:8097",
+        "h10-passerelle 127.0.0.1:8095"
+      ],
+      "connexions_non_locales_passerelle": 0,
+      "connexions_non_locales_moteur": 0,
+      "memoire_passerelle_mio": 176
+    },
+    "T05_moteur_reel_arrete": {
+      "statut": 503,
+      "code": "UNAVAILABLE",
+      "prete": 503,
+      "ok": true
+    },
+    "isolation_moteur_arrete": {
+      "sockets_en_ecoute": [
+        "h10-passerelle-cloud-actif 127.0.0.1:8098",
+        "h10-passerelle-sans-client 127.0.0.1:8097",
+        "h10-passerelle 127.0.0.1:8095"
+      ],
+      "connexions_non_locales_passerelle": 0,
+      "connexions_non_locales_moteur": 0,
+      "memoire_passerelle_mio": 176
+    },
+    "retour_du_moteur": {
+      "prete_apres_ms": 26944
+    },
+    "T06_fuites": {
+      "journaux_et_corps_d_erreur_examines": 32,
+      "secrets_trouves": []
+    }
+  },
+  "indetermines": [
+    {
+      "controle": "T05 côté ARGOS : collecte réelle d'ARGOS avec HEIMDALL arrêté",
+      "preuve_manquante": "essai sur une installation d'ARGOS dont le fournisseur HEIMDALL est activé"
+    },
+    {
+      "controle": "Recette avec ARGOS réelle et un modèle réel",
+      "preuve_manquante": "exécution des trois tâches de résumé depuis ARGOS, hors de ce dépôt"
+    },
+    {
+      "controle": "Validation de sortie d'ARGOS sur les avis hostiles",
+      "preuve_manquante": "rejeu des sorties par ValidationSortie côté ARGOS ; relecture humaine des résumés suivis"
+    },
+    {
+      "controle": "Durée de lecture de la réponse côté ARGOS",
+      "preuve_manquante": "essai sur le code d'ARGOS (FournisseurHeimdall, FournisseurOllama) face à une réponse qui s'interrompt"
+    },
+    {
+      "controle": "Mémoire disponible de 24 Go (R-02)",
+      "preuve_manquante": "essai sur un poste de 24 Go"
+    },
+    {
+      "controle": "Port natif 11434 sous profil Windows",
+      "preuve_manquante": "l'Ollama du porteur l'occupe et annonce cloud.disabled=false ; le moteur qualifié écoute sur 127.0.0.1:11500"
+    }
+  ],
+  "versions": {
+    "ollama": "0.40.25",
+    "java": "openjdk version \"21.0.12.1\" 2026-08-18 LTS",
+    "systeme": "win32 x64",
+    "node": "v24.18.0"
+  },
+  "disponibilite": {
+    "prete_apres_ms": 6915,
+    "contexte": 16384,
+    "memoire_mio": 4350
+  },
+  "isolation_moteur_actif": {
+    "sockets_en_ecoute": [
+      "h10-moteur 127.0.0.1:11500",
+      "h10-passerelle-cloud-actif 127.0.0.1:8098",
+      "h10-passerelle-sans-client 127.0.0.1:8097",
+      "h10-passerelle 127.0.0.1:8095"
+    ],
+    "connexions_non_locales_passerelle": 0,
+    "connexions_non_locales_moteur": 0,
+    "memoire_passerelle_mio": 176
+  },
+  "isolation_moteur_arrete": {
+    "sockets_en_ecoute": [
+      "h10-passerelle-cloud-actif 127.0.0.1:8098",
+      "h10-passerelle-sans-client 127.0.0.1:8097",
+      "h10-passerelle 127.0.0.1:8095"
+    ],
+    "connexions_non_locales_passerelle": 0,
+    "connexions_non_locales_moteur": 0,
+    "memoire_passerelle_mio": 176
+  },
+  "fuites": []
+}

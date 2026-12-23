@@ -122,6 +122,7 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
     try {
       for await (const chunk of request) chunks.push(chunk);
     } catch {
+      // The client left before the end of its body.
       return undefined;
     }
     return Buffer.concat(chunks).toString('utf8');
@@ -133,6 +134,7 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
     try {
       return JSON.parse(raw);
     } catch {
+      // The caller answers 400 to a body that is not JSON.
       return undefined;
     }
   };
