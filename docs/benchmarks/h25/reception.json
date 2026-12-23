@@ -1,0 +1,88 @@
+{
+ "date": "2026-12-23T13:41:02.117Z",
+ "threads": 16,
+ "node": "v24.18.0",
+ "reception": {
+  "octets": 262144,
+  "une_a_la_fois": {
+   "demandes": 200,
+   "statuts": {
+    "401": 200
+   },
+   "ms": {
+    "p50": 4.5,
+    "p95": 7,
+    "max": 75.5
+   }
+  },
+  "simultanees": {
+   "connexions": 64,
+   "demandes": 320,
+   "statuts": {
+    "401": 320
+   },
+   "ms": {
+    "p50": 68.2,
+    "p95": 73.6,
+    "max": 228.5
+   }
+  },
+  "processeur_sature": {
+   "demandes": 200,
+   "statuts": {
+    "401": 200
+   },
+   "ms": {
+    "p50": 2.3,
+    "p95": 4.7,
+    "max": 102.3
+   }
+  },
+  "processeur_sature_simultanees": {
+   "connexions": 64,
+   "demandes": 320,
+   "statuts": {
+    "401": 320
+   },
+   "ms": {
+    "p50": 68.1,
+    "p95": 76.9,
+    "max": 162
+   }
+  }
+ },
+ "corps_interrompu": {
+  "demandes": 3,
+  "statuts": {
+   "fermée": 3
+  },
+  "ms": {
+   "p50": 10013.9,
+   "p95": 10014,
+   "max": 10014
+  }
+ },
+ "corps_octet_par_octet": {
+  "demandes": 3,
+  "statuts": {
+   "fermée": 3
+  },
+  "ms": {
+   "p50": 10008.6,
+   "p95": 10009.1,
+   "max": 10009.1
+  }
+ },
+ "inference_longue": {
+  "moteur_ms": 170000,
+  "statut": 200,
+  "ms": 170079
+ },
+ "inactivite_trop_courte": {
+  "moteur_ms": 10000,
+  "statut": null,
+  "erreur": "UND_ERR_SOCKET",
+  "ms": 5038
+ },
+ "ecarts": []
+}

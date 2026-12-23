@@ -544,7 +544,7 @@ async function t03(p) {
   };
 }
 
-/** D-06: bodies above the 1 MiB server limit, announced or sent in chunks, five attempts each. */
+/** D-06: bodies above the server limit, announced or sent in chunks, five attempts each. */
 async function oversizedBodies(p) {
   const before = await p.engineCalls();
   const attempt = async (chunked) => {

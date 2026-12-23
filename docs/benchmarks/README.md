@@ -75,6 +75,14 @@ node benchmarks/essai-system.mjs
 
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre un Ollama dédié sur `127.0.0.1:11530`, cloud désactivé, crée depuis `granite4:7b-a1b-h` un runtime d'essai à instruction intégrée synthétique, puis le supprime, interruption comprise. Il compare l'appel direct avec et sans message `system`, puis lance la passerelle en profil `EMBEDDED` et en `INJECTED` sur ce runtime. Le résultat ne garde que des marqueurs et des statuts. Résultats : [rapport H-20](h20/rapport.md).
 
+## Mesurer la réception d'une demande (H-25)
+
+```powershell
+node benchmarks/h25.mjs
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18085` et un moteur simulé, mesure la réception du plus grand corps, puis vérifie les délais de connexion, dont une inférence simulée de 170 s. Il dure environ 4 minutes et échoue si un résultat n'est pas celui attendu. Résultats : [rapport H-25](h25/rapport.md).
+
 ## Modules communs
 
 Les scripts d'entrée (`benchmarks/*.mjs` et `docs/benchmarks/m2/*.mjs`) partagent les mécanismes de `benchmarks/src/`. Un module de `src/` n'importe jamais un script d'entrée.
