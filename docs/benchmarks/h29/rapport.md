@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-23  
 > **But** : Rejouer la recette H-10 sur les images que désignent le Dockerfile et le Compose, la comparer à H-23 et consigner l'essai de l'image construite en CI.
 
-Changement [`requalifier-compose`](../../../openspec/changes/requalifier-compose/proposal.md), constat AUD-DEP-10. Référence : [rapport H-23](../h23/rapport.md).
+Changement [`requalifier-compose`](../../../openspec/changes/archive/2026-12-23-requalifier-compose/proposal.md), constat AUD-DEP-10. Référence : [rapport H-23](../h23/rapport.md).
 
 **Conclusion** : mêmes statuts et mêmes verdicts que H-23. Les durées sont indicatives. La mise à disponibilité avec un cache CUDA vide dépasse les 147,9 s de H-23 ; elle est du même ordre que les deux autres relevés du dépôt.
 
