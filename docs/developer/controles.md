@@ -8,6 +8,7 @@ GitHub Actions rejoue les commandes locales. [`controles.yml`](../../.github/wor
 | `node --test "benchmarks/tests/*.test.mjs"` | oui | oui | | |
 | `node --test ".claude/hooks/tests/*.test.mjs"` : [garde-fous des assistants](../../.claude/README.md), job « Fondations » | oui | oui | | |
 | `mvn verify` : JUnit, ArchUnit, JaCoCo, SpotBugs | oui | oui | | oui |
+| Image de la passerelle : construction, puis attente de l'état sain, job « Prototype » | oui | oui | | |
 | `mvn verify -Pmutation` : PIT sur `domain`, `application` et `watchtower` | oui | oui | oui | |
 | `mvn package -Psbom` : CycloneDX | oui | | oui | oui |
 | Gitleaks | oui | oui | | oui |
@@ -22,7 +23,7 @@ Pas de serveur SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un 
 
 « Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype », « Mutation », « Dépendances » et « Secrets ». Ces noms sont ceux qu'exige la règle de la branche `main` : renommer un job impose de modifier la règle. Aucun secret n'est lu. Gitleaks lit `.gitleaks.toml` : la seule exception écarte les `apiTagsDigest` de `docs/benchmarks/m2/signature-vectorielle.json`, condensés publics de manifestes de modèles que la règle `generic-api-key` prend pour des clés.
 
-- « Prototype » exige au moins 85 % des lignes et 75 % des branches sur l'ensemble du code, et 85 % des branches dans `domain` et dans `application`, chacun pris séparément.
+- « Prototype » exige au moins 85 % des lignes et 75 % des branches sur l'ensemble du code, et 85 % des branches dans `domain` et dans `application`, chacun pris séparément. Il construit ensuite l'[image](../../prototypes/quarkus-gateway/Dockerfile) et lui laisse environ 90 secondes pour devenir saine, sans réseau ni moteur : seule la vivacité est vérifiée, pas l'inférence. En cas d'échec, il affiche le journal du conteneur. L'image de base vient de Docker Hub, qui limite les téléchargements anonymes : un refus fait échouer le job, à relancer.
 - « Mutation » applique le [seuil de mutation](#périmètre-de-la-mutation).
 - « Dépendances » refuse une PR qui introduit une dépendance de vulnérabilité connue haute ou critique. Il compare les manifestes de la PR à ceux de `main` : une vulnérabilité déjà présente ne le fait pas échouer. Il lit le graphe de dépendances de GitHub, qui ne résout pas les dépendances transitives de Maven : OWASP Dependency-Check les couvre chaque semaine. Il ne s'exécute pas sur `main`.
 
@@ -49,6 +50,10 @@ PIT modifie le code de `domain`, `application` et `watchtower`, avec un seuil de
 
 `verify --only=privacy` lit tous les fichiers texte suivis ou non ignorés par Git, sans exclusion de dossier. Il refuse les chemins personnels, le nom de session, les clés privées et les jetons `gh?_`, `github_pat_`, `sk-`, `AKIA` et `xox?-`. Le hook d'édition des assistants refuse les mêmes formats, nom de session excepté ; les tests négatifs comparent les deux verdicts.
 
+## Fins de ligne
+
+`verify --only=eol` lit les fins de ligne que Git enregistre (`git ls-files --eol`), pas celles de l'arbre de travail. Il refuse un fichier texte enregistré en CRLF ou avec des fins de ligne mixtes, y compris un `.cmd` que Git extrait en CRLF. Corriger : `git add --renormalize <fichier>`, puis committer.
+
 ## Essai des défauts volontaires
 
 Essais du 14 décembre 2026, et du 22 décembre 2026 pour « Dépendances » : une PR en brouillon par contrôle, un seul défaut chacune, fermée sans fusion.
@@ -67,7 +72,7 @@ L'analyse SonarCloud, activée sur le dépôt hors de ces workflows, commente ch
 
 - OWASP Dependency-Check échoue à partir d'un score CVSS de 7, et aussi quand sa base est absente ou ne peut pas être mise à jour. Le secret `NVD_API_KEY` est nécessaire en pratique : sans lui, la base NVD refuse les téléchargements (HTTP 429) et le travail échoue.
 - GitHub suspend les workflows planifiés d'un dépôt public après 60 jours sans activité. Les relancer : `gh workflow enable planifie.yml`.
-- Dependabot ne propose aucune montée de version pour LiteLLM et Portkey, figés par les mesures M0. Leurs correctifs de sécurité arrivent par les mises à jour de sécurité Dependabot, activées dans les réglages du dépôt. Il ne propose pas non plus Ollama ni une version majeure de Java ([images](../etude/exploitation.md#docker-compose--profil-isolé)).
+- Dependabot ne propose aucune montée de version pour LiteLLM et Portkey, figés par les mesures M0. Leurs correctifs de sécurité arrivent par les mises à jour de sécurité Dependabot, activées dans les réglages du dépôt. Il ne propose pas non plus Ollama, ni une version majeure de Java ou, pour le Compose, de Node ([images](../etude/exploitation.md#docker-compose--profil-isolé)).
 
 Les rapports sont conservés 14 jours.
 

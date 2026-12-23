@@ -29,7 +29,7 @@ before(() => {
 });
 after(() => fs.rmSync(COPY, { recursive: true, force: true }));
 
-const CHECKS = ['schema', 'changes', 'registry', 'rules', 'mermaid', 'links', 'traceability', 'openapi', 'images', 'privacy'];
+const CHECKS = ['schema', 'changes', 'registry', 'rules', 'mermaid', 'links', 'traceability', 'openapi', 'images', 'privacy', 'eol'];
 
 test('la copie intacte passe', () => {
   const { code, output } = verify(CHECKS.join(','));
@@ -118,6 +118,26 @@ for (const [name, check, file, change, message = /^/] of CASES) {
     } finally {
       if (original === null) fs.rmSync(target);
       else fs.writeFileSync(target, original);
+    }
+  });
+}
+
+// The blob goes to the index as is: `git add` would normalise it. The working file is unchanged, as after a checkout.
+for (const [name, file, content, kind] of [
+  ['fins de ligne CRLF', 'docs/essai-fins-de-ligne.md', 'a\r\nb\r\n', 'crlf'],
+  ['fins de ligne mixtes', 'docs/essai-fins-de-ligne.md', 'a\r\nb\n', 'mixed'],
+  ['CRLF dans un fichier que Git extrait en CRLF', 'prototypes/quarkus-gateway/mvnw.cmd', '@echo off\r\n', 'crlf'],
+]) {
+  test(`défaut détecté par eol : ${name}`, () => {
+    const blob = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: COPY, input: content, encoding: 'utf8' }).trim();
+    git(['update-index', '--add', '--cacheinfo', `100644,${blob},${file}`]);
+    try {
+      const { code, output } = verify('eol');
+      assert.equal(code, 1, output);
+      assert.match(output, /ÉCHEC\s+eol/);
+      assert.ok(output.includes(`${file} : `) && output.includes(`(${kind})`), output);
+    } finally {
+      git(['reset', '-q', '--', file]);
     }
   });
 }
