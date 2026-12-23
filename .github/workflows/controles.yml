@@ -80,6 +80,22 @@ jobs:
           cache: maven
       - name: Construire et vérifier le prototype
         run: ./prototypes/quarkus-gateway/mvnw -B -f prototypes/quarkus-gateway/pom.xml verify
+      - name: Construire l'image de la passerelle
+        run: docker build --tag heimdall-gateway:controle prototypes/quarkus-gateway
+      - name: Attendre que l'image soit saine
+        # Liveness only: the container has no engine, no client and no network, and publishes no port.
+        run: |
+          trap 'docker rm --force heimdall-controle' EXIT
+          docker run --detach --name heimdall-controle --pull never --network none --read-only --tmpfs /tmp --cap-drop ALL heimdall-gateway:controle
+          for _ in $(seq 45); do
+            state=$(docker inspect --format '{{.State.Status}} {{.State.Health.Status}}' heimdall-controle)
+            if [ "$state" = 'running healthy' ]; then echo 'Image saine'; exit 0; fi
+            if [ "${state%% *}" != running ]; then break; fi
+            sleep 2
+          done
+          echo "::error::Image de la passerelle non saine : $state"
+          docker logs heimdall-controle
+          exit 1
       - name: Conserver les rapports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
