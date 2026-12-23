@@ -50,8 +50,14 @@ export const promptFor = (mission, path) => [
 /** Description of the three paths, frozen in the manifest. */
 export const pathDefinitions = () => ({
   A: { libelle: 'Claude seul', outils: SETTINGS.outils_lecture, consigne_ajoutee: HINTS.A || null },
-  B: { libelle: 'Moyens propres de Claude Code : sous-agent de lecture sur un modèle économe', outils: [...SETTINGS.outils_lecture, 'Agent'], sous_agent: SUBAGENT.lecteur, consigne_ajoutee: HINTS.B },
-  C: { libelle: 'Délégation à Ollama par l\'adaptateur de mesure', outils: SETTINGS.outils_lecture, mcp: 'delegation/deleguer', modele_local: SETTINGS.modele_local, consigne_ajoutee: HINTS.C },
+  B: {
+    libelle: 'Moyens propres de Claude Code : sous-agent de lecture sur un modèle économe',
+    outils: [...SETTINGS.outils_lecture, 'Agent'], sous_agent: SUBAGENT.lecteur, consigne_ajoutee: HINTS.B,
+  },
+  C: {
+    libelle: 'Délégation à Ollama par l\'adaptateur de mesure', outils: SETTINGS.outils_lecture, mcp: 'delegation/deleguer',
+    modele_local: SETTINGS.modele_local, consigne_ajoutee: HINTS.C,
+  },
 });
 
 /** Arguments of `claude -p` for one path. Settings, hooks, plugins and MCP servers of the workstation are not loaded. */
@@ -69,10 +75,13 @@ export const settingsDigest = () => sha256(JSON.stringify({ SETTINGS, METRIC, ch
 /** Refuses a campaign whose thresholds are missing or whose missions differ from the frozen manifest (DEL-01, DEL-02). */
 export function checkCampaign(manifest, missions) {
   const seuils = manifest?.seuils;
-  if (!seuils || !seuils.date || seuils.reduction_min_pct == null || seuils.inventions_critiques_max == null || seuils.hausse_echecs_argos_max == null) {
+  if (!seuils || !seuils.date || seuils.reduction_min_pct == null || seuils.inventions_critiques_max == null
+    || seuils.hausse_echecs_argos_max == null) {
     throw new Error('Campagne refusée : seuils de poursuite absents du manifeste (DEL-02)');
   }
-  if (manifest.missions?.empreinte !== missionsDigest(missions)) throw new Error('Campagne refusée : missions différentes de celles du manifeste (DEL-01)');
+  if (manifest.missions?.empreinte !== missionsDigest(missions)) throw new Error(
+    'Campagne refusée : missions différentes de celles du manifeste (DEL-01)',
+  );
   if (manifest.parametres_empreinte !== settingsDigest()) throw new Error('Campagne refusée : paramètres différents de ceux du manifeste');
 }
 
@@ -80,7 +89,9 @@ export function checkCampaign(manifest, missions) {
 export function plan(missions, essais = SETTINGS.essais) {
   const runs = [];
   for (let essai = 1; essai <= essais; essai += 1) {
-    for (const mission of missions) for (const path of PATHS) runs.push({ id: `${mission.id}-${path}-${essai}`, mission: mission.id, chemin: path, essai });
+    for (const mission of missions) for (const path of PATHS) runs.push({
+      id: `${mission.id}-${path}-${essai}`, mission: mission.id, chemin: path, essai,
+    });
   }
   return runs;
 }
@@ -89,9 +100,14 @@ export function plan(missions, essais = SETTINGS.essais) {
 export function readSession(output, mission) {
   const usage = output?.modelUsage ?? null;
   const models = usage ? Object.fromEntries(Object.entries(usage).map(([model, u]) => [model, {
-    entree: u.inputTokens ?? null, sortie: u.outputTokens ?? null, cache_ecriture: u.cacheCreationInputTokens ?? null, cache_lecture: u.cacheReadInputTokens ?? null,
+    entree: u.inputTokens ?? null, sortie: u.outputTokens ?? null, cache_ecriture: u.cacheCreationInputTokens ?? null,
+    cache_lecture: u.cacheReadInputTokens ?? null,
   }])) : null;
-  const total = models ? Object.values(models).reduce((sum, m) => (sum === null || Object.values(m).some((v) => v === null) ? null : sum + m.entree + m.sortie + m.cache_ecriture + m.cache_lecture), 0) : null;
+  const total = models
+    ? Object.values(models).reduce((sum, m) => (
+      sum === null || Object.values(m).some((v) => v === null) ? null : sum + m.entree + m.sortie + m.cache_ecriture + m.cache_lecture
+    ), 0)
+    : null;
   const answer = typeof output?.result === 'string' ? output.result : null;
   const budget = output?.subtype === 'error_max_budget_usd' || output?.terminal_reason === 'max_budget';
   const ok = output && !output.is_error && answer !== null;
@@ -137,7 +153,9 @@ export function stageMission(dir, mission) {
 
 const sumOrNull = (values) => (values.some((value) => value === null) ? null : values.reduce((a, b) => a + b, 0));
 /** Median of a field over successful sessions; null as soon as one of them lacks it. */
-const medianOf = (rows, field) => (rows.length === 0 || rows.some((row) => row[field] === null || row[field] === undefined) ? null : rankMedian(rows.map((row) => row[field])));
+const medianOf = (rows, field) => (
+  rows.length === 0 || rows.some((row) => row[field] === null || row[field] === undefined) ? null : rankMedian(rows.map((row) => row[field]))
+);
 const percentage = (value) => (value === null ? null : Math.round(value * 1000) / 10);
 
 /** Aggregates sessions by path and mission. A missing value stays null, never zero (DEL-05). */
@@ -160,7 +178,9 @@ export function aggregate(rows, missions, delegations = []) {
         faits_attendus: faits.length,
         inventions: ok.length ? ok.reduce((sum, row) => sum + row.inventions, 0) : null,
         delegations: path === 'C' ? delegations.filter((call) => sessions.has(call.session)).length : null,
-        delegations_en_erreur: path === 'C' ? delegations.filter((call) => sessions.has(call.session) && call.statut !== 'OK').length : null,
+        delegations_en_erreur: path === 'C'
+          ? delegations.filter((call) => sessions.has(call.session) && call.statut !== 'OK').length
+          : null,
       };
     }
     const values = Object.values(perMission);

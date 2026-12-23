@@ -13,7 +13,9 @@ const entries = [...scriptsOf(benchDir), ...scriptsOf(studyDir)];
 
 /** Relative static imports of a script: the file and the names it asks for. */
 const importsOf = (file) => [...readFileSync(file, 'utf8').matchAll(/^import\s+(?:\{([^}]*)\}\s+from\s+)?'(\.[^']+)';/gm)]
-  .map(([, names = '', path]) => ({ file: resolve(dirname(file), path), names: names.split(',').map((name) => name.trim().split(' as ')[0]).filter(Boolean) }));
+  .map(([, names = '', path]) => ({
+    file: resolve(dirname(file), path), names: names.split(',').map((name) => name.trim().split(' as ')[0]).filter(Boolean),
+  }));
 
 // An entry script starts a campaign when it is imported: its imports are resolved one by one, without running it.
 test('chaque script trouve dans src/ les noms qu’il importe', async () => {
@@ -28,7 +30,9 @@ test('chaque script trouve dans src/ les noms qu’il importe', async () => {
 
 test('un module de src/ n’importe aucun script d’entrée', () => {
   for (const module of modules) {
-    for (const { file } of importsOf(module)) assert.equal(relative(sourceDir, file).startsWith('..'), false, `${basename(module)} importe ${file}`);
+    for (const { file } of importsOf(module)) assert.equal(
+      relative(sourceDir, file).startsWith('..'), false, `${basename(module)} importe ${file}`,
+    );
   }
 });
 

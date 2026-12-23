@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedLatency, averagedMedian, counts, groupRows, latencyGrade, memoryGrade, percentile, rank, rankMedian, seriesDurations, spread, summarize } from '../src/stats.mjs';
+import {
+  addedLatency, averagedMedian, counts, groupRows, latencyGrade, memoryGrade, percentile, rank, rankMedian, seriesDurations,
+  spread, summarize,
+} from '../src/stats.mjs';
 
-const row = (total_ms, extra = {}) => ({ profil: 'simule', phase: 'chaud', candidat: 'x', concurrence: 1, serie: 1, statut: 'OK', total_ms, ...extra });
+const row = (total_ms, extra = {}) => ({
+  profil: 'simule', phase: 'chaud', candidat: 'x', concurrence: 1, serie: 1, statut: 'OK', total_ms, ...extra,
+});
 const oneToTwenty = Array.from({ length: 20 }, (_, index) => row(20 - index));
 
 test('EVAL-05-S1 : série connue avec deux échecs', () => {
@@ -37,13 +42,17 @@ test('sans succès ni fait relevé, une moyenne est absente, jamais nulle ni inf
 });
 
 test('EVAL-04-S1 : aucun mélange de profil, phase ou concurrence', () => {
-  const groups = groupRows([row(1), row(2, { profil: 'reel' }), row(3, { phase: 'froid' }), row(4, { concurrence: 2 }), row(5, { phase: 'prechauffage' })]);
+  const groups = groupRows([
+    row(1), row(2, { profil: 'reel' }), row(3, { phase: 'froid' }), row(4, { concurrence: 2 }), row(5, { phase: 'prechauffage' }),
+  ]);
   assert.equal(groups.size, 4);
   assert.deepEqual([...groups.values()].map((rows) => rows.length), [1, 1, 1, 1]);
 });
 
 test('surcoût : médiane des écarts de p95 au témoin', () => {
-  const rows = [10, 20, 30].flatMap((gap, index) => [row(100, { serie: index + 1, candidat: 'temoin' }), row(100 + gap, { serie: index + 1 })]);
+  const rows = [10, 20, 30].flatMap((gap, index) => [
+    row(100, { serie: index + 1, candidat: 'temoin' }), row(100 + gap, { serie: index + 1 }),
+  ]);
   const query = { profil: 'simule', candidat: 'x', concurrence: 1, temoin: 'temoin', series: [1, 2, 3] };
   assert.equal(addedLatency(groupRows(rows), query), 20);
   assert.equal(addedLatency(groupRows(rows.slice(2)), query), null);
@@ -62,7 +71,10 @@ test('EVAL-10-S1 : une mesure manquante suspend le classement et est nommée', (
   const incomplete = rank([{ id: 'a', admissible: true, notes }, { id: 'b', admissible: true, notes: { ...notes, memoire: null } }]);
   assert.equal(incomplete.classement, null);
   assert.deepEqual(incomplete.manquants, ['b : memoire']);
-  const complete = rank([{ id: 'a', admissible: true, notes: { ...notes, latence: 0 } }, { id: 'b', admissible: true, notes }, { id: 'c', admissible: false, notes: {} }]);
+  const complete = rank([
+    { id: 'a', admissible: true, notes: { ...notes, latence: 0 } }, { id: 'b', admissible: true, notes },
+    { id: 'c', admissible: false, notes: {} },
+  ]);
   assert.deepEqual(complete.classement, [{ id: 'b', score: 100 }, { id: 'a', score: 85 }]);
   assert.equal(rank([{ id: 'a', admissible: null, notes }]).classement, null);
 });

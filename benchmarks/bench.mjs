@@ -45,7 +45,9 @@ const shouldStop = () => {
 function frozen() {
   if (!existsSync(manifestFile)) throw new Error('Manifeste absent : lancer d’abord la commande manifeste');
   const digests = frozenDigests(JSON.parse(readFileSync(manifestFile, 'utf8')));
-  for (const name of ['corpus', 'prompt']) if (digests[name] !== corpus.empreintes[name]) throw new Error(`Campagne gelée, élément modifié : ${name}`);
+  for (const name of ['corpus', 'prompt']) if (digests[name] !== corpus.empreintes[name]) throw new Error(
+    `Campagne gelée, élément modifié : ${name}`,
+  );
   return digests;
 }
 
@@ -71,7 +73,10 @@ async function campaign(profil, dir, settings = parameters) {
     // Null when the engine log does not state the setting.
     const declared = /OLLAMA_NO_CLOUD:(true|false)/.exec(readFileSync(engine.logFile, 'utf8'));
     const cloudDisabled = declared && declared[1] === 'true';
-    writeJson(join(dir, 'moteur.json'), { environnement: engine.environnement, connexions_hors_boucle_locale: externes, rss_mio: rss && Math.round(rss), cloud_desactive_dans_le_journal: cloudDisabled });
+    writeJson(join(dir, 'moteur.json'), {
+      environnement: engine.environnement, connexions_hors_boucle_locale: externes, rss_mio: rss && Math.round(rss),
+      cloud_desactive_dans_le_journal: cloudDisabled,
+    });
     if (summaries.size) writeJson(join(dir, 'resumes-a-relire.json'), [...summaries.values()]);
     await engine.stop();
   }

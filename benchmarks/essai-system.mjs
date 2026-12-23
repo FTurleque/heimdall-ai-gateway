@@ -111,7 +111,10 @@ async function gateway(engine, id, env) {
   try {
     server = await startGateway({
       id, port: PORTS.passerelle, engine, jvm: ['-Xmx256m'],
-      env: { HEIMDALL_CLIENTS_ESSAI_TOKEN: token, HEIMDALL_CLIENTS_ESSAI_OPERATIONS: 'summary', HEIMDALL_MAX_TOTAL: '120S', HEIMDALL_MAX_WAIT: '60S', ...env },
+      env: {
+        HEIMDALL_CLIENTS_ESSAI_TOKEN: token, HEIMDALL_CLIENTS_ESSAI_OPERATIONS: 'summary', HEIMDALL_MAX_TOTAL: '120S',
+        HEIMDALL_MAX_WAIT: '60S', ...env,
+      },
     });
   } catch {
     // A refused start-up is a result: the log tells why, the run goes on.
@@ -174,7 +177,8 @@ async function main() {
     const passerelle = await callThroughTheGateway(url);
     const replaced = direct.runtime_avec_system.every((run) => run.bravo && !run.alpha);
     publish({
-      tache: 'H-20, 3.2', changement: 'openspec/changes/archive/2026-12-18-strategie-de-prompt', commande: 'node benchmarks/essai-system.mjs',
+      tache: 'H-20, 3.2', changement: 'openspec/changes/archive/2026-12-18-strategie-de-prompt',
+      commande: 'node benchmarks/essai-system.mjs',
       horodatage: new Date().toISOString(),
       versions: { ollama: version, node: process.versions.node },
       passerelle_essayee: build,

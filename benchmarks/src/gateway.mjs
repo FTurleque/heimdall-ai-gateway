@@ -56,7 +56,9 @@ export async function untilReady(url, { timeoutMs, pollMs }) {
 }
 
 /** Sends one summary request and gives the raw response: each campaign reads and times it its own way. */
-export const postSummary = (url, { token, body, raw, type = 'application/json', headers = {}, timeoutMs, path = '/v1/summaries' }) => fetch(url + path, {
+export const postSummary = (url, {
+  token, body, raw, type = 'application/json', headers = {}, timeoutMs, path = '/v1/summaries',
+}) => fetch(url + path, {
   method: 'POST', signal: AbortSignal.timeout(timeoutMs),
   headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), 'content-type': type, ...headers },
   body: raw ?? JSON.stringify(body),

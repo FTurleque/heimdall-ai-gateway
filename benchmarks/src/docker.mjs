@@ -14,12 +14,16 @@ export const installedDocker = () => (windows
   : ['/usr/bin/docker', '/usr/local/bin/docker']).find((file) => existsSync(file));
 
 /** Runs docker and gives its status and outputs, whatever they are. */
-export const runDocker = (args, { executable = resolveExecutable('docker'), ...options } = {}) => spawnSync(executable, args, { encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES, ...options });
+export const runDocker = (args, { executable = resolveExecutable('docker'), ...options } = {}) => spawnSync(executable, args, {
+  encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES, ...options,
+});
 
 /** Runs docker and gives its standard output; a failure throws, unless it is allowed. */
 export function docker(args, { allowFailure = false, ...options } = {}) {
   const run = runDocker(args, options);
-  if (run.status !== 0 && !allowFailure) throw new Error(`docker ${args.slice(0, 3).join(' ')} : ${(run.stderr || run.error?.code || '').slice(-600)}`);
+  if (run.status !== 0 && !allowFailure) throw new Error(
+    `docker ${args.slice(0, 3).join(' ')} : ${(run.stderr || run.error?.code || '').slice(-600)}`,
+  );
   return run.stdout ?? '';
 }
 

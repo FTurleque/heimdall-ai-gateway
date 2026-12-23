@@ -115,7 +115,9 @@ function parseResponse(file) {
   const status = Number(raw.subarray(0, raw.indexOf('\r\n')).toString().split(' ')[1]);
   const text = raw.subarray(split + 4).toString('utf8');
   let body;
-  try { body = JSON.parse(text); } catch { body = { unparsed: text.slice(0, 300) }; /* kept as it is: the run is then published as an error */ }
+  try { body = JSON.parse(text); } catch {
+    body = { unparsed: text.slice(0, 300) };
+  }
   return { status, body };
 }
 
@@ -127,7 +129,9 @@ function serve(device) {
   const env = device === 'cpu' ? ['-e', 'CUDA_VISIBLE_DEVICES=-1'] : [];
   docker(['exec', '-d', ...env, CONTAINER, 'bash', '-c', `exec ollama serve > /work/serve-${device}.log 2>&1`]);
   for (let attempt = 0; attempt < 120; attempt++) {
-    const probe = runDocker(['exec', CONTAINER, 'perl', '/work/client.pl', 'GET', '/api/version', '-', '/work/probe'], { executable: DOCKER });
+    const probe = runDocker(
+      ['exec', CONTAINER, 'perl', '/work/client.pl', 'GET', '/api/version', '-', '/work/probe'], { executable: DOCKER },
+    );
     if (probe.status === 0) return;
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, SERVE_POLL_MS);
   }
@@ -144,7 +148,9 @@ function send(target) {
     for (const request of requests(model)) {
       const id = `${m}.${request.name}`;
       if (request.body) fs.writeFileSync(path.join(inbox, id), JSON.stringify(request.body));
-      script.push(`perl /work/client.pl ${request.body ? 'POST' : 'GET'} ${request.path} ${request.body ? `/work/requests/${id}` : '-'} /work/responses/${id}`);
+      script.push(
+        `perl /work/client.pl ${request.body ? 'POST' : 'GET'} ${request.path} ${request.body ? `/work/requests/${id}` : '-'} /work/responses/${id}`,
+      );
     }
   });
   fs.writeFileSync(path.join(inbox, 'run.sh'), script.join('\n'));
@@ -169,7 +175,9 @@ function collect(version) {
     docker(['exec', CONTAINER, 'mkdir', '-p', '/work']);
     docker(['cp', path.join(WORK, 'client.pl'), `${CONTAINER}:/work/client.pl`]);
     docker(['cp', path.join(WORK, 'copy.sh'), `${CONTAINER}:/work/copy.sh`]);
-    const manifests = Object.fromEntries(docker(['exec', CONTAINER, 'bash', '/work/copy.sh', ...MODELS]).trim().split('\n').map((l) => l.split(' ')));
+    const manifests = Object.fromEntries(docker([
+      'exec', CONTAINER, 'bash', '/work/copy.sh', ...MODELS,
+    ]).trim().split('\n').map((l) => l.split(' ')));
     const runs = {};
     for (const device of DEVICES) {
       serve(device);
@@ -247,7 +255,10 @@ function measure(collected) {
         const norms = set.map((v) => Math.sqrt(dot(v, v)));
         const id = (label) => texts.findIndex((t) => t.id === label);
         const overflow = {};
-        for (const name of ['medium-strict', 'medium-truncate', 'huge-strict', 'huge-truncate', 'huge-in-batch', 'empty-string', 'empty-among-texts']) {
+        for (const name of [
+          'medium-strict', 'medium-truncate', 'huge-strict', 'huge-truncate', 'huge-in-batch', 'empty-string',
+          'empty-among-texts',
+        ]) {
           const { status, body } = load(first, name);
           overflow[name] = {
             status,

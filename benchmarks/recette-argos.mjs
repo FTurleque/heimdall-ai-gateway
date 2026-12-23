@@ -57,7 +57,10 @@ const record = (id, value) => { report.controles[id] = value; console.log(`${id}
 
 const database = (args, options = {}) => compose({ file: join(ARGOS_DIR, 'e2e/compose.yaml'), project: PROJECT }, args,
   { env: { ...process.env, ARGOS_E2E_PORT_BASE: String(PORTS.base) }, ...options });
-const psql = (args, input) => database(['exec', '-T', 'postgres', 'psql', '-U', ROLES_BASE_E2E.proprietaire, '-d', 'argos', '-v', 'ON_ERROR_STOP=1', '-q', ...args], { input });
+const psql = (args, input) => database(
+  ['exec', '-T', 'postgres', 'psql', '-U', ROLES_BASE_E2E.proprietaire, '-d', 'argos', '-v', 'ON_ERROR_STOP=1', '-q', ...args],
+  { input },
+);
 const dataset = (file, variables) => psql(Object.entries(variables).flatMap(([name, value]) => ['-v', `${name}=${value}`]), readFileSync(join(ARGOS_DIR, 'e2e/donnees', file)));
 
 /** AI calls of ARGOS grouped by task, provider and outcome, as its own journal holds them. */
@@ -86,7 +89,9 @@ async function bearer(user) {
   const response = await fetch(`${ISSUER}/protocol/openid-connect/token`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'password', client_id: TEST_CLIENT.clientId, client_secret: TEST_CLIENT.secret, username: user, password: user }),
+    body: new URLSearchParams({
+      grant_type: 'password', client_id: TEST_CLIENT.clientId, client_secret: TEST_CLIENT.secret, username: user, password: user,
+    }),
   });
   if (!response.ok) throw new Error(`jeton de ${user} : ${response.status}`);
   return (await response.json()).access_token;
@@ -95,7 +100,10 @@ async function bearer(user) {
 async function request(user, path, { method = 'GET', body } = {}) {
   return fetch(API + path, {
     method, signal: AbortSignal.timeout(60_000),
-    headers: { authorization: `Bearer ${await bearer(user)}`, accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) },
+    headers: {
+      authorization: `Bearer ${await bearer(user)}`, accept: 'application/json',
+      ...(body ? { 'content-type': 'application/json' } : {}),
+    },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
 }
@@ -119,7 +127,9 @@ async function account(user) {
 }
 
 async function member(admin, target, user, role) {
-  const invitation = await api(admin, `/api/v1/espaces/${target.id}/invitations`, { method: 'POST', body: { email: `${user}@argos.test`, role } });
+  const invitation = await api(admin, `/api/v1/espaces/${target.id}/invitations`, {
+    method: 'POST', body: { email: `${user}@argos.test`, role },
+  });
   await api(user, '/api/v1/moi');
   await api(user, `/api/v1/invitations/${invitation.id}/acceptation`, { method: 'POST' });
 }
@@ -173,19 +183,24 @@ async function own(launch) {
 }
 const start = (options) => own(() => startProcess(options));
 
-const engine = () => own(() => startEngineProcess({ id: 'argos-moteur', port: PORTS.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() } }));
+const engine = () => own(() => startEngineProcess({
+  id: 'argos-moteur', port: PORTS.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() },
+}));
 
 const gateway = () => own(() => startGateway({
-  id: 'argos-passerelle', port: PORTS.passerelle, engine: `http://127.0.0.1:${PORTS.moteur}`, model: parameters.modele, env: argosClient(token),
+  id: 'argos-passerelle', port: PORTS.passerelle, engine: `http://127.0.0.1:${PORTS.moteur}`, model: parameters.modele,
+  env: argosClient(token),
   jvm: [LIMITS.passerelle], ready: '/health/ready', timeoutMs: 400_000,
 }));
 
 const argos = () => start({
-  id: 'argos-serveur', file: findJava(), args: [LIMITS.argos, '-jar', ARGOS_JAR], port: PORTS.argos, ready: '/q/health/ready', timeoutMs: 300_000,
+  id: 'argos-serveur', file: findJava(), args: [LIMITS.argos, '-jar', ARGOS_JAR], port: PORTS.argos, ready: '/q/health/ready',
+  timeoutMs: 300_000,
   env: {
     ...ENVIRONNEMENT_SERVEUR, ...identificationBaseE2E(),
     QUARKUS_HTTP_PORT: String(PORTS.argos), QUARKUS_HTTP_HOST: '127.0.0.1',
-    ARGOS_DB_URL: `jdbc:postgresql://localhost:${PORTS.base}/argos`, ARGOS_DB_USER: ROLES_BASE_E2E.connexion, ARGOS_DB_OWNER: ROLES_BASE_E2E.proprietaire,
+    ARGOS_DB_URL: `jdbc:postgresql://localhost:${PORTS.base}/argos`, ARGOS_DB_USER: ROLES_BASE_E2E.connexion,
+    ARGOS_DB_OWNER: ROLES_BASE_E2E.proprietaire,
     ARGOS_OIDC_URL: ISSUER, ARGOS_OIDC_ISSUER_PUBLIC: ISSUER, QUARKUS_OIDC_CREDENTIALS_SECRET: TEST_CLIENT.secret,
     ARGOS_ADMIN_EMAIL: 'alice@argos.test', ARGOS_PUBLIC_URL: API, QUARKUS_MAILER_MOCK: 'true',
     ARGOS_IA_ACTIVE: 'true', ARGOS_OLLAMA_URL: `http://127.0.0.1:${PORTS.ollamaDirect}`,
@@ -205,7 +220,10 @@ async function stack() {
     id: 'argos-sources', file: process.execPath, args: [join(ARGOS_DIR, 'e2e/support/sources-simulees.mjs')], port: PORTS.sources,
     ready: '/__pret', env: { ARGOS_E2E_PORT_SOURCES: String(PORTS.sources) },
   });
-  await new Promise((resolve, reject) => { directOllama.once('error', reject); directOllama.listen(PORTS.ollamaDirect, '127.0.0.1', resolve); });
+  await new Promise((resolve, reject) => {
+    directOllama.once('error', reject);
+    directOllama.listen(PORTS.ollamaDirect, '127.0.0.1', resolve);
+  });
 }
 
 function cleanUp() {
@@ -250,7 +268,10 @@ async function summariesThroughGateway(gatewayProcess) {
   record('appels_ia_passerelle_active', calls);
   const outcomes = gatewayProcess.output().split(/\r?\n/).filter((line) => line.includes('summary client='))
     .map((line) => /outcome=(\w+)/.exec(line)?.[1] ?? 'inconnu');
-  record('journal_passerelle', { demandes: outcomes.length, issues: Object.fromEntries([...new Set(outcomes)].map((outcome) => [outcome, outcomes.filter((item) => item === outcome).length])) });
+  record('journal_passerelle', {
+    demandes: outcomes.length,
+    issues: Object.fromEntries([...new Set(outcomes)].map((outcome) => [outcome, outcomes.filter((item) => item === outcome).length])),
+  });
   const produced = (task) => calls.some((row) => row.tache === task && row.fournisseur === 'HEIMDALL' && row.issue === 'PRODUIT');
   record('trois_resumes', { verdict: ['resume-alerte', 'resume-actualite', 'resume-avis'].every(produced) ? 'réussi' : 'échoué' });
 }

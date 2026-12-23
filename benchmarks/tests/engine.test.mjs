@@ -27,7 +27,9 @@ let models;
 let environment;
 
 before(() => {
-  mock.method(childProcess, 'spawnSync', (file, args, options) => (args[0] === 'ollama' ? { status: 0, stdout: `${FAKE_FILE}\n` } : spawnSync(file, args, options)));
+  mock.method(childProcess, 'spawnSync', (file, args, options) => (args[0] === 'ollama'
+    ? { status: 0, stdout: `${FAKE_FILE}\n` }
+    : spawnSync(file, args, options)));
   mock.method(childProcess, 'spawn', (file, args, options) => {
     // The sampler is replaced too: no system tool is needed.
     if (file !== FAKE_FILE) return spawn(process.execPath, ['-e', ''], options);
@@ -65,7 +67,10 @@ test('le moteur du banc écoute en boucle locale, cloud désactivé, et décharg
   engine = await startEngine('empreinte-a', port);
   assert.equal(environment.OLLAMA_HOST, `127.0.0.1:${port}`);
   assert.equal(engine.url, `http://${environment.OLLAMA_HOST}`);
-  const expected = { OLLAMA_NO_CLOUD: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_MAX_LOADED_MODELS: '1', OLLAMA_NOPRUNE: '1', OLLAMA_CONTEXT_LENGTH: '8192', OLLAMA_KEEP_ALIVE: '30m' };
+  const expected = {
+    OLLAMA_NO_CLOUD: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_MAX_LOADED_MODELS: '1', OLLAMA_NOPRUNE: '1',
+    OLLAMA_CONTEXT_LENGTH: '8192', OLLAMA_KEEP_ALIVE: '30m',
+  };
   for (const [name, value] of Object.entries(expected)) {
     assert.equal(environment[name], value, name);
     assert.equal(engine.environnement[name], value, name);
@@ -75,7 +80,9 @@ test('le moteur du banc écoute en boucle locale, cloud désactivé, et décharg
 });
 
 test('chaque variante ajoute ses variables à celles du banc', () => {
-  assert.deepEqual(engineEnvironment(1), { OLLAMA_HOST: '127.0.0.1:1', OLLAMA_NO_CLOUD: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_MAX_LOADED_MODELS: '1' });
+  assert.deepEqual(engineEnvironment(1), {
+    OLLAMA_HOST: '127.0.0.1:1', OLLAMA_NO_CLOUD: '1', OLLAMA_NUM_PARALLEL: '1', OLLAMA_MAX_LOADED_MODELS: '1',
+  });
   assert.equal(engineEnvironment(1, { OLLAMA_KEEP_ALIVE: '10m' }).OLLAMA_KEEP_ALIVE, '10m');
   const known = process.env.OLLAMA_MODELS;
   try {

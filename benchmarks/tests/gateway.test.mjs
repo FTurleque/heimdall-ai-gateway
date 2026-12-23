@@ -27,15 +27,22 @@ const FAKE_GATEWAY = `require('node:http').createServer((request, response) => {
 const { spawn, spawnSync } = childProcess;
 let started;
 before(() => {
-  mock.method(childProcess, 'spawnSync', (file, args, options) => (args[0] === '-version' ? { stderr: 'openjdk version "21.0.1"' } : spawnSync(file, args, options)));
-  mock.method(childProcess, 'spawn', (file, args, options) => { started = args; return spawn(process.execPath, ['-e', FAKE_GATEWAY], options); });
+  mock.method(childProcess, 'spawnSync', (file, args, options) => (args[0] === '-version'
+    ? { stderr: 'openjdk version "21.0.1"' }
+    : spawnSync(file, args, options)));
+  mock.method(childProcess, 'spawn', (file, args, options) => {
+    started = args;
+    return spawn(process.execPath, ['-e', FAKE_GATEWAY], options);
+  });
   syncBuiltinESMExports();
 });
 after(() => { mock.restoreAll(); syncBuiltinESMExports(); });
 
 test('la passerelle démarre avec le jar, les options et les variables demandés', async () => {
   const port = Number(new URL(await closedAddress()).port);
-  const gateway = await startGateway({ id: 'test-passerelle', port, engine: 'http://127.0.0.1:11500', model: 'm', jvm: ['-Xmx256m'], env: argosClient('fictif') });
+  const gateway = await startGateway({
+    id: 'test-passerelle', port, engine: 'http://127.0.0.1:11500', model: 'm', jvm: ['-Xmx256m'], env: argosClient('fictif'),
+  });
   try {
     assert.deepEqual(started, ['-Xmx256m', '-jar', GATEWAY_JAR]);
     const { env } = await (await fetch(gateway.url)).json();
@@ -68,7 +75,10 @@ test("l'attente rend la durée quand la passerelle devient prête", async () => 
 });
 
 test("l'attente respecte le délai de son appelant et nomme la dernière cause", async () => {
-  await assert.rejects(untilReady(await listen((_, response) => response.writeHead(503).end()), { timeoutMs: 40, pollMs: 5 }), /ne devient pas prête \(statut 503\)/);
+  await assert.rejects(
+    untilReady(await listen((_, response) => response.writeHead(503).end()), { timeoutMs: 40, pollMs: 5 }),
+    /ne devient pas prête \(statut 503\)/,
+  );
   await assert.rejects(untilReady(await closedAddress(), { timeoutMs: 40, pollMs: 5 }), /ECONNREFUSED/);
   await assert.rejects(untilReady('http://127.0.0.1:1', {}), /Délai et intervalle attendus/);
 });

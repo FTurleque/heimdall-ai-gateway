@@ -29,7 +29,9 @@ export function seriesDurations(ok) {
 }
 
 /** Median, p95 and maximum of a list of durations. */
-export const spread = (values) => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: values.length ? Math.max(...values) : null });
+export const spread = (values) => ({
+  p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: values.length ? Math.max(...values) : null,
+});
 
 /** Number of occurrences of each value. */
 export const counts = (values) => values.reduce((total, value) => ({ ...total, [value]: (total[value] ?? 0) + 1 }), {});
@@ -53,7 +55,8 @@ const present = (rows, field) => rows.map((row) => row[field]).filter((value) =>
 
 /** Fields whose absent values are counted. */
 const COUNTED_WHEN_MISSING = [
-  'attente_ms', 'fournisseur_ms', 'rss_additionnelle_mio', 'vram_mio', 'cpu_pct', 'faits_corrects', 'invention_critique', 'sorties_externes',
+  'attente_ms', 'fournisseur_ms', 'rss_additionnelle_mio', 'vram_mio', 'cpu_pct', 'faits_corrects', 'invention_critique',
+  'sorties_externes',
 ];
 
 const withStatus = (rows, status) => rows.filter((row) => row.statut === status);
@@ -107,7 +110,9 @@ const maximum = (values) => (values.length ? Math.max(...values) : null);
 export function addedLatency(groups, { profil, candidat, concurrence, temoin, series }) {
   const gaps = [];
   for (const serie of series) {
-    const [own, reference] = [candidat, temoin].map((name) => summarize(groups.get([profil, 'chaud', name, concurrence, serie].join('|')) ?? []));
+    const [own, reference] = [candidat, temoin].map((name) => summarize(
+      groups.get([profil, 'chaud', name, concurrence, serie].join('|')) ?? [],
+    ));
     if (own.p95_ms === null || reference.p95_ms === null || own.succes !== reference.succes) return null;
     gaps.push(own.p95_ms - reference.p95_ms);
   }

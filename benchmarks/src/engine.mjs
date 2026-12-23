@@ -50,7 +50,9 @@ export async function startEngine(expectedDigest, port = ports.moteur) {
   return {
     url: engine.url, logFile: engine.logFile, sampler, stop, environnement: engineEnvironment(port, CAMPAIGN_VARIABLES),
     unload: async () => {
-      await (await fetch(`${engine.url}/api/generate`, { method: 'POST', body: JSON.stringify({ model: parameters.modele, keep_alive: 0 }) })).arrayBuffer();
+      await (await fetch(`${engine.url}/api/generate`, {
+        method: 'POST', body: JSON.stringify({ model: parameters.modele, keep_alive: 0 }),
+      })).arrayBuffer();
       for (let i = 0; i < 100; i += 1) {
         const { models: loaded } = await (await fetch(`${engine.url}/api/ps`)).json();
         if (loaded.length === 0) return;
