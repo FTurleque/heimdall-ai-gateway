@@ -3,7 +3,8 @@ import childProcess from 'node:child_process';
 import { createServer } from 'node:http';
 import { syncBuiltinESMExports } from 'node:module';
 import { after, afterEach, before, mock, test } from 'node:test';
-import { GATEWAY_JAR, argosClient, postSummary, queueTime, readiness, startGateway, untilReady } from '../src/gateway.mjs';
+import { GATEWAY_JAR, argosClient, failureCode, postSummary, queueTime, readiness, startGateway, untilReady } from '../src/gateway.mjs';
+import { leakedSecrets } from '../src/qualification.mjs';
 
 const servers = [];
 async function listen(handler) {
@@ -65,6 +66,12 @@ test('une passerelle ne vise jamais un moteur hors de la boucle locale', async (
 test('une sonde en échec garde sa cause à côté du statut nul', async () => {
   assert.deepEqual(await readiness(await closedAddress()), { statut: null, erreur: 'ECONNREFUSED' });
   assert.deepEqual(await readiness(await listen((_, response) => response.writeHead(503).end())), { statut: 503 });
+});
+
+test("un délai dépassé rend un nom d'erreur, que le contrôle de fuite sait lire", async () => {
+  const error = await postSummary(await listen(() => {}), { token: 'fictif', body: {}, timeoutMs: 20 }).catch((failure) => failure);
+  assert.equal(failureCode(error), 'TimeoutError');
+  assert.deepEqual(leakedSecrets([failureCode(error)], { jeton: 'fictif' }), []);
 });
 
 test("l'attente rend la durée quand la passerelle devient prête", async () => {

@@ -31,8 +31,11 @@ export async function startGateway({ id, port, engine, model, env = {}, jvm = []
   });
 }
 
-/** Code of a network failure, such as ECONNREFUSED, or its name: never a message, which may hold an address or a path. */
-export const failureCode = (error) => error.cause?.code ?? error.code ?? error.name;
+/**
+ * Code of a network failure, such as ECONNREFUSED, or its name: never a message, which may hold an address or a path.
+ * An expired delay is a DOMException, whose code is a number: its name, TimeoutError, is the cause to publish.
+ */
+export const failureCode = (error) => [error.cause?.code, error.code].find((code) => typeof code === 'string') ?? error.name;
 
 /** Readiness probe: the status, or a null status with the cause of the failure. */
 export async function readiness(url) {
