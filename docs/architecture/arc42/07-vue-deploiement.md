@@ -1,7 +1,7 @@
 # 7. Vue de déploiement
 
-> **Version** : 1.6.0  
-> **LastUpdate** : 2026-12-22  
+> **Version** : 1.6.1  
+> **LastUpdate** : 2026-12-23  
 > **But** : Décrire les nœuds, les zones réseau et la façon de déployer et de revenir en arrière.
 
 ## 7.1 Environnements
@@ -11,7 +11,7 @@
 | Poste de mesure M0 | Comparer les candidats | Corpus synthétique | Boucle locale, moteur dédié sur 11500 | Existant |
 | Applications actuelles | ARGOS, MINOS et JARVIS, chacune avec son conteneur Ollama | Celles de chaque application | Réseau Docker de chaque application | Existant, sans HEIMDALL |
 | Windows natif | Profil de référence | Articles d'ARGOS | Boucle locale | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-windows.md)) |
-| Docker Compose | Moteur isolé du poste | Articles d'ARGOS | Passerelle seule publiée | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-compose.md)), requalifié en H-23 ([rapport](../../benchmarks/h23/rapport.md)) ; sortie réseau non éprouvée par sonde |
+| Docker Compose | Moteur isolé du poste | Articles d'ARGOS | Passerelle seule publiée | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-compose.md)), requalifié en H-23 ([rapport](../../benchmarks/h23/rapport.md)) et en H-29 sur les images désignées par le Compose et le Dockerfile ([rapport](../../benchmarks/h29/rapport.md)) ; sortie réseau non éprouvée par sonde |
 | NAS Synology DS1522+ | Facultatif | `Non déterminé` | `Non déterminé` | À qualifier, H-15 |
 
 ## 7.2 Profil Windows natif
@@ -46,7 +46,7 @@ Ollama démarre avec `OLLAMA_NO_CLOUD=1` : sans cela la passerelle refuse toute 
 
 ## 7.3 Profil Docker Compose
 
-**Type** : `C4Deployment` · **Portée** : moteur isolé · Qualifié en H-10 et H-23 ([`compose.yaml`](../../../prototypes/quarkus-gateway/deploiement/compose.yaml))
+**Type** : `C4Deployment` · **Portée** : moteur isolé · Qualifié en H-10, H-23 et H-29 ([`compose.yaml`](../../../prototypes/quarkus-gateway/deploiement/compose.yaml))
 
 ```mermaid
 C4Deployment
@@ -113,4 +113,4 @@ La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 | --- | --- | --- | --- |
 | Ports et adresses | `prototypes/quarkus-gateway/src/main/resources/application.properties` | — | — |
 | ARGOS sur l'hôte | — | La [recette](../../benchmarks/m1/recette-argos.md) lance ARGOS en processus Windows. Hypothèse à valider : un ARGOS en conteneur joint la passerelle par un hôte déclaré dans `ARGOS_IA_HEIMDALL_HOTES_HTTP`. Preuve nécessaire : essai sur ce profil d'ARGOS | — |
-| Compose | `prototypes/quarkus-gateway/deploiement/compose.yaml`, `prototypes/quarkus-gateway/Dockerfile`, [rapport H-10](../../benchmarks/m1/qualification-compose.md), [rapport H-23](../../benchmarks/h23/rapport.md) | Hypothèse à valider : absence de route sortante. Preuve nécessaire : essai avec un pare-feu sortant ou un poste hors réseau | [D-05](../risks/register.md#d-05) |
+| Compose | `prototypes/quarkus-gateway/deploiement/compose.yaml`, `prototypes/quarkus-gateway/Dockerfile`, [rapport H-10](../../benchmarks/m1/qualification-compose.md), [rapport H-23](../../benchmarks/h23/rapport.md), [rapport H-29](../../benchmarks/h29/rapport.md) | Hypothèse à valider : absence de route sortante. Preuve nécessaire : essai avec un pare-feu sortant ou un poste hors réseau | [D-05](../risks/register.md#d-05) |
