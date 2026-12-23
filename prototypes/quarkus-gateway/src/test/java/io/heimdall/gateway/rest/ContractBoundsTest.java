@@ -6,7 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeAll;
@@ -39,6 +42,16 @@ class ContractBoundsTest {
     void boundsTheBodyOfABatchAsPublished() {
         assertEquals(published("/paths/~1v1~1vectors/post"), VectorResource.MAX_BODY_BYTES);
         assertEquals(published("/paths/~1v1~1vectors/post/responses/413"), VectorResource.MAX_BODY_BYTES);
+    }
+
+    @Test
+    void boundsTheServerByTheLargestBodyOfTheContract() throws IOException {
+        Properties server = new Properties();
+        try (Reader reader = Files.newBufferedReader(Path.of("src/main/resources/application.properties"))) {
+            server.load(reader);
+        }
+        int largest = Math.max(SummaryResource.MAX_BODY_BYTES, VectorResource.MAX_BODY_BYTES);
+        assertEquals(String.valueOf(largest), server.getProperty("quarkus.http.limits.max-body-size"));
     }
 
     /** First size in bytes of a description. */
