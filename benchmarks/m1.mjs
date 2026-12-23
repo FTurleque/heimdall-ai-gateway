@@ -106,14 +106,38 @@ async function load(url, clients, total) {
   };
 }
 
+/** Version of the engine and digest of its model. */
+async function engineIdentity(url) {
+  const { version } = await (await fetch(`${url}/api/version`)).json();
+  const { models } = await (await fetch(`${url}/api/tags`)).json();
+  return { ollama: version, modele: parameters.modele, empreinte: models.find(({ name }) => name === parameters.modele).digest };
+}
+
+/** Summaries, traps, load and burst on a ready gateway. */
+async function measureReadyGateway(url, report, texts) {
+  report.t01_texte = await quality(url, (text) => text, undefined, texts);
+  report.t01_argos = await quality(url, argosArticle, ARGOS_SCHEMA, texts);
+  report.pieges_ajoutes = await traps(url);
+  const long = corpus.articles.map(({ texte }) => texte).join('\n').slice(0, 8000);
+  const longAnswer = await summarize(url, argosArticle(long), ARGOS_SCHEMA);
+  report.entree_argos_maximale = { caracteres: long.length, statut: longAnswer.status, duree_ms: longAnswer.totalMs };
+  report.charge = [];
+  for (const clients of [1, 2, 6]) report.charge.push(await load(url, clients, 36));
+  // Worst queue: one active and four waiting, all with the longest entry of ARGOS. Distinct texts defeat the prompt cache.
+  const batches = Array.from({ length: 5 }, (_, i) => argosArticle(`Lot ${i}. ${long}`.slice(0, 8000)));
+  const burst = await Promise.all(batches.map((text) => summarize(url, text, ARGOS_SCHEMA)));
+  report.rafale_entrees_longues = {
+    demandes: burst.length, statuts: counts(burst.map(({ status }) => status)), ...refusals(burst),
+    attente_max_ms: Math.max(...burst.map(({ queueMs }) => queueMs ?? 0)), duree_max_ms: Math.max(...burst.map(({ totalMs }) => totalMs)),
+  };
+}
+
 async function realEngine(report, texts) {
   const engine = await startEngine();
   let gateway;
   let stopped = false;
   try {
-    const { version } = await (await fetch(`${engine.url}/api/version`)).json();
-    const { models } = await (await fetch(`${engine.url}/api/tags`)).json();
-    report.moteur = { ollama: version, modele: parameters.modele, empreinte: models.find(({ name }) => name === parameters.modele).digest };
+    report.moteur = await engineIdentity(engine.url);
     const startedAt = performance.now();
     gateway = await startGateway(engine.url, parameters.modele);
     await untilReady(gateway.url);
@@ -123,20 +147,7 @@ async function realEngine(report, texts) {
       contexte_charge: loaded[0].context_length, memoire_modele_mio: Math.round(loaded[0].size / 1048576),
     };
 
-    report.t01_texte = await quality(gateway.url, (text) => text, undefined, texts);
-    report.t01_argos = await quality(gateway.url, argosArticle, ARGOS_SCHEMA, texts);
-    report.pieges_ajoutes = await traps(gateway.url);
-    const long = corpus.articles.map(({ texte }) => texte).join('\n').slice(0, 8000);
-    const longAnswer = await summarize(gateway.url, argosArticle(long), ARGOS_SCHEMA);
-    report.entree_argos_maximale = { caracteres: long.length, statut: longAnswer.status, duree_ms: longAnswer.totalMs };
-    report.charge = [];
-    for (const clients of [1, 2, 6]) report.charge.push(await load(gateway.url, clients, 36));
-    // Worst queue: one active and four waiting, all with the longest entry of ARGOS. Distinct texts defeat the prompt cache.
-    const burst = await Promise.all(Array.from({ length: 5 }, (_, i) => summarize(gateway.url, argosArticle(`Lot ${i}. ${long}`.slice(0, 8000)), ARGOS_SCHEMA)));
-    report.rafale_entrees_longues = {
-      demandes: burst.length, statuts: counts(burst.map(({ status }) => status)), ...refusals(burst),
-      attente_max_ms: Math.max(...burst.map(({ queueMs }) => queueMs ?? 0)), duree_max_ms: Math.max(...burst.map(({ totalMs }) => totalMs)),
-    };
+    await measureReadyGateway(gateway.url, report, texts);
     await gateway.stop();
 
     gateway = await startGateway(engine.url, parameters.modele, { HEIMDALL_MAX_TOTAL: '300ms' });
