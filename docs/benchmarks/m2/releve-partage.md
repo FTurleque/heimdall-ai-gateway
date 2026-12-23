@@ -1,10 +1,10 @@
 # Relevé de partage du moteur et des index
 
-> **Version** : 0.2.0  
-> **LastUpdate** : 2026-12-18  
+> **Version** : 1.0.0  
+> **LastUpdate** : 2026-12-23  
 > **But** : Établir, pour la tâche 1.1 de `contrat-vectoriel` (H-12), si deux applications confient leurs vecteurs à un même moteur, et recueillir ce que H-11, H-13 et H-14 attendent de ce relevé.
 
-**Statut : relevé partiel du 18 décembre 2026, lecture seule.** Les sections 1 à 4 portent les faits relevés sur le poste et dans les dépôts de MINOS et de JARVIS, chacun avec sa source. Toute cellule « À renseigner » est une donnée que seul le propriétaire peut établir : elle se lit **Non déterminé** et ne vaut ni « oui » ni « zéro ». Ce document ne clôt pas la tâche 1.1 tant que les cases de la section 7 ne sont pas cochées.
+**Statut : relevé du 18 décembre 2026, en lecture seule, validé par le propriétaire le 23 décembre 2026.** Les sections 1 à 4 portent les faits relevés sur le poste et dans les dépôts de MINOS et de JARVIS, chacun avec sa source. Une donnée absente se lit **Non déterminé**, suivie de la tâche qui l'établit ; elle ne vaut ni « oui » ni « zéro ».
 
 Le relevé d'usage du [14 décembre 2026](../m1/releve-usage.md) montre qu'aucun moteur ne sert deux applications. Ce relevé consigne l'état voulu, MINOS et JARVIS sur HEIMDALL pour les vecteurs, et ce qu'il faut savoir avant de qualifier ([H-13](../../../openspec/changes/qualification-minos/tasks.md), [H-14](../../../openspec/changes/qualification-jarvis/tasks.md)).
 
@@ -32,7 +32,7 @@ Le relevé d'usage du [14 décembre 2026](../m1/releve-usage.md) montre qu'aucun
 | Fonction hors calcul de vecteurs | Application | Décision |
 | --- | --- | --- |
 | Génération « Approfondir » (UC-62) : `jarvis.ollama.model` désigne un modèle de génération ; ce modèle ne figure pas dans la liste des modèles du moteur de JARVIS relevée le 18 décembre | JARVIS | Hors périmètre de HEIMDALL pour l'instant, sur décision du propriétaire du 18 décembre 2026 : la génération reste sur le moteur de JARVIS jusqu'à un ADR et un changement OpenSpec dédiés |
-| Modèles de vision présents dans le moteur de JARVIS (deux modèles `qwen3-vl`, un `granite3.2-vision`) : usage par l'application Non déterminé | JARVIS | À renseigner |
+| Modèles de vision présents dans le moteur de JARVIS (deux modèles `qwen3-vl`, un `granite3.2-vision`) : usage par l'application Non déterminé | JARVIS | Non déterminé (H-14) |
 | Aucune fonction d'inférence de texte relevée dans les documents lus | MINOS | Sans objet |
 
 ## 3. Moteur et modèle actuels
@@ -42,12 +42,12 @@ Le relevé d'usage du [14 décembre 2026](../m1/releve-usage.md) montre qu'aucun
 | MINOS | `minos-mcp-prod-minos-ollama-1`, Ollama 0.40.13, image épinglée par condensé | `nomic-embed-text:latest`, manifeste `0a109f422b47` | 768 (valeur par défaut des scripts de configuration, `-SemanticDimensions 768`) | 0 sur la période | Lignes `POST` d'embedding du journal du conteneur |
 | JARVIS | `jarvis-user-prod-synology-ollama`, Ollama 0.31.2, image `ollama/ollama` sans étiquette | `nomic-embed-text:latest`, manifeste `0a109f422b47` | 768 (`jarvis.qdrant.vector-size`, collection Qdrant) | 0 sur la période du journal, qui s'arrête le 5 août 2026 : période récente Non déterminé | Lignes `POST` d'embedding du journal du conteneur |
 
-**Constat de partage** (critère de fin de la tâche 1.1) : deux applications utilisent un même moteur.
+**Constat de partage** (tâche 1.1) : aucun moteur ne sert deux applications au 18 décembre 2026.
 
 | Question | Réponse | Preuve |
 | --- | --- | --- |
 | MINOS et JARVIS appellent-ils le même moteur aujourd'hui ? | Non : deux conteneurs distincts, en versions 0.40.13 et 0.31.2, chacun sur le réseau de sa pile | Section 3 ; [relevé d'usage du 14 décembre](../m1/releve-usage.md) |
-| Appelleront-ils le même moteur à travers HEIMDALL ? | À renseigner : décision du propriétaire, aucune configuration déployée | Aucune |
+| Appelleront-ils le même moteur à travers HEIMDALL ? | Oui, c'est le but visé : décision du propriétaire du 23 décembre 2026. Aucune configuration n'est déployée | [Clôture](#7-clôture) |
 | Le même modèle d'embedding sert-il aux deux ? | Oui : `nomic-embed-text:latest`, même manifeste `0a109f422b47` et 768 dimensions sur les deux moteurs | Section 3 ; ce manifeste est celui mesuré dans la [comparaison entre versions](signature-vectorielle.md) |
 
 Le modèle est commun, la version du moteur ne l'est pas. Le propriétaire souhaite, de préférence, une même version d'Ollama pour MINOS et pour JARVIS (décision du 18 décembre 2026) ; ce n'est pas encore le cas.
@@ -67,9 +67,9 @@ Ces valeurs décident de la migration prévue par [DATA-001](../../architecture/
 
 | Question | MINOS | JARVIS |
 | --- | --- | --- |
-| Une copie de l'index est-elle disponible pour la qualification ? | À renseigner | À renseigner |
-| L'application peut-elle lire deux index à la fois pendant la migration ? | À renseigner | À renseigner |
-| Qui reconstruit l'index si la signature change ? | À renseigner | À renseigner |
+| Une copie de l'index est-elle disponible pour la qualification ? | Non déterminé (H-13) | Non déterminé (H-14) |
+| L'application peut-elle lire deux index à la fois pendant la migration ? | Non déterminé (H-13) | Non déterminé (H-14) |
+| Qui reconstruit l'index si la signature change ? | Non déterminé (H-13) | Non déterminé (H-14) |
 
 ## 5. Charge attendue
 
@@ -77,13 +77,13 @@ Valeurs attendues par [H-11](../../../openspec/changes/isolation-clients/tasks.m
 
 | Application | Textes par lot (typique, maximal) | Longueur d'un texte (typique, maximale) | Lots par heure (courant, pic) | Source |
 | --- | --- | --- | --- | --- |
-| MINOS | À renseigner | À renseigner | À renseigner | Aucune : 0 demande d'embedding observée |
-| JARVIS | À renseigner | À renseigner | À renseigner | Aucune : 0 demande d'embedding observée sur la période du journal |
+| MINOS | Non déterminé (H-11) | Non déterminé (H-11) | Non déterminé (H-11) | Aucune : 0 demande d'embedding observée |
+| JARVIS | Non déterminé (H-11) | Non déterminé (H-11) | Non déterminé (H-11) | Aucune : 0 demande d'embedding observée sur la période du journal |
 
 | Question | Réponse |
 | --- | --- |
-| Les deux applications appellent-elles en même temps (réindexation et requêtes) ? | À renseigner |
-| Un lot peut-il attendre derrière un résumé d'ARGOS pendant plusieurs dizaines de secondes ? | À renseigner |
+| Les deux applications appellent-elles en même temps (réindexation et requêtes) ? | Non déterminé (H-11) |
+| Un lot peut-il attendre derrière un résumé d'ARGOS pendant plusieurs dizaines de secondes ? | Non déterminé (H-11) |
 
 ## 6. Ce que le relevé ne couvre pas
 
@@ -95,9 +95,10 @@ Valeurs attendues par [H-11](../../../openspec/changes/isolation-clients/tasks.m
 
 ## 7. Clôture
 
-- [ ] Sections 2 à 5 renseignées, chaque valeur avec sa source (sections 2 à 4 renseignées au 18 décembre 2026, cellules « À renseigner » et section 5 restantes)
-- [ ] Constat de partage tranché (section 3), avec preuve
-- [ ] Fonctions hors calcul de vecteurs décidées (section 2) : génération de JARVIS décidée le 18 décembre 2026, usage des modèles de vision à décider
-- [ ] Propriétaire : relevé validé, date de validation consignée ici
+Le propriétaire valide ce relevé le 23 décembre 2026, avec ce constat :
 
-Tant que ces cases ne sont pas cochées, la tâche 1.1 de [`contrat-vectoriel`](../../../openspec/changes/contrat-vectoriel/tasks.md) reste ouverte.
+- MINOS et JARVIS n'emploient pas un même moteur : chacun a le sien.
+- Le partage est visé à travers HEIMDALL, qui calcule les vecteurs des deux applications.
+- Les données absentes restent **Non déterminé**. Elles passent à [H-11](../../../openspec/changes/isolation-clients/tasks.md) pour la charge, à [H-13](../../../openspec/changes/qualification-minos/tasks.md) pour l'index de MINOS et à [H-14](../../../openspec/changes/qualification-jarvis/tasks.md) pour l'index et les modèles de vision de JARVIS.
+
+Cette validation clôt la tâche 1.1 de [`contrat-vectoriel`](../../../openspec/changes/contrat-vectoriel/tasks.md).

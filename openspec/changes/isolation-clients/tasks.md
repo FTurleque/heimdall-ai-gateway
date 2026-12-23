@@ -3,7 +3,7 @@
 ## 1. Préalable
 
 - [ ] 1.1 H-11 — **(manuelle, propriétaire)** Accepter un nouvel ADR qui remplace ARCH-001. Fin : deux applications utilisent un même moteur, relevé à l'appui. Preuve : statut et date dans `docs/architecture/adr/`
-- [ ] 1.2 H-11 — Relever l'usage de chaque application et fixer quotas et files. Dépend de : 1.1 et de H-10 (`resume-local`). Preuve : valeurs et source dans `docs/benchmarks/`
+- [ ] 1.2 H-11 — Relever l'usage de chaque application et fixer quotas et files. Dépend de : 1.1 et de H-10 (`resume-local`). Reprend les données « Non déterminé » de `docs/benchmarks/m2/releve-partage.md`. Preuve : valeurs et source dans `docs/benchmarks/`
 
 ## 2. Réalisation
 

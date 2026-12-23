@@ -192,8 +192,9 @@ Aucun de ces constats n'a été corrigé dans le code, les ADR ou la conception.
 1. **Échéance et taille du lot** (décision du 18 décembre 2026). Le profil qualifié pour les vecteurs est celui avec GPU : le contrat garde 30 s et 32 textes. Sur processeur seul, le lot maximal demande de 61 s à 233 s : ce profil n'est **pas qualifié** et se rouvre par une nouvelle décision (borne de lot plus basse, `max-total` plus long pour les vecteurs, ou GPU exigé).
 2. **Statuts dans la [matrice de traçabilité](../../project/TRACEABILITY.md)** (décision du 18 décembre 2026) : VEC-01 et VEC-05 passent à **prouvé** ; VEC-02, VEC-03 et VEC-04 restent **partiels**, pour les raisons de la note de la matrice.
 
-## Décision attendue du propriétaire
-- **Tâche 1.1 de `contrat-vectoriel`** (relevé de partage) : non cochée par cet essai ; le volume de MINOS en production porte deux manifestes pour le même nom, dont un seul est lu par son moteur (E4).
+## Suite donnée au relevé de partage
+
+- **Tâche 1.1 de `contrat-vectoriel`** (relevé de partage) : tranchée par la [validation du relevé](releve-partage.md#7-clôture), hors de cet essai ; le volume de MINOS en production porte deux manifestes pour le même nom, dont un seul est lu par son moteur (E4).
 
 ## Reproduire
 

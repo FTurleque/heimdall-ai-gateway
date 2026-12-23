@@ -2,7 +2,7 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-12 — **(manuelle, propriétaire)** Relever que deux applications utilisent un même moteur. Fin : relevé à l'appui. Preuve : rapport dans `docs/benchmarks/`. Relevé partiel du 18 décembre 2026, à valider par le propriétaire : [relevé de partage](../../../docs/benchmarks/m2/releve-partage.md)
+- [x] 1.1 H-12 — **(manuelle, propriétaire)** Relever si deux applications utilisent un même moteur. Fin : relevé à l'appui, validé par le propriétaire. Preuve : [relevé de partage](../../../docs/benchmarks/m2/releve-partage.md#7-clôture), validé le 23 décembre 2026 : aucun moteur partagé, partage visé à travers HEIMDALL
 - [x] 1.2 H-12 — Comparer les vecteurs de deux versions d'Ollama, à modèle égal, sur le corpus synthétique. Fin : composition de la signature tranchée. Preuve : [rapport](../../../docs/benchmarks/m2/signature-vectorielle.md)
 - [x] 1.3 H-12 — **(manuelle, propriétaire)** Réviser DATA-001. Dépend de : 1.2. Preuve : [DATA-001](../../../docs/architecture/adr/DATA-001-compatibilite-vectorielle.md), statut « Proposé » et date
 
