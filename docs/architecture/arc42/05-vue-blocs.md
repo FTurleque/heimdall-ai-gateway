@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-23  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
-Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), avec l'opération vectorielle de M2 (H-12) réalisée sur moteur simulé seulement ; aucun essai avec un Ollama réel (`Non déterminé`).
+Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), avec l'opération vectorielle de M2 (H-12) réalisée et [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md).
 
 ## 5.1 Niveau 1 — Conteneurs
 
@@ -327,5 +327,5 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | --- | --- | --- |
 | Composants | Fichiers cités ci-dessus | — |
 | Réception d'une demande | [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [`RequestLogTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestLogTest.java) | — |
-| Composants vectoriels | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé seulement | Essai avec un Ollama réel : `Non déterminé` |
+| Composants vectoriels | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé, puis [essai sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) | Refus d'une réponse incomplète d'un moteur réel : `Non déterminé` |
 | Compteurs | Aucun code, après H-08 | — |

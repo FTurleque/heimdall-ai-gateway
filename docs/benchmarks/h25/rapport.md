@@ -28,7 +28,7 @@ node benchmarks/h25.mjs
 | Une à la fois, 16 threads occupés | 200 | 2,3 ms | 4,7 ms | 102,3 ms |
 | 64 connexions simultanées, 16 threads occupés | 320 | 68,1 ms | 76,9 ms | 162 ms |
 
-Toutes les réponses sont des 401. Occuper 16 threads n'allonge pas la réception : cette charge ne représente pas un poste à court de mémoire.
+Toutes les réponses sont des 401. Occuper 16 threads n'allonge ni la médiane ni le maximum à 64 connexions ; une à la fois, le maximum passe de 75,5 à 102,3 ms, loin sous le délai retenu. Cette charge ne représente pas un poste à court de mémoire.
 
 ## Délais retenus
 
