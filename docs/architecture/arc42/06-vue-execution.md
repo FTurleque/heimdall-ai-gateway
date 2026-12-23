@@ -1,10 +1,10 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.5.1  
-> **LastUpdate** : 2026-12-22  
+> **Version** : 1.6.0  
+> **LastUpdate** : 2026-12-23  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
-Les scénarios 6.1 à 6.5 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est réalisé sur moteur simulé seulement, sans essai avec un Ollama réel ; ses participants portent les noms du [chapitre 3](03-contexte-perimetre.md), et les composants qui l'exécutent sont ceux de la vue « Vecteurs » du [chapitre 5](05-vue-blocs.md#vecteurs).
+Les scénarios 6.1 à 6.5 et 6.7 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est réalisé sur moteur simulé seulement, sans essai avec un Ollama réel ; ses participants portent les noms du [chapitre 3](03-contexte-perimetre.md), et les composants qui l'exécutent sont ceux de la vue « Vecteurs » du [chapitre 5](05-vue-blocs.md#vecteurs).
 
 ## 6.1 Scénario nominal — résumer un article
 
@@ -17,6 +17,7 @@ sequenceDiagram
     autonumber
     participant argos as ARGOS
     participant summaryResource as SummaryResource
+    participant requestIntake as RequestIntake
     participant summarizeUseCase as SummarizeUseCase
     participant clientPolicy as ClientPolicy
     participant admissionGate as AdmissionGate
@@ -24,9 +25,11 @@ sequenceDiagram
     participant ollama as Ollama
 
     argos->>summaryResource: POST /v1/summaries
-    summaryResource->>summarizeUseCase: Autorise le jeton
+    summaryResource->>requestIntake: Confie la réception
+    requestIntake->>summarizeUseCase: Autorise le jeton
     summarizeUseCase->>clientPolicy: Vérifie le droit « summary »
     clientPolicy-->>summarizeUseCase: Client
+    requestIntake->>summaryResource: Demande autorisée
     summaryResource->>summaryResource: Contrôle la taille, les champs et le schéma
     summaryResource->>summarizeUseCase: Exécute avec le texte et le schéma
     summarizeUseCase->>admissionGate: Demande une place
@@ -54,16 +57,18 @@ sequenceDiagram
     autonumber
     participant argos as ARGOS
     participant summaryResource as SummaryResource
+    participant requestIntake as RequestIntake
     participant summarizeUseCase as SummarizeUseCase
     participant admissionGate as AdmissionGate
 
     argos->>summaryResource: POST /v1/summaries
-    summaryResource->>summarizeUseCase: Autorise le jeton
+    summaryResource->>requestIntake: Confie la réception
+    requestIntake->>summarizeUseCase: Autorise le jeton
     alt Jeton absent ou inconnu
         summaryResource-->>argos: 401 UNAUTHENTICATED
     else Opération interdite
         summaryResource-->>argos: 403 FORBIDDEN
-    else Corps trop grand
+    else Corps au-delà de la borne de l'opération
         summaryResource-->>argos: 413 TOO_LARGE
     else Champ inconnu, texte ou schéma refusé
         summaryResource-->>argos: 400 INVALID_INPUT
@@ -79,7 +84,7 @@ sequenceDiagram
     argos->>argos: Poursuit la collecte sans résumé
 ```
 
-Un type de média inattendu donne 415 avant ces étapes. Après l'obtention d'une place, un texte qui dépasse le contexte du modèle donne 422 et un moteur dont le cloud n'est pas déclaré désactivé donne 503.
+`RequestIntake` traduit chaque refus et écrit sa ligne de journal. Un corps annoncé à plus de 262 144 octets est refusé avant ces étapes ([6.7](#67-borner-la-lecture-dune-demande)), un type de média inattendu y donne 415. Après l'obtention d'une place, un texte qui dépasse le contexte du modèle donne 422 et un moteur dont le cloud n'est pas déclaré désactivé donne 503.
 
 ## 6.3 Scénario d'erreur — moteur en panne
 
@@ -179,7 +184,11 @@ sequenceDiagram
     alt Un texte dépasse le contexte
         ollama-->>heimdall: Erreur sans position
         heimdall->>ollama: Soumet les textes un à un, dans l'ordre
-        heimdall-->>minos: 422 CONTEXT_LIMIT et position
+        alt Texte trop long trouvé
+            heimdall-->>minos: 422 CONTEXT_LIMIT et position
+        else Échéance atteinte pendant la recherche
+            heimdall-->>minos: 504 TIMEOUT, sans position
+        end
     else Vecteurs rendus
         ollama-->>heimdall: Vecteurs
         heimdall->>ollama: Relit /api/tags et /api/version
@@ -195,7 +204,37 @@ sequenceDiagram
     end
 ```
 
-Le lot entier, recherche de position comprise, occupe une place d'admission. L'application refuse toute lecture et toute écriture quand `signature.id` diffère de celui de son index. Un modèle imposé par le client est refusé par 400 sans appel au moteur. Le journal ne porte ni texte, ni vecteur, ni champ de signature.
+Le lot entier, recherche de position comprise, occupe une place d'admission, rendue avec la réponse. La recherche recalcule jusqu'à un lot entier : sur processeur seul, l'échéance peut tomber avant la position ([mesure](../../benchmarks/m2/essai-reel-vecteurs.md#vec-04-dépassement-du-contexte)), et le 504 n'en désigne aucune (VEC-06). L'application refuse toute lecture et toute écriture quand `signature.id` diffère de celui de son index. Un modèle imposé par le client est refusé par 400 sans appel au moteur. Le journal ne porte ni texte, ni vecteur, ni champ de signature.
+
+## 6.7 Borner la lecture d'une demande
+
+**Détection** : longueur annoncée, puis temps écoulé depuis la fin des en-têtes. **Effet** : 413 ou connexion fermée, sans place d'admission ni appel au moteur. **Reprise** : décision du client.
+
+**Type** : `sequenceDiagram` · **Portée** : de la connexion à la ressource, pour toute opération
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant argos as ARGOS
+    participant bodyDeadline as BodyDeadline
+    participant oversizedBody as OversizedBody
+    participant summaryResource as SummaryResource
+
+    argos->>bodyDeadline: En-têtes de la demande
+    bodyDeadline->>bodyDeadline: Arme le délai de lecture, 10 s
+    bodyDeadline->>oversizedBody: Transmet
+    alt Longueur annoncée au-delà de 262 144 octets
+        oversizedBody-->>argos: 413 TOO_LARGE, jeton non lu
+    else Corps reçu en entier dans le délai
+        argos->>summaryResource: Corps complet
+        bodyDeadline->>bodyDeadline: Désarme le délai
+        summaryResource->>summaryResource: Reçoit la demande (6.1)
+    else Délai écoulé, corps incomplet
+        bodyDeadline--xargos: Ferme la connexion
+    end
+```
+
+Le délai s'arrête avec le corps : la durée de l'inférence n'y compte pas. Une connexion sans aucun trafic, en-têtes incomplets compris, est fermée après 5 min ; ce second délai court aussi pendant l'inférence et reste donc au-dessus de l'échéance d'une demande. Valeurs et mesure : [rapport H-25](../../benchmarks/h25/rapport.md).
 
 ### Traçabilité
 
@@ -203,7 +242,8 @@ Le lot entier, recherche de position comprise, occupe une place d'admission. L'a
 | --- | --- |
 | Ordre des contrôles | `SummaryResource.java`, `SummarizeUseCase.java`, `OllamaAdapter.java` |
 | Vecteurs : ordre des contrôles | `VectorResource.java`, `EmbedUseCase.java`, `OllamaEmbeddings.java`, `VectorBatch.java` (dans `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
-| Vecteurs : refus, signature, dépassement du contexte | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), [`VectorBatchTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorBatchTest.java), [`VectorSignatureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorSignatureTest.java), moteur simulé. Vrai Ollama, dépassement réel du contexte, durée d'un lot maximal : `Non déterminé` |
+| Vecteurs : refus, signature, dépassement du contexte | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), [`VectorBatchTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorBatchTest.java), [`VectorSignatureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorSignatureTest.java), moteur simulé. Dépassement réel du contexte et durée d'un lot maximal : [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
+| Lecture bornée | `BodyDeadline.java`, `OversizedBody.java`, [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [rapport H-25](../../benchmarks/h25/rapport.md) |
 | Refus et pannes | `SummaryContractTest`, `EnginePolicyTest`, [contrôles M0](../../benchmarks/m0/controls.json), [mesures M1](../../benchmarks/m1/mesures-passerelle.md) |
 | Chargement, disponibilité et arrêt | `ModelKeeper.java`, [`ModelKeeperTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelKeeperTest.java), [mesures M1](../../benchmarks/m1/mesures-passerelle.md#disponibilité) |
 | Collecte poursuivie par ARGOS | [Recette avec ARGOS](../../benchmarks/m1/recette-argos.md) : passerelle arrêtée, une ARGOS d'essai collecte, crée les impacts et l'alerte, sans appeler un autre moteur ; l'installation du porteur n'est pas essayée |

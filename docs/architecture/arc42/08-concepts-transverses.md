@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.7.1  
+> **Version** : 1.8.0  
 > **LastUpdate** : 2026-12-23  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -15,11 +15,12 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 ## 8.2 Sécurité
 
 - **Réalisé** : écoute sur la boucle locale, noms d'hôte acceptés limités à la boucle locale et à `host.docker.internal` hors conteneur ([détail](../../benchmarks/h24/rapport.md#hôtes-acceptés)), client HTTP sans proxy ni redirection, propriétés inconnues refusées. `ollama/EngineAddress.java` n'accepte qu'une destination en boucle locale ou un hôte nommé par l'exploitant, et aucun modèle cloud. Aucun texte ne part vers un moteur qui ne déclare pas son cloud désactivé.
+- **Réalisé** : ce qu'un processus fait lire avant d'être reconnu est borné. Une longueur annoncée au-delà de 262 144 octets, la plus grande borne du contrat, reçoit 413 sans lecture du jeton (`rest/OversizedBody.java`) ; un corps incomplet après 10 s ferme la connexion (`rest/BodyDeadline.java`). La borne propre à chaque opération est une constante de `rest`, comparée au contrat par `ContractBoundsTest`.
 - **Réalisé** : le schéma de réponse est une entrée non fiable, limitée à une liste fermée de mots-clés, 4 096 octets et 5 niveaux (`domain/OutputSchema.java`, taille en octets dans `rest/SummaryResource.java`). Le texte est balisé, ses balises sont neutralisées, et le modèle n'a accès à aucun outil.
 - **Cible** : une route associe client, tâche, catégorie de données, modèle et budget. Une politique absente ou illisible refuse.
 - **Réalisé** : chaque appel porte une seule instruction système, dont le propriétaire est déclaré ([ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md)). Sans manifeste, le résumé appelle un modèle de base (`INJECTED`) : son instruction part dans un message `system`, et un runtime qui porte déjà une instruction rend le service non prêt. Avec un manifeste de JARVIS Watchtower (`heimdall.engine.profile-manifest`, [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md)), un profil `EMBEDDED` reçoit le seul texte, sans option de génération, borné par `num_ctx` et `num_predict` du manifeste et par la longueur de l'instruction intégrée, mesurée par `/api/show` sans être conservée. Une stratégie absente ou inconnue, ou une instruction configurée pour un profil `EMBEDDED`, arrête le démarrage. Code : `domain/ModelProfile.java`, `watchtower/ManifestReader.java`, `ollama/OllamaAdapter.java`.
 - **Réalisé** : sur `/api/chat` d'Ollama 0.40.22, un message `system` de l'appelant remplace le `SYSTEM` intégré au runtime ; il ne s'y ajoute pas ([essai sur moteur réel](../../benchmarks/h20/rapport.md)). Une instruction envoyée à un profil `EMBEDDED` effacerait donc le comportement qualifié : la passerelle n'en envoie pas, et refuse un runtime `INJECTED` qui porte une instruction.
-- **Limites** : le modèle peut suivre une consigne parasite ([R-08](../risks/register.md#r-08)). Le cloud désactivé est la déclaration du moteur, pas une barrière réseau.
+- **Limites** : ni le débit des demandes ni les échecs d'authentification ne sont limités ([R-14](../risks/register.md#r-14)). Le modèle peut suivre une consigne parasite ([R-08](../risks/register.md#r-08)). Le cloud désactivé est la déclaration du moteur, pas une barrière réseau.
 - **Décision** : [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) ; son engagement pour M3 reste proposé.
 
 ## 8.3 Données
@@ -37,13 +38,14 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 
 ## 8.5 Erreurs
 
-- **Réalisé** : corps `{requestId, code}`, dix codes publiés, statuts traduits dans `rest/FailureResponses.java`. Aucun message brut du moteur.
-- **Réalisé sur moteur simulé** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long, cherchée en soumettant les textes un à un après l'erreur du lot (`application/EmbedUseCase.java`). Un résultat incomplet donne 502 `BAD_RESPONSE`, un modèle imposé par le client 400 sans appel au moteur.
-- **Limite** : un envoi fragmenté de plus de 1 Mio reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
+- **Réalisé** : corps `{requestId, code}`, dix codes publiés, portés par `domain/GatewayFailure.java` pour toute opération, statuts traduits dans `rest/FailureResponses.java`. Aucun message brut du moteur.
+- **Réalisé sur moteur simulé** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long, cherchée en soumettant les textes un à un après l'erreur du lot (`application/EmbedUseCase.java`). Une échéance atteinte pendant cette recherche donne 504 sans `textIndex` (VEC-06). Un résultat incomplet donne 502 `BAD_RESPONSE`, un modèle imposé par le client 400 sans appel au moteur.
+- **Limite** : un envoi fragmenté de plus de 262 144 octets reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
 
 ## 8.6 Résilience
 
 - **Réalisé** : connexion au moteur 2 s, attente 10 s, durée totale 30 s. Aucune répétition ni disjoncteur. Une issue inconnue n'est pas rejouée. Le chargement du modèle, hors demande, accorde 5 min et se répète toutes les 30 s.
+- **Réalisé** : corps d'une demande reçu en 10 s au plus (`quarkus.http.read-timeout`), connexion sans trafic fermée après 5 min (`quarkus.http.idle-timeout`). Ce second délai court pendant l'inférence : il reste au-dessus de `heimdall.admission.max-total` ([mesure](../../benchmarks/h25/rapport.md)).
 
 ## 8.7 Configuration
 
@@ -65,7 +67,7 @@ Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gatewa
 
 ## 8.11 Performance
 
-- **Réalisé sur moteur simulé** : un lot de vecteurs compte au plus 32 textes de 12 000 unités UTF-16 (`String.length()`, comme pour les résumés) et 256 Kio de corps ; le contrat compte en points de code, d'où un écart connu. Durée d'un lot maximal : non mesurée.
+- **Réalisé** : un lot de vecteurs compte au plus 32 textes de 12 000 points de code et 262 144 octets de corps, atteints avant 32 textes de longueur maximale. Le profil qualifié a un GPU, où un lot maximal dure au plus 6,6 s ; le processeur seul n'est pas qualifié ([décision du 18 décembre 2026](../../benchmarks/m2/essai-reel-vecteurs.md#décisions-du-propriétaire)).
 - **Réalisé** : entrée limitée à 12 000 caractères et 64 Kio, contexte à 16 384 jetons, sortie à 400, réponse du moteur à 1 Mio. Un texte de plus de 12 000 caractères est refusé par 400, un texte dont la borne en octets dépasse le contexte par 422 ; rien n'est tronqué en silence. Le modèle reste chargé tant que la passerelle tourne ([R-10](../risks/register.md#r-10)).
 - Mesures : [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [rapport M0](../../benchmarks/m0/rapport-m0.md). Aucun cache.
 
@@ -87,7 +89,7 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 
 | Élément | Preuve |
 | --- | --- |
-| Limites et délais | `prototypes/quarkus-gateway/src/main/resources/application.properties`, `application/SummarizeUseCase.java` |
+| Limites et délais | `prototypes/quarkus-gateway/src/main/resources/application.properties`, `application/SummarizeUseCase.java`, `BodyLimitTest`, `SlowClientTest`, `ContractBoundsTest`, [rapport H-25](../../benchmarks/h25/rapport.md) |
 | Destination et schéma | `EnginePolicyTest`, `OutputSchemaTest`, `SummaryContractTest` |
 | Vecteurs (moteur simulé) | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs` |
 | Absence de contenu journalisé | `SummaryContractTest`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [contrôles M0](../../benchmarks/m0/controls.json) |

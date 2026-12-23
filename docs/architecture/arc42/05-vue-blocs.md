@@ -1,7 +1,7 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.6.0  
-> **LastUpdate** : 2026-12-18  
+> **Version** : 1.7.0  
+> **LastUpdate** : 2026-12-23  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
 Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), avec l'opération vectorielle de M2 (H-12) réalisée sur moteur simulé seulement ; aucun essai avec un Ollama réel (`Non déterminé`).
@@ -46,6 +46,36 @@ C4Container
 
 ## 5.2 Niveau 2 — Composants
 
+### Réception d'une demande
+
+**Type** : `C4Component` · **Portée** : conteneur Passerelle, de la connexion à l'autorisation, pour toute opération. ARGOS figure comme client actuel ; un client des vecteurs suit le même chemin jusqu'à VectorResource.
+
+```mermaid
+C4Component
+    title Diagramme de composants — Passerelle, réception d'une demande
+
+    System_Ext(argos, "ARGOS", "Collecte des articles et affiche leur résumé")
+
+    Container_Boundary(passerelle, "Passerelle") {
+        Component(bodyDeadline, "BodyDeadline", "Filtre HTTP Quarkus", "Ferme la connexion d'un corps qui n'arrive pas en entier à temps")
+        Component(oversizedBody, "OversizedBody", "Filtre HTTP Quarkus", "Refuse un corps annoncé au-delà de la limite du serveur")
+        Component(summaryResource, "SummaryResource", "Jakarta REST", "Lit la demande et traduit la réponse")
+        Component(vectorResource, "VectorResource", "Jakarta REST", "Lit le lot et publie la signature")
+        Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
+        Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
+    }
+
+    Rel(argos, bodyDeadline, "Envoie une demande", "HTTP/JSON")
+    Rel(bodyDeadline, oversizedBody, "Transmet, échéance armée")
+    Rel(oversizedBody, summaryResource, "Transmet un résumé")
+    Rel(oversizedBody, vectorResource, "Transmet un lot")
+    Rel(summaryResource, requestIntake, "Confie la réception")
+    Rel(vectorResource, requestIntake, "Confie la réception")
+    Rel(requestIntake, clientPolicy, "Vérifie le droit par le cas d'usage")
+
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
+```
+
 ### Résumés, disponibilité et transport
 
 **Type** : `C4Component` · **Portée** : conteneur Passerelle, opération de résumé et sondes
@@ -58,7 +88,8 @@ C4Component
     Person(exploitant, "Exploitant", "Configure les clients et surveille l'état")
 
     Container_Boundary(passerelle, "Passerelle") {
-        Component(summaryResource, "SummaryResource", "Jakarta REST", "Lit la demande et traduit les erreurs")
+        Component(summaryResource, "SummaryResource", "Jakarta REST", "Lit la demande et traduit la réponse")
+        Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
         Component(healthResource, "HealthResource", "Jakarta REST", "Expose vivacité et disponibilité")
         Component(ollamaAdapter, "«adapter» OllamaAdapter", "Client HTTP du JDK", "Traduit vers le protocole Ollama")
         Component(admissionGate, "AdmissionGate", "Java", "Borne les demandes actives et en attente")
@@ -77,7 +108,9 @@ C4Component
 
     Rel(argos, summaryResource, "Demande un résumé", "HTTP/JSON")
     Rel(exploitant, healthResource, "Interroge", "HTTP")
-    Rel(summaryResource, summarizeUseCase, "Autorise puis exécute")
+    Rel(summaryResource, requestIntake, "Confie la réception")
+    Rel(requestIntake, summarizeUseCase, "Autorise")
+    Rel(summaryResource, summarizeUseCase, "Exécute")
     Rel(summarizeUseCase, clientPolicy, "Vérifie le droit")
     Rel(summarizeUseCase, admitter, "Demande une place")
     Rel(admitter, admissionGate, "Prend une place")
@@ -112,7 +145,8 @@ C4Component
     System_Ext(minos, "MINOS", "Recherche sémantique dans le code")
 
     Container_Boundary(passerelle, "Passerelle") {
-        Component(vectorResource, "VectorResource", "Jakarta REST", "Lit le lot, traduit les erreurs et publie la signature")
+        Component(vectorResource, "VectorResource", "Jakarta REST", "Lit le lot et publie la signature")
+        Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
         Component(embedUseCase, "EmbedUseCase", "Java", "Enchaîne droit, validation, admission, calcul, contrôle et signature")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
         Component(admitter, "Admitter", "Java", "Donne la place d'admission et le temps restant, pour toute opération")
@@ -128,7 +162,9 @@ C4Component
     System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
 
     Rel(minos, vectorResource, "Demande des vecteurs", "HTTP/JSON")
-    Rel(vectorResource, embedUseCase, "Autorise puis exécute")
+    Rel(vectorResource, requestIntake, "Confie la réception")
+    Rel(requestIntake, embedUseCase, "Autorise")
+    Rel(vectorResource, embedUseCase, "Exécute")
     Rel(embedUseCase, clientPolicy, "Vérifie le droit")
     Rel(embedUseCase, admitter, "Demande une place")
     Rel(admitter, admissionGate, "Prend une place")
@@ -149,13 +185,16 @@ C4Component
 
 | Composant | Dépendances | Code source (`prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
 | --- | --- | --- |
-| SummaryResource | SummarizeUseCase, OutputSchema | `rest/SummaryResource.java`, erreurs dans `rest/FailureResponses.java`, refus d'un corps trop grand dans `rest/OversizedBody.java`, lecture du jeton et durées dans `rest/HttpSupport.java`, abandon du client dans `rest/Cancellation.java` |
-| VectorResource | EmbedUseCase | `rest/VectorResource.java` ; erreurs, `rest/HttpSupport.java` et `rest/Cancellation.java` partagés avec SummaryResource |
+| BodyDeadline | Configuration `quarkus.http.read-timeout` | `rest/BodyDeadline.java` |
+| OversizedBody | Configuration `quarkus.http.limits.max-body-size` | `rest/OversizedBody.java` |
+| RequestIntake | Cas d'usage de l'opération, pour le droit | `rest/RequestIntake.java`, erreurs dans `rest/FailureResponses.java`, abandon du client dans `rest/Cancellation.java`, lecture du jeton, d'un objet JSON borné et des durées dans `rest/HttpSupport.java` |
+| SummaryResource | RequestIntake, SummarizeUseCase, OutputSchema | `rest/SummaryResource.java` |
+| VectorResource | RequestIntake, EmbedUseCase | `rest/VectorResource.java` |
 | HealthResource | ModelKeeper | `rest/HealthResource.java` |
 | SummarizeUseCase | ClientPolicy, Admitter, InferencePort | `application/SummarizeUseCase.java` |
 | EmbedUseCase | ClientPolicy, Admitter, EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
 | Admitter | AdmissionGate | `application/Admitter.java` |
-| ClientPolicy | JDK | `domain/ClientPolicy.java` |
+| ClientPolicy | JDK | `domain/ClientPolicy.java` ; refus communs aux opérations dans `domain/GatewayFailure.java` |
 | AdmissionGate | JDK | `domain/AdmissionGate.java` |
 | InferencePort | JDK | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
 | EmbeddingPort | JDK | `domain/EmbeddingPort.java`, identité lue dans `domain/EngineIdentity.java` |
@@ -287,5 +326,6 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Élément | Preuve | Question ouverte |
 | --- | --- | --- |
 | Composants | Fichiers cités ci-dessus | — |
+| Réception d'une demande | [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [`RequestLogTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestLogTest.java) | — |
 | Composants vectoriels | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé seulement | Essai avec un Ollama réel : `Non déterminé` |
 | Compteurs | Aucun code, après H-08 | — |

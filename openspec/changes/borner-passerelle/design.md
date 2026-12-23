@@ -81,4 +81,4 @@ Renommage et factorisation d'abord, sans changement de comportement ; bornes ens
 
 ## Open Questions
 
-- [Question] Valeurs des délais de lecture et d'inactivité : à tirer d'une mesure en boucle locale. **Hypothèse à valider** : `quarkus.http.read-timeout` couvre un corps interrompu ; preuve, le test d'ENT-02. Sinon, borner la lecture par un filtre.
+Aucune. Les délais viennent de la [mesure](../../../docs/benchmarks/h25/rapport.md) : 10 s de lecture, 5 min d'inactivité. `quarkus.http.read-timeout` couvre un corps interrompu, mais s'applique à chaque attente d'octets : le filtre `BodyDeadline` étend la même valeur au corps entier.
