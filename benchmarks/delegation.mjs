@@ -5,7 +5,7 @@
 //   node benchmarks/delegation.mjs rapport        writes the published results
 // Stop: Ctrl+C or create benchmarks/work/ARRET. Raw outputs stay in benchmarks/work/delegation (ignored).
 import { randomBytes } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -133,6 +133,8 @@ async function mesurer() {
   const missions = buildMissions();
   checkCampaign(manifest, missions);
   if (sha256(readFileSync(ADAPTER, 'utf8')) !== manifest.adaptateur.empreinte) throw new Error('Campagne refusée : adaptateur différent de celui du manifeste');
+  // A stop file left by an earlier run would end this one before its first session.
+  rmSync(STOP, { force: true });
   mkdirSync(join(WORK, 'brut'), { recursive: true });
   const done = new Set(readJsonLines(SESSIONS).map((row) => row.id));
   const todo = plan(missions).filter((run) => !done.has(run.id));
