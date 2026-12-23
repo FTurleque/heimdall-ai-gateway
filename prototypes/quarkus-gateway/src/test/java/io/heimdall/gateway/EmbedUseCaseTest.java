@@ -11,9 +11,9 @@ import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.EmbeddingPort;
 import io.heimdall.gateway.domain.EngineIdentity;
+import io.heimdall.gateway.domain.GatewayFailure;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.Operations;
-import io.heimdall.gateway.domain.SummaryFailure;
-import io.heimdall.gateway.domain.SummaryFailure.Code;
 import io.heimdall.gateway.domain.VectorPolicy;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -53,11 +53,11 @@ class EmbedUseCaseTest {
         public List<List<Double>> embed(List<String> texts, Duration remaining) throws InterruptedException {
             journal.add("embed" + texts.size());
             if (embedFailure != null) {
-                throw new SummaryFailure(embedFailure);
+                throw new GatewayFailure(embedFailure);
             }
             boolean overflow = texts.stream().anyMatch(text -> text.length() >= limit);
             if (overflow && !(overflowOnlyInBatch && texts.size() == 1)) {
-                throw new SummaryFailure(Code.CONTEXT_LIMIT);
+                throw new GatewayFailure(Code.CONTEXT_LIMIT);
             }
             Thread.sleep(2);
             List<List<Double>> vectors = new ArrayList<>(texts.stream().<List<Double>>map(text -> List.of(0.6, 0.8)).toList());
@@ -80,7 +80,7 @@ class EmbedUseCaseTest {
             Duration.ofMillis(50), Duration.ofSeconds(5));
 
     private Code refusal(List<String> texts) {
-        return assertThrows(SummaryFailure.class, () -> useCase.execute(texts, System.nanoTime())).code();
+        return assertThrows(GatewayFailure.class, () -> useCase.execute(texts, System.nanoTime())).code();
     }
 
     @Test
@@ -98,10 +98,10 @@ class EmbedUseCaseTest {
     @Test
     void authorizesThroughThePolicyForTheVectorOperationOnly() {
         assertEquals("minos", useCase.authorize("token").alias());
-        assertEquals(Code.UNAUTHENTICATED, assertThrows(SummaryFailure.class, () -> useCase.authorize("other")).code());
+        assertEquals(Code.UNAUTHENTICATED, assertThrows(GatewayFailure.class, () -> useCase.authorize("other")).code());
         ClientPolicy summaryOnly = new ClientPolicy(Map.of("token", new Client("argos", Set.of(Operations.SUMMARY))));
         EmbedUseCase other = new EmbedUseCase(summaryOnly, gate, Optional.empty(), Duration.ofMillis(50), Duration.ofSeconds(5));
-        assertEquals(Code.FORBIDDEN, assertThrows(SummaryFailure.class, () -> other.authorize("token")).code());
+        assertEquals(Code.FORBIDDEN, assertThrows(GatewayFailure.class, () -> other.authorize("token")).code());
     }
 
     @Test
@@ -112,7 +112,7 @@ class EmbedUseCaseTest {
         for (List<String> texts : invalid) {
             assertEquals(Code.INVALID_INPUT, refusal(texts));
         }
-        assertEquals(Code.INVALID_INPUT, assertThrows(SummaryFailure.class, () -> useCase.execute(null, System.nanoTime())).code());
+        assertEquals(Code.INVALID_INPUT, assertThrows(GatewayFailure.class, () -> useCase.execute(null, System.nanoTime())).code());
         assertEquals(List.of(), engine.journal);
     }
 
@@ -148,7 +148,7 @@ class EmbedUseCaseTest {
     @Test
     void refusesWithoutAPolicyAndWithoutCallingTheEngine() {
         EmbedUseCase unconfigured = new EmbedUseCase(clients, gate, Optional.empty(), Duration.ofMillis(50), Duration.ofSeconds(5));
-        assertEquals(Code.UNAVAILABLE, assertThrows(SummaryFailure.class, () -> unconfigured.execute(List.of("a"), System.nanoTime())).code());
+        assertEquals(Code.UNAVAILABLE, assertThrows(GatewayFailure.class, () -> unconfigured.execute(List.of("a"), System.nanoTime())).code());
         assertEquals(List.of(), engine.journal);
     }
 
@@ -162,7 +162,7 @@ class EmbedUseCaseTest {
 
     @Test
     void locatesTheFirstTextThatOverflowsByAskingOneByOneInOrder() {
-        SummaryFailure failure = assertThrows(SummaryFailure.class,
+        GatewayFailure failure = assertThrows(GatewayFailure.class,
                 () -> useCase.execute(List.of("a", "b".repeat(LIMIT), "c".repeat(LIMIT)), System.nanoTime()));
         assertEquals(Code.CONTEXT_LIMIT, failure.code());
         assertEquals(OptionalInt.of(1), failure.textIndex());
@@ -172,7 +172,7 @@ class EmbedUseCaseTest {
 
     @Test
     void locatesAnOverflowOfTheFirstText() {
-        SummaryFailure failure = assertThrows(SummaryFailure.class,
+        GatewayFailure failure = assertThrows(GatewayFailure.class,
                 () -> useCase.execute(List.of("b".repeat(LIMIT), "a"), System.nanoTime()));
         assertEquals(OptionalInt.of(0), failure.textIndex());
     }
@@ -190,7 +190,7 @@ class EmbedUseCaseTest {
         };
         EmbedUseCase search = new EmbedUseCase(clients, gate, Optional.of(new EmbedUseCase.Engine(policy, slow)),
                 Duration.ofMillis(50), Duration.ofMillis(200));
-        SummaryFailure failure = assertThrows(SummaryFailure.class,
+        GatewayFailure failure = assertThrows(GatewayFailure.class,
                 () -> search.execute(List.of("a", "b", "c", "d", "e", "f".repeat(LIMIT)), System.nanoTime()));
         assertEquals(Code.TIMEOUT, failure.code());
         assertFalse(failure.textIndex().isPresent());
@@ -211,14 +211,14 @@ class EmbedUseCaseTest {
             @Override
             public List<List<Double>> embed(List<String> texts, Duration remaining) throws InterruptedException {
                 if (texts.size() == 1) {
-                    throw new SummaryFailure(Code.UNAVAILABLE);
+                    throw new GatewayFailure(Code.UNAVAILABLE);
                 }
                 return super.embed(texts, remaining);
             }
         };
         EmbedUseCase search = new EmbedUseCase(clients, gate, Optional.of(new EmbedUseCase.Engine(policy, failing)),
                 Duration.ofMillis(50), Duration.ofSeconds(5));
-        SummaryFailure failure = assertThrows(SummaryFailure.class,
+        GatewayFailure failure = assertThrows(GatewayFailure.class,
                 () -> search.execute(List.of("a", "b".repeat(LIMIT)), System.nanoTime()));
         assertEquals(Code.UNAVAILABLE, failure.code());
         assertFalse(failure.textIndex().isPresent());
@@ -264,7 +264,7 @@ class EmbedUseCaseTest {
 
     @Test
     void refusesAnExpiredRequestWithoutCallingTheEngine() {
-        assertEquals(Code.TIMEOUT, assertThrows(SummaryFailure.class,
+        assertEquals(Code.TIMEOUT, assertThrows(GatewayFailure.class,
                 () -> useCase.execute(List.of("a"), System.nanoTime() - Duration.ofSeconds(6).toNanos())).code());
         assertEquals(List.of(), engine.journal);
     }
@@ -281,7 +281,7 @@ class EmbedUseCaseTest {
     void aWaitCutShortByTheTotalTimeIsATimeout() throws InterruptedException {
         try (AdmissionGate.Permit running = gate.acquire(Duration.ZERO)) {
             long received = System.nanoTime() - Duration.ofSeconds(5).minusMillis(20).toNanos();
-            assertEquals(Code.TIMEOUT, assertThrows(SummaryFailure.class, () -> useCase.execute(List.of("a"), received)).code());
+            assertEquals(Code.TIMEOUT, assertThrows(GatewayFailure.class, () -> useCase.execute(List.of("a"), received)).code());
         }
         assertEquals(0, gate.queued());
     }

@@ -3,8 +3,8 @@ package io.heimdall.gateway;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import io.heimdall.gateway.domain.SummaryFailure;
-import io.heimdall.gateway.domain.SummaryFailure.Code;
+import io.heimdall.gateway.domain.GatewayFailure;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.VectorBatch;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +16,7 @@ class VectorBatchTest {
     private static final List<Double> B = List.of(0.0, 0.6, 0.8);
 
     private static void refuses(List<List<Double>> vectors, int expected) {
-        SummaryFailure failure = assertThrows(SummaryFailure.class, () -> VectorBatch.checked(vectors, expected));
+        GatewayFailure failure = assertThrows(GatewayFailure.class, () -> VectorBatch.checked(vectors, expected));
         assertEquals(Code.BAD_RESPONSE, failure.code());
     }
 

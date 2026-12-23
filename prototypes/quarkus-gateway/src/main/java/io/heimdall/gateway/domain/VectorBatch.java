@@ -22,16 +22,16 @@ public record VectorBatch(List<List<Double>> vectors, int dimension) {
     /**
      * Checks the vectors an engine returned for {@code expectedCount} texts.
      *
-     * @throws SummaryFailure BAD_RESPONSE when a vector is missing, in surplus, empty, of another size, not finite or not of unit norm
+     * @throws GatewayFailure BAD_RESPONSE when a vector is missing, in surplus, empty, of another size, not finite or not of unit norm
      */
     public static VectorBatch checked(List<List<Double>> vectors, int expectedCount) {
         if (vectors == null || vectors.size() != expectedCount || expectedCount < 1) {
-            throw new SummaryFailure(SummaryFailure.Code.BAD_RESPONSE);
+            throw new GatewayFailure(GatewayFailure.Code.BAD_RESPONSE);
         }
         int dimension = vectors.get(0) == null ? 0 : vectors.get(0).size();
         for (List<Double> vector : vectors) {
             if (vector == null || dimension == 0 || vector.size() != dimension || !unitAndFinite(vector)) {
-                throw new SummaryFailure(SummaryFailure.Code.BAD_RESPONSE);
+                throw new GatewayFailure(GatewayFailure.Code.BAD_RESPONSE);
             }
         }
         return new VectorBatch(vectors, dimension);

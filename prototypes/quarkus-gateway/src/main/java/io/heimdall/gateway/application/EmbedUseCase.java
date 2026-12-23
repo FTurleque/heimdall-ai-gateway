@@ -5,9 +5,9 @@ import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.EmbeddingPort;
 import io.heimdall.gateway.domain.EngineIdentity;
+import io.heimdall.gateway.domain.GatewayFailure;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.Operations;
-import io.heimdall.gateway.domain.SummaryFailure;
-import io.heimdall.gateway.domain.SummaryFailure.Code;
 import io.heimdall.gateway.domain.VectorBatch;
 import io.heimdall.gateway.domain.VectorPolicy;
 import io.heimdall.gateway.domain.VectorSignature;
@@ -63,14 +63,14 @@ public final class EmbedUseCase {
     /**
      * Runs after {@link #authorize}. The total time starts at {@code receivedAtNanos}. The whole batch succeeds or fails.
      *
-     * @throws SummaryFailure INVALID_INPUT, UNAVAILABLE, BUSY, TIMEOUT, BAD_RESPONSE, or CONTEXT_LIMIT with the position
+     * @throws GatewayFailure INVALID_INPUT, UNAVAILABLE, BUSY, TIMEOUT, BAD_RESPONSE, or CONTEXT_LIMIT with the position
      *         of the first text above the context
      */
     public Embedding execute(List<String> texts, long receivedAtNanos) throws InterruptedException {
         if (!valid(texts)) {
-            throw new SummaryFailure(Code.INVALID_INPUT);
+            throw new GatewayFailure(Code.INVALID_INPUT);
         }
-        Engine approved = engine.orElseThrow(() -> new SummaryFailure(Code.UNAVAILABLE));
+        Engine approved = engine.orElseThrow(() -> new GatewayFailure(Code.UNAVAILABLE));
         long waitingSince = System.nanoTime();
         try (AdmissionGate.Permit permit = admitter.admit(receivedAtNanos)) {
             long startedAt = System.nanoTime();
@@ -78,7 +78,7 @@ public final class EmbedUseCase {
             List<List<Double>> vectors = compute(approved.port(), texts, receivedAtNanos);
             if (!before.equals(approved.port().identity(admitter.remaining(receivedAtNanos)))) {
                 // The model or the engine was replaced under the same name while the batch ran.
-                throw new SummaryFailure(Code.UNAVAILABLE);
+                throw new GatewayFailure(Code.UNAVAILABLE);
             }
             VectorBatch batch = VectorBatch.checked(vectors, texts.size());
             VectorSignature signature = sign(approved.policy(), before, batch);
@@ -98,11 +98,11 @@ public final class EmbedUseCase {
     private List<List<Double>> compute(EmbeddingPort port, List<String> texts, long receivedAtNanos) throws InterruptedException {
         try {
             return port.embed(texts, admitter.remaining(receivedAtNanos));
-        } catch (SummaryFailure failure) {
+        } catch (GatewayFailure failure) {
             if (failure.code() != Code.CONTEXT_LIMIT) {
                 throw failure;
             }
-            throw new SummaryFailure(failure.code(), positionOfFirstOverflow(port, texts, receivedAtNanos));
+            throw new GatewayFailure(failure.code(), positionOfFirstOverflow(port, texts, receivedAtNanos));
         }
     }
 
@@ -110,7 +110,7 @@ public final class EmbedUseCase {
         for (int index = 0; index < texts.size(); index++) {
             try {
                 port.embed(List.of(texts.get(index)), admitter.remaining(receivedAtNanos));
-            } catch (SummaryFailure failure) {
+            } catch (GatewayFailure failure) {
                 if (failure.code() == Code.CONTEXT_LIMIT) {
                     return index;
                 }
@@ -118,14 +118,14 @@ public final class EmbedUseCase {
             }
         }
         // The batch overflowed and no text does alone: the engine contradicts itself, and no vector of this search is kept.
-        throw new SummaryFailure(Code.BAD_RESPONSE);
+        throw new GatewayFailure(Code.BAD_RESPONSE);
     }
 
     private static VectorSignature sign(VectorPolicy policy, EngineIdentity identity, VectorBatch batch) {
         try {
             return VectorSignature.of(identity.modelDigest(), batch.dimension(), policy.engine(identity));
         } catch (IllegalArgumentException e) {
-            throw new SummaryFailure(Code.BAD_RESPONSE);
+            throw new GatewayFailure(Code.BAD_RESPONSE);
         }
     }
 }

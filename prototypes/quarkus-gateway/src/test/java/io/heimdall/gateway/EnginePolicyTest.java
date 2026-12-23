@@ -9,10 +9,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.ModelKeeper;
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
+import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.OutputSchema;
-import io.heimdall.gateway.domain.SummaryFailure;
 import io.heimdall.gateway.ollama.OllamaAdapter;
 import java.net.URI;
 import java.time.Duration;
@@ -66,8 +66,8 @@ class EnginePolicyTest {
     void anUnreachableEngineIsNeitherReadyNorLoaded() {
         OllamaAdapter adapter = adapter("http://127.0.0.1:1", "local:7b", "{text}");
         assertFalse(adapter.ready());
-        assertThrows(SummaryFailure.class, adapter::load);
-        assertThrows(SummaryFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(3)));
+        assertThrows(GatewayFailure.class, adapter::load);
+        assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(3)));
     }
 
     @Test
@@ -91,7 +91,7 @@ class EnginePolicyTest {
                 worker.set(Thread.currentThread());
                 recovered.countDown();
                 if (loads.incrementAndGet() < 3) {
-                    throw new SummaryFailure(SummaryFailure.Code.UNAVAILABLE);
+                    throw new GatewayFailure(GatewayFailure.Code.UNAVAILABLE);
                 }
             }
         };

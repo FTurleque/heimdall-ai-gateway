@@ -7,10 +7,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.SummarizeUseCase;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
+import io.heimdall.gateway.domain.GatewayFailure;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.OutputSchema;
-import io.heimdall.gateway.domain.SummaryFailure;
-import io.heimdall.gateway.domain.SummaryFailure.Code;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.Consumes;
@@ -65,7 +65,7 @@ public class SummaryResource {
             return Response.ok(result(requestId, summary.answer()))
                     .header("Server-Timing", HttpSupport.serverTiming(summary.queued(), summary.engine()))
                     .build();
-        } catch (SummaryFailure failure) {
+        } catch (GatewayFailure failure) {
             LOG.infof("summary client=%s %s outcome=%s", client == null ? "unknown" : client.alias(), model, failure.code());
             return FailureResponses.of(failure.code(), requestId);
         } catch (InterruptedException e) {
@@ -77,7 +77,7 @@ public class SummaryResource {
     /** Accepted body: {@code text} and, optionally, {@code responseSchema}. Any other property refuses the request. */
     private Input input(byte[] body) {
         if (body.length > MAX_BODY_BYTES) {
-            throw new SummaryFailure(Code.TOO_LARGE);
+            throw new GatewayFailure(Code.TOO_LARGE);
         }
         try {
             JsonNode root = json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(body);
@@ -88,7 +88,7 @@ public class SummaryResource {
         } catch (IOException e) {
             LOG.debug("Unreadable JSON body");
         }
-        throw new SummaryFailure(Code.INVALID_INPUT);
+        throw new GatewayFailure(Code.INVALID_INPUT);
     }
 
     private OutputSchema schema(JsonNode node) throws JsonProcessingException {
@@ -96,7 +96,7 @@ public class SummaryResource {
             return null;
         }
         if (!node.isObject() || json.writeValueAsBytes(node).length > MAX_SCHEMA_BYTES) {
-            throw new SummaryFailure(Code.INVALID_INPUT);
+            throw new GatewayFailure(Code.INVALID_INPUT);
         }
         return OutputSchema.of(json.convertValue(node, Map.class));
     }

@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
-import io.heimdall.gateway.domain.SummaryFailure;
-import io.heimdall.gateway.domain.SummaryFailure.Code;
+import io.heimdall.gateway.domain.GatewayFailure;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -41,6 +41,6 @@ class ClientPolicyTest {
     }
 
     private static Code refusal(ClientPolicy policy, String token) {
-        return assertThrows(SummaryFailure.class, () -> policy.authorize(token, "summary")).code();
+        return assertThrows(GatewayFailure.class, () -> policy.authorize(token, "summary")).code();
     }
 }

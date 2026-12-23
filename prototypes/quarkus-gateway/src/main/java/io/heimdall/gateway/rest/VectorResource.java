@@ -5,8 +5,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.EmbedUseCase;
 import io.heimdall.gateway.domain.Client;
-import io.heimdall.gateway.domain.SummaryFailure;
-import io.heimdall.gateway.domain.SummaryFailure.Code;
+import io.heimdall.gateway.domain.GatewayFailure;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.VectorSignature;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import io.vertx.ext.web.RoutingContext;
@@ -58,7 +58,7 @@ public class VectorResource {
             return Response.ok(result(requestId, embedding))
                     .header("Server-Timing", HttpSupport.serverTiming(embedding.queued(), embedding.engine()))
                     .build();
-        } catch (SummaryFailure failure) {
+        } catch (GatewayFailure failure) {
             LOG.infof("vectors client=%s outcome=%s", client == null ? "unknown" : client.alias(), failure.code());
             return FailureResponses.of(failure.code(), requestId, failure.textIndex());
         } catch (InterruptedException e) {
@@ -70,7 +70,7 @@ public class VectorResource {
     /** Accepted body: {@code texts}, a list of strings. Any other property refuses the request, whatever it names. */
     private List<String> texts(byte[] body) {
         if (body.length > MAX_BODY_BYTES) {
-            throw new SummaryFailure(Code.TOO_LARGE);
+            throw new GatewayFailure(Code.TOO_LARGE);
         }
         try {
             JsonNode root = json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(body);
@@ -78,7 +78,7 @@ public class VectorResource {
                 List<String> texts = new ArrayList<>();
                 for (JsonNode text : root.get("texts")) {
                     if (!text.isTextual()) {
-                        throw new SummaryFailure(Code.INVALID_INPUT);
+                        throw new GatewayFailure(Code.INVALID_INPUT);
                     }
                     texts.add(text.textValue());
                 }
@@ -87,7 +87,7 @@ public class VectorResource {
         } catch (IOException e) {
             LOG.debug("Unreadable JSON body");
         }
-        throw new SummaryFailure(Code.INVALID_INPUT);
+        throw new GatewayFailure(Code.INVALID_INPUT);
     }
 
     private static Map<String, Object> result(UUID requestId, EmbedUseCase.Embedding embedding) {

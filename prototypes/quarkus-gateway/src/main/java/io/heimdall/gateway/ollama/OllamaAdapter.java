@@ -4,13 +4,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.ChatMessage;
+import io.heimdall.gateway.domain.GatewayFailure;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.PromptStrategy;
-import io.heimdall.gateway.domain.SummaryFailure;
-import io.heimdall.gateway.domain.SummaryFailure.Code;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -85,7 +85,7 @@ public final class OllamaAdapter implements InferencePort {
         // A token covers at least one UTF-8 byte: the byte count is a proven upper bound.
         int upperBound = instructionBytes + utf8Length(message) + TEMPLATE_TOKENS + profile.outputTokens();
         if (upperBound > profile.contextTokens()) {
-            throw new SummaryFailure(Code.CONTEXT_LIMIT);
+            throw new GatewayFailure(Code.CONTEXT_LIMIT);
         }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", profile.model());
@@ -122,7 +122,7 @@ public final class OllamaAdapter implements InferencePort {
                 }
             }
             return false;
-        } catch (SummaryFailure e) {
+        } catch (GatewayFailure e) {
             return false;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -152,7 +152,7 @@ public final class OllamaAdapter implements InferencePort {
         JsonNode system = root.path("system");
         if (!root.isObject() || !(system.isMissingNode() || system.isNull() || system.isTextual())) {
             runtimeInstructionBytes = UNKNOWN;
-            throw new SummaryFailure(Code.BAD_RESPONSE);
+            throw new GatewayFailure(Code.BAD_RESPONSE);
         }
         runtimeInstructionBytes = system.isTextual() ? utf8Length(system.textValue().strip()) : 0;
     }
@@ -165,7 +165,7 @@ public final class OllamaAdapter implements InferencePort {
     private int requireMatchingRuntime() {
         int carried = runtimeInstructionBytes;
         if (carried == UNKNOWN || !profile.acceptsRuntime(carried > 0)) {
-            throw new SummaryFailure(Code.UNAVAILABLE);
+            throw new GatewayFailure(Code.UNAVAILABLE);
         }
         return profile.strategy() == PromptStrategy.INJECTED ? utf8Length(settings.instruction().orElseThrow()) : carried;
     }
@@ -180,7 +180,7 @@ public final class OllamaAdapter implements InferencePort {
     /** A local model name can point to a remote one: only an engine with its cloud disabled keeps content here. */
     private void requireCloudDisabled(Duration remaining) throws InterruptedException {
         if (!tree(get("/api/status", remaining)).path("cloud").path("disabled").asBoolean(false)) {
-            throw new SummaryFailure(Code.UNAVAILABLE);
+            throw new GatewayFailure(Code.UNAVAILABLE);
         }
     }
 
@@ -197,18 +197,18 @@ public final class OllamaAdapter implements InferencePort {
         String content = root.path("message").path("content").asText("").strip();
         boolean complete = root.path("done").asBoolean(false) && "stop".equals(root.path("done_reason").asText());
         if (!complete || content.isEmpty() || content.length() > MAX_ANSWER_LENGTH) {
-            throw new SummaryFailure(Code.BAD_RESPONSE);
+            throw new GatewayFailure(Code.BAD_RESPONSE);
         }
         if (schema == null) {
             return new Answer.Text(content);
         }
         JsonNode output = tree(content.getBytes(StandardCharsets.UTF_8));
         if (!output.isObject()) {
-            throw new SummaryFailure(Code.BAD_RESPONSE);
+            throw new GatewayFailure(Code.BAD_RESPONSE);
         }
         Map<?, ?> decoded = json.convertValue(output, Map.class);
         if (!schema.accepts(decoded)) {
-            throw new SummaryFailure(Code.BAD_RESPONSE);
+            throw new GatewayFailure(Code.BAD_RESPONSE);
         }
         return new Answer.Structured(decoded);
     }
@@ -220,7 +220,7 @@ public final class OllamaAdapter implements InferencePort {
     private static Duration until(long deadline) {
         long left = deadline - System.nanoTime();
         if (left <= 0) {
-            throw new SummaryFailure(Code.TIMEOUT);
+            throw new GatewayFailure(Code.TIMEOUT);
         }
         return Duration.ofNanos(left);
     }

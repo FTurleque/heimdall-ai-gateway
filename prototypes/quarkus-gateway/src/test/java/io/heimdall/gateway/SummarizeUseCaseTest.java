@@ -10,10 +10,10 @@ import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
+import io.heimdall.gateway.domain.GatewayFailure;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.OutputSchema;
-import io.heimdall.gateway.domain.SummaryFailure;
-import io.heimdall.gateway.domain.SummaryFailure.Code;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
@@ -33,7 +33,7 @@ class SummarizeUseCaseTest {
             calls++;
             remaining = left;
             if (failure != null) {
-                throw new SummaryFailure(failure);
+                throw new GatewayFailure(failure);
             }
             Thread.sleep(5);
             return new Answer.Text("résumé");
@@ -70,7 +70,7 @@ class SummarizeUseCaseTest {
     @Test
     void authorizesThroughThePolicy() {
         assertEquals("argos", useCase.authorize("token").alias());
-        assertThrows(SummaryFailure.class, () -> useCase.authorize("other"));
+        assertThrows(GatewayFailure.class, () -> useCase.authorize("other"));
     }
 
     @Test
@@ -115,6 +115,6 @@ class SummarizeUseCaseTest {
     }
 
     private Code refusal(String text, long receivedAt) {
-        return assertThrows(SummaryFailure.class, () -> useCase.execute(text, null, receivedAt)).code();
+        return assertThrows(GatewayFailure.class, () -> useCase.execute(text, null, receivedAt)).code();
     }
 }

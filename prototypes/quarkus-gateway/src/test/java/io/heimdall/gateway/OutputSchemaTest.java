@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.OutputSchema;
-import io.heimdall.gateway.domain.SummaryFailure;
 import java.math.BigInteger;
 import java.util.List;
 import java.util.Map;
@@ -21,8 +21,8 @@ class OutputSchemaTest {
     }
 
     private static void refused(Map<?, ?> definition) {
-        SummaryFailure failure = assertThrows(SummaryFailure.class, () -> OutputSchema.of(definition), definition::toString);
-        assertEquals(SummaryFailure.Code.INVALID_INPUT, failure.code());
+        GatewayFailure failure = assertThrows(GatewayFailure.class, () -> OutputSchema.of(definition), definition::toString);
+        assertEquals(GatewayFailure.Code.INVALID_INPUT, failure.code());
     }
 
     @Test

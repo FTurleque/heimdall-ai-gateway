@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.heimdall.gateway.domain.AdmissionGate;
-import io.heimdall.gateway.domain.SummaryFailure;
+import io.heimdall.gateway.domain.GatewayFailure;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,8 +31,8 @@ class AdmissionGateTest {
             Thread waiting = Thread.ofVirtual().start(() -> acquireAndRelease(gate));
             awaitQueued(gate, waiting, 1);
             long start = System.nanoTime();
-            SummaryFailure failure = assertThrows(SummaryFailure.class, () -> gate.acquire(LONG));
-            assertEquals(SummaryFailure.Code.BUSY, failure.code());
+            GatewayFailure failure = assertThrows(GatewayFailure.class, () -> gate.acquire(LONG));
+            assertEquals(GatewayFailure.Code.BUSY, failure.code());
             assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(1));
             running.close();
             waiting.join();
@@ -44,7 +44,7 @@ class AdmissionGateTest {
     void refusesWhenTheWaitExpiresAndFreesThePlace() throws InterruptedException {
         AdmissionGate gate = new AdmissionGate(1, 1);
         try (AdmissionGate.Permit running = gate.acquire(LONG)) {
-            assertThrows(SummaryFailure.class, () -> gate.acquire(Duration.ofMillis(20)));
+            assertThrows(GatewayFailure.class, () -> gate.acquire(Duration.ofMillis(20)));
             assertEquals(0, gate.queued());
             assertEquals(1, gate.active());
         }
@@ -97,7 +97,7 @@ class AdmissionGateTest {
         permit.close();
         assertIdle(gate);
         try (AdmissionGate.Permit next = gate.acquire(LONG)) {
-            assertThrows(SummaryFailure.class, () -> gate.acquire(LONG));
+            assertThrows(GatewayFailure.class, () -> gate.acquire(LONG));
         }
     }
 
