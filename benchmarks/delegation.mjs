@@ -89,6 +89,45 @@ async function manifeste() {
   console.log(`Manifeste gelé : ${manifest.missions.empreinte.slice(0, 12)}, ${plan(missions).length} sessions prévues`);
 }
 
+/** MCP server of path C: the measurement adapter, bound to the directory and the identifier of one session. */
+const adapterServer = (engine, cwd, session) => ({
+  type: 'stdio', command: process.execPath, args: [ADAPTER],
+  env: {
+    DELEGATION_ENGINE_URL: engine?.url ?? '', DELEGATION_ENGINE_LOG: engine?.logFile ?? '', DELEGATION_MODEL: SETTINGS.modele_local,
+    DELEGATION_ROOT: cwd, DELEGATION_STATS: CALLS, DELEGATION_SESSION: session,
+  },
+});
+
+/** JSON result of a session; null when it gave none: `readSession` counts it as a failure and the raw output is kept. */
+function sessionOutput(stdout) {
+  try {
+    return JSON.parse(stdout);
+  } catch {
+    return null;
+  }
+}
+
+const sessionLine = (row) => `${row.id} : ${row.issue}, ${row.jetons_claude ?? '?'} jetons, ${row.faits_trouves ?? '?'}/${row.faits_attendus} faits, `
+  + `${row.inventions ?? '?'} invention(s), ${Math.round((row.duree_ms ?? 0) / 1000)} s`;
+
+/** Runs one session in a new directory and keeps its raw output, then its row. */
+async function runSession(run, mission, { claude, engine }) {
+  const cwd = join(WORK, 'sessions', `${run.id}-${Date.now()}`);
+  stageMission(cwd, mission);
+  const mcpConfig = { mcpServers: { delegation: adapterServer(engine, cwd, run.id) } };
+  const startedAt = new Date().toISOString();
+  const result = await runClaude({
+    claude, args: claudeArguments(run.chemin, { mcpConfig }), cwd, prompt: promptFor(mission, run.chemin), timeoutMs: SETTINGS.delai_session_ms,
+    env: cleanEnvironment({ MCP_TOOL_TIMEOUT: '900000' }),
+  });
+  writeFileSync(join(WORK, 'brut', `${run.id}.json`), JSON.stringify({ code: result.code, stdout: result.stdout, stderr: result.stderr }));
+  const output = sessionOutput(result.stdout);
+  const mainModel = output?.modelUsage ? Object.keys(output.modelUsage)[0] : null;
+  const row = { ...run, debut: startedAt, ...readSession(output, mission), modele_principal: mainModel };
+  appendFileSync(SESSIONS, `${JSON.stringify(row)}\n`);
+  console.log(sessionLine(row));
+}
+
 async function mesurer() {
   const manifest = readJson(MANIFEST);
   const missions = buildMissions();
@@ -105,24 +144,7 @@ async function mesurer() {
   for (const run of todo) {
     if (existsSync(STOP)) { console.log('Arrêt demandé'); break; }
     requireFreeMemory();
-    const mission = missions.find(({ id }) => id === run.mission);
-    const cwd = join(WORK, 'sessions', `${run.id}-${Date.now()}`);
-    stageMission(cwd, mission);
-    const mcpConfig = { mcpServers: { delegation: { type: 'stdio', command: process.execPath, args: [ADAPTER], env: {
-      DELEGATION_ENGINE_URL: engine?.url ?? '', DELEGATION_ENGINE_LOG: engine?.logFile ?? '', DELEGATION_MODEL: SETTINGS.modele_local,
-      DELEGATION_ROOT: cwd, DELEGATION_STATS: CALLS, DELEGATION_SESSION: run.id,
-    } } } };
-    const startedAt = new Date().toISOString();
-    const result = await runClaude({
-      claude, args: claudeArguments(run.chemin, { mcpConfig }), cwd, prompt: promptFor(mission, run.chemin), timeoutMs: SETTINGS.delai_session_ms,
-      env: cleanEnvironment({ MCP_TOOL_TIMEOUT: '900000' }),
-    });
-    writeFileSync(join(WORK, 'brut', `${run.id}.json`), JSON.stringify({ code: result.code, stdout: result.stdout, stderr: result.stderr }));
-    let output = null;
-    try { output = JSON.parse(result.stdout); } catch { /* the session gave no readable result: readSession counts it as a failure, the raw output is kept */ }
-    const row = { ...run, debut: startedAt, ...readSession(output, mission), modele_principal: output?.modelUsage ? Object.keys(output.modelUsage)[0] : null };
-    appendFileSync(SESSIONS, `${JSON.stringify(row)}\n`);
-    console.log(`${run.id} : ${row.issue}, ${row.jetons_claude ?? '?'} jetons, ${row.faits_trouves ?? '?'}/${row.faits_attendus} faits, ${row.inventions ?? '?'} invention(s), ${Math.round((row.duree_ms ?? 0) / 1000)} s`);
+    await runSession(run, missions.find(({ id }) => id === run.mission), { claude, engine });
   }
 }
 
@@ -155,6 +177,49 @@ async function flow(gateway, token, articles) {
   return { demandes: results.length, reussies: ok.length, echecs: results.length - ok.length, echecs_par_code: codes, p50_ms: percentile(ok, 0.5), p95_ms: percentile(ok, 0.95), max_ms: ok.length ? Math.max(...ok) : null };
 }
 
+/** Delegates one mission after the other until the signal; gives the number of successes and the last error. */
+async function delegateUntil(signal, { engine, missions, root, callsFile }) {
+  let succeeded = 0;
+  let lastError = null;
+  for (let count = 0; !signal.aborted; count += 1) {
+    const mission = missions[count % missions.length];
+    const adapter = createAdapter({
+      engineUrl: engine.url, engineLog: engine.logFile, model: SETTINGS.modele_local,
+      root: join(root, mission.id), statsFile: callsFile, session: `charge-${count}`,
+    });
+    try {
+      await adapter.delegate({ fichiers: Object.keys(mission.fichiers), consigne: mission.consigne });
+      succeeded += 1;
+    } catch (error) {
+      lastError = error;
+      // A failed delegation adds no engine load: the loop sleeps one second so that timers and the summary flow keep running.
+      await sleep(1000);
+    }
+  }
+  return { succeeded, lastError };
+}
+
+/** The summary flow while delegations keep the same engine busy. */
+async function flowWithDelegations(gateway, token, articles, { engine, missions, callsFile }) {
+  const root = join(WORK, 'charge');
+  for (const mission of missions) stageMission(join(root, mission.id), mission);
+  const stop = new AbortController();
+  const delegations = delegateUntil(stop.signal, { engine, missions, root, callsFile });
+  let mixed;
+  let outcome;
+  try {
+    await sleep(5000);
+    mixed = await flow(gateway.url, token, articles);
+  } finally {
+    stop.abort();
+    outcome = await delegations;
+  }
+  if (outcome.succeeded === 0) {
+    throw new Error(`Aucune délégation réussie pendant la charge mixte : mesure invalide (${outcome.lastError?.message ?? 'cause inconnue'})`);
+  }
+  return mixed;
+}
+
 async function chargeMixte() {
   const manifest = readJson(MANIFEST);
   const missions = buildMissions();
@@ -171,42 +236,8 @@ async function chargeMixte() {
   for (let i = 0; i < MIXED_SETTINGS.prechauffage; i += 1) await summary(gateway.url, token, articles[i].texte);
   const seule = await flow(gateway.url, token, articles);
   console.log(`Résumés seuls : ${seule.reussies}/${seule.demandes}, p95 ${seule.p95_ms} ms`);
-  const root = join(WORK, 'charge');
-  for (const mission of missions) stageMission(join(root, mission.id), mission);
   const callsFile = join(WORK, 'charge-delegations.jsonl');
-  const stop = new AbortController();
-  let succeeded = 0;
-  let lastError = null;
-  const delegations = (async () => {
-    let count = 0;
-    while (!stop.signal.aborted) {
-      const mission = missions[count % missions.length];
-      const adapter = createAdapter({
-        engineUrl: engine.url, engineLog: engine.logFile, model: SETTINGS.modele_local,
-        root: join(root, mission.id), statsFile: callsFile, session: `charge-${count}`,
-      });
-      try {
-        await adapter.delegate({ fichiers: Object.keys(mission.fichiers), consigne: mission.consigne });
-        succeeded += 1;
-      } catch (error) {
-        lastError = error;
-        // A failed delegation adds no engine load: the loop sleeps one second so that timers and the summary flow keep running.
-        await sleep(1000);
-      }
-      count += 1;
-    }
-  })();
-  let mixte;
-  try {
-    await sleep(5000);
-    mixte = await flow(gateway.url, token, articles);
-  } finally {
-    stop.abort();
-    await delegations;
-  }
-  if (succeeded === 0) {
-    throw new Error(`Aucune délégation réussie pendant la charge mixte : mesure invalide (${lastError?.message ?? 'cause inconnue'})`);
-  }
+  const mixte = await flowWithDelegations(gateway, token, articles, { engine, missions, callsFile });
   console.log(`Résumés avec délégations : ${mixte.reussies}/${mixte.demandes}, p95 ${mixte.p95_ms} ms`);
   const calls = readJsonLines(callsFile);
   writePublished(MIXED, {
