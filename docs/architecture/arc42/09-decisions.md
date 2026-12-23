@@ -1,7 +1,7 @@
 # 9. Décisions d'architecture
 
-> **Version** : 1.8.0  
-> **LastUpdate** : 2026-12-17  
+> **Version** : 1.9.0  
+> **LastUpdate** : 2026-12-23  
 > **But** : Indexer les décisions d'architecture tracées et leurs relations de remplacement.
 
 Seul index du registre [`docs/architecture/adr/`](../adr/), lu aussi par Archgate.
@@ -11,14 +11,15 @@ Seul index du registre [`docs/architecture/adr/`](../adr/), lu aussi par Archgat
 | [ARCH-001](../adr/ARCH-001-choix-du-moteur-de-routage.md) | Choix du moteur de routage | architecture | Remplacé | 2026-12-14 | — | ARCH-003 |
 | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md) | Frontière entre métier et inférence | architecture | Accepté | 2026-12-17 | — | — |
 | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) | Reprise du projet jusqu'à M1 | architecture | Accepté | 2026-12-14 | ARCH-001 | — |
-| [ARCH-004](../adr/ARCH-004-decomposition-hexagonale-legere.md) | Décomposition hexagonale légère de la passerelle | architecture | Accepté | 2026-12-14 | — | — |
+| [ARCH-004](../adr/ARCH-004-decomposition-hexagonale-legere.md) | Décomposition hexagonale légère de la passerelle | architecture | Remplacé | 2026-12-23 | — | ARCH-007 |
 | [ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md) | Stratégie de prompt des profils | architecture | Accepté | 2026-12-16 | — | — |
 | [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md) | Lecture des manifestes de Watchtower | architecture | Accepté | 2026-12-17 | — | — |
+| [ARCH-007](../adr/ARCH-007-passerelle-a-deux-operations.md) | Décomposition de la passerelle à deux opérations | architecture | Accepté | 2026-12-23 | ARCH-004 | — |
 | [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md) | Compatibilité vectorielle | data | Proposé | 2026-12-13 | — | — |
 | [GEN-001](../adr/GEN-001-registre-unique-et-roles-documentaires.md) | Registre unique et rôles documentaires | general | Accepté | 2026-12-13 | — | — |
 | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) | Traitement local et accès distant | security | Accepté | 2026-12-17 | — | — |
 
-ARCH-003 reprend le projet jusqu'à M1. ARCH-004 fixe sa décomposition. ARCH-005 fixe la stratégie de prompt des profils ; il est partagé avec la décision 0009 de JARVIS Watchtower. ARCH-006 fixe la lecture des manifestes de Watchtower. ARCH-002 fixe la frontière entre métier et inférence, pour le résumé. SEC-001 fixe le traitement local en M1 ; son engagement pour M3 reste proposé. DATA-001 est proposé et se tranche séparément.
+ARCH-003 reprend le projet jusqu'à M1. ARCH-007 fixe la décomposition de la passerelle et remplace ARCH-004. ARCH-005 fixe la stratégie de prompt des profils ; il est partagé avec la décision 0009 de JARVIS Watchtower. ARCH-006 fixe la lecture des manifestes de Watchtower. ARCH-002 fixe la frontière entre métier et inférence, pour le résumé. SEC-001 fixe le traitement local en M1 ; son engagement pour M3 reste proposé. DATA-001 est proposé et se tranche séparément.
 
 Statuts : `Proposé`, `Accepté`, `Rejeté`, `Remplacé`, `Déprécié`. Seul le propriétaire accepte une décision.
 

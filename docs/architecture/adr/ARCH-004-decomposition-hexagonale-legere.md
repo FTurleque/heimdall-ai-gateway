@@ -30,7 +30,7 @@ L'option retenue, l'hexagonal léger en un module, coûte quelques interfaces et
 
 ## Decision
 
-**Statut : Accepté (2026-12-14).** Décideur : propriétaire du projet.
+**Statut : Remplacé (2026-12-23).** Remplacé par [ARCH-007](ARCH-007-passerelle-a-deux-operations.md). Décision acceptée le 14 décembre 2026. Décideur : propriétaire du projet.
 
 Un seul module Maven, quatre paquets dont les dépendances vont vers le domaine :
 
@@ -76,7 +76,7 @@ Périmètre : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. H
 ### Risks
 
 - **Règle du contrat écrite dans `rest` ou `ollama`** — les tests d'architecture ne la voient pas ; la revue humaine la cherche.
-- **Réévaluation** : un deuxième fournisseur ou une deuxième opération. `POST /v1/vectors` est une deuxième opération : la réévaluation est cadrée par la tâche 1.1 de [`borner-passerelle`](../../../openspec/changes/borner-passerelle/tasks.md) (H-25).
+- **Réévaluation** : un deuxième fournisseur ou une deuxième opération. `POST /v1/vectors` est une deuxième opération : la réévaluation est cadrée par la tâche 1.1 de `borner-passerelle` (H-25).
 
 ### Réversibilité
 
@@ -95,8 +95,8 @@ Les frontières de paquets tiennent dans un seul module : les déplacer est un r
 
 ## References
 
-- Changements OpenSpec : [`resume-local`](../../../openspec/changes/archive/2026-12-18-resume-local/design.md), archivé · [`borner-passerelle`](../../../openspec/changes/borner-passerelle/proposal.md)
+- Changements OpenSpec : [`resume-local`](../../../openspec/changes/archive/2026-12-18-resume-local/design.md), archivé · `borner-passerelle` (H-25)
 - Vues arc42 : [§4 Stratégie de solution](../arc42/04-strategie-solution.md) · [§5 Vue des blocs](../arc42/05-vue-blocs.md)
 - Décision liée : [ARCH-006](ARCH-006-lecture-des-manifestes-de-watchtower.md), qui introduit le paquet `watchtower`, absent du tableau ci-dessus
 - Étude : [mesures M1](../../benchmarks/m1/mesures-passerelle.md) · Code : `prototypes/quarkus-gateway/`
-- Remplace : — · Remplacé par : —
+- Remplace : — · Remplacé par : [ARCH-007](ARCH-007-passerelle-a-deux-operations.md)

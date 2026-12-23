@@ -2,8 +2,8 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-25 — Rédiger un nouvel ADR (préfixe ARCH) au statut « Proposé » : réévaluation d'ARCH-004 à deux opérations et cinq paquets (AUD-ARC-10). Preuve : fichier du registre, ligne de l'index, `verify --only=registry,rules,links`
-- [ ] 1.2 H-25 — **(manuelle, propriétaire)** Accepter ou rejeter l'ADR de réévaluation (AUD-ARC-10). Dépend de : 1.1. Preuve : statut et date
+- [x] 1.1 H-25 — Rédiger un nouvel ADR (préfixe ARCH) au statut « Proposé » : réévaluation d'ARCH-004 à deux opérations et cinq paquets (AUD-ARC-10). Preuve : [ARCH-007](../../../docs/architecture/adr/ARCH-007-passerelle-a-deux-operations.md), [index](../../../docs/architecture/arc42/09-decisions.md)
+- [x] 1.2 H-25 — **(manuelle, propriétaire)** Accepter ou rejeter l'ADR de réévaluation (AUD-ARC-10). Dépend de : 1.1. Preuve : [ARCH-007](../../../docs/architecture/adr/ARCH-007-passerelle-a-deux-operations.md), accepté le 23 décembre 2026 ; il remplace ARCH-004
 
 ## 2. Remaniement sans changement de comportement
 

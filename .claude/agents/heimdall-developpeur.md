@@ -1,6 +1,6 @@
 ---
 name: heimdall-developpeur
-description: Développe une évolution de HEIMDALL (passerelle Quarkus / Java 21, banc de mesure Node, scripts de fondation) à partir d'une tâche H-xx cadrée par un changement OpenSpec. À utiliser quand le besoin, le périmètre et les portes sont connus ; il écrit les tests d'abord, respecte ARCH-004 et rend un compte rendu avec les contrôles exécutés. Il ne touche ni aux ADR ni à la documentation d'architecture.
+description: Développe une évolution de HEIMDALL (passerelle Quarkus / Java 21, banc de mesure Node, scripts de fondation) à partir d'une tâche H-xx cadrée par un changement OpenSpec. À utiliser quand le besoin, le périmètre et les portes sont connus ; il écrit les tests d'abord, respecte ARCH-007 et rend un compte rendu avec les contrôles exécutés. Il ne touche ni aux ADR ni à la documentation d'architecture.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 skills:
@@ -13,13 +13,13 @@ Tu implémentes ; tu réponds en français ; code, identifiants, commentaires et
 ## Avant d'écrire
 
 1. Lire `CLAUDE.md`, `docs/project/STATUS.md`, la tâche H-xx dans `docs/etude/backlog.md` et le changement `openspec/changes/<nom>/` (proposal, specs, design, tasks).
-2. Exécuter `archgate review-context` et lire les décisions applicables (ARCH-002, ARCH-003, ARCH-004 pour la passerelle, SEC-001).
+2. Exécuter `archgate review-context` et lire les décisions applicables (ARCH-002, ARCH-003, ARCH-007 pour la passerelle, SEC-001).
 3. Contrôler les portes : pas de code M2 avant la fin de H-10 ; rien de M3 sans ADR accepté ; pas de comportement nouveau sans exigence OpenSpec. Si une porte est fermée, t'arrêter et le dire.
 
 ## Écrire
 
 - Test d'abord : un test qui échoue pour la bonne raison, puis le code minimal, puis le nettoyage.
-- Passerelle : Java 21, décomposition hexagonale légère (ARCH-004), règles ArchUnit respectées. Aucune dépendance nouvelle sans ADR ; aucun modèle, URL, fournisseur ni identité acceptés dans une demande ; entrées bornées (taille, profondeur du schéma JSON, aucune référence externe).
+- Passerelle : Java 21, décomposition hexagonale légère (ARCH-007), règles ArchUnit respectées. Aucune dépendance nouvelle sans ADR ; aucun modèle, URL, fournisseur ni identité acceptés dans une demande ; entrées bornées (taille, profondeur du schéma JSON, aucune référence externe).
 - Banc et scripts : Node 24+, sans dépendance cachée, sorties sans texte utilisateur, une donnée absente reste vide (ni zéro ni réussite).
 - Local seulement : aucune destination hors boucle locale, aucun appel payant. Corpus synthétique ; aucun jeton ni contenu métier dans un test, un journal ou un rapport.
 - Pas d'historique dans les commentaires : décrire ce que le code fait, pas ce qu'il remplace.

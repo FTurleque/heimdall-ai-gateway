@@ -1,7 +1,7 @@
 # 4. Stratégie de solution
 
-> **Version** : 1.6.1  
-> **LastUpdate** : 2026-12-22  
+> **Version** : 1.6.2  
+> **LastUpdate** : 2026-12-23  
 > **But** : Exposer les principes, le style de décomposition et les mécanismes qui servent les objectifs qualité.
 
 [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) retient une passerelle Quarkus étroite jusqu'à M1. Ce chapitre décrit la passerelle de `prototypes/quarkus-gateway/`.
@@ -17,7 +17,7 @@
 
 ## 4.2 Style de décomposition
 
-Monolithe à un module Maven, en hexagonal léger : `domain` et `application` ignorent REST, Quarkus et Ollama. `ArchitectureTest` le contrôle. Un découpage en plusieurs modules attend un deuxième fournisseur ou une deuxième opération ([ARCH-004](../adr/ARCH-004-decomposition-hexagonale-legere.md)).
+Monolithe à un module Maven, en hexagonal léger : `domain` et `application` ignorent REST, Quarkus et Ollama. `ArchitectureTest` le contrôle. Un découpage en plusieurs modules attend un deuxième fournisseur ou une opération à livrer séparément ([ARCH-007](../adr/ARCH-007-passerelle-a-deux-operations.md)).
 
 ## 4.3 Technologies structurantes
 
