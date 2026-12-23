@@ -5,5 +5,5 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| contrat-vectoriel | 1 | 9/10 | En attente |
+| contrat-vectoriel | 1 | 9/10 | Prêt |
 | borner-passerelle | 2 | 2/14 | En attente |
