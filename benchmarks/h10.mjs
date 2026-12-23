@@ -1,7 +1,7 @@
 // H-10: qualification of the gateway on one deployment profile, T01-T06 and T10, synthetic corpus, loopback only.
 //   node benchmarks/h10.mjs windows   (after mvn package in prototypes/quarkus-gateway)
 //   node benchmarks/h10.mjs compose   (Docker Desktop, images already present, nothing is pulled)
-//   node benchmarks/h10.mjs <profile> h23   (report in docs/benchmarks/h23; docs/benchmarks/m1 by default)
+//   node benchmarks/h10.mjs <profile> <campaign>   (m1 by default, h23 or h29: the report goes to docs/benchmarks/<campaign>)
 // The report holds statuses, counters and timings. Summaries, texts and tokens are never written.
 import { spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -18,8 +18,8 @@ import { percentile } from './src/stats.mjs';
 const profile = process.argv[2];
 if (!['windows', 'compose'].includes(profile)) throw new Error('Profil attendu : windows ou compose');
 // Closed list: an argument never becomes a path.
-const campaign = ['m1', 'h23'].find((name) => name === (process.argv[3] ?? 'm1'));
-if (!campaign) throw new Error('Dossier de relevé attendu : m1 ou h23');
+const campaign = ['m1', 'h23', 'h29'].find((name) => name === (process.argv[3] ?? 'm1'));
+if (!campaign) throw new Error('Dossier de relevé attendu : m1, h23 ou h29');
 
 const JAR = join(repoDir, 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar');
 const COMPOSE_FILE = join(repoDir, 'prototypes/quarkus-gateway/deploiement/compose.yaml');
