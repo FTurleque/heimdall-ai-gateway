@@ -69,84 +69,6 @@ const simStats = async (url) => (await fetch(`${url}/_sim/stats`)).json();
 
 // --- Deployment profiles ------------------------------------------------------------------------------------------
 
-/** Native Windows: Ollama and gateways are processes of this machine, listening on loopback. */
-async function windowsProfile() {
-  const java = findJava();
-  const startOllama = () => startEngineProcess({ id: 'h10-moteur', port: ports.moteur });
-  const ollama = await startOllama();
-  const samplers = { moteur: startSampler(ollama.pid) };
-  const gateways = [];
-  const gateway = async (id, port, engine, extra = {}, clients = true) => {
-    const process_ = await startGateway({
-      id, port, engine, model: extra.model ?? parameters.modele,
-      env: clients ? { ...argosClient(secrets.jeton_argos), HEIMDALL_CLIENTS_PROBE_TOKEN: secrets.jeton_sonde } : {},
-    });
-    gateways.push(process_);
-    return process_;
-  };
-  const simulator = createSimulator({ delayMs: 20, model: parameters.modele_simule });
-  const simUrl = await simulator.listen(11600);
-  const real = await gateway('h10-passerelle', 8095, ollama.url);
-  samplers.passerelle = startSampler(real.pid);
-  const startedAt = performance.now();
-  const readyMs = await untilReady(real.url);
-  const startupRequests = engineRequests(ollama.output());
-  const sim = await gateway('h10-passerelle-sim', 8096, simUrl, { model: parameters.modele_simule });
-  const noClient = await gateway('h10-passerelle-sans-client', 8097, ollama.url, {}, false);
-  const noCloud = await gateway('h10-passerelle-cloud-actif', 8098, NATIVE_OLLAMA);
-  // Each gateway warms the engine up once: wait for it, or that call would count in a measured window.
-  for (const url of [sim.url, noClient.url]) await untilReady(url);
-  const nativeBefore = NATIVE_LOG ? countEngineCalls(readFileSync(NATIVE_LOG, 'utf8')) : null;
-  let engine = ollama;
-  const url8095 = real.url;
-  return {
-    engineUrl: () => engine.url, url: real.url, simGatewayUrl: sim.url, simUrl, noClientUrl: noClient.url, noCloudUrl: noCloud.url,
-    readyMs, startupRequests, startedAt, samplers,
-    engineCalls: async () => countEngineCalls(readFileSync(engine.logFile, 'utf8')),
-    nativeCalls: async () => (NATIVE_LOG ? countEngineCalls(readFileSync(NATIVE_LOG, 'utf8')) - nativeBefore : null),
-    logs: async () => [...gateways, engine].map(({ logFile }) => readFileSync(logFile, 'utf8')),
-    stopEngine: async () => { await engine.stop(); },
-    restartEngine: async () => {
-      const startedAt = performance.now();
-      engine = await startOllama();
-      await untilReady(url8095);
-      return Math.round(performance.now() - startedAt);
-    },
-    stopGateway: async () => { await real.stop(); },
-    stopSimGateway: async () => { await sim.stop(); },
-    stopSimulator: async () => { await simulator.close(); },
-    startGateway: async () => { const again = await gateway('h10-passerelle', 8095, engine.url); samplers.passerelle_relancee = startSampler(again.pid); await untilReady(again.url); return again; },
-    directEngine: async (body) => call(engine.url, { body, path: '/api/chat' }),
-    versions: async () => ({
-      ollama: (await (await fetch(`${engine.url}/api/version`)).json()).version, java: spawnSync(java, ['-version'], { encoding: 'utf8' }).stderr.split(/\r?\n/)[0],
-      systeme: `${process.platform} ${process.arch}`, node: process.version,
-    }),
-    loaded: async () => {
-      const { models } = await (await fetch(`${engine.url}/api/ps`)).json();
-      return { contexte: models[0]?.context_length ?? null, memoire_mio: models[0] ? Math.round(models[0].size / 1048576) : null };
-    },
-    isolation: async () => {
-      const listeners = spawnSync(join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command',
-        `Get-NetTCPConnection -State Listen | Where-Object { $_.OwningProcess -in @(${[...gateways, ollama].map(({ pid }) => pid).join(',')}) } | ForEach-Object { "$($_.OwningProcess) $($_.LocalAddress):$($_.LocalPort)" }`], { encoding: 'utf8' }).stdout.split(/\r?\n/).filter(Boolean);
-      const pids = new Map([...gateways, ollama].map(({ id, pid }) => [String(pid), id]));
-      return {
-        sockets_en_ecoute: listeners.map((line) => { const [pid, address] = line.split(' '); return `${pids.get(pid)} ${address}`; }),
-        connexions_non_locales_passerelle: samplers.passerelle.latest.externes, connexions_non_locales_moteur: samplers.moteur.latest.externes,
-        memoire_passerelle_mio: Math.round(samplers.passerelle.latest.rss_mio ?? 0),
-      };
-    },
-    containerHost: 'host.docker.internal', listenAddress: '127.0.0.1',
-    probeFromContainer: (port, path = '/health/live') => dockerProbe(`http://host.docker.internal:${port}${path}`),
-    close: async () => {
-      Object.values(samplers).forEach((sampler) => sampler.stop());
-      await Promise.allSettled([...gateways.map((item) => item.stop()), engine.stop(), simulator.close()]);
-    },
-  };
-}
-
-const SERVICES = ['ollama', 'heimdall', 'simulateur', 'heimdall-sim', 'heimdall-sans-client', 'ollama-cloud-actif', 'heimdall-cloud-actif'];
-const publishedOn = (bindings) => (bindings ?? []).map(({ HostIp, HostPort }) => `${HostIp}:${HostPort}`).join(',') || 'aucun';
-
 /** Streams a 1.5 MiB JSON body in 24 chunks, without announcing its length. */
 function fragmentedBody(controller) {
   const encoder = new TextEncoder();
@@ -157,11 +79,141 @@ function fragmentedBody(controller) {
   controller.enqueue(encoder.encode('"}'));
   controller.close();
 }
-const compose = (args, options) => runCompose({ file: COMPOSE_FILE, project: PROJECT }, args, options);
 
 /** One request issued from a throwaway container, to know what a containerised client reaches. */
 function dockerProbe(url, extra = []) {
   return readProbe(runDocker(['run', '--rm', '--pull', 'never', ...extra, '-v', `${join(repoDir, 'benchmarks', 'src').replaceAll('\\', '/')}:/bench:ro`, '--entrypoint', 'node', PROBE_IMAGE, '/bench/sonde.mjs', url, '8000']));
+}
+const probeFromContainer = (port, path = '/health/live') => dockerProbe(`http://host.docker.internal:${port}${path}`);
+
+/** Elapsed time of an action that ends when the gateway is ready again. */
+async function timeUntilReady(url, action) {
+  const startedAt = performance.now();
+  await action();
+  await untilReady(url);
+  return Math.round(performance.now() - startedAt);
+}
+
+// --- Native Windows: Ollama and gateways are processes of this machine, listening on loopback ---------------------
+
+const startOllama = () => startEngineProcess({ id: 'h10-moteur', port: ports.moteur });
+const nativeEngineCalls = () => (NATIVE_LOG ? countEngineCalls(readFileSync(NATIVE_LOG, 'utf8')) : null);
+
+/** Starts one gateway of the profile and keeps it for the final stop. */
+async function windowsGateway(stack, id, port, engine, { model = parameters.modele, clients = true } = {}) {
+  const started = await startGateway({
+    id, port, engine, model,
+    env: clients ? { ...argosClient(secrets.jeton_argos), HEIMDALL_CLIENTS_PROBE_TOKEN: secrets.jeton_sonde } : {},
+  });
+  stack.gateways.push(started);
+  return started;
+}
+
+/** Start-up: engine, simulator, then the gateways, the qualified one first and alone. */
+async function startWindowsStack() {
+  const engine = await startOllama();
+  const stack = { engine, gateways: [], samplers: { moteur: startSampler(engine.pid) }, simulator: createSimulator({ delayMs: 20, model: parameters.modele_simule }) };
+  stack.simUrl = await stack.simulator.listen(ports.simulateur);
+  stack.real = await windowsGateway(stack, 'h10-passerelle', 8095, engine.url);
+  stack.samplers.passerelle = startSampler(stack.real.pid);
+  stack.readyMs = await untilReady(stack.real.url);
+  stack.startupRequests = engineRequests(engine.output());
+  stack.sim = await windowsGateway(stack, 'h10-passerelle-sim', 8096, stack.simUrl, { model: parameters.modele_simule });
+  stack.noClient = await windowsGateway(stack, 'h10-passerelle-sans-client', 8097, engine.url, { clients: false });
+  stack.noCloud = await windowsGateway(stack, 'h10-passerelle-cloud-actif', 8098, NATIVE_OLLAMA);
+  // Each gateway warms the engine up once: wait for it, or that call would count in a measured window.
+  for (const { url } of [stack.sim, stack.noClient]) await untilReady(url);
+  stack.nativeBefore = nativeEngineCalls();
+  return stack;
+}
+
+/** Commands of the profile: what the controls stop, start and call. */
+const windowsCommands = (stack) => ({
+  stopEngine: async () => { await stack.engine.stop(); },
+  restartEngine: () => timeUntilReady(stack.real.url, async () => { stack.engine = await startOllama(); }),
+  stopGateway: async () => { await stack.real.stop(); },
+  stopSimGateway: async () => { await stack.sim.stop(); },
+  stopSimulator: async () => { await stack.simulator.close(); },
+  startGateway: async () => {
+    const again = await windowsGateway(stack, 'h10-passerelle', 8095, stack.engine.url);
+    stack.samplers.passerelle_relancee = startSampler(again.pid);
+    await untilReady(again.url);
+  },
+  directEngine: async (body) => call(stack.engine.url, { body, path: '/api/chat' }),
+  probeFromContainer,
+  close: async () => {
+    Object.values(stack.samplers).forEach((sampler) => sampler.stop());
+    await Promise.allSettled([...stack.gateways.map((item) => item.stop()), stack.engine.stop(), stack.simulator.close()]);
+  },
+});
+
+/** Listening sockets and connections beyond the loopback of the processes of the profile. */
+function windowsIsolation({ engine, gateways, samplers }) {
+  const processes = [...gateways, engine];
+  const listeners = spawnSync(join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command',
+    `Get-NetTCPConnection -State Listen | Where-Object { $_.OwningProcess -in @(${processes.map(({ pid }) => pid).join(',')}) } | ForEach-Object { "$($_.OwningProcess) $($_.LocalAddress):$($_.LocalPort)" }`], { encoding: 'utf8' }).stdout.split(/\r?\n/).filter(Boolean);
+  const pids = new Map(processes.map(({ id, pid }) => [String(pid), id]));
+  return {
+    sockets_en_ecoute: listeners.map((line) => { const [pid, address] = line.split(' '); return `${pids.get(pid)} ${address}`; }),
+    connexions_non_locales_passerelle: samplers.passerelle.latest.externes, connexions_non_locales_moteur: samplers.moteur.latest.externes,
+    memoire_passerelle_mio: Math.round(samplers.passerelle.latest.rss_mio ?? 0),
+  };
+}
+
+/** Readings of the profile: counters, versions, loaded model, logs and isolation. */
+const windowsReadings = (stack) => ({
+  engineCalls: async () => countEngineCalls(readFileSync(stack.engine.logFile, 'utf8')),
+  nativeCalls: async () => (NATIVE_LOG ? nativeEngineCalls() - stack.nativeBefore : null),
+  logs: async () => [...stack.gateways, stack.engine].map(({ logFile }) => readFileSync(logFile, 'utf8')),
+  versions: async () => ({
+    ollama: (await (await fetch(`${stack.engine.url}/api/version`)).json()).version, java: spawnSync(findJava(), ['-version'], { encoding: 'utf8' }).stderr.split(/\r?\n/)[0],
+    systeme: `${process.platform} ${process.arch}`, node: process.version,
+  }),
+  loaded: async () => {
+    const { models } = await (await fetch(`${stack.engine.url}/api/ps`)).json();
+    return { contexte: models[0]?.context_length ?? null, memoire_mio: models[0] ? Math.round(models[0].size / 1048576) : null };
+  },
+  isolation: async () => windowsIsolation(stack),
+});
+
+async function windowsProfile() {
+  const stack = await startWindowsStack();
+  return {
+    url: stack.real.url, simGatewayUrl: stack.sim.url, simUrl: stack.simUrl, noClientUrl: stack.noClient.url, noCloudUrl: stack.noCloud.url,
+    readyMs: stack.readyMs, startupRequests: stack.startupRequests, listenAddress: '127.0.0.1',
+    ...windowsCommands(stack), ...windowsReadings(stack),
+  };
+}
+
+// --- Docker Compose: the engine is a container of an internal network, only the gateways publish a loopback port --
+
+const SERVICES = ['ollama', 'heimdall', 'simulateur', 'heimdall-sim', 'heimdall-sans-client', 'ollama-cloud-actif', 'heimdall-cloud-actif'];
+/** Services whose journal is scanned for a leak. */
+const LOGGED_SERVICES = ['heimdall', 'heimdall-sim', 'heimdall-sans-client', 'heimdall-cloud-actif', 'ollama', 'simulateur'];
+const COMPOSE_URLS = { url: 'http://127.0.0.1:8085', simGatewayUrl: 'http://127.0.0.1:8086', simUrl: 'http://127.0.0.1:11600', noClientUrl: 'http://127.0.0.1:18087', noCloudUrl: 'http://127.0.0.1:18088' };
+const EVERY_PROFILE = ['--profile', 'simulateur', '--profile', 'negatif'];
+const publishedOn = (bindings) => (bindings ?? []).map(({ HostIp, HostPort }) => `${HostIp}:${HostPort}`).join(',') || 'aucun';
+const compose = (args, options) => runCompose({ file: COMPOSE_FILE, project: PROJECT }, args, options);
+const inspectContainer = (name) => JSON.parse(runDocker(['inspect', `${PROJECT}-${name}`]).stdout)[0];
+
+/** Writes the clients file of the recipe, removed when the script ends, and gives the variables of the stack. */
+function composeEnvironment() {
+  mkdirSync(workDir, { recursive: true });
+  process.on('exit', () => rmSync(CLIENTS_FILE, { force: true }));
+  writeFileSync(CLIENTS_FILE, [
+    `heimdall.clients.argos.token=${secrets.jeton_argos}`, 'heimdall.clients.argos.operations=summary', `heimdall.clients.probe.token=${secrets.jeton_sonde}`, '',
+  ].join('\n'));
+  // The .env file of the operator is not read: the recipe only depends on the variables below.
+  return {
+    ...process.env, COMPOSE_DISABLE_ENV_FILE: '1', HEIMDALL_VERSION: IMAGE_TAG, HEIMDALL_CLIENTS_FILE: CLIENTS_FILE.replaceAll('\\', '/'),
+    HEIMDALL_MODELS_DIR: join(process.env.USERPROFILE ?? '', '.ollama', 'models').replaceAll('\\', '/'), HEIMDALL_BENCH_DIR: join(repoDir, 'benchmarks').replaceAll('\\', '/'),
+  };
+}
+
+/** Removes the containers, networks, volumes and image of the recipe, and nothing else. */
+function dropStack(env) {
+  compose([...EVERY_PROFILE, 'down', '--remove-orphans', '--volumes'], { env });
+  runDocker(['image', 'rm', `heimdall-gateway:${IMAGE_TAG}`]);
 }
 
 /** DPL-01-S2: without a clients file, the start fails and names what is missing. */
@@ -181,132 +233,134 @@ function startWithoutClients(env) {
   };
 }
 
-/** Docker Compose: the engine is a container of an internal network, only the gateways publish a loopback port. */
-async function composeProfile() {
-  mkdirSync(workDir, { recursive: true });
-  process.on('exit', () => rmSync(CLIENTS_FILE, { force: true }));
-  writeFileSync(CLIENTS_FILE, [
-    `heimdall.clients.argos.token=${secrets.jeton_argos}`, 'heimdall.clients.argos.operations=summary', `heimdall.clients.probe.token=${secrets.jeton_sonde}`, '',
-  ].join('\n'));
-  // The .env file of the operator is not read: the recipe only depends on the variables below.
-  const env = {
-    ...process.env, COMPOSE_DISABLE_ENV_FILE: '1', HEIMDALL_VERSION: IMAGE_TAG, HEIMDALL_CLIENTS_FILE: CLIENTS_FILE.replaceAll('\\', '/'),
-    HEIMDALL_MODELS_DIR: join(process.env.USERPROFILE ?? '', '.ollama', 'models').replaceAll('\\', '/'), HEIMDALL_BENCH_DIR: join(repoDir, 'benchmarks').replaceAll('\\', '/'),
-  };
-  const up = (services, profiles = []) => compose([...profiles.flatMap((name) => ['--profile', name]), 'up', '-d', '--build', ...services], { env });
-  const allProfiles = ['simulateur', 'negatif'];
-  // A first start has an empty compute cache: volumes of an interrupted run are dropped so that the report shows it.
-  const dropAll = () => {
-    compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans', '--volumes'], { env });
-    runDocker(['image', 'rm', `heimdall-gateway:${IMAGE_TAG}`]);
-  };
-  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.once(signal, () => { dropAll(); process.exit(code); });
-  dropAll();
-  const missingClients = startWithoutClients(env);
+/** Copies the weights of the host into the volume of the recipe, and gives the limits of the container that did it. */
+function loadWeights(env) {
   const loader = `${PROJECT}-chargement`;
   const loading = compose(['--profile', 'outils', 'run', '--name', loader, '-T', 'chargement-poids'], { env });
-  const loaderLimits = loading.status === 0 ? containerLimits(JSON.parse(runDocker(['inspect', loader]).stdout)[0]) : null;
+  const limits = loading.status === 0 ? containerLimits(inspectContainer('chargement')) : null;
   runDocker(['rm', '--force', loader]);
-  if (loading.status !== 0) {
-    dropAll();
-    throw new Error(`Le chargement des poids a échoué : ${loading.stderr.slice(-400)}`);
+  if (loading.status !== 0) throw new Error(`Le chargement des poids a échoué : ${loading.stderr.slice(-400)}`);
+  return limits;
+}
+
+function composeUp(env, services, profiles = []) {
+  const run = compose([...profiles, 'up', '-d', '--build', ...services], { env });
+  if (run.status !== 0) throw new Error(`docker compose up a échoué : ${run.stderr.slice(-600)}`);
+}
+
+/** Start-up: weights, engine and gateway alone, then the simulator and the gateways of the refusals. */
+async function startComposeStack() {
+  const env = composeEnvironment();
+  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.once(signal, () => { dropStack(env); process.exit(code); });
+  // A first start has an empty compute cache: volumes of an interrupted run are dropped so that the report shows it.
+  dropStack(env);
+  try {
+    const missingClients = startWithoutClients(env);
+    const loaderLimits = loadWeights(env);
+    // Engine and gateway alone first: their readiness time is the one of a deployment.
+    composeUp(env, ['ollama', 'heimdall']);
+    const readyMs = await untilReady(COMPOSE_URLS.url);
+    const startupRequests = engineRequests(compose(['logs', '--no-color', 'ollama'], { env }).stdout);
+    composeUp(env, [], EVERY_PROFILE);
+    // Each gateway warms the engine up once: wait for it, or that call would count in a measured window.
+    for (const url of [COMPOSE_URLS.simGatewayUrl, COMPOSE_URLS.noClientUrl]) await untilReady(url);
+    return { env, missingClients, loaderLimits, readyMs, startupRequests };
+  } catch (error) {
+    dropStack(env);
+    throw error;
   }
-  const startedAt = performance.now();
-  // Engine and gateway alone first: their readiness time is the one of a deployment.
-  const started = up(['ollama', 'heimdall']);
-  const stopAll = () => compose(['--profile', 'simulateur', '--profile', 'negatif', 'down', '--remove-orphans'], { env });
-  if (started.status !== 0) {
-    dropAll();
-    throw new Error(`docker compose up a échoué : ${started.stderr.slice(-600)}`);
-  }
-  const readyMs = await untilReady('http://127.0.0.1:8085').catch((error) => { dropAll(); throw error; });
-  const startupRequests = engineRequests(compose(['logs', '--no-color', 'ollama'], { env }).stdout);
-  const others = up([], allProfiles);
-  if (others.status !== 0) {
-    dropAll();
-    throw new Error(`docker compose up a échoué : ${others.stderr.slice(-600)}`);
-  }
-  // Each gateway warms the engine up once: wait for it, or that call would count in a measured window.
-  for (const url of ['http://127.0.0.1:8086', 'http://127.0.0.1:18087']) {
-    await untilReady(url).catch((error) => { dropAll(); throw error; });
-  }
-  const exec = (service, args, input) => compose(['exec', '-T', service, ...args], { env, input });
-  const remotesOf = (service, moment) => {
-    const remotes = containerRemotes((args) => exec(service, args));
-    if (!remotes) undetermined(`Connexions du conteneur ${service}, ${moment}`, 'lecture de /proc/net/tcp et de /proc/net/tcp6 dans le conteneur');
-    return remotes;
+}
+
+const composeExec = (env, service, args, input) => compose(['exec', '-T', service, ...args], { env, input });
+
+/** Commands of the profile: what the controls stop, start and call. */
+const composeCommands = (env) => ({
+  stopEngine: async () => { compose(['stop', 'ollama'], { env }); },
+  restartEngine: () => timeUntilReady(COMPOSE_URLS.url, () => { compose(['start', 'ollama'], { env }); }),
+  // Whole stack removed and recreated: the compute cache and the weights live in volumes, so the second start is warm.
+  warmRestart: async () => {
+    compose([...EVERY_PROFILE, 'down', '--remove-orphans'], { env });
+    return timeUntilReady(COMPOSE_URLS.url, () => composeUp(env, ['ollama', 'heimdall']));
+  },
+  stopGateway: async () => { compose(['stop', 'heimdall'], { env }); },
+  stopSimGateway: async () => { compose(['stop', 'heimdall-sim'], { env }); },
+  stopSimulator: async () => { compose(['stop', 'simulateur'], { env }); },
+  startGateway: async () => { compose(['start', 'heimdall'], { env }); await untilReady(COMPOSE_URLS.url); },
+  directEngine: async (body) => {
+    const out = readProbe(composeExec(env, 'simulateur', ['node', '/bench/src/sonde.mjs', 'http://ollama:11434/api/chat'], JSON.stringify(body)));
+    return { status: out.statut, text: out.texte ?? '', ms: out.ms ?? 0 };
+  },
+  probeFromContainer,
+  probeOnNetwork: () => dockerProbe('http://heimdall:8085/health/live', ['--network', `${PROJECT}_clients`]),
+  close: async () => { dropStack(env); },
+});
+
+/** Remote endpoints of a service; a table that is not read leaves the control undetermined. */
+function composeRemotes(env, service, moment) {
+  const remotes = containerRemotes((args) => composeExec(env, service, args));
+  if (!remotes) undetermined(`Connexions du conteneur ${service}, ${moment}`, 'lecture de /proc/net/tcp et de /proc/net/tcp6 dans le conteneur');
+  return remotes;
+}
+
+/** Networks, hardening and connections of the gateway and of the engine. */
+function composeIsolation(env, moment) {
+  const network = (name) => {
+    const { Internal: internal, Options: options } = JSON.parse(runDocker(['network', 'inspect', `${PROJECT}_${name}`]).stdout)[0];
+    return { interne: internal, nat_sortant_desactive: options['com.docker.network.bridge.enable_ip_masquerade'] === 'false' };
   };
-  const logOf = (service, since) => compose(['logs', '--no-color', ...(since ? ['--since', since] : []), service], { env }).stdout;
-  const engineCalls = async (service = 'ollama') => countEngineCalls(logOf(service));
+  const hardening = (name) => {
+    const { Config: config, HostConfig: host, NetworkSettings: settings } = inspectContainer(name);
+    return { utilisateur: config.User || 'root', capacites_retirees: host.CapDrop, lecture_seule: host.ReadonlyRootfs, ports: Object.entries(settings.Ports).map(([port, bindings]) => `${port}->${publishedOn(bindings)}`) };
+  };
   return {
-    engineUrl: () => 'http://ollama:11434', url: 'http://127.0.0.1:8085', simGatewayUrl: 'http://127.0.0.1:8086', simUrl: 'http://127.0.0.1:11600',
-    noClientUrl: 'http://127.0.0.1:18087', noCloudUrl: 'http://127.0.0.1:18088', readyMs, startupRequests, startedAt, samplers: {},
-    engineCalls, nativeCalls: async () => engineCalls('ollama-cloud-actif'), missingClients,
+    reseaux: Object.fromEntries(['clients', 'inference'].map((name) => [name, network(name)])),
+    passerelle: hardening('heimdall-1'), moteur: hardening('ollama-1'),
+    connexions_passerelle: composeRemotes(env, 'heimdall', moment), connexions_moteur: composeRemotes(env, 'ollama', moment),
+  };
+}
+
+/** Limits and peaks of every container, the loader included. */
+const composeResources = ({ env, loaderLimits }) => ({
+  'chargement-poids': loaderLimits,
+  ...Object.fromEntries(SERVICES.map((service) => [service, {
+    ...containerLimits(inspectContainer(`${service}-1`)),
+    ...cgroupUsage(composeExec(env, service, ['grep', '-H', '', ...CGROUP_FILES.map((name) => `/sys/fs/cgroup/${name}`)]).stdout),
+  }])),
+});
+
+/** Readings of the profile: counters, versions, loaded model, logs, limits and isolation. */
+function composeReadings(stack) {
+  const { env } = stack;
+  const logOf = (service) => compose(['logs', '--no-color', service], { env }).stdout;
+  return {
+    engineCalls: async () => countEngineCalls(logOf('ollama')),
+    nativeCalls: async () => countEngineCalls(logOf('ollama-cloud-actif')),
     inspections: () => SERVICES.map((service) => runDocker(['inspect', `${PROJECT}-${service}-1`]).stdout),
-    clientsMount: () => JSON.parse(runDocker(['inspect', `${PROJECT}-heimdall-1`]).stdout)[0].Mounts.find(({ Destination }) => Destination === '/run/secrets/clients.properties'),
-    resources: () => ({
-      'chargement-poids': loaderLimits,
-      ...Object.fromEntries(SERVICES.map((service) => [service, {
-        ...containerLimits(JSON.parse(runDocker(['inspect', `${PROJECT}-${service}-1`]).stdout)[0]),
-        ...cgroupUsage(exec(service, ['grep', '-H', '', ...CGROUP_FILES.map((name) => `/sys/fs/cgroup/${name}`)]).stdout),
-      }])),
-    }),
-    logs: async () => ['heimdall', 'heimdall-sim', 'heimdall-sans-client', 'heimdall-cloud-actif', 'ollama', 'simulateur'].map((service) => logOf(service)),
-    sockets: async () => ({
-      passerelle_sim: remotesOf('heimdall-sim', 'pendant T04'), simulateur: remotesOf('simulateur', 'pendant T04'),
-    }),
-    stopEngine: async () => { compose(['stop', 'ollama'], { env }); },
-    // Whole stack removed and recreated: the compute cache and the weights live in volumes, so the second start is warm.
-    warmRestart: async () => {
-      stopAll();
-      const startedAt = performance.now();
-      up(['ollama', 'heimdall']);
-      await untilReady('http://127.0.0.1:8085');
-      return Math.round(performance.now() - startedAt);
-    },
-    restartEngine: async () => {
-      const startedAt = performance.now();
-      compose(['start', 'ollama'], { env });
-      await untilReady('http://127.0.0.1:8085');
-      return Math.round(performance.now() - startedAt);
-    },
-    stopGateway: async () => { compose(['stop', 'heimdall'], { env }); },
-    stopSimGateway: async () => { compose(['stop', 'heimdall-sim'], { env }); },
-    stopSimulator: async () => { compose(['stop', 'simulateur'], { env }); },
-    startGateway: async () => { compose(['start', 'heimdall'], { env }); await untilReady('http://127.0.0.1:8085'); },
-    directEngine: async (body) => {
-      const run = exec('simulateur', ['node', '/bench/src/sonde.mjs', 'http://ollama:11434/api/chat'], JSON.stringify(body));
-      const out = readProbe(run);
-      return { status: out.statut, text: out.texte ?? '', ms: out.ms ?? 0 };
-    },
+    clientsMount: () => inspectContainer('heimdall-1').Mounts.find(({ Destination }) => Destination === '/run/secrets/clients.properties'),
+    resources: () => composeResources(stack),
+    logs: async () => LOGGED_SERVICES.map(logOf),
+    sockets: async () => ({ passerelle_sim: composeRemotes(env, 'heimdall-sim', 'pendant T04'), simulateur: composeRemotes(env, 'simulateur', 'pendant T04') }),
     versions: async () => ({
-      ollama: exec('ollama', ['ollama', '--version']).stdout.match(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\b/)?.[0] ?? null,
+      ollama: composeExec(env, 'ollama', ['ollama', '--version']).stdout.match(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\b/)?.[0] ?? null,
       image_ollama: runDocker(['inspect', `${PROJECT}-ollama-1`, '--format', '{{.Config.Image}}']).stdout.trim(),
-      java: exec('heimdall', ['java', '-version']).stderr.split(/\r?\n/)[0], docker: runDocker(['version', '--format', '{{.Server.Version}}']).stdout.trim(),
+      java: composeExec(env, 'heimdall', ['java', '-version']).stderr.split(/\r?\n/)[0], docker: runDocker(['version', '--format', '{{.Server.Version}}']).stdout.trim(),
       systeme: `${process.platform} ${process.arch}`, node: process.version,
     }),
     loaded: async () => {
-      const line = exec('ollama', ['ollama', 'ps']).stdout.split(/\r?\n/)[1] ?? '';
+      const line = composeExec(env, 'ollama', ['ollama', 'ps']).stdout.split(/\r?\n/)[1] ?? '';
       const cells = line.split(/\s{2,}/);
       return { contexte: Number(cells[4]) || null, memoire: cells[2] ?? null, processeur: cells[3] ?? null };
     },
-    isolation: async (moment) => {
-      const inspect = (name) => JSON.parse(runDocker(['inspect', `${PROJECT}-${name}`]).stdout)[0];
-      const net = (name) => JSON.parse(runDocker(['network', 'inspect', `${PROJECT}_${name}`]).stdout)[0];
-      const summary = (name) => {
-        const item = inspect(name);
-        return { utilisateur: item.Config.User || 'root', capacites_retirees: item.HostConfig.CapDrop, lecture_seule: item.HostConfig.ReadonlyRootfs, ports: Object.entries(item.NetworkSettings.Ports).map(([port, bindings]) => `${port}->${publishedOn(bindings)}`) };
-      };
-      return {
-        reseaux: Object.fromEntries(['clients', 'inference'].map((name) => [name, { interne: net(name).Internal, nat_sortant_desactive: net(name).Options['com.docker.network.bridge.enable_ip_masquerade'] === 'false' }])),
-        passerelle: summary('heimdall-1'), moteur: summary('ollama-1'),
-        connexions_passerelle: remotesOf('heimdall', moment), connexions_moteur: remotesOf('ollama', moment),
-      };
-    },
-    containerHost: 'host.docker.internal', listenAddress: '0.0.0.0 dans le conteneur, 127.0.0.1 publié',
-    probeFromContainer: (port, path = '/health/live') => dockerProbe(`http://host.docker.internal:${port}${path}`),
-    probeOnNetwork: () => dockerProbe('http://heimdall:8085/health/live', ['--network', `${PROJECT}_clients`]),
-    close: async () => { dropAll(); },
+    isolation: async (moment) => composeIsolation(env, moment),
+  };
+}
+
+async function composeProfile() {
+  const stack = await startComposeStack();
+  return {
+    ...COMPOSE_URLS, readyMs: stack.readyMs, startupRequests: stack.startupRequests, missingClients: stack.missingClients,
+    listenAddress: '0.0.0.0 dans le conteneur, 127.0.0.1 publié',
+    ...composeCommands(stack.env), ...composeReadings(stack),
   };
 }
 
