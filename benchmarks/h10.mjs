@@ -636,7 +636,8 @@ try {
   await p.close();
 }
 
-mkdirSync(workDir, { recursive: true });
-const name = join(repoDir, 'docs/benchmarks', campaign, `qualification-${profile}.json`);
+const reportDir = join(repoDir, 'docs/benchmarks', campaign);
+mkdirSync(reportDir, { recursive: true });
+const name = join(reportDir, `qualification-${profile}.json`);
 writeFileSync(name, `${JSON.stringify(report, null, 2)}\n`);
 console.log(`Rapport écrit : ${name} (${statSync(name).size} octets)`);
