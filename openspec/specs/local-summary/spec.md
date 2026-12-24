@@ -55,7 +55,7 @@ Le service SHALL déduire le client du jeton et appliquer une politique restrict
 - **THEN** la réponse est 401 avec le code `UNAUTHENTICATED`
 
 ### Requirement: Validation
-Le service SHALL n'accepter que du JSON, limiter le corps à 65 536 octets et le texte non blanc à 12 000 caractères, sans propriété autre que `text` et `responseSchema`, et refuser un texte qui peut dépasser le contexte du modèle au lieu de le tronquer.
+Le service SHALL n'accepter que du JSON, limiter le corps à 65 536 octets et le texte non blanc à 12 000 points de code, sans propriété autre que `text` et `responseSchema`, et refuser un texte qui peut dépasser le contexte du modèle au lieu de le tronquer.
 
 #### Scenario: T03 — route imposée
 - **WHEN** le corps contient un champ supplémentaire model
@@ -66,7 +66,7 @@ Le service SHALL n'accepter que du JSON, limiter le corps à 65 536 octets et le
 - **THEN** il n'est pas refusé pour sa longueur
 
 #### Scenario: VAL-02 — texte au-delà ou vide
-- **WHEN** le texte compte 12 001 caractères, est vide ou ne contient que des blancs
+- **WHEN** le texte compte 12 001 points de code, est vide ou ne contient que des blancs, espaces insécables compris
 - **THEN** la réponse est 400 avec le code `INVALID_INPUT`, sans inférence
 
 #### Scenario: VAL-03 — corps trop grand
@@ -78,7 +78,7 @@ Le service SHALL n'accepter que du JSON, limiter le corps à 65 536 octets et le
 - **THEN** la réponse est 415 avec le code `UNSUPPORTED_MEDIA`, sans inférence
 
 #### Scenario: VAL-05 — contexte dépassé
-- **WHEN** un texte de moins de 12 000 caractères peut dépasser le contexte, sortie réservée comprise
+- **WHEN** un texte de moins de 12 000 points de code peut dépasser le contexte, sortie réservée comprise
 - **THEN** la réponse est 422 avec le code `CONTEXT_LIMIT`, sans inférence
 
 ### Requirement: Admission

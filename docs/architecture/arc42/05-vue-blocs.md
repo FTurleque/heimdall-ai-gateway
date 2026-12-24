@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.8.0  
+> **Version** : 1.8.1  
 > **LastUpdate** : 2026-12-24  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -193,10 +193,11 @@ C4Component
 | SummaryResource | RequestIntake, SummarizeUseCase, OutputSchema | `rest/SummaryResource.java` |
 | VectorResource | RequestIntake, EmbedUseCase | `rest/VectorResource.java` |
 | HealthResource | ModelKeeper | `rest/HealthResource.java` |
-| SummarizeUseCase | ClientPolicy, Admitter, InferencePort | `application/SummarizeUseCase.java` |
-| EmbedUseCase | ClientPolicy, Admitter, EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
+| SummarizeUseCase | ClientPolicy, InputText, Admitter, InferencePort | `application/SummarizeUseCase.java` |
+| EmbedUseCase | ClientPolicy, InputText, Admitter, EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
 | Admitter | AdmissionGate | `application/Admitter.java` |
 | ClientPolicy | JDK | `domain/ClientPolicy.java` ; refus communs aux opérations dans `domain/GatewayFailure.java` |
+| InputText | JDK | `domain/InputText.java`, bornes d'un texte communes aux opérations |
 | AdmissionGate | JDK | `domain/AdmissionGate.java` |
 | InferencePort | JDK | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
 | EmbeddingPort | JDK | `domain/EmbeddingPort.java`, identité lue dans `domain/EngineIdentity.java` |
@@ -231,6 +232,9 @@ classDiagram
     }
     class ClientPolicy {
         +authorize(token, operation) Client
+    }
+    class InputText {
+        +accepts(text) boolean
     }
     class Admitter {
         +admit(receivedAtNanos) Permit
@@ -294,8 +298,10 @@ classDiagram
         INJECTED
     }
     SummarizeUseCase --> ClientPolicy : vérifie le droit
+    SummarizeUseCase --> InputText : vérifie le texte
     SummarizeUseCase --> Admitter : demande une place
     EmbedUseCase --> ClientPolicy : vérifie le droit
+    EmbedUseCase --> InputText : vérifie chaque texte
     EmbedUseCase --> Admitter : demande une place
     EmbedUseCase --> EmbeddingPort : lit l'identité et demande les vecteurs
     EmbedUseCase --> VectorPolicy : lit le modèle et les versions

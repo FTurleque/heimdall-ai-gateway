@@ -1,6 +1,6 @@
 # Vues — résumé local
 
-> **Version** : 1.0.0  
+> **Version** : 1.0.1  
 > **LastUpdate** : 2026-12-24  
 > **But** : Détailler, en UML, la validation, l'admission, le moteur et la réponse d'un résumé.
 
@@ -54,7 +54,7 @@ Le retour au fournisseur direct se règle dans ARGOS : HEIMDALL n'y participe pa
 flowchart TD
     debut(["Client autorisé"]) --> schema{"Schéma absent ou permis ?"}
     schema -->|Non| invalide["400 INVALID_INPUT"]
-    schema -->|Oui| texte{"Texte non blanc,<br/>12 000 caractères au plus ?"}
+    schema -->|Oui| texte{"Texte non blanc,<br/>12 000 points de code au plus ?"}
     texte -->|Non| invalide
     texte -->|Oui| place{"Place obtenue ?"}
     place -->|"File pleine ou 10 s d'attente"| occupe["429 BUSY"]
@@ -69,7 +69,7 @@ flowchart TD
     cloud -->|Oui| envoi(["Envoi à /api/chat"])
 ```
 
-Tout refus précède l'envoi du texte. Un jeton couvre au moins un octet : la borne en octets majore donc le nombre de jetons, et un texte accepté n'est jamais tronqué par le contexte.
+Le texte suit la règle `InputText`, commune aux vecteurs : longueur en points de code et blancs au sens du contrat. Tout refus précède l'envoi du texte. Un jeton couvre au moins un octet : la borne en octets majore donc le nombre de jetons, et un texte accepté n'est jamais tronqué par le contexte.
 
 ## Activité : contrôle de la sortie
 
@@ -146,7 +146,7 @@ La sonde répond 503 pendant le chargement et l'échauffement. L'échauffement r
 
 ## Écart connu
 
-Le contrat borne `text` à 12 000 points de code ; `SummarizeUseCase` compte des unités UTF-16. Un texte riche en émojis peut donc recevoir 400 `INVALID_INPUT` avant la borne du contrat. Les vecteurs comptent en points de code.
+Le contrat borne `summary` à 4 000 points de code ; `OllamaAdapter` compte des unités UTF-16. Une réponse riche en émojis peut donc être refusée par 502 `BAD_RESPONSE` avant la borne du contrat.
 
 ## Preuves
 
