@@ -1,6 +1,6 @@
 # Scénarios qualité
 
-> **Version** : 1.6.0  
+> **Version** : 1.6.1  
 > **LastUpdate** : 2026-12-24  
 > **But** : Détailler chaque scénario qualité avec ses sept attributs et son propriétaire.
 
@@ -17,7 +17,7 @@
 | **Seuil** | 0 |
 | **Méthode de vérification** | T05, T06 |
 | **Propriétaire** | Propriétaire du projet |
-| **État** | ARGOS d'essai : aucune connexion hors boucle locale observée ([recette](../../benchmarks/m1/recette-argos.md)). Passerelle : destination et cloud du moteur contrôlés par `EnginePolicyTest` et `SummaryContractTest` ; aucune connexion non locale observée sur Windows et Compose, moteur actif puis arrêté (H-10, [Windows](../../benchmarks/m1/qualification-windows.md), [Compose](../../benchmarks/m1/qualification-compose.md)). Essai avec accès extérieur coupé : indéterminé ([D-05](../risks/register.md#d-05)) |
+| **État** | ARGOS d'essai : aucune connexion hors boucle locale observée ([recette](../../benchmarks/m1/recette-argos.md)). Passerelle : destination et cloud du moteur contrôlés par `EnginePolicyTest` et `SummaryContractTest` ; aucune connexion hors boucle locale observée sous Windows ([qualification](../../benchmarks/m1/qualification-windows.md)) ; sous Compose, aucune hors réseaux privés, moteur actif ([relevé H-23](../../benchmarks/h23/releve-connexions.md)). Connexions sous Compose, moteur arrêté : indéterminées ([R-05](../risks/register.md#r-05)). Essai avec accès extérieur coupé : indéterminé ([D-05](../risks/register.md#d-05)) |
 | **Décision** | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) |
 
 ## QS-02

@@ -48,12 +48,12 @@ C4Component
 
     Container_Boundary(depot, "Dépôt") {
         Component(proprietes, "application.properties", "Quarkus", "Existant : clés, variables HEIMDALL_* et défauts")
-        Component(gatewayConfig, "GatewayConfig", "Java", "Existant : clés lues au démarrage")
+        Component(gatewayConfig, "GatewayConfig", "Java", "Existant : déclare les clés heimdall.*")
         Component(exploitation, "exploitation.md", "Markdown", "Modifié : clé, variable, défaut et effet")
         Component(couverture, "Test de couverture", "Contrôle", "Cible : compare les deux listes")
     }
 
-    Rel(gatewayConfig, proprietes, "Lit")
+    Rel(proprietes, gatewayConfig, "Fournit les valeurs, lues par Quarkus")
     Rel(couverture, proprietes, "Relève les variables")
     Rel(couverture, exploitation, "Relève les variables")
     Rel(exploitant, exploitation, "Consulte")

@@ -10,7 +10,7 @@ description: Choisit et exécute les contrôles de HEIMDALL adaptés à ce qui a
 | Modification | Commande (depuis la racine) | Prérequis |
 | --- | --- | --- |
 | Documentation, ADR, OpenSpec, contrat, scripts de fondation | `./scripts/foundation/verify.ps1` (ou `scripts/foundation/verify.sh`) | Node 24+, `scripts/foundation/setup` fait |
-| Une partie de `verify` | `node scripts/foundation/verify.mjs --only=links,mermaid` (noms : `schema`, `changes`, `registry`, `rules`, `types`, `mermaid`, `links`, `traceability`, `openapi`, `images`, `privacy`, `eol`) | idem |
+| Une partie de `verify` | `node scripts/foundation/verify.mjs --only=links,mermaid` (noms : `schema`, `changes`, `registry`, `rules`, `types`, `mermaid`, `links`, `traceability`, `openapi`, `configuration`, `images`, `privacy`, `eol`) | idem |
 | Règles Archgate | `archgate check` | Archgate 0.61.0 |
 | Fondations, tests négatifs | `node --test scripts/foundation/tests/negative.test.mjs` | idem |
 | Banc de mesure | `node --test "benchmarks/tests/*.test.mjs"` | Node 24+ |

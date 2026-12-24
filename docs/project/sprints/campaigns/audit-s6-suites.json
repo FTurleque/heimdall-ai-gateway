@@ -1,0 +1,24 @@
+{
+  "campaign": "audit-s6-suites",
+  "follow_up_of": "audit-s6",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "sprints": [
+    {
+      "id": "AUDIT-S6-SUITES",
+      "changes": [
+        {
+          "id": "corriger-etats-publies",
+          "after": [],
+          "locks": ["etat-projet"]
+        }
+      ]
+    }
+  ],
+  "decisions": {
+    "date": "2026-12-24",
+    "accord": "Repris du manifeste audit-s6, qui couvre un sprint de suites pour les défauts constatés et la documentation à corriger.",
+    "preuves": "Chaque constat et sa source sont dans openspec/changes/corriger-etats-publies/proposal.md."
+  }
+}
