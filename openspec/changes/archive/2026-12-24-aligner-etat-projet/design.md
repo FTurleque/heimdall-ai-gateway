@@ -43,10 +43,10 @@ Besoin et preuves : `proposal.md`. Règle applicable : une affirmation d'état c
 C4Component
     title Contrôles de la documentation
 
-    Container_Boundary(verify, "scripts/foundation/verify.mjs") {
-        Component(documents, "documents()", "Node.js", "Modifié : liste les fichiers Markdown")
-        Component(links, "Contrôle links", "Node.js", "Existant : liens relatifs et ancres")
-        Component(mermaid, "Contrôle mermaid", "Node.js", "Existant : syntaxe des diagrammes")
+    Container_Boundary(verify, "scripts/foundation") {
+        Component(documents, "documents()", "verify.mjs", "Modifié : liste les fichiers Markdown")
+        Component(links, "Contrôle links", "verify.mjs", "Existant : liens relatifs et ancres")
+        Component(mermaid, "Contrôle mermaid", "verify.mjs", "Existant : syntaxe des diagrammes")
         Component(negatifs, "negative.test.mjs", "Node.js", "Modifié : un lien cassé dans .claude/ doit échouer")
     }
     Container_Ext(docs, "docs, openspec, prototypes, benchmarks", "Markdown", "Existant : déjà lus")

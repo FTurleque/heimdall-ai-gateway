@@ -6,4 +6,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
 | aligner-etat-projet | 1 | 11/11 | Intégré localement |
-| completer-references | 2 | 0/13 | Prêt |
+| completer-references | 2 | 0/13 | En attente |
