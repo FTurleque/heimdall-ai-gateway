@@ -1,6 +1,6 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.7.0  
+> **Version** : 1.8.0  
 > **LastUpdate** : 2026-12-24  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
@@ -167,11 +167,11 @@ Une panne du chargement ou de l'échauffement est journalisée quand l'état cha
 
 En file, la demande est retirée. Pendant l'appel, la passerelle interrompt le transport vers Ollama et rend le permis à la fin locale du traitement. Une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
 
-## 6.6 Calculer des vecteurs (réalisé sur moteur simulé)
+## 6.6 Calculer des vecteurs
 
 **Déclencheur** : une application envoie un lot de textes. **Effet** : un vecteur par texte et la signature de leur espace, ou aucun vecteur. **Reprise** : aucune répétition. **État** : `EmbedUseCase` enchaîne ces étapes ; sans politique vectorielle configurée, la réponse est 503 `UNAVAILABLE` sans appel au moteur. Contrat : [OpenAPI](../../api/heimdall.yaml). Composition de la signature : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
 
-**Type** : `sequenceDiagram` · **Portée** : lot accepté, sur moteur simulé
+**Type** : `sequenceDiagram` · **Portée** : lot accepté, [essayé sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md)
 
 ```mermaid
 sequenceDiagram

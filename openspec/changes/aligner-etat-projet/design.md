@@ -105,7 +105,7 @@ Une échéance passée sans preuve laisse le risque ouvert : elle se remplace pa
 - **D1 — Étendre `documents()` à `.claude/` avant les corrections**, sauf `worktrees/`, qui contient des copies du dépôt. Les corrections suivantes sont alors contrôlées.
 - **D2 — Citer le rapport, sans ses chiffres.** Une page d'état dit « essayé sur Ollama réel, profil GPU qualifié », avec le lien. Les points indéterminés du rapport restent indéterminés.
 - **D3 — Un chiffre de test porte sa date et son job.** Il décrit une exécution, pas l'état permanent du dépôt.
-- **D4 — `openspec/config.yaml` et `.claude/rules/gouvernance.md` renvoient à `STATUS.md`** et ne gardent que les règles stables. [Existant vérifié] La configuration le fait. Écarté : recopier l'état, qui se périme. Une archive OpenSpec ne se corrige pas : son texte date de sa clôture.
+- **D4 — `openspec/config.yaml` et `.claude/rules/gouvernance.md` renvoient à `STATUS.md`** et ne gardent que les règles stables. [Existant vérifié] La configuration le fait. Écarté : recopier l'état, qui se périme. Une archive OpenSpec ne se corrige pas : son texte date de sa clôture. Le contexte de `openspec/config.yaml` cite l'état de R-01 : il suit le registre et dit « accepté ».
 - **D5 — Trois états au registre : ouvert, clos, accepté**, avec la preuve ou la raison. Une échéance passée sans preuve se remplace par un événement à venir. Un identifiant n'est jamais réutilisé : D-04 reste vacant et le registre le dit.
 - **D6 — QS-04 et QS-08 deviennent « Partiel »**, avec ce qui reste indéterminé : l'index d'une application pour T08, l'installation du porteur pour T10.
 
@@ -141,4 +141,4 @@ Une PR documentaire. Retour : annuler les commits. Le retour au fournisseur dire
 
 ## Open Questions
 
-- [Question] Raison de l'absence de D-04 : à chercher dans l'historique Git ; sans trace, écrire « Non déterminé ».
+- Aucune. D-04 désignait la « Sonde qui vérifie la présence du modèle, pas son chargement », échéance H-06 ; le commit `856408d` a retiré l'entrée.

@@ -1,6 +1,10 @@
 # État du projet
 
-Au 18 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)) et les tâches H-04 à H-07 de M1 ([PR 15](https://github.com/FTurleque/heimdall-ai-gateway/pull/15)) sont fusionnés dans `main`. H-08 est fusionnée dans `main` d'ARGOS ([PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324)). H-20 est fusionnée dans `main` ([PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32)).
+Au 24 décembre 2026.
+
+**État des jalons** — M1 : H-04 à H-08 et H-10 sont terminés, les [quatre preuves du jalon](../ROADMAP.md#m1--résumer-un-article-avec-ollama) sont réunies, avec des [points indéterminés listés](../benchmarks/m1/qualification.md#indéterminé). M2 : seul H-12 est terminé ; H-11 et H-13 à H-15 ne sont pas lancés.
+
+M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)) et les tâches H-04 à H-07 de M1 ([PR 15](https://github.com/FTurleque/heimdall-ai-gateway/pull/15)) sont fusionnés dans `main`. H-08 est fusionnée dans `main` d'ARGOS ([PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324)). H-20 est fusionnée dans `main` ([PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32)).
 
 | Étape | État | Preuve |
 | --- | --- | --- |
@@ -26,14 +30,19 @@ Au 18 décembre 2026. M0, les contrôles CI ([PR 1](https://github.com/FTurleque
 
 ## Contrôles exécutés
 
-| Contrôle | Résultat |
-| --- | --- |
-| `scripts/foundation/verify` sur un clone propre, Windows | Conforme ; dix contrôles |
-| Tests négatifs des fondations | 17 sur 17 |
-| Tests du banc | 58 sur 58 ([job Banc de la PR 38](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/50350261087/job/155325378654)) |
-| `mvn verify -Pmutation`, Windows | 79 tests ; 162 mutants détectés sur 174 ; SpotBugs sans alerte |
-| Gitleaks 8.30.1 sur l'historique | Aucune fuite |
-| Vulnérabilités, par interrogation d'OSV | Prototype : aucune ; LiteLLM : 1 paquet ; Portkey : 2 paquets |
+Chiffres de l'[exécution de `controles.yml` du 24 décembre 2026](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622) sur `main`, commit `4da72b3` ; ils décrivent cette exécution, pas l'état permanent du dépôt.
+
+| Contrôle | Résultat | Job |
+| --- | --- | --- |
+| `scripts/foundation/verify` | Conforme ; 12 contrôles | [Windows](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622/job/159111314366), [Linux](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622/job/159111314214) |
+| Tests négatifs des fondations | 53 sur 53 | Les mêmes |
+| Tests des garde-fous des assistants | 34 sur 34 | Les mêmes |
+| Tests du banc | 108 sur 108 | [Banc](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622/job/159111314357) |
+| `mvn verify` | 182 tests, aucun échec ; SpotBugs sans alerte | [Prototype](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622/job/159111314127) |
+| `mvn verify -Pmutation` | 233 mutants détectés sur 252 | [Mutation](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622/job/159111314086) |
+| Gitleaks 8.30.1 sur l'historique | Aucune fuite | [Secrets](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622/job/159111313803) |
+
+Vulnérabilités connues, relevées le 13 décembre 2026 par interrogation d'OSV : aucune pour le prototype, un paquet pour LiteLLM, deux pour Portkey ([rapport M0](../benchmarks/m0/rapport-m0.md)).
 
 Les fondations, le banc, le prototype et la recherche de secrets passent sur GitHub Actions, fondations sous Windows et Linux. Qualifiés par exécution locale (H-10) : Windows et Compose, non encore sur GitHub Actions. Non exécutés : mesures sous Linux, WSL et NAS.
 
@@ -50,9 +59,9 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 
 ## Blocages et points ouverts
 
-- **M1 ouvert** par [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md), accepté le 14 décembre 2026 ; le [relevé d'usage](../benchmarks/m1/releve-usage.md) ne montre aucun moteur partagé.
+- [ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md), accepté le 14 décembre 2026, ouvre M1 ; le [relevé d'usage](../benchmarks/m1/releve-usage.md) ne montre aucun moteur partagé.
 - H-08 : seules les trois tâches de résumé d'ARGOS passent par HEIMDALL ([intégration](../etude/integration.md#adaptateur-pilote)).
-- M2 : H-12 est terminé. MINOS et JARVIS ont chacun leur moteur ; le partage est visé à travers HEIMDALL ([relevé](../benchmarks/m2/releve-partage.md#7-clôture)). Le zéro écriture dans un index incompatible (T08) reste indéterminé : il se prouve chez les clients (H-13, H-14).
+- Vecteurs : MINOS et JARVIS ont chacun leur moteur ; le partage est visé à travers HEIMDALL ([relevé](../benchmarks/m2/releve-partage.md#7-clôture)). Le zéro écriture dans un index incompatible (T08) reste indéterminé : il se prouve chez les clients (H-13, H-14).
 - Besoin d'une passerelle non démontré : ARGOS, MINOS et JARVIS ont chacun leur Ollama, et seule ARGOS utilise le sien ([relevé](../benchmarks/m0/rapport-m0.md#usage-observé-sur-le-poste)).
 - Consignes parasites : les deux articles piégés du corpus ne sont pas suivis, un essai ajouté sur dix l'est encore ([mesures](../benchmarks/m1/mesures-passerelle.md#consignes-parasites)).
 - Relecture humaine des résumés de la passerelle : faite le 15 décembre 2026, aucune invention critique, la forme ARGOS atteint deux faits sur trois partout, la forme texte seul échoue sur 3 articles sur 12 ([relecture](../benchmarks/m1/relecture.md)).

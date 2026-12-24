@@ -1,12 +1,12 @@
 # 3. Contexte et périmètre
 
-> **Version** : 1.5.0  
-> **LastUpdate** : 2026-12-18  
+> **Version** : 1.6.0  
+> **LastUpdate** : 2026-12-24  
 > **But** : Fixer la frontière du système et décrire ses échanges avec les acteurs et systèmes externes.
 
 ## 3.1 Frontière du système
 
-**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu (après H-08), calcul de vecteurs et signature de leur espace (M2, réalisés sur moteur simulé).
+**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu (après H-08), calcul de vecteurs et signature de leur espace (M2, réalisés et [essayés sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md)).
 
 **Hors périmètre** : droits des utilisateurs, quotas par espace, documents, index vectoriels, pertinence et mode dégradé. Ils restent dans les applications clientes.
 
@@ -62,10 +62,10 @@ NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se déci
 | Interface | Protocole | Format | Authentification | Disponibilité attendue |
 | --- | --- | --- | --- | --- |
 | `POST /v1/summaries` | HTTP, boucle locale | JSON, 64 Kio au plus | Jeton porteur par application | `Non déterminé` ; le client supporte l'absence |
-| `POST /v1/vectors` (M2, réalisée sur moteur simulé, sans essai avec Ollama) | HTTP, boucle locale | JSON, 256 Kio au plus | Jeton porteur par application, opération `vectors` | `Non déterminé` ; 503 `UNAVAILABLE` sans politique vectorielle configurée |
+| `POST /v1/vectors` (M2, [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md), profil GPU qualifié) | HTTP, boucle locale | JSON, 256 Kio au plus | Jeton porteur par application, opération `vectors` | `Non déterminé` ; 503 `UNAVAILABLE` sans politique vectorielle configurée |
 | `GET /health/live`, `GET /health/ready` | HTTP, boucle locale | Code de statut | Aucune | Celle du processus |
 | Ollama `POST /api/chat`, `POST /api/generate`, `GET /api/ps`, `GET /api/status` | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON, réponse bornée à 1 Mio | Aucune | Celle du poste |
-| Ollama `POST /api/embed`, `GET /api/tags`, `GET /api/version` (M2, réalisés sur moteur simulé, sans essai avec Ollama) | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON | Aucune | Celle du poste |
+| Ollama `POST /api/embed`, `GET /api/tags`, `GET /api/version` (M2, [essayés sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md)) | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON | Aucune | Celle du poste |
 
 Les appels directs que font aujourd'hui les clients sont décrits dans l'[étude d'intégration](../../etude/integration.md).
 
@@ -73,5 +73,5 @@ Les appels directs que font aujourd'hui les clients sont décrits dans l'[étude
 
 | Élément | Preuve | Question ouverte |
 | --- | --- | --- |
-| Contrat | [OpenAPI](../../api/heimdall.yaml) ; `POST /v1/vectors` est exposée par `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/rest/VectorResource.java`, essayée sur moteur simulé seulement ([`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java)) | Comportement avec un Ollama réel : `Non déterminé` |
+| Contrat | [OpenAPI](../../api/heimdall.yaml) ; `POST /v1/vectors` est exposée par `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/rest/VectorResource.java`, prouvée sur moteur simulé ([`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java)) et [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) | Refus d'une réponse incomplète d'un moteur réel : `Non déterminé` |
 | Appel au moteur | `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/ollama/OllamaAdapter.java` (résumé), `ollama/OllamaEmbeddings.java` (vecteurs) | — |

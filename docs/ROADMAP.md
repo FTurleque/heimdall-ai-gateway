@@ -3,7 +3,9 @@
 **[Étude de conception](etude/README.md)** · [Architecture](etude/architecture.md) · [Backlog H-01 à H-18](etude/backlog.md) · [Recette](etude/validation.md)
 
 
-**M1 : les quatre preuves sont réunies.** [ARCH-003](architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) reprend le projet jusqu'à M1 et ouvre le cadrage du contrat vectoriel ; le reste de M2 et M3 ne sont pas lancés.
+**[État des jalons](project/STATUS.md)** — M1 : H-04 à H-08 et H-10 sont terminés, les quatre preuves du jalon sont réunies, avec des points indéterminés listés. M2 : seul H-12 est terminé ; H-11 et H-13 à H-15 ne sont pas lancés.
+
+[ARCH-003](architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) reprend le projet jusqu'à M1. M3 n'est pas lancé.
 
 Les jalons sont proposés dans leur ordre de dépendance. Chaque case correspond à une preuve attendue avant de passer au jalon suivant.
 

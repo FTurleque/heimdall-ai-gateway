@@ -15,7 +15,7 @@ Une exigence va dans OpenSpec, un arbitrage dans un ADR, une explication dans ar
 
 ## Jalons
 
-- Aucun code M2 avant la fin de H-10 (état de H-10 : `docs/project/STATUS.md`). Seul le cadrage du contrat vectoriel (H-12) avance : documents, OpenSpec, banc.
+- L'état des jalons et des tâches se lit dans [`STATUS.md`](../../docs/project/STATUS.md) ; ne pas le recopier ici. Le code d'une tâche M2 exige H-10 terminé (ARCH-003) et les préalables de son changement OpenSpec.
 - Rien de M3 sans un nouvel ADR accepté par le propriétaire.
 - Un changement OpenSpec ouvert cadre le travail ; il ne l'autorise pas. N'archiver que sur demande explicite du propriétaire ou dans une campagne FURY approuvée (section Livraison).
 - Ne jamais exécuter `openspec init --scope project` : il crée des dossiers d'assistants dans le dépôt. Les skills OpenSpec et Archgate viennent du poste ; ne pas les dupliquer ici.

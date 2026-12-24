@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.8.0  
+> **Version** : 1.9.0  
 > **LastUpdate** : 2026-12-24  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -41,7 +41,7 @@ C4Container
 | | |
 | --- | --- |
 | **Responsabilité** | Décider si une application peut utiliser le moteur, et quand |
-| **Interfaces exposées** | `POST /v1/summaries`, `POST /v1/vectors` (sur moteur simulé ; 503 sans politique vectorielle configurée), `GET /health/live`, `GET /health/ready` |
+| **Interfaces exposées** | `POST /v1/summaries`, `POST /v1/vectors` ([essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; 503 sans politique vectorielle configurée), `GET /health/live`, `GET /health/ready` |
 | **Interfaces consommées** | Ollama : `POST /api/chat`, `POST /api/generate`, `GET /api/ps`, `GET /api/status` ; pour les vecteurs, `POST /api/embed`, `GET /api/tags`, `GET /api/version` |
 | **Dépendances** | Configuration locale ; aucune base |
 | **Code source** | `prototypes/quarkus-gateway/` |
@@ -138,7 +138,7 @@ C4Component
 
 ### Vecteurs
 
-**Type** : `C4Component` · **Portée** : conteneur Passerelle, opération vectorielle sur moteur simulé. MINOS figure comme client visé par H-13 ; aucune application n'est adaptée à ce jour.
+**Type** : `C4Component` · **Portée** : conteneur Passerelle, opération vectorielle, [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). MINOS figure comme client visé par H-13 ; aucune application n'est adaptée à ce jour.
 
 ```mermaid
 C4Component
