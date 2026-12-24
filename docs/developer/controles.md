@@ -46,6 +46,49 @@ La CI appelle `prototypes/quarkus-gateway/mvnw`. En local, `mvnw` donne la même
 
 PIT modifie le code de `domain`, `application` et `watchtower`, avec un seuil de 75 % de mutants détectés. Il n'exécute que les classes listées dans `targetTests` du [`pom.xml`](../../prototypes/quarkus-gateway/pom.xml) : les tests JUnit sans `@QuarkusTest`. `MutationScopeTest` échoue si l'un d'eux manque à la liste ; il écarte `ArchitectureTest` et lui-même, qui contrôlent la structure et non le comportement.
 
+## Documents contrôlés
+
+`documents()` de [`verify.mjs`](../../scripts/foundation/verify.mjs) donne aux contrôles `links` et `mermaid` la même liste de fichiers Markdown : ceux de la racine, de `docs/`, `openspec/`, `prototypes/`, `benchmarks/`, `.github/`, `.archgate/` et `.claude/`. `.claude/worktrees/` est écarté : il contient des copies du dépôt, dont les défauts sont ceux d'une autre branche. `links` écarte aussi les gabarits de `openspec/schemas/`.
+
+**Type** : `C4Component` · **Portée** : contrôles de la documentation
+
+```mermaid
+C4Component
+    title Contrôles de la documentation
+
+    Container_Boundary(verify, "scripts/foundation/verify.mjs") {
+        Component(documents, "documents()", "Node.js", "Liste les fichiers Markdown")
+        Component(links, "Contrôle links", "Node.js", "Liens relatifs et ancres")
+        Component(mermaid, "Contrôle mermaid", "Node.js", "Syntaxe des diagrammes")
+    }
+    Component(negatifs, "negative.test.mjs", "Node.js", "Un lien cassé dans .claude/ doit échouer")
+    Container_Ext(docs, "docs, openspec, prototypes, benchmarks, .github, .archgate", "Markdown", "Documents du projet")
+    Container_Ext(claude, ".claude", "Markdown", "Documents des assistants, sauf worktrees")
+
+    Rel(links, documents, "Demande la liste")
+    Rel(mermaid, documents, "Demande la liste")
+    Rel(documents, docs, "Parcourt")
+    Rel(documents, claude, "Parcourt")
+    Rel(negatifs, links, "Provoque un échec")
+
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
+```
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : un fichier Markdown, du parcours au verdict
+
+```mermaid
+flowchart TD
+    debut(["Fichier .md du dépôt"]) --> racine{"À la racine ou dans<br/>un dossier déclaré ?"}
+    racine -->|Non| ignore(["Non contrôlé"])
+    racine -->|Oui| exclu{"node_modules, target, work<br/>ou .claude/worktrees ?"}
+    exclu -->|Oui| ignore
+    exclu -->|Non| lien{"Liens et ancres résolus ?"}
+    lien -->|Non| echec(["Échec, fichier et lien nommés"])
+    lien -->|Oui| schema{"Diagrammes lisibles ?"}
+    schema -->|Non| echec
+    schema -->|Oui| conforme(["Conforme"])
+```
+
 ## Confidentialité
 
 `verify --only=privacy` lit tous les fichiers texte suivis ou non ignorés par Git, sans exclusion de dossier. Il refuse les chemins personnels, le nom de session, les clés privées et les jetons `gh?_`, `github_pat_`, `sk-`, `AKIA` et `xox?-`. Le hook d'édition des assistants refuse les mêmes formats, nom de session excepté ; les tests négatifs comparent les deux verdicts.

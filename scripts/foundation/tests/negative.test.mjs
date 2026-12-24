@@ -122,6 +122,26 @@ for (const [name, check, file, change, message = /^/] of CASES) {
   });
 }
 
+for (const [name, check, file, content, message, code] of [
+  ['lien relatif rompu', 'links', '.claude/essai.md', '[absent](../docs/absent.md)\n', /\.claude\/essai\.md : lien cassé \.\.\/docs\/absent\.md/, 1],
+  ['même lien corrigé', 'links', '.claude/essai.md', '[état](../docs/project/STATUS.md)\n', /OK\s+links/, 0],
+  ['diagramme Mermaid invalide', 'mermaid', '.claude/essai.md', '```mermaid\nflowchart LR\n  A[[[ --> \n```\n', /\.claude\/essai\.md : /, 1],
+  ['lien rompu dans une copie de travail, hors périmètre', 'links', '.claude/worktrees/essai/README.md', '[absent](docs/absent.md)\n', /OK\s+links/, 0],
+]) {
+  test(`${check} et les documents des assistants : ${name}`, () => {
+    const target = path.join(COPY, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content);
+    try {
+      const result = verify(check);
+      assert.equal(result.code, code, result.output);
+      assert.match(result.output, message);
+    } finally {
+      fs.rmSync(target);
+    }
+  });
+}
+
 // The blob goes to the index as is: `git add` would normalise it. The working file is unchanged, as after a checkout.
 for (const [name, file, content, kind] of [
   ['fins de ligne CRLF', 'docs/essai-fins-de-ligne.md', 'a\r\nb\r\n', 'crlf'],
