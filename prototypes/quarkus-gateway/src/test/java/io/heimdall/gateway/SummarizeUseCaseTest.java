@@ -84,6 +84,15 @@ class SummarizeUseCaseTest {
     }
 
     @Test
+    void countsTheLengthOfATextInCodePoints() throws InterruptedException {
+        String emoji = Character.toString(0x1F600);
+        assertEquals(Code.INVALID_INPUT, refusal(emoji.repeat(12_001), System.nanoTime()));
+        assertEquals(0, engine.calls);
+        useCase.execute(emoji.repeat(12_000), null, System.nanoTime());
+        assertEquals(1, engine.calls);
+    }
+
+    @Test
     void refusesAnExpiredRequestWithoutInference() {
         assertEquals(Code.TIMEOUT, refusal("texte", System.nanoTime() - Duration.ofSeconds(6).toNanos()));
         assertEquals(0, engine.calls);

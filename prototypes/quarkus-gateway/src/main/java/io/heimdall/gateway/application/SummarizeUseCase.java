@@ -14,6 +14,7 @@ import java.time.Duration;
 public final class SummarizeUseCase {
 
     public static final String OPERATION = Operations.SUMMARY;
+    /** Bound of the text, in code points. */
     public static final int MAX_TEXT_LENGTH = 12_000;
 
     /** Completed answer and the time spent waiting and in the engine. */
@@ -40,7 +41,7 @@ public final class SummarizeUseCase {
      * @param schema schema the answer must follow, or {@code null} for a plain summary
      */
     public Summary execute(String text, OutputSchema schema, long receivedAtNanos) throws InterruptedException {
-        if (text == null || text.isBlank() || text.length() > MAX_TEXT_LENGTH) {
+        if (text == null || text.isBlank() || text.codePointCount(0, text.length()) > MAX_TEXT_LENGTH) {
             throw new GatewayFailure(GatewayFailure.Code.INVALID_INPUT);
         }
         long waitingSince = System.nanoTime();

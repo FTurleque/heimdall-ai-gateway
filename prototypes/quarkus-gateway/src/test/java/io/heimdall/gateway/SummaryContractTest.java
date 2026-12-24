@@ -140,6 +140,16 @@ class SummaryContractTest {
     }
 
     @Test
+    void countsCodePointsForTheTextAndBytesForTheContextAndTheBody() {
+        String emoji = Character.toString(0x1F600);
+        refused(raw("{\"text\":\"" + emoji.repeat(6_001) + "\"}"), 422, "CONTEXT_LIMIT");
+        refused(raw("{\"text\":\"" + emoji.repeat(12_000) + "\"}"), 422, "CONTEXT_LIMIT");
+        refused(raw("{\"text\":\"" + emoji.repeat(12_001) + "\"}"), 400, "INVALID_INPUT");
+        refused(raw("{\"text\":\"" + emoji.repeat(16_384) + "\"}"), 413, "TOO_LARGE");
+        assertEquals(0, FakeEngine.calls());
+    }
+
+    @Test
     void rejectsIncompleteOrUnreadableAnswers() {
         List<String> answers = List.of("not json", "{}", FakeEngine.COMPLETE.replace("\"stop\"", "\"length\""),
                 FakeEngine.COMPLETE.replace("true", "false"), FakeEngine.COMPLETE.replace("Trois faits conservés.", " "),
