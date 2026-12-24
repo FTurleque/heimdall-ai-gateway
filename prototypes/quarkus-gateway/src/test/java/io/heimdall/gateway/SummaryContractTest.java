@@ -150,9 +150,28 @@ class SummaryContractTest {
     }
 
     @Test
+    void acceptsABodyOfExactlyTheLimit() {
+        String json = "{\"text\":\"é\"}";
+        String body = json + " ".repeat(65_536 - json.getBytes(StandardCharsets.UTF_8).length);
+        raw(body).statusCode(200);
+        refused(raw(body + " "), 413, "TOO_LARGE");
+        assertEquals(1, FakeEngine.calls());
+    }
+
+    @Test
+    void countsTheLengthOfAnAnswerInCodePoints() {
+        String emoji = Character.toString(0x1F600);
+        FakeEngine.set("answer", answer(emoji.repeat(4_000)));
+        post(ARGOS, Map.of("text", "a")).statusCode(200).body("summary", equalTo(emoji.repeat(4_000)));
+        FakeEngine.set("answer", answer(emoji.repeat(4_001)));
+        refused(post(ARGOS, Map.of("text", "a")), 502, "BAD_RESPONSE");
+    }
+
+    @Test
     void rejectsIncompleteOrUnreadableAnswers() {
         List<String> answers = List.of("not json", "{}", FakeEngine.COMPLETE.replace("\"stop\"", "\"length\""),
                 FakeEngine.COMPLETE.replace("true", "false"), FakeEngine.COMPLETE.replace("Trois faits conservés.", " "),
+                answer("\u00A0"), answer(" \uFEFF\u202F\\n"),
                 FakeEngine.COMPLETE.replace("Trois", "T".repeat(4_001)));
         for (String answer : answers) {
             FakeEngine.set("answer", answer);

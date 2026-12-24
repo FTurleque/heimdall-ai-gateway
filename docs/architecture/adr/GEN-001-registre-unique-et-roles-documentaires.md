@@ -2,7 +2,7 @@
 id: GEN-001
 title: Registre unique et rôles documentaires
 domain: general
-rules: true
+rules: false
 ---
 
 # Registre unique et rôles documentaires
@@ -21,7 +21,7 @@ Options étudiées le 13 décembre 2026 et écartées :
 
 ## Decision
 
-**Statut : Accepté (2026-12-13).** Décideur : propriétaire du projet.
+**Statut : Remplacé (2026-12-24).** Remplacé par [GEN-002](GEN-002-registre-unique-et-gabarits.md), qui porte aussi ses règles automatiques. Accepté le 2026-12-13. Décideur : propriétaire du projet.
 
 Tenir un registre unique dans `docs/architecture/adr/`, lu directement par Archgate. C'est la seule option qui satisfait les trois critères.
 
@@ -96,7 +96,7 @@ Périmètre : `docs/`, `openspec/`, `.archgate/`. Hors périmètre : les registr
 
 ## References
 
-- Changement OpenSpec : [`completer-references`](../../../openspec/changes/completer-references/proposal.md) (H-27, statut du dossier `gabarit/`)
+- Changement OpenSpec : `completer-references` (H-27, statut du dossier `gabarit/`)
 - Vues arc42 : [§9 Décisions](../arc42/09-decisions.md)
 - Guides : [Archgate](../../developer/archgate.md) · [OpenSpec](../../developer/openspec.md)
-- Remplace : — · Remplacé par : —
+- Remplace : — · Remplacé par : [GEN-002](GEN-002-registre-unique-et-gabarits.md)

@@ -15,7 +15,7 @@ description: Dit où écrire chaque information dans HEIMDALL (exigence → Open
 | Mesure, qualification, rapport de campagne | `docs/benchmarks/` | `m0/`, `m1/`, `m2/` ; données sans texte utilisateur |
 | État publié (ce qui est prouvé, versions, blocages) | `docs/project/STATUS.md` | lien vers la preuve, jamais une affirmation seule |
 | Traçabilité exigence → preuve | `docs/project/TRACEABILITY.md` | dix colonnes ; statut `prouvé`, `partiel` ou `à faire` ; lien de preuve obligatoire |
-| Tâches H-01 à H-18, dépendances | `docs/etude/backlog.md` | un changement OpenSpec par tâche |
+| Tâches du backlog, dépendances | `docs/etude/backlog.md` | un changement OpenSpec par tâche |
 | Procédure du développeur | `docs/developer/` | contrôles, installation, OpenSpec, Archgate |
 
 Les autres supports renvoient vers ces sources ; ils ne recopient pas leur contenu. Deux emplacements pour la même chose divergent.
@@ -28,10 +28,10 @@ Oui si le choix est coûteux à inverser, modifie une frontière ou une dépenda
 
 | Porte | Condition | Où la lire |
 | --- | --- | --- |
-| Code de passerelle M2 (quotas, isolation, vectoriel) | H-10 clos | ligne H-10 de `STATUS.md` et ARCH-003. Seul le cadrage du contrat vectoriel (H-12) avance avant |
+| Code de passerelle M2 (quotas, isolation, vectoriel) | H-10 clos | ligne H-10 de `STATUS.md` et ARCH-003 |
 | Quoi que ce soit de M3 (accès distant, budgets, interface web) | nouvel ADR accepté par le propriétaire | `09-decisions.md` ; l'engagement de SEC-001 pour M3 est `Proposé` |
 | Comportement nouveau | exigence OpenSpec validée en mode strict | `openspec validate --all --strict` |
-| Archivage OpenSpec | demande explicite du propriétaire | `openspec/config.yaml` |
+| Archivage OpenSpec | demande explicite du propriétaire ou campagne FURY approuvée | `openspec/config.yaml` |
 | `openspec init` | jamais `--scope project` | `docs/developer/openspec.md` |
 
 ## Vérité
