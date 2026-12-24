@@ -20,7 +20,7 @@ MINOS possède déjà un index pgvector. Le brancher sur un moteur partagé sans
 
 ### Modified Capabilities
 
-Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluation`).
+Aucune : l'opération de `local-embeddings` (VEC-01 à VEC-09) sert telle quelle. VEC-05 décrit déjà le refus attendu d'une application face à un index incompatible ; `minos-embeddings` le précise pour MINOS.
 
 ## Hors périmètre
 
@@ -30,8 +30,12 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 
 ## Impact
 
-- **Contrats et clients** : MINOS, derrière son interface de fournisseur ; contrat de `contrat-vectoriel` inchangé
-- **ADR** : DATA-001 (proposé)
+- **Type et jalon** : fonctionnel, M2
+- **Parties touchées** : Vecteurs (contrat inchangé), Déploiement (politique vectorielle et client `vectors`), Banc de mesure ; le fournisseur vit dans le dépôt de MINOS
+- **Application et opérations** : MINOS ; `POST /v1/vectors`
+- **Effets coûteux à inverser** : l'espace vectoriel d'un index ; la copie rend la bascule réversible
+- **Contrats et clients** : MINOS, derrière son interface de fournisseur ; contrat de `docs/api/heimdall.yaml` inchangé
+- **ADR** : DATA-001 (proposé), à trancher avant la bascule ; un nouvel ADR, accepté par le propriétaire, doit ouvrir ce travail
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-13. Dépend de H-11 (`isolation-clients`) et H-12 (`contrat-vectoriel`)
 - **Documentation durable** : `docs/etude/integration.md`

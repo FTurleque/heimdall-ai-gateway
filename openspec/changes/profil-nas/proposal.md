@@ -20,7 +20,7 @@ Aucune : `skip_specs: true`. Ce changement mesure et conclut ; un profil retenu 
 
 ### Modified Capabilities
 
-Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluation`).
+Aucune. `gateway-deployment` (DPL-01 à DPL-03) s'applique à l'essai sans changer.
 
 ## Hors périmètre
 
@@ -30,8 +30,12 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 
 ## Impact
 
+- **Type et jalon** : étude de déploiement, M2
+- **Parties touchées** : Banc de mesure, Déploiement (essai seulement)
+- **Application et opérations** : ARGOS ; résumés
+- **Effets coûteux à inverser** : aucun : tout ce que l'essai installe est retiré
 - **Contrats et clients** : aucun
-- **ADR** : un déploiement retenu demanderait son propre ADR
+- **ADR** : un nouvel ADR, accepté par le propriétaire, doit ouvrir ce travail ; un déploiement retenu demanderait son propre ADR
 - **Dépendances et licences** : image Docker de l'architecture du NAS
-- **Tâches du backlog** : H-15. Dépend de H-10, portée par `resume-local`
+- **Tâches du backlog** : H-15. H-10, dont il dépend, est terminé
 - **Documentation durable** : `docs/etude/exploitation.md`

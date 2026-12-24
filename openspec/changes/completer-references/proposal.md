@@ -28,7 +28,7 @@ L'audit du 19 décembre 2026 (commit `67ab1d2`, rapport hors dépôt) relève de
 
 ### New Capabilities
 
-Aucune : `skip_specs: true`. Le changement est documentaire.
+Aucune : `skip_specs: true`. Le changement complète des documents et ajoute un test qui les garde à jour.
 
 ### Modified Capabilities
 
@@ -42,6 +42,10 @@ Aucune.
 
 ## Impact
 
+- **Type et jalon** : documentaire et outillage, audit
+- **Parties touchées** : Contrôles et CI (règles du registre, test de couverture), Assemblage et configuration (commentaire, référence), Garde-fous des assistants (libellés)
+- **Application et opérations** : aucune
+- **Effets coûteux à inverser** : aucun
 - **Contrats et clients** : aucun
 - **ADR** : GEN-001 (accepté) ; un nouvel ADR (préfixe GEN) à rédiger au statut proposé
 - **Dépendances et licences** : aucune

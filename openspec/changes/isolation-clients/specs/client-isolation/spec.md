@@ -33,6 +33,11 @@ Le service SHALL borner la file de chaque application et SHALL NOT refuser une d
 - **THEN** la demande est admise
 - **AND** la demande suivante de la première application reçoit 429
 
+#### Scenario: ISO-03-S2 — place rendue
+- **GIVEN** une application dont la file est pleine
+- **WHEN** une de ses demandes en attente est servie ou abandonnée
+- **THEN** sa demande suivante est admise
+
 ### Requirement: ISO-04 — Motif de refus distinct
 Le service SHALL distinguer par un code stable un quota épuisé d'une file pleine.
 

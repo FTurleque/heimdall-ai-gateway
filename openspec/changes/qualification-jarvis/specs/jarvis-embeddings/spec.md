@@ -24,6 +24,11 @@ L'intégration JARVIS SHALL faire échouer un lot entier quand un vecteur manque
 - **THEN** aucun point du lot n'est écrit
 - **AND** l'échec est visible dans le suivi de l'indexation
 
+#### Scenario: JAR-02-S2 — lot complet
+- **GIVEN** une réponse qui contient un vecteur par texte
+- **WHEN** JARVIS traite la réponse
+- **THEN** tous les points du lot sont écrits, chacun avec les métadonnées de son texte
+
 ### Requirement: JAR-03 — Génération de texte inchangée
 L'activation des vecteurs HEIMDALL SHALL NOT changer le chemin ni les sources de la génération de texte.
 
@@ -40,3 +45,17 @@ L'intégration JARVIS SHALL permettre de revenir à la collection et au fourniss
 - **WHEN** l'option est désactivée et HEIMDALL est arrêté
 - **THEN** la recherche lit la collection initiale et rend les mêmes résultats qu'avant
 - **AND** aucun document n'est indexé deux fois
+
+### Requirement: JAR-05 — Signature vérifiée avant accès
+L'intégration JARVIS SHALL refuser toute lecture et toute écriture quand la signature reçue est absente de la collection ou en diffère.
+
+#### Scenario: JAR-05-S1 — signature différente
+- **GIVEN** une collection parallèle et un moteur dont le modèle a changé
+- **WHEN** JARVIS cherche ou indexe un document
+- **THEN** l'opération échoue explicitement
+- **AND** aucun point n'est lu ni écrit
+
+#### Scenario: JAR-05-S2 — signature égale
+- **GIVEN** une collection qui porte la signature reçue
+- **WHEN** JARVIS cherche un document
+- **THEN** la recherche rend ses résultats
