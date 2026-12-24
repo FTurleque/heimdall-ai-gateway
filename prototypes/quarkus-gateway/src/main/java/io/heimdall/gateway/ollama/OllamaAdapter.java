@@ -3,6 +3,7 @@ package io.heimdall.gateway.ollama;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.domain.Answer;
+import io.heimdall.gateway.domain.Blank;
 import io.heimdall.gateway.domain.ChatMessage;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
@@ -197,7 +198,7 @@ public final class OllamaAdapter implements InferencePort {
         JsonNode root = tree(body);
         String content = root.path("message").path("content").asText("").strip();
         boolean complete = root.path("done").asBoolean(false) && "stop".equals(root.path("done_reason").asText());
-        if (!complete || content.isEmpty() || content.codePointCount(0, content.length()) > MAX_ANSWER_LENGTH) {
+        if (!complete || Blank.matches(content) || content.codePointCount(0, content.length()) > MAX_ANSWER_LENGTH) {
             throw new GatewayFailure(Code.BAD_RESPONSE);
         }
         if (schema == null) {

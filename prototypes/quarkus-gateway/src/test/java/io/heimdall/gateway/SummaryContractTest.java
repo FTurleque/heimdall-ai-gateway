@@ -171,6 +171,7 @@ class SummaryContractTest {
     void rejectsIncompleteOrUnreadableAnswers() {
         List<String> answers = List.of("not json", "{}", FakeEngine.COMPLETE.replace("\"stop\"", "\"length\""),
                 FakeEngine.COMPLETE.replace("true", "false"), FakeEngine.COMPLETE.replace("Trois faits conservés.", " "),
+                answer("\u00A0"), answer(" \uFEFF\u202F\\n"),
                 FakeEngine.COMPLETE.replace("Trois", "T".repeat(4_001)));
         for (String answer : answers) {
             FakeEngine.set("answer", answer);
