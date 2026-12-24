@@ -1,5 +1,7 @@
 # Design
 
+**Profil** : court
+
 ## Context
 
 [Existant vérifié] MORPHEUS interdit toute dépendance à un client d'IA par sa règle `no-llm-client-dependency`. NEXUS fonctionne sans IA, avec un contexte déterministe (`docs/etude/integration.md`).
@@ -18,9 +20,60 @@
 | Compression pour NEXUS | Contexte plus court à réponses équivalentes | Contexte non compressé | Une référence perdue |
 | Rédaction pour MORPHEUS | Temps gagné sur une spécification relue par un humain | Contrôles déterministes inchangés | Dépendance introduite dans un contrôle |
 
-## Flux et états
+## Vues du changement
 
-Non applicable : trois évaluations indépendantes, sans enchaînement entre elles.
+Profil court : aucun comportement exécutable ne change. Deux vues suffisent à cadrer les décisions ; elles rejoignent `docs/etude/integration.md`. Une extension retenue dessine ses propres vues dans son changement.
+
+### Qui demanderait quoi à HEIMDALL ?
+
+**Type** : `flowchart`, adaptation du diagramme de cas d'utilisation UML · **Portée** : cible, trois cas à arbitrer · **Tâche** : H-18
+
+```mermaid
+flowchart LR
+    exploitant["Exploitant"]
+    nexus["NEXUS"]
+    morpheus["MORPHEUS"]
+    subgraph heimdall["HEIMDALL, extensions non décidées"]
+        web(["Administrer par une interface web"])
+        compresser(["Compresser un contexte"])
+        rediger(["Aider à rédiger une spécification"])
+    end
+    subgraph autonome["Fonctionnement autonome à garder"]
+        fichier(["Configurer par fichier"])
+        entier(["Contexte déterministe non compressé"])
+        controles(["Contrôles sans client d'IA"])
+    end
+    exploitant -.->|à arbitrer| web
+    nexus -.->|à arbitrer| compresser
+    morpheus -.->|à arbitrer| rediger
+    exploitant --- fichier
+    nexus --- entier
+    morpheus --- controles
+```
+
+Chaque acteur dispose déjà d'un fonctionnement sans HEIMDALL : l'extension s'y ajoute ou se refuse, elle ne le remplace pas.
+
+### Comment une extension est-elle jugée ?
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : cible, une fois par extension · **Tâche** : H-18
+
+```mermaid
+flowchart TD
+    debut(["Une extension"]) --> usage{"Utilisateur et tâche identifiés ?"}
+    usage -->|Non| refus(["Refusée, motif consigné"])
+    usage -->|Oui| essai["Essai sur copie, données synthétiques"]
+    essai --> mesure{"Bénéfice mesuré ?"}
+    mesure -->|Non| refus
+    mesure -->|Indéterminé| report(["Reportée, preuve manquante nommée"])
+    mesure -->|Oui| seul{"Mode autonome intact ?"}
+    seul -->|Non| refus
+    seul -->|Oui| decision{"Décision du propriétaire"}
+    decision -->|Refuser| refus
+    decision -->|Reporter| report
+    decision -->|Retenir| suite(["ADR et changement propres"])
+```
+
+Le parcours se rejoue pour chaque extension : le résultat de l'une n'entre pas dans celui d'une autre.
 
 ## Decisions
 

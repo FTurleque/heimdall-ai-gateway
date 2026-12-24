@@ -20,7 +20,10 @@ Avec plusieurs applications sur un même moteur, une file commune laisse un clie
 
 ### Modified Capabilities
 
-Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluation`).
+Deux exigences en vigueur supposent une file commune. Leur delta `MODIFIED` s'écrit quand la tâche 1.2 a fixé les valeurs :
+
+- `local-summary` › Admission : « un actif et quatre en attente » devient une borne par application et un total
+- `local-embeddings` › VEC-09 : l'admission reste commune aux deux opérations, avec la file de l'application
 
 ## Hors périmètre
 
@@ -30,8 +33,12 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 
 ## Impact
 
+- **Type et jalon** : fonctionnel et architectural, M2
+- **Parties touchées** : Identité et admission, Assemblage et configuration, Réception HTTP (code de refus), Banc de mesure
+- **Application et opérations** : ARGOS, puis MINOS ou JARVIS ; résumés et lots de vecteurs, qui partagent déjà la même admission
+- **Effets coûteux à inverser** : un code d'erreur ajouté au contrat HTTP
 - **Contrats et clients** : nouveau motif de refus dans `docs/api/heimdall.yaml` ; aucun champ ajouté à la demande
-- **ADR** : ARCH-002
+- **ADR** : ARCH-002 et ARCH-003 (acceptés) ; un nouvel ADR, proposé puis accepté par le propriétaire, doit ouvrir ce travail
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-11. Dépend de H-10, portée par `resume-local`
 - **Documentation durable** : `docs/architecture/arc42/08-concepts-transverses.md`

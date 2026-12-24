@@ -20,7 +20,10 @@ Les règles d'`acces-distant` se prouvent avec un fournisseur simulé. Un seul f
 
 ### Modified Capabilities
 
-Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluation`).
+Aucune à ce stade. Deux exigences en vigueur se confrontent à ce changement :
+
+- `local-summary` › Confidentialité : modifiée par `acces-distant`, qui précède
+- `gateway-evaluation` › EVAL-11 interdit à une campagne tout service payant : la campagne réelle (tâche 3.1) reste une commande séparée du banc, ou EVAL-11 est modifiée ([Question] du design)
 
 ## Hors périmètre
 
@@ -30,6 +33,10 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 
 ## Impact
 
+- **Type et jalon** : fonctionnel et architectural, M3
+- **Parties touchées** : Moteur et disponibilité (adaptateur distant), Assemblage et configuration (secret, tarif), Déploiement, Banc de mesure (campagne réelle)
+- **Application et opérations** : non déterminées : une application et une tâche, à nommer par le propriétaire ; résumés seulement
+- **Effets coûteux à inverser** : données envoyées à un tiers, argent dépensé, secret à protéger
 - **Contrats et clients** : aucun champ ajouté ; le client ne choisit pas le fournisseur
 - **ADR** : la partie M3 de SEC-001 (proposée), à accepter au préalable ; un ADR pour le choix du fournisseur
 - **Dépendances et licences** : API du fournisseur retenu ; conditions d'utilisation et de conservation à relever

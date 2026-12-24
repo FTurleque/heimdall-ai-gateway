@@ -1,10 +1,12 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.7.0  
-> **LastUpdate** : 2026-12-23  
+> **Version** : 1.8.0  
+> **LastUpdate** : 2026-12-24  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
 Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), avec l'opération vectorielle de M2 (H-12) réalisée et [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md).
+
+Le détail UML de chaque capacité (cas d'utilisation, activité, états, classes) est dans les pages [réception](../diagrams/request-intake.md), [résumé](../diagrams/local-summary.md), [vecteurs](../diagrams/local-embeddings.md), [stratégie de prompt](../diagrams/prompt-strategy.md).
 
 ## 5.1 Niveau 1 — Conteneurs
 
@@ -310,6 +312,28 @@ classDiagram
     OllamaAdapter --> ModelProfile : construit les messages
     ModelProfile --> PromptStrategy : déclare
 ```
+
+**Type** : `flowchart`, adaptation du diagramme de paquets UML · **Portée** : paquets de `io.heimdall.gateway`, existant
+
+```mermaid
+flowchart TD
+    subgraph gateway["io.heimdall.gateway"]
+        rest["rest<br/>HTTP et assemblage"]
+        application["application<br/>cas d'usage"]
+        ollama["ollama<br/>adaptateur du moteur"]
+        watchtower["watchtower<br/>lecture des manifestes"]
+        domain["domain<br/>règles et ports"]
+    end
+    rest --> application
+    rest --> ollama
+    rest --> watchtower
+    rest --> domain
+    application --> domain
+    ollama --> domain
+    watchtower --> domain
+```
+
+Toutes les flèches mènent à `domain`, qui ne dépend que du JDK : changer de moteur ne touche ni les règles ni les cas d'usage.
 
 | Paquet | Dépendances permises, contrôlées par `ArchitectureTest` |
 | --- | --- |

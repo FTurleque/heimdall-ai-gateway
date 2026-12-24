@@ -9,9 +9,10 @@
 
 ## 2. Références d'usage
 
-- [ ] 2.1 H-27 — Écrire la référence de configuration dans `docs/etude/exploitation.md` : clés, variables, défauts, fichier des clients, renvoi au contrat pour les codes d'erreur (AUD-DOC-12). Dépend de : H-23, H-25. Preuve : test de couverture des variables
+- [ ] 2.1 H-27 — Écrire la référence de configuration dans `docs/etude/exploitation.md` : clés, variables, défauts, fichier des clients, renvoi au contrat pour les codes d'erreur (AUD-DOC-12). Preuve : relecture d'un démarrage suivi pas à pas
 - [ ] 2.2 H-27 — Renommer `docs/benchmarks/README.md` « Banc de mesure », y décrire les scripts de `m2/`, et corriger le libellé du guide du développeur (AUD-DOC-13). Preuve : `verify --only=links`
 - [ ] 2.3 H-27 — Retirer la plage de numéros des quatre libellés du backlog (AUD-DOC-11). Preuve : aucune occurrence de « H-01 à H-18 »
+- [ ] 2.4 H-27 — Ajouter le test de couverture des variables `HEIMDALL_*` (AUD-DOC-12). Parties : Contrôles et CI, Assemblage et configuration. Dépend de : 2.1. Fin : une variable retirée de la page le fait échouer, une liste vide aussi. Preuve : test et son défaut volontaire
 
 ## 3. Outillage
 
@@ -21,7 +22,8 @@
 
 ## 4. Clôture
 
-- [ ] 4.1 Exécuter `scripts/foundation/verify`. Fin : sortie 0
+- [ ] 4.1 H-27 — Reporter chaque ligne de « Vues du changement » à sa destination : `docs/developer/controles.md` et `docs/developer/archgate.md`. Preuve : `verify --only=mermaid,links`
+- [ ] 4.2 H-27 — Exécuter `scripts/foundation/verify`. Fin : sortie 0
 
 ## Workflow follow-up
 

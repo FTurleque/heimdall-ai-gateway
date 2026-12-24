@@ -1,10 +1,12 @@
 # 8. Concepts transverses
 
-> **Version** : 1.8.0  
-> **LastUpdate** : 2026-12-23  
+> **Version** : 1.9.0  
+> **LastUpdate** : 2026-12-24  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
 Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Réalisé sur moteur simulé** : présent dans la passerelle, essayé sans Ollama réel. **Cible** : proposé, sans code.
+
+Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#états--place-dadmission), [ordre des refus](../diagrams/request-intake.md#activité--ordre-des-refus), [états de la disponibilité](../diagrams/local-summary.md#états--disponibilité).
 
 ## 8.1 Identité et accès
 

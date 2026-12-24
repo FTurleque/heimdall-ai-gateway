@@ -12,6 +12,26 @@ OpenSpec porte le comportement exigé. Version épinglée dans `tools/foundation
 
 Le schéma par défaut est `detailed-uml`, dérivé de `spec-driven` 2.4.1. Le champ `schema` de `.openspec.yaml` fixe celui d'un changement : `resume-local` reste en `spec-driven`.
 
+Le schéma dit comment remplir chaque artefact. `openspec/config.yaml` porte ce qui est propre à HEIMDALL : contexte, carte des parties, invariants, vues exigées et règles de preuve. La CLI joint les deux à la sortie de `openspec instructions`.
+
+## Vues UML d'un changement
+
+`design.md` nomme son profil : `complet` dès qu'un comportement exécutable change, `court` sinon. Au profil complet, le tableau « Vues du changement » a une ligne par vue, dessinée ou « Non applicable » avec un fait.
+
+| Ce qui change | Vue exigée |
+| --- | --- |
+| Tout changement au profil complet | Composants (`C4Component`) et séquence avec refus (`sequenceDiagram`) ; pour un contrôle, un script ou un hook, l'activité remplace la séquence |
+| Port, valeur du domaine, cas d'usage | Classes (`classDiagram`) |
+| Cycle de vie | États (`stateDiagram-v2`) |
+| Règle de décision | Activité (`flowchart`) |
+| Dépendance entre paquets | Paquets (`flowchart`) |
+| Acteur ou opération | Cas d'utilisation (`flowchart`) |
+| Processus, port réseau, conteneur, secret | Déploiement (`C4Deployment`) |
+| Système externe | Contexte (`C4Context`) |
+| Stockage | Entité-relation (`erDiagram`) |
+
+Une vue durable va dans le chapitre arc42 de sa partie ; le détail d'une seule capacité, dans `docs/architecture/diagrams/<capacité>.md`. `verify --only=mermaid` contrôle la syntaxe, squelettes du modèle compris ; aucun contrôle ne vérifie qu'une vue exigée est présente : la revue le fait.
+
 ## Commandes
 
 Après `setup`, depuis la racine :

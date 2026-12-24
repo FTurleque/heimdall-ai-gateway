@@ -19,7 +19,7 @@ Aucune : `skip_specs: true`. Ce changement produit des décisions ; chaque exten
 
 ### Modified Capabilities
 
-Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluation`).
+Aucune.
 
 ## Hors périmètre
 
@@ -28,8 +28,12 @@ Aucune : `openspec/specs/` ne contient que le banc de mesure (`gateway-evaluatio
 
 ## Impact
 
+- **Type et jalon** : étude, M3
+- **Parties touchées** : aucune ; les essais se font sur des copies
+- **Application et opérations** : NEXUS, MORPHEUS et l'exploitant ; aucune opération ajoutée
+- **Effets coûteux à inverser** : aucun
 - **Contrats et clients** : aucun
-- **ADR** : ARCH-002 ; un ADR par extension retenue
+- **ADR** : ARCH-002 (accepté) ; un nouvel ADR, accepté par le propriétaire, doit ouvrir M3 ; un ADR par extension retenue
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-18. Dépend de H-13 (`qualification-minos`) et H-14 (`qualification-jarvis`)
 - **Documentation durable** : `docs/etude/integration.md`

@@ -34,12 +34,16 @@ L'étude SHALL comparer chaque réponse aux faits attendus de sa mission et SHAL
 - **THEN** la mission compte une invention critique, même si les faits attendus sont présents
 
 ### Requirement: DEL-04 — Contenu gardé sur le poste
-L'adaptateur de mesure MUST n'envoyer les entrées qu'à un moteur en boucle locale qui déclare son cloud désactivé.
+L'adaptateur de mesure MUST n'envoyer les entrées qu'à un moteur en boucle locale qui déclare son cloud désactivé, et MUST NOT lire un fichier hors du répertoire autorisé.
 
 #### Scenario: DEL-04-S1 — moteur non conforme
 - **WHEN** le moteur ne déclare pas son cloud désactivé, ou n'est pas en boucle locale
 - **THEN** l'adaptateur rend une erreur sans transmettre d'entrée
 - **AND** aucune destination de repli n'est appelée
+
+#### Scenario: DEL-04-S2 — fichier hors du répertoire
+- **WHEN** une délégation désigne un chemin absolu ou un chemin qui sort du répertoire autorisé
+- **THEN** l'adaptateur rend une erreur et le moteur ne reçoit aucune entrée
 
 ### Requirement: DEL-05 — Rapport sans contenu
 Le rapport SHALL ne porter que des statuts, compteurs, durées, versions et empreintes, sans texte de mission, réponse ni jeton.

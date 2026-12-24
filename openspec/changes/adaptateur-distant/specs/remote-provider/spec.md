@@ -20,6 +20,7 @@ Le service SHALL refuser un appel distant si aucun tarif n'est connu pour le mod
 #### Scenario: RMT-02-S1 — modèle sans tarif
 - **WHEN** la route désigne un modèle absent du tarif
 - **THEN** la demande est refusée sans appel au fournisseur
+- **AND** aucune réservation n'est conservée
 
 ### Requirement: RMT-03 — Plafond de la demande
 Le service SHALL borner la sortie demandée au fournisseur pour que le coût réel ne dépasse pas la réservation.
@@ -38,6 +39,11 @@ Le service SHALL produire un état des dépenses comparable au relevé du fourni
 - **WHEN** le rapprochement est exécuté
 - **THEN** l'écart est affiché avec sa période et son montant
 - **AND** le registre n'est pas corrigé automatiquement
+
+#### Scenario: RMT-04-S2 — concordance
+- **GIVEN** un relevé égal au registre sur la même période
+- **WHEN** le rapprochement est exécuté
+- **THEN** il annonce la période, le montant et l'absence d'écart
 
 ### Requirement: RMT-05 — Secret du fournisseur protégé
 Le service MUST exclure la clé du fournisseur de toute réponse, trace ou erreur, même quand le fournisseur la refuse.
