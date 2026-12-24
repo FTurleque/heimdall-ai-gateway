@@ -10,6 +10,7 @@ Le banc compare Ollama direct, LiteLLM Proxy, Portkey Gateway et un prototype Qu
 | Contrôles éliminatoires | `m0/controls.json` |
 | Poste, versions et empreintes | `m0/manifest.json` |
 | Licences | [Relevé](m0/licences.md) |
+| Vues UML du banc et de la délégation | [Vues](vues.md) |
 
 ## Reproduire
 

@@ -2,32 +2,284 @@ schema: detailed-uml
 githubCopilot:
   cloudAgent: false
 
+# Le schéma dit comment remplir chaque artefact (openspec/schemas/detailed-uml/) ; ce fichier porte
+# ce qui est propre à HEIMDALL : contexte, carte des parties, vues UML exigées, règles de preuve.
+# Mode d'emploi : docs/developer/openspec.md.
+#
+# Écriture : chaque règle est un bloc `>-`. Dans un scalaire nu, un deux-points suivi d'un espace
+# crée une clé et un astérisque en tête crée un alias ; OpenSpec ignore alors les règles de
+# l'artefact, ou le fichier entier, avec un simple avertissement.
 context: |
-  Rédiger les artefacts en français. Garder en anglais les marqueurs OpenSpec, les identifiants,
-  les commentaires de code et la Javadoc.
-  ARCH-003 (accepté, remplace ARCH-001) ouvre M1 : passerelle Quarkus étroite, une opération de résumé.
-  H-10 est exécuté sans être clos : aucun code M2 avant sa fin ; seul le cadrage du contrat vectoriel (H-12) avance.
-  Rien de M3 sans un nouvel ADR accepté par le propriétaire. État daté : docs/project/STATUS.md.
-  Le profil de référence est un PC Windows sans NAS ; Docker et Synology sont facultatifs.
-  Traitement local par défaut ; aucune bascule distante implicite (SEC-001).
-  Aucun contenu métier, jeton ou corps de requête dans le dépôt, les journaux ou les rapports.
-  Statut de chaque ADR : docs/architecture/arc42/09-decisions.md. Citer un ADR proposé comme [Proposition], jamais comme acquis.
-  Suivi opérationnel : docs/etude/backlog.md, docs/project/TRACEABILITY.md.
-  Chemins cités depuis la racine du dépôt, en code, dans openspec/changes/ : l'archivage déplace les dossiers.
+  HEIMDALL — passerelle locale entre plusieurs applications (ARGOS, puis MINOS et JARVIS) et Ollama.
+  Elle décide si une application peut utiliser le moteur, et quand. Elle offre des opérations étroites
+  (résumé, vecteurs), pas un relais du protocole d'Ollama. Elle ne choisit pas de règle métier, ne
+  stocke rien et n'appelle aucun service distant.
+
+  Mainteneur unique : à chaque arbitrage, la question est « une seule personne peut-elle construire ET
+  exploiter ça ? ». L'utilité de la passerelle face à un Ollama direct reste un risque ouvert (R-01) :
+  tout ajout dit quelle application en a besoin.
+
+  Socle : Java 21 et Quarkus, un module Maven et cinq paquets (ARCH-007) ; banc de mesure et outillage
+  en Node.js. Poste de référence : PC Windows sans NAS ; profil Docker Compose qualifié ; Synology
+  facultatif. Les versions se lisent dans pom.xml, tools/foundation/ et docs/developer/controles.md,
+  jamais ici.
+
+  SOURCES OPPOSABLES, à lire et à citer sans les recopier (une copie divergerait) :
+  - règles : CLAUDE.md, .claude/rules/ ;
+  - décisions et leur statut : docs/architecture/arc42/09-decisions.md, docs/architecture/adr/ ;
+  - livré, ouvert et indéterminé : docs/project/STATUS.md ; tâches H-xx : docs/etude/backlog.md ;
+  - comportement exigé : openspec/specs/ ; preuves : docs/project/TRACEABILITY.md ;
+  - contrat HTTP : docs/api/heimdall.yaml, exemples dans docs/api/exemples.json ;
+  - recettes T01 à T10 : docs/etude/validation.md ; mesures : docs/benchmarks/.
+  Une proposition qui enfreint un ADR accepté est fausse, sauf si elle propose l'ADR qui le remplace.
+  Un ADR proposé se cite comme [Proposition], jamais comme acquis.
+
+  CARTE DES PARTIES. Tout changement nomme les parties qu'il touche avec ces noms ; les diagrammes les
+  reprennent. Paquets sous prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/.
+  | Partie | Code | Capacités | Vues et documentation durables |
+  |---|---|---|---|
+  | Réception HTTP | rest (BodyDeadline, OversizedBody, RequestIntake, ressources), docs/api/ | request-intake | arc42 §5.2, §6.2, §6.7 |
+  | Identité et admission | domain (ClientPolicy, AdmissionGate, GatewayFailure), application (Admitter) | local-summary | arc42 §5.2, §5.3, §6.2, §8.1, §8.12 |
+  | Résumé | application (SummarizeUseCase), domain (InferencePort, OutputSchema) | local-summary | arc42 §5.2, §6.1, docs/etude/integration.md |
+  | Vecteurs | application (EmbedUseCase), domain (EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature) | local-embeddings | arc42 §5.2, §6.6, docs/etude/integration.md |
+  | Profils et instruction | domain (ModelProfile, PromptStrategy), watchtower | prompt-strategy | arc42 §5.3, §8 |
+  | Moteur et disponibilité | ollama, application (ModelKeeper), rest (HealthResource) | local-summary | arc42 §5.2, §6.3, §6.4 |
+  | Assemblage et configuration | rest (GatewayFactory, GatewayConfig, Lifecycle), application.properties | — | arc42 §5.2, §8.7 |
+  | Déploiement | Dockerfile, deploiement/ | gateway-deployment | arc42 §7, docs/etude/exploitation.md |
+  | Banc de mesure | benchmarks/ | gateway-evaluation, delegation-evaluation | docs/benchmarks/README.md |
+  | Contrôles et CI | scripts/foundation/, tools/foundation/, .github/ | — | docs/developer/controles.md |
+  | Garde-fous des assistants | .claude/ | — | .claude/README.md |
+  Hors du système : Ollama, ARGOS, MINOS, JARVIS et Watchtower. L'adaptateur d'un client vit dans le
+  dépôt du client. Vues d'ensemble : arc42 §3 contexte, §5 blocs, §6 exécution, §7 déploiement. Le banc
+  n'est pas un bloc de HEIMDALL : ses vues restent dans sa documentation.
+
+  PORTES. Un changement ouvert cadre le travail ; il ne l'autorise pas.
+  - Rien de M3 (accès distant, budgets, extensions) sans un nouvel ADR accepté par le propriétaire.
+  - Seul le propriétaire accepte, remplace ou supprime un ADR, et demande un archivage.
+
+  INVARIANTS NON NÉGOCIABLES. Un changement qui en touche un le dit dès la proposition.
+  - Traitement local : moteur sur la boucle locale ou sur un hôte nommé admis d'un réseau interne ;
+    aucun repli distant, même moteur en panne ; politique absente ou illisible vaut refus (SEC-001).
+  - Le client se déduit du jeton et la route de la politique du serveur. Une demande n'accepte ni
+    modèle, ni URL, ni fournisseur, ni identité ; un champ inconnu est refusé (ARCH-002).
+  - Les dépendances vont vers domain, qui ne connaît que le JDK. Ce que deux opérations partagent a un
+    nom commun et une seule implémentation (ARCH-007).
+  - Tout est borné avant l'inférence : taille et durée de lecture du corps, places actives, file,
+    attente, échéance totale, profondeur du schéma JSON (ARCH-003, request-intake, local-summary).
+  - Un refus porte un code stable et ne consomme aucune inférence. Aucune répétition automatique.
+    Toute place d'admission prise est rendue (ARCH-002, C-01, local-summary).
+  - Chaque appel au moteur porte une seule instruction système, celle du propriétaire déclaré (ARCH-005).
+  - La passerelle rend une signature d'espace vectoriel ; elle ne lit ni n'écrit aucun index
+    (local-embeddings ; DATA-001, proposé).
+  - Aucun texte, résumé, vecteur, instruction ni jeton dans un journal, un rapport, un test ou un
+    commit. Le corpus est synthétique, aucun appel n'est payant (.claude/rules/confidentialite-local.md).
+  - Un contrôle non exécuté est indéterminé. Une donnée absente ne vaut ni zéro ni réussite
+    (.claude/rules/gouvernance.md).
+
+  EFFETS EN CHAÎNE, souvent oubliés dans une proposition :
+  - exigence ou scénario ajouté, modifié ou renommé : sa ligne de docs/project/TRACEABILITY.md ;
+  - contrat HTTP : exemples valides et invalides, arc42 §3, §6 et §8, docs/etude/integration.md, puis
+    une PR distincte chez chaque client ;
+  - opération, refus ou borne : l'autre opération, et les deux profils, Windows et Compose ;
+  - modèle, instruction, corpus ou paramètre de génération : mesures publiées à rejouer ;
+  - version d'Ollama : espace vectoriel à requalifier sur des témoins (R-11 ; DATA-001, proposé) ;
+  - classe de test sans @QuarkusTest : liste targetTests du pom.xml, contrôlée par MutationScopeTest ;
+  - outil, image ou action : version et empreinte figées, docs/developer/controles.md ;
+  - job de CI renommé : règle de protection de la branche main ;
+  - garde-fou des assistants : un test qui bloque et un test qui laisse passer.
+
+  FAITS CONSTATÉS au 24 décembre 2026. Ils sont datés ; les relire avant de s'appuyer dessus.
+  - Demander des vues « si elles éclairent une décision » a produit peu de diagrammes, et aucune vue de
+    classes ni de composants dans openspec/changes/ : d'où les vues exigées par les règles « design ».
+  - Sur processeur seul, un lot vectoriel maximal dépasse l'échéance de 30 s et la recherche du texte
+    trop long finit en 504 au lieu de 422. Le profil qualifié pour les vecteurs a un GPU
+    (docs/benchmarks/m2/essai-reel-vecteurs.md).
+  - Deux ressources répétaient la réception d'une demande (AUD-ARC-05) : une règle d'entrée se
+    spécifie une fois, pour toutes les opérations.
+  - Quatre classes de tests vectoriels manquaient au périmètre de mutation (AUD-TST-04) : un contrôle
+    vert ne dit rien de ce qu'il n'a pas lu.
+  - Des tests à attente fixe dépendaient du poste (AUD-TST-06) : un scénario porte sur un état, un
+    compteur ou un code, pas sur une durée mesurée au passage.
+  - Un moteur simulé prouve les refus ; un moteur réel ne les provoque pas tous (VEC-02, partiel). La
+    preuve dit lequel des deux a servi.
+
+  LIMITES ASSUMÉES, à ne pas présenter comme des défauts ni promettre de lever en passant : une seule
+  instance et un seul moteur (C-07) ; aucune base ; débit non limité en boucle locale (R-14) ; la
+  déconnexion d'un client ne prouve pas l'arrêt du calcul dans Ollama ; le zéro écriture dans un index
+  incompatible (T08) se prouve chez les clients. Registre : docs/architecture/risks/register.md.
+
+  Étiqueter chaque information : [Exigence], [Existant vérifié] (avec chemin, test ou commande),
+  [Décision], [Proposition], [Question]. Le code prouve l'implémentation, pas l'intention ; un écart
+  entre code, tests et specs se documente, il ne se masque pas.
+
+  Une spec ne contient que des exigences. Les diagrammes Mermaid vivent dans le design du changement,
+  puis dans la documentation durable, jamais dans un delta.
+
+  Langue : artefacts en français. Restent en anglais les marqueurs OpenSpec, les identifiants, les
+  commentaires de code et la Javadoc. Chemins cités depuis la racine du dépôt, en code, dans
+  openspec/changes/ : l'archivage déplace les dossiers.
 
 rules:
   proposal:
-    - Citer les tâches H-xx concernées et les ADR avec leur statut.
+    - >-
+      Déclarer le type de changement (fonctionnel, architectural, documentaire, outillage), les
+      parties touchées selon la carte des parties, le jalon servi (M1, M2, M3, audit, étude) et ce qui
+      est hors périmètre.
+    - >-
+      Citer les tâches H-xx concernées, les constats AUD-… quand ils existent et les ADR avec leur
+      statut. Dire si le changement exige un nouvel ADR, qui reste proposé tant que le propriétaire ne
+      l'a pas accepté.
+    - >-
+      Nommer l'application qui a besoin du changement et les opérations concernées. Une règle valable
+      pour une opération vaut pour l'autre, ou l'écart est justifié.
+    - >-
+      Signaler dès la proposition tout effet coûteux à inverser, à savoir contrat HTTP, espace
+      vectoriel, stockage, destination des données, nouvelle dépendance ou nouveau processus à
+      exploiter.
+
   specs:
-    - Réutiliser les identifiants de recette T01 à T10 de
-      docs/etude/validation.md quand ils s'appliquent.
+    - >-
+      Une exigence énonce un comportement atomique et observable, en 500 caractères ou moins. Une
+      exigence dont on ne sait pas écrire le scénario d'échec n'est pas une exigence.
+    - >-
+      Réutiliser les identifiants de recette T01 à T10 de docs/etude/validation.md quand ils
+      s'appliquent.
+    - >-
+      Couvrir les refus en plus du cas nominal, avec le code HTTP, le code d'erreur stable et l'absence
+      d'effet (aucune inférence, place d'admission rendue, aucun contenu journalisé).
+    - >-
+      Les scénarios décrivent un comportement, pas des classes, sauf quand le composant est lui-même le
+      contrat (port, règle d'architecture, contrôle).
+    - >-
+      Aucun seuil ni aucune performance sans source ; poser une [Question] à la place. Une borne sourcée
+      a un scénario à la borne exacte et un autre juste au-delà.
+    - >-
+      Un comportement qui diffère entre Windows et Compose, ou entre GPU et processeur seul, a un
+      scénario par cas.
+    - >-
+      Avant d'écrire un ADDED, chercher les termes centraux du comportement dans openspec/specs/ et dans
+      les deltas des changements ouverts. Un cas ajouté à un comportement déjà décrit MODIFIE son
+      exigence. Une exigence qui dit « un seul », « seul X » ou « liste fermée » serait contredite par
+      un ADDED voisin, sans qu'aucune validation ne le voie.
+    - >-
+      Un MODIFIED reprend le bloc entier et garde le nom de chaque scénario. Un scénario dont le sens
+      change garde son titre et voit son contenu réécrit ; à défaut, REMOVED puis ADDED sous un autre
+      nom. Ne jamais renommer une exigence hors d'un RENAMED.
+
   design:
-    - Donner la procédure de retour au fournisseur direct.
+    - >-
+      Nommer le profil en tête. Le profil court est réservé à un changement qui ne modifie aucun
+      comportement exécutable (prose, liens, états publiés). Tout le reste est au profil complet, banc,
+      scripts, hooks, workflows et déploiement compris.
+    - >-
+      Au profil complet, ouvrir « Vues du changement » par le tableau du modèle. Chaque vue exigée
+      ci-dessous y a sa ligne, dessinée ou marquée « Non applicable » avec le fait qui le justifie.
+      Aucun squelette du modèle ni aucun nom commençant par « Exemple » ne reste.
+    - >-
+      Vues toujours exigées au profil complet. (1) Une vue C4Component qui situe le changement parmi les
+      parties de la carte, avec leurs dépendances. (2) Un sequenceDiagram UML par scénario principal, du
+      client jusqu'au moteur et à la réponse, avec ses refus et ses pannes en alt. Pour un contrôle, un
+      hook, un script ou un workflow, la vue d'activité de sa décision remplace la séquence.
+    - >-
+      Vues exigées selon ce qui change. Port, valeur du domaine ou cas d'usage, un classDiagram UML.
+      Cycle de vie (place d'admission, modèle chargé, réservation, index), un stateDiagram-v2 UML avec
+      les transitions d'échec. Règle de décision ou enchaînement de refus, une vue d'activité.
+      Dépendance entre paquets, une vue de paquets confrontée à ARCH-007. Nouvel acteur ou nouvelle
+      opération, une vue de cas d'utilisation. Processus, port réseau, conteneur ou secret, un
+      C4Deployment par profil touché. Système externe, un C4Context. Stockage, un erDiagram ; il
+      n'existe aucune base à ce jour.
+    - >-
+      Notation. classDiagram, sequenceDiagram et stateDiagram-v2 sont de l'UML. Contexte, conteneurs,
+      composants et déploiement utilisent les types C4 de Mermaid, jamais un flowchart. Cas
+      d'utilisation, activité et paquets n'ont pas de notation UML dans Mermaid ; les dessiner en
+      flowchart et l'écrire dans la ligne « Type ». Ni PlantUML, ni image.
+    - >-
+      Chaque diagramme répond à une seule question, reprend les noms réels du code et d'arc42, distingue
+      l'existant de la cible, cite les exigences couvertes et s'accompagne d'une explication. Au-delà
+      d'une quinzaine de nœuds ou de participants, le scinder par partie. Un diagramme qui ne montre
+      rien que le texte ne dise déjà est retiré.
+    - >-
+      Partir des vues durables existantes et les faire évoluer, sans seconde version concurrente.
+      Destination par défaut, les chapitres arc42 cités par la carte. Le détail d'une seule capacité qui
+      surchargerait arc42 va dans docs/architecture/diagrams/<capacité>.md, relié depuis le chapitre.
+      Le banc et les contrôles gardent leurs vues dans leur propre page.
+    - >-
+      Donner la procédure de retour au fournisseur direct, ou dire pourquoi le changement ne touche
+      aucune route.
+    - >-
+      Avant de concevoir un mécanisme à la main, chercher dans le JDK, dans Quarkus, dans les
+      dépendances déjà déclarées et dans le code existant. Écrire ce qui a été cherché, dans quelle
+      version, et ce qui n'y a pas été trouvé. Si la solution vit dans une dépendance absente, le
+      signaler et s'arrêter ; l'ajout est l'arbitrage du propriétaire, par ADR, justifié par son coût
+      d'exploitation.
+    - >-
+      N'introduire un port que s'il a un second adaptateur prévu ou une doublure de test (ARCH-007) ;
+      nommer les ports existants examinés.
+
   tasks:
-    - Ne pas cocher une tâche sans lien vers sa preuve.
+    - >-
+      Chaque tâche cite l'identifiant H-xx, l'exigence couverte, les parties touchées et sa vérification,
+      un test ou une commande identifiable. « Ça compile » et « aucune exception » ne sont pas des
+      preuves.
+    - >-
+      Ne pas cocher une tâche sans lien vers sa preuve. Une tâche dont la preuve revient à deux acteurs
+      (assistant et propriétaire, local et CI, simulé et réel) porte deux cases, une par preuve.
+    - >-
+      Écrire les tests dans la même tâche que le code. Vérifier que l'emplacement nommé sait porter la
+      preuve demandée, en citant un test existant de même nature (contrat sur moteur simulé, connexion
+      brute, architecture, banc).
+    - >-
+      Toute assertion négative est appariée à une assertion positive qui prouve que le mécanisme existe
+      et que l'ensemble examiné n'est pas vide. Cas réel, node --test rend 0 sans rien exécuter quand
+      son motif ne correspond à aucun fichier.
+    - >-
+      Chaque refus ajouté a son test, et la mutation qui le supprime doit être détectée. Un contrôle
+      ajouté ou modifié prévoit le défaut volontaire qui doit le faire échouer.
+    - >-
+      La vérification couvre l'union des parties touchées depuis le début du changement, pas seulement
+      celles du groupe courant. Ajouter un composant à un record ou à un contrat partagé impose de
+      lister tout ce qui le construit, tests et banc compris.
+    - >-
+      Reporter chaque ligne de « Vues du changement » à sa destination durable, par une tâche du groupe
+      qui livre le comportement, avec la version et la date de l'en-tête arc42.
+    - >-
+      Aucune tâche n'accepte ni ne réécrit un ADR accepté. Une tâche peut en rédiger un au statut
+      proposé ; l'acceptation est une tâche manuelle du propriétaire.
+    - >-
+      Au-delà d'une quarantaine de fichiers touchés, proposer de scinder le changement ; la revue
+      devient un échantillonnage. Un contrôle mécanique reste avec le travail qu'il gouverne ; c'est le
+      travail de masse qui se scinde, par partie.
 
 operations:
+  apply:
+    guidance:
+      - >-
+        Vérifier que la porte du jalon est ouverte avant d'écrire du code ; sinon s'arrêter et le dire.
+      - >-
+        Une divergence ou une décision découverte en implémentant s'écrit d'abord dans les artefacts
+        (design et tasks, specs si l'exigence change), puis dans le code. Relire alors les quatre
+        artefacts et les diagrammes, y compris ceux qu'on croit à jour.
+      - >-
+        Exécuter le contrôle que CLAUDE.md associe à ce qui a changé. Maven exige un JDK 21 ; avec un
+        autre JDK, le résultat est indéterminé.
+      - >-
+        Une preuve porte dans la tâche la commande, le commit ou l'état de l'arbre, la date et les
+        décomptes de tests, sautés compris. Une modification postérieure la périme.
+      - >-
+        « Vérifié » et « écarté » nomment l'observation qui les fonde. Une cause attribuée à
+        l'environnement n'est recevable qu'après reproduction hors de cet environnement.
+      - >-
+        Ne commiter et ne pousser que sur demande explicite ou dans une campagne FURY approuvée ; sinon
+        laisser l'arbre modifié pour relecture.
   archive:
     guidance:
-      - N'archiver que sur demande explicite du propriétaire.
-      - Reporter dans docs/ les informations de design.md avant l'archivage.
+      - >-
+        N'archiver que sur demande explicite du propriétaire ou dans une campagne FURY approuvée.
+      - >-
+        Reporter dans docs/ les informations de design.md avant l'archivage. Vérifier que chaque ligne de
+        « Vues du changement » a atteint sa destination et que la matrice de traçabilité est à jour.
+      - >-
+        Vérifier que toute décision prise en cours de route figure dans le design, ou dans un ADR si elle
+        est structurante.
+      - >-
+        Ne pas synchroniser comme livré un comportement seulement proposé.

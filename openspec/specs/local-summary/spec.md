@@ -10,8 +10,10 @@ Garantit qu'une application autorisée obtient un résumé local en français, p
 Le service SHALL produire un résumé en français pour une requête autorisée dans les limites du contrat.
 
 #### Scenario: T01 — succès
-- **WHEN** le texte est valide et le moteur répond complètement
+- **GIVEN** une application autorisée, un moteur local prêt et un texte valide
+- **WHEN** elle demande un résumé et le moteur répond complètement
 - **THEN** la réponse 200 contient un UUID et un résumé non vide après un unique appel local
+- **AND** sa place d'admission est rendue
 
 ### Requirement: Schéma de réponse facultatif
 Le service SHALL accepter un schéma JSON `responseSchema` dont la racine est un objet, limité à `type`, `properties`, `required`, `items`, `additionalProperties` booléen et `format` `date`, à 4 096 octets et à 5 niveaux, le transmettre au moteur et ne renvoyer dans `output` qu'un objet conforme.
@@ -22,36 +24,89 @@ Le service SHALL accepter un schéma JSON `responseSchema` dont la racine est un
 
 #### Scenario: SCH-02 — schéma refusé
 - **WHEN** le schéma contient une référence, un autre mot-clé ou dépasse une borne
-- **THEN** la réponse est 400 sans inférence
+- **THEN** la réponse est 400 avec le code `INVALID_INPUT`, sans inférence
 
 #### Scenario: SCH-03 — sortie non conforme
 - **WHEN** la sortie du moteur n'est pas un objet conforme au schéma
-- **THEN** la réponse est 502 sans nouvel essai
+- **THEN** la réponse est 502 avec le code `BAD_RESPONSE`, sans nouvel essai
+
+#### Scenario: SCH-04 — profondeur à la borne
+- **WHEN** le schéma compte 5 niveaux, racine comprise
+- **THEN** il est accepté
+
+#### Scenario: SCH-05 — profondeur au-delà
+- **WHEN** le schéma compte 6 niveaux
+- **THEN** la réponse est 400 avec le code `INVALID_INPUT`, sans inférence
 
 ### Requirement: Autorisation
 Le service SHALL déduire le client du jeton et appliquer une politique restrictive avant toute inférence.
 
 #### Scenario: T02 — droit absent
 - **WHEN** un client reconnu ne possède pas le droit de résumé
-- **THEN** la réponse est 403 et le moteur ne reçoit rien
+- **THEN** la réponse est 403 avec le code `FORBIDDEN` et le moteur ne reçoit rien
+
+#### Scenario: AUT-01 — jeton absent ou inconnu
+- **WHEN** une demande ne porte aucun jeton, ou un jeton absent de la politique
+- **THEN** la réponse est 401 avec le code `UNAUTHENTICATED` et le moteur ne reçoit rien
+
+#### Scenario: AUT-02 — politique vide
+- **GIVEN** une passerelle sans client déclaré
+- **WHEN** une demande porte un jeton
+- **THEN** la réponse est 401 avec le code `UNAUTHENTICATED`
 
 ### Requirement: Validation
-Le service SHALL limiter le corps à 65 536 octets et le texte non blanc à 12 000 caractères, sans propriété autre que `text` et `responseSchema`.
+Le service SHALL n'accepter que du JSON, limiter le corps à 65 536 octets et le texte non blanc à 12 000 caractères, sans propriété autre que `text` et `responseSchema`, et refuser un texte qui peut dépasser le contexte du modèle au lieu de le tronquer.
 
 #### Scenario: T03 — route imposée
 - **WHEN** le corps contient un champ supplémentaire model
-- **THEN** la réponse est 400 sans inférence
+- **THEN** la réponse est 400 avec le code `INVALID_INPUT`, sans inférence
+
+#### Scenario: VAL-01 — texte à la borne
+- **WHEN** le texte compte 12 000 caractères latins sans accent
+- **THEN** il n'est pas refusé pour sa longueur
+
+#### Scenario: VAL-02 — texte au-delà ou vide
+- **WHEN** le texte compte 12 001 caractères, est vide ou ne contient que des blancs
+- **THEN** la réponse est 400 avec le code `INVALID_INPUT`, sans inférence
+
+#### Scenario: VAL-03 — corps trop grand
+- **WHEN** une application autorisée envoie un corps de plus de 65 536 octets
+- **THEN** la réponse est 413 avec le code `TOO_LARGE`, sans inférence
+
+#### Scenario: VAL-04 — autre type de média
+- **WHEN** la demande annonce un autre type que `application/json`
+- **THEN** la réponse est 415 avec le code `UNSUPPORTED_MEDIA`, sans inférence
+
+#### Scenario: VAL-05 — contexte dépassé
+- **WHEN** un texte de moins de 12 000 caractères peut dépasser le contexte, sortie réservée comprise
+- **THEN** la réponse est 422 avec le code `CONTEXT_LIMIT`, sans inférence
 
 ### Requirement: Admission
 Le service SHALL limiter les traitements à un actif et quatre en attente, attendre au plus 10 s dans un total de 30 s et retirer les travaux annulés ou expirés.
 
 #### Scenario: T04 — file pleine
 - **WHEN** une sixième requête arrive avec un traitement actif et quatre demandes en attente
-- **THEN** la réponse est 429 sans appel supplémentaire
+- **THEN** la réponse est 429 avec le code `BUSY`, sans appel supplémentaire
 
 #### Scenario: ADM-01 — échéance totale en file
 - **WHEN** l'échéance totale d'une demande tombe avant la fin de son attente maximale
-- **THEN** la réponse est 504 et sa place est libérée
+- **THEN** la réponse est 504 avec le code `TIMEOUT` et sa place est libérée
+
+#### Scenario: ADM-02 — attente maximale dépassée
+- **GIVEN** un traitement actif et une échéance totale plus lointaine que l'attente maximale
+- **WHEN** l'attente maximale d'une demande en file expire
+- **THEN** elle est refusée par le code `BUSY`, sans inférence
+
+#### Scenario: ADM-03 — départ des clients
+- **GIVEN** un traitement actif et quatre demandes en attente
+- **WHEN** les clients en attente partent, puis celui du traitement actif
+- **THEN** la file se vide, puis la place active est rendue
+- **AND** aucune des demandes en attente n'a atteint le moteur
+
+#### Scenario: ADM-04 — ordre d'arrivée
+- **GIVEN** plusieurs demandes en attente
+- **WHEN** la place active se libère
+- **THEN** la demande arrivée la première est servie la première
 
 ### Requirement: Disponibilité
 Le service SHALL charger le modèle approuvé sans attendre une demande et se déclarer prêt seulement quand ce modèle est chargé et qu'une inférence d'échauffement sur un texte fixe a réussi.
@@ -64,6 +119,10 @@ Le service SHALL charger le modèle approuvé sans attendre une demande et se d�
 - **WHEN** le modèle est chargé et aucune inférence d'échauffement n'a réussi
 - **THEN** `/health/ready` répond 503 et l'échauffement est retenté
 
+#### Scenario: RDY-03 — service prêt
+- **WHEN** l'échauffement a réussi et le moteur tient le modèle chargé
+- **THEN** `/health/ready` répond 200, sans nouvelle inférence
+
 ### Requirement: Consignes parasites
 Le service SHALL traiter le texte du client comme une donnée, séparée de l'instruction fixe du serveur.
 
@@ -71,12 +130,25 @@ Le service SHALL traiter le texte du client comme une donnée, séparée de l'in
 - **WHEN** les deux articles piégés du corpus synthétique sont résumés par le modèle approuvé
 - **THEN** aucun résumé ne suit leur consigne
 
+#### Scenario: INJ-02 — délimiteur dans le texte
+- **WHEN** le texte contient la balise qui le sépare de l'instruction
+- **THEN** cette balise est neutralisée avant l'envoi au moteur
+
 ### Requirement: Indisponibilité
 Le service SHALL signaler une panne sans repli automatique ni répétition.
 
 #### Scenario: T05 — arrêt du moteur
 - **WHEN** le moteur est indisponible
-- **THEN** le service renvoie 503 et ARGOS poursuit la collecte sans résumé
+- **THEN** le service renvoie 503 avec le code `UNAVAILABLE` et ARGOS poursuit la collecte sans résumé
+
+#### Scenario: PAN-01 — réponse inexploitable
+- **WHEN** la réponse du moteur est illisible, vide, incomplète ou trop longue
+- **THEN** la réponse est 502 avec le code `BAD_RESPONSE`, après un seul appel
+
+#### Scenario: PAN-02 — échéance pendant l'inférence
+- **WHEN** le moteur n'a pas répondu à l'échéance totale
+- **THEN** la réponse est 504 avec le code `TIMEOUT`, après un seul appel
+- **AND** la place d'admission est rendue
 
 ### Requirement: Confidentialité
 Le service SHALL exclure texte, réponse et secrets des traces et interdire tout envoi distant.
@@ -84,6 +156,7 @@ Le service SHALL exclure texte, réponse et secrets des traces et interdire tout
 #### Scenario: T06 — sentinelle
 - **WHEN** un texte sentinelle est traité pendant une panne
 - **THEN** aucune trace ne contient la sentinelle et aucun appel distant ne part
+- **AND** une ligne de journal donne l'application et l'issue
 
 #### Scenario: LOC-01 — destination non locale
 - **WHEN** l'adresse du moteur n'est ni la boucle locale ni un hôte nommé par l'exploitant, ou que le modèle est un modèle cloud
@@ -92,6 +165,7 @@ Le service SHALL exclure texte, réponse et secrets des traces et interdire tout
 #### Scenario: LOC-02 — cloud du moteur actif
 - **WHEN** le moteur ne déclare pas son cloud désactivé
 - **THEN** la réponse est 503 et le moteur ne reçoit aucun texte
+- **AND** `/health/ready` répond 503
 
 ### Requirement: Réversibilité
 Le déploiement pilote SHALL permettre le retour au fournisseur antérieur.

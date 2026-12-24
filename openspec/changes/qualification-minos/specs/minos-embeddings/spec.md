@@ -15,6 +15,11 @@ L'intégration MINOS SHALL refuser toute lecture et toute écriture quand la sig
 - **THEN** l'opération échoue en nommant les deux signatures
 - **AND** aucune ligne n'est écrite dans l'index initial
 
+#### Scenario: MIN-01-S1 — signature égale
+- **GIVEN** une copie de l'index qui porte la signature reçue
+- **WHEN** MINOS indexe un document
+- **THEN** ses vecteurs sont écrits dans cette copie
+
 ### Requirement: MIN-02 — Signature absente bloquante
 L'intégration MINOS SHALL refuser la bascule d'un index dont la signature n'est pas connue.
 
@@ -30,6 +35,12 @@ L'intégration MINOS MUST n'envoyer du code qu'à une destination approuvée, sa
 - **WHEN** la configuration désigne un hôte non approuvé
 - **THEN** MINOS refuse de démarrer ce fournisseur
 - **AND** aucun extrait de code n'est envoyé à cet hôte
+
+#### Scenario: MIN-03-S2 — redirection
+- **GIVEN** une destination approuvée qui répond par une redirection
+- **WHEN** MINOS demande des vecteurs
+- **THEN** la demande échoue explicitement
+- **AND** l'hôte de redirection ne reçoit rien
 
 ### Requirement: MIN-04 — Retour au fournisseur initial
 L'intégration MINOS SHALL permettre de rétablir le fournisseur et l'index initiaux par configuration seule.

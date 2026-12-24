@@ -7,7 +7,7 @@ Permet à une application autorisée d'obtenir des vecteurs calculés localement
 ## Requirements
 
 ### Requirement: VEC-01 — Lot complet et ordonné
-Le service SHALL rendre, pour un lot accepté, un vecteur par texte, dans l'ordre reçu, tous de la dimension annoncée et composés de nombres finis.
+Le service SHALL accepter un lot de 1 à 32 textes non blancs de 12 000 points de code au plus chacun, dans un corps de 262 144 octets au plus, et rendre un vecteur par texte, dans l'ordre reçu, tous de la dimension annoncée et composés de nombres finis.
 
 #### Scenario: VEC-01-S1 — lot avec doublons et accents
 - **GIVEN** un lot synthétique contenant des accents et deux textes identiques
@@ -15,14 +15,31 @@ Le service SHALL rendre, pour un lot accepté, un vecteur par texte, dans l'ordr
 - **THEN** la réponse 200 contient autant de vecteurs que de textes, dans le même ordre
 - **AND** les deux textes identiques ont le même vecteur
 
+#### Scenario: VEC-01-S2 — lot à la borne
+- **WHEN** le lot compte 32 textes, ou un texte de 12 000 points de code
+- **THEN** la réponse est 200 avec un vecteur par texte
+
+#### Scenario: VEC-01-S3 — lot au-delà ou vide
+- **WHEN** le lot est vide, compte 33 textes, un texte de 12 001 points de code ou un texte blanc
+- **THEN** la réponse est 400 avec le code `INVALID_INPUT`, sans inférence
+
+#### Scenario: VEC-01-S4 — corps trop grand
+- **WHEN** 32 textes de longueur permise dépassent ensemble 262 144 octets
+- **THEN** la réponse est 413 avec le code `TOO_LARGE`, sans inférence
+
 ### Requirement: VEC-02 — Refus d'un résultat incomplet
 Le service SHALL refuser en entier une réponse du moteur où un vecteur manque, change de dimension, contient une valeur non finie ou n'est pas de norme 1.
 
 #### Scenario: VEC-02-S1 — vecteur manquant
 - **GIVEN** un moteur simulé qui rend un vecteur de moins que demandé
 - **WHEN** le lot est soumis
-- **THEN** la réponse est 502 sans aucun vecteur
+- **THEN** la réponse est 502 avec le code `BAD_RESPONSE`, sans aucun vecteur
 - **AND** aucune nouvelle tentative n'est émise
+
+#### Scenario: VEC-02-S2 — vecteur invalide
+- **GIVEN** un moteur simulé qui rend une dimension différente, une valeur non finie ou une norme différente de 1
+- **WHEN** le lot est soumis
+- **THEN** la réponse est 502 avec le code `BAD_RESPONSE`, sans aucun vecteur
 
 ### Requirement: VEC-03 — Signature de l'espace
 Le service SHALL joindre à chaque réponse une signature qui change dès que le modèle, la dimension, la normalisation ou la préparation des entrées change, ou que le moteur passe à une version non qualifiée équivalente.
@@ -33,20 +50,37 @@ Le service SHALL joindre à chaque réponse une signature qui change dès que le
 - **THEN** la signature rendue est différente
 - **AND** le client dispose de cette signature avant d'écrire dans son index
 
+#### Scenario: VEC-03-S1 — version équivalente du moteur
+- **GIVEN** une version du moteur que l'exploitant déclare équivalente à la référence
+- **WHEN** un lot est soumis
+- **THEN** la signature est celle de la version de référence
+
+#### Scenario: VEC-03-S2 — version non qualifiée du moteur
+- **WHEN** le moteur annonce une version absente de la politique
+- **THEN** la signature porte cette version et diffère de celle de la référence
+
+#### Scenario: VEC-03-S3 — remplacement pendant la demande
+- **WHEN** le modèle ou la version du moteur change entre le début et la fin du calcul
+- **THEN** la réponse est 503 avec le code `UNAVAILABLE`, sans vecteur ni signature
+
 ### Requirement: VEC-04 — Texte trop long refusé
 Le service SHALL refuser un lot dont un texte dépasse le contexte que le moteur applique au modèle et SHALL NOT tronquer un texte en silence.
 
 #### Scenario: VEC-04-S1 — un texte trop long
 - **WHEN** un texte du lot dépasse le contexte appliqué au modèle
-- **THEN** la réponse est 422 et désigne la position du texte
+- **THEN** la réponse est 422 avec le code `CONTEXT_LIMIT` et désigne la position du premier texte trop long
 - **AND** elle ne contient ni vecteur ni extrait du texte
+
+#### Scenario: VEC-04-S2 — moteur contradictoire
+- **WHEN** le moteur refuse le lot pour sa longueur mais accepte chaque texte seul
+- **THEN** la réponse est 502 avec le code `BAD_RESPONSE`, sans position ni vecteur
 
 ### Requirement: VEC-05 — Modèle choisi par le serveur
 Le service SHALL choisir le modèle d'après l'application et l'opération, et refuser toute demande qui impose un modèle.
 
 #### Scenario: VEC-05-S1 — modèle imposé
 - **WHEN** le corps contient un champ `model`
-- **THEN** la réponse est 400 sans inférence
+- **THEN** la réponse est 400 avec le code `INVALID_INPUT`, sans inférence
 
 ### Requirement: VEC-06 — Échéance pendant la recherche de position
 Le service SHALL répondre 504, sans position, quand l'échéance de la demande tombe avant que le texte trop long soit trouvé, et SHALL NOT désigner une position qu'il n'a pas établie.
@@ -56,3 +90,45 @@ Le service SHALL répondre 504, sans position, quand l'échéance de la demande 
 - **WHEN** l'échéance tombe pendant la recherche de position
 - **THEN** la réponse est 504 avec le code `TIMEOUT`, sans `textIndex` ni vecteur
 - **AND** la place d'admission est rendue
+
+### Requirement: VEC-07 — Droit propre aux vecteurs
+Le service SHALL exiger le droit `vectors` avant tout calcul et refuser chaque lot quand l'exploitant n'a approuvé aucun modèle de vecteurs.
+
+#### Scenario: VEC-07-S1 — jeton ou droit absent
+- **WHEN** une demande porte un jeton inconnu, puis celui d'un client sans le droit `vectors`
+- **THEN** les réponses sont 401 `UNAUTHENTICATED`, puis 403 `FORBIDDEN`
+- **AND** le moteur ne reçoit aucun appel
+
+#### Scenario: VEC-07-S2 — politique vectorielle absente
+- **GIVEN** une passerelle sans modèle de vecteurs approuvé
+- **WHEN** un client autorisé soumet un lot valide
+- **THEN** la réponse est 503 avec le code `UNAVAILABLE`, sans appel au moteur
+
+### Requirement: VEC-08 — Panne du moteur sans reprise
+Le service SHALL signaler une panne du moteur pendant un lot par un code stable, sans vecteur, sans nouvelle tentative et sans envoi à un autre moteur.
+
+#### Scenario: VEC-08-S1 — moteur en erreur
+- **WHEN** le moteur répond par une erreur de serveur
+- **THEN** la réponse est 503 avec le code `UNAVAILABLE`, après un seul calcul demandé
+
+#### Scenario: VEC-08-S2 — échéance dépassée
+- **WHEN** le moteur ne répond pas avant l'échéance de la demande
+- **THEN** la réponse est 504 avec le code `TIMEOUT`, après un seul calcul demandé
+- **AND** la place d'admission est rendue
+
+#### Scenario: VEC-08-S3 — cloud du moteur actif
+- **WHEN** le moteur déclare que son cloud n'est pas désactivé
+- **THEN** la demande est refusée et le moteur ne reçoit aucun texte
+
+### Requirement: VEC-09 — Admission commune aux opérations
+Le service SHALL faire passer les lots de vecteurs par la même admission que les résumés et rendre la place d'un client qui part.
+
+#### Scenario: VEC-09-S1 — place occupée
+- **GIVEN** une autre demande qui garde la place active
+- **WHEN** l'attente maximale d'un lot expire
+- **THEN** la réponse est 429 avec le code `BUSY`, sans appel au moteur
+
+#### Scenario: VEC-09-S2 — départ du client
+- **WHEN** le client part pendant le calcul de son lot
+- **THEN** la place est rendue sans attendre la réponse du moteur
+- **AND** le journal porte l'issue `CANCELLED`, sans aucun texte

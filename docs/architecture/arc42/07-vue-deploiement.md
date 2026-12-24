@@ -1,8 +1,10 @@
 # 7. Vue de déploiement
 
-> **Version** : 1.6.2  
-> **LastUpdate** : 2026-12-23  
+> **Version** : 1.7.0  
+> **LastUpdate** : 2026-12-24  
 > **But** : Décrire les nœuds, les zones réseau et la façon de déployer et de revenir en arrière.
+
+Secret, volumes, démarrage et limites du profil Compose sont détaillés dans les [vues du déploiement](../diagrams/gateway-deployment.md).
 
 ## 7.1 Environnements
 

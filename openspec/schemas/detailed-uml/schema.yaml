@@ -65,8 +65,9 @@ artifacts:
 
       MODIFIED : copier le bloc entier depuis
       `<planningHome.root>/openspec/specs/<capability-path>/spec.md` (racine donnée par
-      `openspec instructions ... --json`), titre identique, puis le modifier. Ajouter un
-      comportement sans changer l'existant relève d'ADDED.
+      `openspec instructions ... --json`), titre identique, puis le modifier. Un cas
+      ajouté à un comportement déjà décrit relève de MODIFIED ; ADDED est réservé à un
+      comportement qu'aucune exigence ne décrit.
 
       La synchronisation ne conserve que `## Purpose` et les blocs d'exigences : aucune autre
       section, aucun diagramme dans un delta. Écrire les chemins depuis la racine du dépôt, en
@@ -79,19 +80,26 @@ artifacts:
     description: Conception - composants, alternatives, flux, contrats, sécurité, retour arrière, diagrammes et ADR liés
     template: design.md
     instruction: |
-      Rédiger en français comment réaliser le changement. design.md est toujours produit ; un
-      changement documentaire ou d'outillage peut se réduire à Context, Decisions et
-      Vérification, les autres sections portant « Non applicable : <raison> ».
+      Rédiger en français comment réaliser le changement. design.md est toujours produit, sous
+      l'un de deux profils nommés en tête :
+      - `complet` dès qu'un comportement exécutable change, outillage compris : chaque section
+        est traitée ou porte « Non applicable : <fait> » ;
+      - `court` sinon (prose, liens, états publiés) : Context, Decisions et Vérification ; les
+        autres sections portent « Non applicable : <raison> » et les squelettes sont supprimés.
 
       - Renvoyer à la proposition et aux specs sans les recopier. Citer une exigence par son
         identifiant.
       - Decisions : choix, alternatives écartées et raison. Une décision structurante
         (contrat public, destination des données, pile, inversion coûteuse) renvoie à un ADR
         de `docs/architecture/adr/` ; son statut proposé est rappelé.
-      - Diagrammes Mermaid seulement s'ils éclairent une décision : sequenceDiagram (flux et
-        erreurs), stateDiagram-v2 (cycle de vie), classDiagram (ports), flowchart (frontières,
-        qui n'est pas de l'UML). Titre sous forme de question, portée existante ou cible,
-        explication, exigences illustrées, quinze nœuds au plus.
+      - Vues du changement : au profil complet, remplir le tableau, une ligne par vue exigée par
+        les règles du projet, dessinée ou « Non applicable : <fait> ». Types Mermaid :
+        sequenceDiagram (flux et erreurs), stateDiagram-v2 (cycle de vie) et classDiagram (ports
+        et domaine) sont de l'UML ; C4Context, C4Component et C4Deployment portent la structure ;
+        flowchart sert aux activités, cas d'utilisation et paquets, adaptation à écrire dans la
+        ligne « Type ». Titre sous forme de question, portée existante ou cible, explication,
+        exigences illustrées, quinze nœuds au plus. Remplacer chaque nom « Exemple » du modèle
+        par un nom réel, ou supprimer le bloc.
       - Objectif de performance : avec sa source, sinon stratégie de mesure et [Question].
       - Open Questions : seulement ce qui ne change ni les specs, ni l'approche, ni les tâches.
 

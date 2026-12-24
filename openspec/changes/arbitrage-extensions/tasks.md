@@ -3,6 +3,7 @@
 ## 1. Préalable
 
 - [ ] 1.1 H-18 — Livrer H-13 et H-14. Preuve : tâches closes de `qualification-minos` et `qualification-jarvis`
+- [ ] 1.2 H-18 — **(manuelle, propriétaire)** Accepter un nouvel ADR qui ouvre M3. Preuve : statut et date dans `docs/architecture/adr/`
 
 ## 2. Évaluations
 
@@ -16,9 +17,10 @@
 
 ## 4. Clôture
 
-- [ ] 4.1 Mettre à jour `docs/project/TRACEABILITY.md`. Fin : chaque exigence a une ligne, les preuves manquantes sont nommées. Preuve : `verify --only=traceability`
-- [ ] 4.2 Reporter les informations durables du design dans `docs/etude/integration.md`. Preuve : page mise à jour
-- [ ] 4.3 Exécuter `scripts/foundation/verify`. Fin : sortie 0
+- [ ] 4.1 H-18 — Mettre à jour `docs/project/TRACEABILITY.md`. Fin : aucune ligne ajoutée, ce changement n'a pas d'exigence. Preuve : `verify --only=traceability`
+- [ ] 4.2 H-18 — Reporter les informations durables du design dans `docs/etude/integration.md`. Preuve : page mise à jour
+- [ ] 4.3 H-18 — Reporter chaque ligne de « Vues du changement » à sa destination : `docs/etude/integration.md`. Fin : version et date de chaque en-tête arc42 incrémentées. Preuve : `verify --only=mermaid,links`
+- [ ] 4.4 H-18 — Exécuter `scripts/foundation/verify`. Fin : sortie 0
 
 ## Workflow follow-up
 

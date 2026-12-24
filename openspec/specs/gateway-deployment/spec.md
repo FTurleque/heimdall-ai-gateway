@@ -39,3 +39,7 @@ Le profil Compose SHALL borner la mémoire et le nombre de processus de chaque c
 - **WHEN** l'exploitant inspecte chaque conteneur
 - **THEN** chacun annonce une limite de mémoire et une limite de processus non nulles
 - **AND** le résumé de référence T01 réussit sous ces limites
+
+#### Scenario: DPL-03-S2 — limite absente ou non relevée
+- **WHEN** la recette relève un conteneur sans limite, puis un conteneur dont un relevé manque
+- **THEN** elle publie « échoué » pour le premier et « indéterminé » pour le second
