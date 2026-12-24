@@ -46,6 +46,7 @@ const DOCKERFILE = 'prototypes/quarkus-gateway/Dockerfile';
 const COMPOSE = 'prototypes/quarkus-gateway/deploiement/compose.yaml';
 const PROPERTIES = 'prototypes/quarkus-gateway/src/main/resources/application.properties';
 const OPERATIONS = 'docs/etude/exploitation.md';
+const MAX_WAIT_MISSING = /- HEIMDALL_MAX_WAIT \(heimdall\.admission\.max-wait\) : absente de la section/;
 
 /**
  * [name, check, file, change, message]: the change receives the text and returns the defective one; null deletes the file.
@@ -74,8 +75,12 @@ const CASES = [
   ['directive de syntaxe flottante', 'images', DOCKERFILE, (text) => `# syntax = docker/dockerfile:1\n${text}`, /image docker\/dockerfile:1 /],
   ['Dockerfile en ligne', 'images', COMPOSE, replace('    dockerfile: Dockerfile\n', '    dockerfile_inline: "FROM alpine:latest"\n'), /Dockerfile en ligne non contrôlé/],
   ['autre fichier Compose', 'images', 'deploiement/docker-compose-prod.yml', () => 'services:\n  essai:\n    image: alpine:latest\n', /docker-compose-prod\.yml : image alpine:latest/],
-  ['variable retirée de la page', 'configuration', OPERATIONS, replace(/^\| `HEIMDALL_MAX_WAIT`.*\n/m, ''), /- HEIMDALL_MAX_WAIT : absente de la section/],
-  ['variable de la page inconnue du fichier', 'configuration', OPERATIONS, replace(/^(\| `HEIMDALL_PORT`.*\n)/m, '$1| `HEIMDALL_FICTIVE` | `heimdall.fictive` | — | — |\n'), /- HEIMDALL_FICTIVE : inconnue de /],
+  ['variable retirée de la page', 'configuration', OPERATIONS, replace(/^\| `HEIMDALL_MAX_WAIT`.*\n/m, ''), MAX_WAIT_MISSING],
+  ['variable en commentaire HTML', 'configuration', OPERATIONS, replace(/^(\| `HEIMDALL_MAX_WAIT`.*)$/m, '<!--\n$1\n-->'), MAX_WAIT_MISSING],
+  ['variable dans un bloc de code', 'configuration', OPERATIONS, replace(/^(\| `HEIMDALL_MAX_WAIT`.*)$/m, '```text\n$1\n```'), MAX_WAIT_MISSING],
+  ['clé fausse', 'configuration', OPERATIONS, replace('| `HEIMDALL_MAX_WAIT` | `heimdall.admission.max-wait` |', '| `HEIMDALL_MAX_WAIT` | `heimdall.admission.max-total` |'), MAX_WAIT_MISSING],
+  ['variable de la page inconnue du fichier', 'configuration', OPERATIONS, replace(/^(\| `HEIMDALL_PORT`.*\n)/m, '$1| `HEIMDALL_FICTIVE` | `heimdall.fictive` | — | — |\n'), /- HEIMDALL_FICTIVE \(heimdall\.fictive\) : inconnue de /],
+  ['variable seulement dans une ligne commentée du fichier', 'configuration', PROPERTIES, replace(/^heimdall\.admission\.max-wait=/m, '# $&'), /- HEIMDALL_MAX_WAIT \(heimdall\.admission\.max-wait\) : inconnue de /],
   ['aucune variable relevée', 'configuration', PROPERTIES, (text) => text.replaceAll('${HEIMDALL_', '${AUTRE_'), /- aucune variable HEIMDALL_\* relevée dans /],
   ['chemin personnel publié', 'privacy', 'docs/project/STATUS.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
   ['chemin personnel dans un skill', 'privacy', '.claude/skills/heimdall-verification/SKILL.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],

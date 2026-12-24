@@ -91,7 +91,7 @@ flowchart TD
 
 ## Variables documentées
 
-`verify --only=configuration` compare les variables `HEIMDALL_*` qu'appelle [`application.properties`](../../prototypes/quarkus-gateway/src/main/resources/application.properties) à celles du tableau « [Variables de la passerelle](../etude/exploitation.md#variables-de-la-passerelle) ». Une variable présente d'un seul côté est nommée et fait échouer le contrôle. Il ne compare ni les défauts ni les effets. Les variables des clients et du Compose, absentes du fichier de propriétés, ont leurs propres sections, hors de la comparaison.
+`verify --only=configuration` compare les couples variable `HEIMDALL_*` et clé d'[`application.properties`](../../prototypes/quarkus-gateway/src/main/resources/application.properties) à ceux du tableau « [Variables de la passerelle](../etude/exploitation.md#variables-de-la-passerelle) ». Un couple présent d'un seul côté est nommé et fait échouer le contrôle. Une ligne commentée du fichier, une ligne du tableau en commentaire HTML ou dans un bloc de code ne comptent pas. Il ne compare ni les défauts ni les effets. Les variables des clients et du Compose, absentes du fichier de propriétés, ont leurs propres sections, hors de la comparaison.
 
 **Type** : `C4Component` · **Portée** : sources de la référence de configuration et leur contrôle
 
@@ -103,28 +103,28 @@ C4Component
 
     Container_Boundary(depot, "Dépôt") {
         Component(proprietes, "application.properties", "Quarkus", "Clés, variables HEIMDALL_* et défauts")
-        Component(gatewayConfig, "GatewayConfig", "Java", "Clés lues au démarrage")
+        Component(gatewayConfig, "GatewayConfig", "Java", "Déclare les clés heimdall.* et leurs types")
         Component(exploitation, "exploitation.md", "Markdown", "Clé, variable, défaut et effet")
-        Component(couverture, "Contrôle configuration", "Node.js", "Compare les deux listes de variables")
+        Component(couverture, "Contrôle configuration", "Node.js", "Compare les deux listes de couples variable et clé")
     }
 
-    Rel(gatewayConfig, proprietes, "Lit")
-    Rel(couverture, proprietes, "Relève les variables")
-    Rel(couverture, exploitation, "Relève les variables")
+    Rel(proprietes, gatewayConfig, "Fournit les valeurs, lues par Quarkus")
+    Rel(couverture, proprietes, "Relève les couples variable et clé")
+    Rel(couverture, exploitation, "Relève les couples variable et clé")
     Rel(exploitant, exploitation, "Consulte")
 
     UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
 ```
 
-**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : les variables, du relevé au verdict
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : les couples variable et clé, du relevé au verdict
 
 ```mermaid
 flowchart TD
-    debut(["Relever les variables HEIMDALL_*"]) --> vide{"Liste vide ?"}
+    debut(["Relever les couples variable et clé,<br/>hors commentaires et blocs de code"]) --> vide{"Liste vide ?"}
     vide -->|Oui| echec(["Échec : le relevé ne lit rien"])
-    vide -->|Non| manque{"Variable absente de la page ?"}
-    manque -->|Oui| nomme(["Échec, variable nommée"])
-    manque -->|Non| surplus{"Variable de la page<br/>inconnue du fichier ?"}
+    vide -->|Non| manque{"Couple absent de la page ?"}
+    manque -->|Oui| nomme(["Échec, couple nommé"])
+    manque -->|Non| surplus{"Couple de la page<br/>inconnu du fichier ?"}
     surplus -->|Oui| nomme
     surplus -->|Non| conforme(["Conforme"])
 ```
