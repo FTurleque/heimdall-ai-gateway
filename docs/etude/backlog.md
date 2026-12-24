@@ -63,7 +63,7 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-24 | [mutualiser-banc](../../openspec/changes/archive/2026-12-23-mutualiser-banc/tasks.md) | Terminé et archivé le 23 décembre 2026 ; [rapport](../benchmarks/h24/rapport.md) |
 | H-25 | [borner-passerelle](../../openspec/changes/archive/2026-12-23-borner-passerelle/tasks.md) | Terminé le 23 décembre 2026 : [ARCH-007](../architecture/adr/ARCH-007-passerelle-a-deux-operations.md) accepté, réception factorisée et bornée ([mesures](../benchmarks/h25/rapport.md)) |
 | H-26 | [aligner-etat-projet](../../openspec/changes/archive/2026-12-24-aligner-etat-projet/tasks.md) | Terminé et archivé le 24 décembre 2026 |
-| H-27 | [completer-references](../../openspec/changes/completer-references/tasks.md) | Après H-23, H-25 et H-26 |
+| H-27 | [completer-references](../../openspec/changes/archive/2026-12-24-completer-references/tasks.md) | Terminé et archivé le 24 décembre 2026 : [GEN-002](../architecture/adr/GEN-002-registre-unique-et-gabarits.md) accepté |
 | H-28 | [suivre-controles-planifies](../../openspec/changes/archive/2026-12-23-suivre-controles-planifies/tasks.md) | Terminé et archivé le 23 décembre 2026 |
 | H-29 | [requalifier-compose](../../openspec/changes/archive/2026-12-23-requalifier-compose/tasks.md) | Terminé et archivé le 23 décembre 2026 ; [rapport](../benchmarks/h29/rapport.md) |
 

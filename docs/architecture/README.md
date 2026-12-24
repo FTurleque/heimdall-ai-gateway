@@ -1,6 +1,6 @@
 # Architecture — HEIMDALL
 
-> **Version** : 1.1.0  
+> **Version** : 1.2.0  
 > **LastUpdate** : 2026-12-24  
 > **But** : Servir de point d'entrée à la documentation d'architecture arc42 de HEIMDALL.
 
@@ -32,4 +32,13 @@ Toute évolution d'architecture met à jour ce dossier dans le même changement 
 
 ## Rendu des diagrammes
 
-Mermaid classe les diagrammes `C4*` comme expérimentaux. Les cinq vues C4 d'arc42 ont été affichées le 2026-12-13 avec Mermaid 12.4.1 sur un écran de 1920 pixels : tous les éléments et libellés sont présents. Sur un écran étroit, Mermaid empile les blocs en une colonne. Le rendu des vues de `diagrams/` n'est pas constaté : seule leur syntaxe est contrôlée. Le rendu dans GitHub reste à constater à la première publication.
+Mermaid classe les diagrammes `C4*` comme expérimentaux. Constat du 24 décembre 2026 dans GitHub, sur `main` au commit `4da72b3`, dans une fenêtre de 1920 pixels : les sept vues C4 s'affichent sans erreur.
+
+| Chapitre | Vues lues | Constat |
+| --- | --- | --- |
+| [03](arc42/03-contexte-perimetre.md) | Contexte | Lisible ; en thème sombre, les libellés des relations sont peu contrastés |
+| [05](arc42/05-vue-blocs.md) | Conteneurs | Lisible |
+| [05](arc42/05-vue-blocs.md) | Composants : réception, résumés, vecteurs | Des libellés de relations se chevauchent ou recouvrent des blocs, surtout pour les résumés et les vecteurs |
+| [07](arc42/07-vue-deploiement.md) | Déploiement : Windows natif, Docker Compose | Lisible |
+
+Seule la vue de contexte est lue en thème sombre. Sur un écran étroit, Mermaid empile les blocs en une colonne. Le rendu des vues de `diagrams/` n'est pas constaté : seule leur syntaxe est contrôlée.

@@ -62,8 +62,8 @@ Un ADR est requis dès qu'un choix remplit **au moins un** de ces critères :
 Emplacement : `docs/architecture/adr/<PRÉFIXE>-<NNN>-<slug>.md` (par exemple
 `ARCH-001-hexagonal-architecture.md`), au format Archgate : front matter `id`, `title`, `domain`,
 `rules`, `files`, et le statut en tête de la section `Decision`. Ce dossier est aussi le registre
-Archgate (`paths.adrs` dans `.archgate/config.json`) : il ne contient que des ADR et leurs
-fichiers `.rules.ts`, jamais d'index ni de gabarit.
+Archgate (`paths.adrs` dans `.archgate/config.json`) : il ne contient que des ADR, leurs
+fichiers `.rules.ts` et le dossier `gabarit/`, réservé aux gabarits d'ADR ; jamais d'index.
 
 Contenu obligatoire : titre · statut · date · contexte · critères · options · décision ·
 conséquences positives, négatives **et** neutres · méthode de validation · liens.
