@@ -1,36 +1,37 @@
 # 11. Risques et dette technique
 
-> **Version** : 1.7.0  
-> **LastUpdate** : 2026-12-23  
+> **Version** : 1.8.0  
+> **LastUpdate** : 2026-12-24  
 > **But** : Prioriser les risques d'architecture et la dette technique assumée.
 
-Signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux sont des estimations à valider par le propriétaire.
+États et preuves, signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux sont des estimations à valider par le propriétaire.
 
 ## 11.1 Risques, par exposition
 
-| ID | Risque | Probabilité | Impact | Exposition | Propriétaire | Échéance |
-| --- | --- | --- | --- | --- | --- | --- |
-| [R-01](../risks/register.md#r-01) | Service inutile : Ollama direct suffit | Moyenne | Élevé | Élevée | Propriétaire | H-10 |
-| [R-02](../risks/register.md#r-02) | Mémoire insuffisante sur 24 Go | Moyenne | Élevé | Élevée | Exploitant | H-10 |
-| [R-11](../risks/register.md#r-11) | Mise à jour d'Ollama qui change l'espace vectoriel | Moyenne | Élevé | Élevée | Exploitant | M2 |
-| [R-08](../risks/register.md#r-08) | Consigne parasite suivie par le modèle | Moyenne | Moyen | Moyenne | Développeur | H-10 |
-| [R-10](../risks/register.md#r-10) | Mémoire graphique retenue par la passerelle | Moyenne | Moyen | Moyenne | Exploitant | H-10 |
-| [R-03](../risks/register.md#r-03) | Indisponibilité centrale | Moyenne | Moyen | Moyenne | Responsable de l'application | H-08 |
-| [R-04](../risks/register.md#r-04) | Régression du moteur ou d'un produit amont | Moyenne | Moyen | Moyenne | Développeur | H-07 |
-| [R-05](../risks/register.md#r-05) | Données envoyées hors du poste | Faible | Élevé | Moyenne | Exploitant | H-10 |
-| [R-06](../risks/register.md#r-06) | Famine des petits clients | Moyenne | Moyen | Moyenne | Développeur | M2 |
-| [R-07](../risks/register.md#r-07) | Attente maximale trop courte | Faible | Moyen | Faible | Développeur | H-10 |
-| [R-12](../risks/register.md#r-12) | Profil `EMBEDDED` jamais prêt : `num_predict` trop court pour le préchauffage | Faible | Moyen | Faible | Exploitant | Premier profil `EMBEDDED` mis en service |
-| [R-13](../risks/register.md#r-13) | Failles connues d'`orjson` dans le candidat LiteLLM du banc, accepté | Faible | Moyen | Faible | Propriétaire | Prochain usage de LiteLLM, au plus tard le 31 mars 2027 |
-| [R-14](../risks/register.md#r-14) | Débit non limité, accepté en boucle locale | Faible | Moyen | Faible | Propriétaire | Première écoute hors de la boucle locale |
-| [R-09](../risks/register.md#r-09) | Premier chargement plus long que l'échéance | Moyenne | Moyen | Moyen | Exploitant | Prochaine mise en service sous Compose |
+| ID | Risque | État | Probabilité | Impact | Exposition | Propriétaire | Échéance |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [R-01](../risks/register.md#r-01) | Service inutile : Ollama direct suffit | Accepté | Moyenne | Élevé | Élevée | Propriétaire | Acceptation de l'ADR qui ouvre H-11 et nomme le besoin démontré |
+| [R-02](../risks/register.md#r-02) | Mémoire insuffisante sur 24 Go | Ouvert | Moyenne | Élevé | Élevée | Exploitant | Premier essai sur un poste de 24 Go |
+| [R-11](../risks/register.md#r-11) | Mise à jour d'Ollama qui change l'espace vectoriel | Ouvert | Moyenne | Élevé | Élevée | Exploitant | Qualification de la version déployée, H-13 |
+| [R-08](../risks/register.md#r-08) | Consigne parasite suivie par le modèle | Ouvert | Moyenne | Moyen | Moyenne | Développeur | Prochain changement de modèle ou de prompt |
+| [R-10](../risks/register.md#r-10) | Mémoire graphique retenue par la passerelle | Ouvert | Moyenne | Moyen | Moyenne | Exploitant | Première mise en service sur un GPU partagé |
+| [R-03](../risks/register.md#r-03) | Indisponibilité centrale | Clos | Moyenne | Moyen | Moyenne | Responsable de l'application | — |
+| [R-04](../risks/register.md#r-04) | Régression du moteur ou d'un produit amont | Ouvert | Moyenne | Moyen | Moyenne | Développeur | Prochaine montée de version d'Ollama ou de Quarkus |
+| [R-05](../risks/register.md#r-05) | Données envoyées hors du poste | Ouvert | Faible | Élevé | Moyenne | Exploitant | Première mise en service, avec l'essai de [D-05](../risks/register.md#d-05) |
+| [R-06](../risks/register.md#r-06) | Famine des petits clients | Ouvert | Moyenne | Moyen | Moyenne | Développeur | H-11 |
+| [R-07](../risks/register.md#r-07) | Attente maximale trop courte | Ouvert | Faible | Moyen | Faible | Développeur | Mesure de charge mixte de H-11 |
+| [R-12](../risks/register.md#r-12) | Profil `EMBEDDED` jamais prêt : `num_predict` trop court pour le préchauffage | Ouvert | Faible | Moyen | Faible | Exploitant | Premier profil `EMBEDDED` mis en service |
+| [R-13](../risks/register.md#r-13) | Failles connues d'`orjson` dans le candidat LiteLLM du banc | Accepté | Faible | Moyen | Faible | Propriétaire | Prochain usage de LiteLLM, au plus tard le 31 mars 2027 |
+| [R-14](../risks/register.md#r-14) | Débit non limité en boucle locale | Accepté | Faible | Moyen | Faible | Propriétaire | Première écoute hors de la boucle locale |
+| [R-09](../risks/register.md#r-09) | Premier chargement plus long que l'échéance | Ouvert | Moyenne | Moyen | Moyen | Exploitant | Prochaine mise en service sous Compose |
 
 ## 11.2 Dette technique
 
-| ID | Dette | Propriétaire | Échéance |
-| --- | --- | --- | --- |
-| [D-01](../risks/register.md#d-01) | Mesures faites sur un poste de 48 Go | Exploitant | H-10 |
-| [D-02](../risks/register.md#d-02) | Inventions critiques non détectées automatiquement | Propriétaire | H-10 |
-| [D-03](../risks/register.md#d-03) | Contrôles non exécutés en CI | Développeur | H-09 |
-| [D-05](../risks/register.md#d-05) | Sortie réseau du profil Compose non éprouvée par un essai | Exploitant | Première mise en service |
-| [D-06](../risks/register.md#d-06) | 413 sans corps JSON, parfois perdue, pour un envoi fragmenté de plus de 262 144 octets | Développeur | H-10 |
+| ID | Dette | État | Propriétaire | Échéance |
+| --- | --- | --- | --- | --- |
+| [D-01](../risks/register.md#d-01) | Mesures faites sur un poste de 48 Go | Ouvert | Exploitant | Premier essai sur un poste de 24 Go |
+| [D-02](../risks/register.md#d-02) | Inventions critiques non détectées automatiquement | Accepté | Propriétaire | Prochain changement de modèle ou de prompt |
+| [D-03](../risks/register.md#d-03) | Contrôles non exécutés en CI | Clos | Développeur | — |
+| [D-04](../risks/register.md#d-04) | Numéro vacant : sonde qui vérifie la présence du modèle, pas son chargement | Clos | — | — |
+| [D-05](../risks/register.md#d-05) | Sortie réseau du profil Compose non éprouvée par un essai | Ouvert | Exploitant | Première mise en service |
+| [D-06](../risks/register.md#d-06) | 413 sans corps JSON, parfois perdue, pour un envoi fragmenté de plus de 262 144 octets | Accepté | Développeur | Premier client qui envoie des corps fragmentés de plus de 262 144 octets |

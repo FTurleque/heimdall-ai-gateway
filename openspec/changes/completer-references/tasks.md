@@ -18,7 +18,7 @@
 
 - [ ] 3.1 H-27 — Réécrire `.archgate/lint/README.md` en français, sans fichier absent (AUD-DOC-14). Preuve : page mise à jour
 - [ ] 3.2 H-27 — Dire dans `.claude/README.md` que `agent-memory/archgate-developer/` appartient à l'agent du plugin Archgate (AUD-DOC-14). Preuve : page mise à jour
-- [ ] 3.3 H-27 — **(manuelle)** Constater le rendu des cinq vues C4 sur GitHub et dater le constat dans `docs/architecture/README.md` (AUD-DOC-14). Preuve : page mise à jour
+- [ ] 3.3 H-27 — **(manuelle)** Constater le rendu des vues C4 des chapitres arc42 03, 05 et 07 sur GitHub et dater le constat dans `docs/architecture/README.md` (AUD-DOC-14). Preuve : page mise à jour
 
 ## 4. Clôture
 

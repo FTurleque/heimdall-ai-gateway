@@ -16,7 +16,7 @@ context: |
   stocke rien et n'appelle aucun service distant.
 
   Mainteneur unique : à chaque arbitrage, la question est « une seule personne peut-elle construire ET
-  exploiter ça ? ». L'utilité de la passerelle face à un Ollama direct reste un risque ouvert (R-01) :
+  exploiter ça ? ». L'utilité de la passerelle face à un Ollama direct est un risque accepté (R-01) :
   tout ajout dit quelle application en a besoin.
 
   Socle : Java 21 et Quarkus, un module Maven et cinq paquets (ARCH-007) ; banc de mesure et outillage

@@ -1,6 +1,6 @@
 # Vues — vecteurs locaux
 
-> **Version** : 1.0.0  
+> **Version** : 1.0.1  
 > **LastUpdate** : 2026-12-24  
 > **But** : Détailler, en UML, le calcul d'un lot de vecteurs et la signature de son espace.
 
@@ -9,7 +9,7 @@ Capacité : [`local-embeddings`](../../../openspec/specs/local-embeddings/spec.m
 | Vue | Où |
 | --- | --- |
 | Composants (C4) | [Chapitre 5, vecteurs](../arc42/05-vue-blocs.md#vecteurs) |
-| Séquence avec refus | [Chapitre 6.6](../arc42/06-vue-execution.md#66-calculer-des-vecteurs-réalisé-sur-moteur-simulé) |
+| Séquence avec refus | [Chapitre 6.6](../arc42/06-vue-execution.md#66-calculer-des-vecteurs) |
 | Classes | [Classes d'un lot signé](#classes-dun-lot-signé) |
 | Activité | [Activité : jugement d'un lot](#activité--jugement-dun-lot), [Activité : comparaison de deux espaces](#activité--comparaison-de-deux-espaces) |
 | Cas d'utilisation | [Cas d'utilisation](#cas-dutilisation) |

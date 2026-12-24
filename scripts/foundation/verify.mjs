@@ -15,10 +15,17 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const exists = (file) => fs.existsSync(path.join(ROOT, file));
 const ensure = (problems, condition, message) => { if (!condition) problems.push(message); };
 
+/** Files of the assistants. worktrees/ is never entered: it holds copies of the repository, with their dependencies. */
+function assistantFiles() {
+  if (!exists('.claude')) return [];
+  return fs.readdirSync(path.join(ROOT, '.claude'), { withFileTypes: true }).filter((entry) => entry.name !== 'worktrees')
+    .flatMap((entry) => (entry.isDirectory() ? walk(ROOT, `.claude/${entry.name}`) : [`.claude/${entry.name}`]));
+}
+
 /** Markdown written by hand or by the project: caches and build output are excluded. */
 function documents() {
   const top = fs.readdirSync(ROOT).filter((name) => name.endsWith('.md'));
-  const nested = ['docs', 'openspec', 'prototypes', 'benchmarks', '.github', '.archgate'].flatMap((directory) => walk(ROOT, directory))
+  const nested = ['docs', 'openspec', 'prototypes', 'benchmarks', '.github', '.archgate'].flatMap((directory) => walk(ROOT, directory)).concat(assistantFiles())
     .filter((file) => file.endsWith('.md') && !/(^|\/)(node_modules|target|work)\//.test(file));
   return [...top, ...nested].sort((left, right) => left.localeCompare(right));
 }
