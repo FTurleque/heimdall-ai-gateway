@@ -9,10 +9,10 @@
 
 ## 2. Références d'usage
 
-- [x] 2.1 H-27 — Écrire la référence de configuration dans `docs/etude/exploitation.md` : clés, variables, défauts, fichier des clients, renvoi au contrat pour les codes d'erreur (AUD-DOC-12). Preuve : relecture d'un démarrage suivi pas à pas → [référence](../../../docs/etude/exploitation.md#référence-de-configuration) ; 17 démarrages de la passerelle sans moteur le 24 décembre 2026 (sources de configuration, refus au démarrage), les autres effets relus dans le code
+- [x] 2.1 H-27 — Écrire la référence de configuration dans `docs/etude/exploitation.md` : clés, variables, défauts, fichier des clients, renvoi au contrat pour les codes d'erreur (AUD-DOC-12). Preuve : relecture d'un démarrage suivi pas à pas → [référence](../../../docs/etude/exploitation.md#référence-de-configuration) ; [relevé des démarrages](#relevé-des-démarrages), avec ce qui reste non prouvé
 - [x] 2.2 H-27 — Renommer `docs/benchmarks/README.md` « Banc de mesure », y décrire les scripts de `m2/`, et corriger le libellé du guide du développeur (AUD-DOC-13). Preuve : `verify --only=links` → [banc de mesure](../../../docs/benchmarks/README.md#comparer-et-essayer-les-vecteurs-m2), [guide du développeur](../../../docs/developer/README.md)
 - [x] 2.3 H-27 — Retirer la plage de numéros des quatre libellés du backlog (AUD-DOC-11). Preuve : aucune occurrence de « H-01 à H-18 » → aucune occurrence hors de ce changement, qui cite le constat
-- [x] 2.4 H-27 — Ajouter le test de couverture des variables `HEIMDALL_*` (AUD-DOC-12). Parties : Contrôles et CI, Assemblage et configuration. Dépend de : 2.1. Fin : une variable retirée de la page le fait échouer, une liste vide aussi. Preuve : test et son défaut volontaire → contrôle `configuration` de [verify.mjs](../../../scripts/foundation/verify.mjs) et trois défauts volontaires dans [negative.test.mjs](../../../scripts/foundation/tests/negative.test.mjs)
+- [x] 2.4 H-27 — Ajouter le test de couverture des variables `HEIMDALL_*` (AUD-DOC-12). Parties : Contrôles et CI, Assemblage et configuration. Dépend de : 2.1. Fin : une variable retirée de la page le fait échouer, une liste vide aussi. Preuve : test et son défaut volontaire → contrôle `configuration` de [verify.mjs](../../../scripts/foundation/verify.mjs) et sept défauts volontaires dans [negative.test.mjs](../../../scripts/foundation/tests/negative.test.mjs)
 
 ## 3. Outillage
 
@@ -24,6 +24,34 @@
 
 - [ ] 4.1 H-27 — Reporter chaque ligne de « Vues du changement » à sa destination : `docs/developer/controles.md` et `docs/developer/archgate.md`. Preuve : `verify --only=mermaid,links`
 - [x] 4.2 H-27 — Exécuter `scripts/foundation/verify`. Fin : sortie 0 → `node scripts/foundation/verify.mjs`, sortie 0, 13 contrôles, sous Windows le 24 décembre 2026
+
+## Relevé des démarrages
+
+Tâche 2.1, 24 décembre 2026, Windows 10, JDK 21.0.13.1, jar construit par `mvn verify`. L'adresse du moteur est un port de boucle locale fermé. Une valeur refusée au démarrage, ou un autre port, montre la source retenue ; chaque couple est essayé dans les deux sens.
+
+| Variable | Valeur distinctive | Fichier de `QUARKUS_CONFIG_LOCATIONS` et variable | `config/application.properties` et variable |
+| --- | --- | --- | --- |
+| `HEIMDALL_PORT` | 18096 au lieu de 18095, port d'écoute du journal | fichier | fichier |
+| `HEIMDALL_ENGINE_URL` | hôte non autorisé, refusé | fichier | variable |
+| `HEIMDALL_ENGINE_MODEL` | `essai:cloud`, refusé | fichier | variable |
+| `HEIMDALL_ENGINE_INSTRUCTION` | vide avec un modèle de base, refusée | fichier | variable |
+| `HEIMDALL_MAX_WAIT` | `invalide`, refusée | fichier | fichier |
+| `HEIMDALL_MAX_TOTAL` | `6M`, refusée | fichier | fichier |
+
+| Autre essai | Résultat |
+| --- | --- |
+| Profil `EMBEDDED` (`embedded.yaml` des tests), consigne par défaut | refusé |
+| Même profil, `heimdall.engine.instruction=` dans l'un ou l'autre fichier | démarre |
+| `$env:X = ""` sous Windows PowerShell 5.1 | variable supprimée |
+| `QUARKUS_CONFIG_LOCATIONS` : chemin relatif, ou `file:///` | fichier lu |
+| `QUARKUS_CONFIG_LOCATIONS` : chemin Windows avec lettre de lecteur | refusé, `Scheme … not supported` |
+| `QUARKUS_CONFIG_LOCATIONS` : fichier absent | démarre, sans message |
+| Jeton en double, jeton vide | refusés |
+| `HEIMDALL_MAX_TOTAL=5M` ; `heimdall.admission.body-timeout` à `15S` | refusés |
+| Hôte du moteur listé dans `heimdall.engine.allowed-hosts` | démarre |
+| `heimdall.vectors.model` sans `reference-version` | refusé |
+
+Non prouvé par ces essais : tout effet pendant une demande (codes, délais, graine, durée de garde du modèle), relu dans le code seulement ; les variables du Compose, relues dans `compose.yaml` ; Linux ; un démarrage avec moteur.
 
 ## Workflow follow-up
 

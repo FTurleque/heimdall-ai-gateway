@@ -33,7 +33,8 @@ function documents() {
   return [...top, ...nested].sort((left, right) => left.localeCompare(right));
 }
 
-const withoutCode = (text) => text.replace(/^(```|~~~)[\s\S]*?^\1[ \t]*$/gm, '').replace(/`[^`\n]*`/g, '');
+const withoutBlocks = (text) => text.replace(/^(```|~~~)[\s\S]*?^\1[ \t]*$/gm, '');
+const withoutCode = (text) => withoutBlocks(text).replace(/`[^`\n]*`/g, '');
 const slug = (heading) => heading.toLowerCase().replace(/[`*]|\[|\]\([^)]*\)/g, '').replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '').trim().replace(/\s/g, '-');
 
 /** A full version and a digest: a variable, a floating tag or a missing digest is refused. */
@@ -240,15 +241,18 @@ const checks = {
   },
 
   async configuration(problems) {
-    const settings = read(PROPERTIES).split(/\r?\n/).filter((line) => !/^\s*[#!]/.test(line)).join('\n');
-    const declared = new Set([...settings.matchAll(/\$\{(HEIMDALL_[A-Z0-9_]+)/g)].map((match) => match[1]));
+    // Each entry pairs a variable with its key: "HEIMDALL_PORT (quarkus.http.port)".
+    const declared = new Set(read(PROPERTIES).split(/\r?\n/).filter((line) => !/^\s*[#!]/.test(line))
+      .flatMap((line) => [...line.matchAll(/\$\{(HEIMDALL_[A-Z0-9_]+)/g)].map((match) => `${match[1]} (${line.split('=')[0].trim()})`)));
     // An empty list means that the pattern reads nothing, not that nothing needs documentation.
     if (declared.size === 0) { problems.push(`aucune variable HEIMDALL_* relevée dans ${PROPERTIES}`); return ''; }
     // Client and Compose variables have their own sections: the properties file does not declare them.
-    const section = read(OPERATIONS).split(/^(?=#{1,6} )/m).find((part) => part.split(/\r?\n/)[0].trim() === `### ${VARIABLES_HEADING}`) ?? '';
-    const documented = new Set([...section.matchAll(/^\| `(HEIMDALL_[A-Z0-9_]+)` \|/gm)].map((match) => match[1]));
-    for (const name of declared) ensure(problems, documented.has(name), `${name} : absente de la section « ${VARIABLES_HEADING} » de ${OPERATIONS}`);
-    for (const name of documented) ensure(problems, declared.has(name), `${name} : inconnue de ${PROPERTIES}`);
+    // A row in a code block or in an HTML comment documents nothing.
+    const page = withoutBlocks(read(OPERATIONS)).replace(/<!--[\s\S]*?(-->|$)/g, '');
+    const section = page.split(/^(?=#{1,6} )/m).find((part) => part.split(/\r?\n/)[0].trim() === `### ${VARIABLES_HEADING}`) ?? '';
+    const documented = new Set([...section.matchAll(/^\| `(HEIMDALL_[A-Z0-9_]+)` \| `([^`]+)` \|/gm)].map((match) => `${match[1]} (${match[2]})`));
+    for (const entry of declared) ensure(problems, documented.has(entry), `${entry} : absente de la section « ${VARIABLES_HEADING} » de ${OPERATIONS}`);
+    for (const entry of documented) ensure(problems, declared.has(entry), `${entry} : inconnue de ${PROPERTIES}`);
     return `${declared.size} variables documentées`;
   },
 
