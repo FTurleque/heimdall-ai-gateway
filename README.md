@@ -5,7 +5,9 @@
 
 Passerelle IA pour partager Ollama entre applications, choisir un modèle selon la tâche et contrôler les données envoyées aux fournisseurs distants.
 
-**État du projet — M1 ouvert.** Quatre chemins vers Ollama sont mesurés dans le [rapport M0](docs/benchmarks/m0/rapport-m0.md). [La décision](docs/architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) est de construire une passerelle étroite jusqu'à M1, sans besoin de partage démontré. Le dépôt contient un banc de mesure et un prototype, aucune version utilisable en production.
+**[État des jalons](docs/project/STATUS.md)** — M1 : H-04 à H-08 et H-10 sont terminés, les quatre preuves du jalon sont réunies, avec des points indéterminés listés. M2 : seul H-12 est terminé ; H-11 et H-13 à H-15 ne sont pas lancés.
+
+Quatre chemins vers Ollama sont mesurés dans le [rapport M0](docs/benchmarks/m0/rapport-m0.md). [La décision](docs/architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) est de construire une passerelle étroite jusqu'à M1, sans besoin de partage démontré. Le dépôt contient un banc de mesure et un prototype, aucune version utilisable en production.
 
 ## Pourquoi Heimdall ?
 

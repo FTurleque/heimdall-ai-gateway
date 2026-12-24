@@ -1,10 +1,10 @@
 # 8. Concepts transverses
 
-> **Version** : 1.9.1  
+> **Version** : 1.10.1  
 > **LastUpdate** : 2026-12-24  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
-Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Réalisé sur moteur simulé** : présent dans la passerelle, essayé sans Ollama réel. **Cible** : proposé, sans code.
+Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Réalisé sur moteur simulé** : présent dans la passerelle, sans preuve sur un Ollama réel. L'opération vectorielle est [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul. **Cible** : proposé, sans code.
 
 Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#états--place-dadmission), [ordre des refus](../diagrams/request-intake.md#activité--ordre-des-refus), [états de la disponibilité](../diagrams/local-summary.md#états--disponibilité).
 
@@ -28,20 +28,21 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 ## 8.3 Données
 
 - **Réalisé** : aucun texte, jeton ou résumé n'est conservé. Les tests et les mesures utilisent un corpus synthétique.
-- **Réalisé sur moteur simulé** : chaque réponse vectorielle porte une signature versionnée, calculée par `domain/VectorSignature.java` ; la version de référence du moteur en fait partie (`domain/VectorPolicy.java`) : deux versions d'Ollama peuvent produire des espaces différents pour les mêmes poids ([mesure](../../benchmarks/m2/signature-vectorielle.md)). Preuve : `VectorSignatureTest`, `T08_twoManifestsOfTheSameDimensionGiveTwoSignatures` de `VectorContractTest`.
-- **Cible M2** : chaque index d'une application porte cette signature, comparée avant toute lecture et toute écriture ; l'index appartient à l'application cliente. T08 sur deux modèles réels : non exécuté. Décision : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
+- **Réalisé** : chaque réponse vectorielle porte une signature versionnée, calculée par `domain/VectorSignature.java` ; la version de référence du moteur en fait partie (`domain/VectorPolicy.java`) : deux versions d'Ollama peuvent produire des espaces différents pour les mêmes poids ([mesure](../../benchmarks/m2/signature-vectorielle.md)). Preuve : `VectorSignatureTest`, `T08_twoManifestsOfTheSameDimensionGiveTwoSignatures` de `VectorContractTest`, [essai](../../benchmarks/m2/essai-reel-vecteurs.md) sur deux modèles.
+- **Cible M2** : chaque index d'une application porte cette signature, comparée avant toute lecture et toute écriture ; l'index appartient à l'application cliente. Zéro écriture dans un index incompatible (T08) : `Non déterminé`, à prouver chez l'application. Décision : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
 - **Réalisé sur moteur simulé** : un vecteur est traité comme le texte dont il vient ; il n'entre ni dans un journal ni dans un rapport. Preuve : `logsNeitherTextNorVectorNorTokenNorSignatureFields` de `VectorContractTest`.
 
 ## 8.4 Interfaces et versionnement
 
 - **Réalisé** : contrat [OpenAPI](../../api/heimdall.yaml), version dans le chemin `/v1`. La réponse porte `summary`, ou `output` quand la demande porte `responseSchema`.
-- **Réalisé sur moteur simulé** : `POST /v1/vectors`, décrite dans le même contrat et exposée par `rest/VectorResource.java`. Ses schémas portent le préfixe `Vector` ; les codes d'erreur sont communs aux deux opérations. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`) ni client portant l'opération `vectors`, elle répond 503 `UNAVAILABLE` ; Compose et le déploiement ne les configurent pas.
+- **Réalisé** : `POST /v1/vectors`, décrite dans le même contrat et exposée par `rest/VectorResource.java`. Ses schémas portent le préfixe `Vector` ; les codes d'erreur sont communs aux deux opérations. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`) ni client portant l'opération `vectors`, elle répond 503 `UNAVAILABLE` ; Compose et le déploiement ne les configurent pas.
 - **Limite** : règle de dépréciation `Non déterminé`.
 
 ## 8.5 Erreurs
 
 - **Réalisé** : corps `{requestId, code}`, dix codes publiés, portés par `domain/GatewayFailure.java` pour toute opération, statuts traduits dans `rest/FailureResponses.java`. Aucun message brut du moteur.
-- **Réalisé sur moteur simulé** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long, cherchée en soumettant les textes un à un après l'erreur du lot (`application/EmbedUseCase.java`). Une échéance atteinte pendant cette recherche donne 504 sans `textIndex` (VEC-06). Un résultat incomplet donne 502 `BAD_RESPONSE`, un modèle imposé par le client 400 sans appel au moteur.
+- **Réalisé** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long, cherchée en soumettant les textes un à un après l'erreur du lot (`application/EmbedUseCase.java`). Une échéance atteinte pendant cette recherche donne 504 sans `textIndex` (VEC-06). Un modèle imposé par le client donne 400 sans appel au moteur.
+- **Réalisé sur moteur simulé** : un résultat vectoriel incomplet donne 502 `BAD_RESPONSE` ; non provoqué à l'essai sur Ollama réel : `Non déterminé` ([essai](../../benchmarks/m2/essai-reel-vecteurs.md)).
 - **Limite** : un envoi fragmenté de plus de 262 144 octets reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
 
 ## 8.6 Résilience
@@ -93,5 +94,5 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 | --- | --- |
 | Limites et délais | `prototypes/quarkus-gateway/src/main/resources/application.properties`, `domain/InputText.java`, `BodyLimitTest`, `SlowClientTest`, `ContractBoundsTest`, [rapport H-25](../../benchmarks/h25/rapport.md) |
 | Destination et schéma | `EnginePolicyTest`, `OutputSchemaTest`, `SummaryContractTest` |
-| Vecteurs (moteur simulé) | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs` |
+| Vecteurs | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs`, sur moteur simulé ; [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
 | Absence de contenu journalisé | `SummaryContractTest`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [contrôles M0](../../benchmarks/m0/controls.json) |

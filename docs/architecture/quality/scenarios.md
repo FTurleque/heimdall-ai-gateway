@@ -1,7 +1,7 @@
 # Scénarios qualité
 
-> **Version** : 1.5.1  
-> **LastUpdate** : 2026-12-22  
+> **Version** : 1.6.0  
+> **LastUpdate** : 2026-12-24  
 > **But** : Détailler chaque scénario qualité avec ses sept attributs et son propriétaire.
 
 ## QS-01
@@ -65,7 +65,7 @@
 | **Seuil** | 0 |
 | **Méthode de vérification** | T08 |
 | **Propriétaire** | Propriétaire du projet |
-| **État** | Non vérifié, M2 |
+| **État** | Partiel : deux manifestes de même dimension donnent deux signatures ([essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md#vec-03-et-t08-signature-de-lespace)). Reste indéterminé : zéro écriture dans l'index d'une application et sa restauration, à prouver chez MINOS (H-13) et JARVIS (H-14) |
 | **Décision** | [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md) |
 
 ## QS-05
@@ -129,7 +129,7 @@
 | **Seuil** | 0 |
 | **Méthode de vérification** | T10 |
 | **Propriétaire** | Propriétaire du projet |
-| **État** | Non vérifié |
+| **État** | Partiel : côté passerelle, chemin direct rétabli sans double envoi sur [Windows](../../benchmarks/m1/qualification-windows.md) et [Compose](../../benchmarks/m1/qualification-compose.md) ; côté ARGOS, prouvé par ses tests ([PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324)). Reste indéterminé : l'installation d'ARGOS du porteur |
 | **Décision** | [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md) |
 
 Recette : [T01 à T10](../../etude/validation.md). Mesures : [rapport M0](../../benchmarks/m0/rapport-m0.md), [mesures M1](../../benchmarks/m1/mesures-passerelle.md).

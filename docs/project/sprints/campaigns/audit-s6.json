@@ -1,0 +1,36 @@
+{
+  "campaign": "audit-s6",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "parallel_sprints": 3,
+  "follow_ups": true,
+  "sprints": [
+    {
+      "id": "AUDIT-S6",
+      "changes": [
+        {
+          "id": "aligner-etat-projet",
+          "after": [],
+          "locks": ["etat-projet"]
+        },
+        {
+          "id": "completer-references",
+          "after": ["aligner-etat-projet"],
+          "locks": ["etat-projet"]
+        }
+      ]
+    }
+  ],
+  "decisions": {
+    "date": "2026-12-24",
+    "accord": "Développer les changes, committer, pousser, une pull request par sprint, auto-correction et fusion automatique dans main sur CI verte, correction de la CI, archivage, un sprint de suites pour les défauts constatés et la documentation à corriger, suppression des branches et worktrees créés par FURY, mise à jour de main dans le dossier principal en y retirant les copies identiques à la version fusionnée. Ni tag, ni release, ni suppression Docker.",
+    "adr": "GEN-002 accepté par le propriétaire ; il remplace GEN-001 et porte ses règles. Le commit de fury/audit-s6 qui contient ces fichiers se reporte par cherry-pick sur la branche du sprint : il réalise les tâches 1.1 et 1.2 de completer-references et une partie de 1.3.",
+    "risques": "Validés par le propriétaire. Clos : R-03, D-03, D-04 (numéro vacant : sonde du modèle, traitée en H-06). Acceptés : R-01, D-02, D-06, en plus de R-13 et R-14. Les autres restent ouverts, avec un événement à venir comme échéance. Un risque dont la preuve ne se confirme pas reste ouvert.",
+    "openspec-config": "Attendre que la session « Configuration OpenSpec avec UML pour Heimdall » ait fusionné sa réécriture d'openspec/config.yaml dans main avant de commencer aligner-etat-projet ; completer-references en dépend.",
+    "rendu-c4": "Le constat sur GitHub se fait par le pilote dans le navigateur intégré, dépôt public ; l'agent développeur n'a pas de navigateur.",
+    "telechargements": "Outils npm épinglés du dépôt, par scripts/foundation/setup.",
+    "archivage": "Par la compétence openspec-archive-change, sans la commande openspec archive, qui demande une confirmation.",
+    "exclusions": "H-11 et H-13 à H-18 : ADR à accepter, dépendances entre eux, matériel ou dépense."
+  }
+}
