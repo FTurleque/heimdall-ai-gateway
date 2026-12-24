@@ -122,8 +122,8 @@ class SummaryContractTest {
 
     @Test
     void refusesInvalidBodiesWithoutInference() {
-        for (String body : List.of("", "{", "[]", "{}", "{\"text\":1}", "{\"text\":\" \"}", "{\"text\":\"a\",\"model\":\"autre\"}",
-                "{\"text\":\"a\",\"url\":\"http://example.invalid\"}", "{\"text\":\"a\"} {}",
+        for (String body : List.of("", "{", "[]", "{}", "{\"text\":1}", "{\"text\":\" \"}", "{\"text\":\"\u00A0\uFEFF\"}",
+                "{\"text\":\"a\",\"model\":\"autre\"}", "{\"text\":\"a\",\"url\":\"http://example.invalid\"}", "{\"text\":\"a\"} {}",
                 "{\"text\":\"" + "a".repeat(12_001) + "\"}")) {
             refused(raw(body), 400, "INVALID_INPUT");
         }
