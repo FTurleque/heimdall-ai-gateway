@@ -40,6 +40,10 @@ Le simulateur SHALL reproduire localement délai fixe, réponse mal formée, err
 - **WHEN** le mode panne, réponse mal formée ou dépassement est actif
 - **THEN** le client observe respectivement une erreur de connexion ou de serveur, un corps illisible ou une absence de réponse dans le délai
 
+#### Scenario: EVAL-03-S3 — annulation
+- **WHEN** le client abandonne une demande en cours
+- **THEN** le simulateur compte une annulation et sert la demande suivante
+
 ### Requirement: EVAL-04 — Séparation des mesures
 Le banc SHALL distinguer dans chaque ligne le profil simulé ou réel, la phase froide ou chaude, la série et la concurrence, et exclure les préchauffages des statistiques.
 

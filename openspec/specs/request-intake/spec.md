@@ -44,3 +44,13 @@ Le service SHALL fermer une connexion dont la demande n'est pas entièrement re�
 - **GIVEN** une échéance totale égale au délai d'inactivité
 - **WHEN** la passerelle démarre
 - **THEN** elle s'arrête avec un message qui nomme les deux réglages
+
+#### Scenario: ENT-02-S4 — corps envoyé octet par octet
+- **GIVEN** un client jamais silencieux aussi longtemps que le délai de lecture
+- **WHEN** son corps reste incomplet à l'expiration de ce délai, compté depuis les en-têtes
+- **THEN** la connexion est fermée, sans place d'admission prise ni appel au moteur
+
+#### Scenario: ENT-02-S5 — inférence plus longue que la lecture
+- **GIVEN** une demande reçue en entier dans le délai de lecture
+- **WHEN** l'inférence dure plus longtemps que ce délai
+- **THEN** la connexion reste ouverte et la réponse est 200

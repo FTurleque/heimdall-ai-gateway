@@ -7,7 +7,7 @@ Garantit que chaque appel au moteur porte une seule instruction système, celle 
 ## Requirements
 
 ### Requirement: PRS-01 — Stratégie déclarée obligatoire
-Le service SHALL refuser au chargement un manifeste de profil dont `prompt_strategy` est absent ou ne vaut ni `EMBEDDED` ni `INJECTED`, et SHALL NOT appeler ce profil.
+Le service SHALL refuser au chargement un manifeste de profil dont `prompt_strategy` est absent ou ne vaut ni `EMBEDDED` ni `INJECTED`, ou qui dépasse 64 Kio ou 20 niveaux, ou qui porte une ancre ou un alias, et SHALL NOT appeler ce profil.
 
 #### Scenario: PRS-01-S1 — stratégie absente
 - **GIVEN** un manifeste synthétique sans `prompt_strategy`
@@ -19,14 +19,28 @@ Le service SHALL refuser au chargement un manifeste de profil dont `prompt_strat
 - **WHEN** `prompt_strategy` vaut `BOTH`
 - **THEN** le profil est refusé avec le motif `MANIFEST_INVALID`
 
+#### Scenario: PRS-01-S3 — fichier à la borne
+- **WHEN** un manifeste valide compte exactement 64 Kio, ou 20 niveaux
+- **THEN** le profil est chargé
+
+#### Scenario: PRS-01-S4 — fichier hors bornes
+- **WHEN** un manifeste dépasse 64 Kio ou 20 niveaux, ou porte une ancre ou un alias
+- **THEN** le profil est refusé avec le motif `MANIFEST_INVALID`, sans aucune valeur du fichier dans le message
+
 ### Requirement: PRS-02 — Aucune instruction pour un profil EMBEDDED
-Pour un profil `EMBEDDED`, le service MUST envoyer au moteur une demande sans message de rôle `system` et sans champ `system` ni `template`.
+Pour un profil `EMBEDDED`, le service MUST envoyer au moteur une demande sans message de rôle `system` et sans champ `system` ni `template`, et SHALL se déclarer non prêt si le runtime ne porte aucune instruction.
 
 #### Scenario: PRS-02-S1 — corps envoyé
 - **GIVEN** un profil `EMBEDDED` et un faux moteur qui enregistre le corps reçu
 - **WHEN** une demande autorisée l'appelle
 - **THEN** le corps ne contient que des messages de rôle `user`
 - **AND** il ne contient ni `system` ni `template`
+
+#### Scenario: PRS-02-S2 — runtime sans instruction intégrée
+- **GIVEN** un profil `EMBEDDED` et un faux moteur qui ne déclare aucune instruction pour le modèle
+- **WHEN** le service vérifie sa disponibilité
+- **THEN** `GET /health/ready` répond 503
+- **AND** une demande est refusée avec le code `UNAVAILABLE`, sans inférence
 
 ### Requirement: PRS-03 — Une seule instruction pour INJECTED
 Pour un profil `INJECTED` ou un modèle de base, le service SHALL envoyer sa propre instruction comme unique message `system`, et SHALL se déclarer non prêt si le runtime porte déjà une instruction système.
