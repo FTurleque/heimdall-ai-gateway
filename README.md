@@ -1,6 +1,6 @@
 # HEIMDALL · AI Gateway
 
-**[Étude de conception](docs/etude/README.md)** · [Architecture](docs/architecture/README.md) · [Backlog](docs/etude/backlog.md) · [Recette](docs/etude/validation.md) · [Rapport M0](docs/benchmarks/m0/rapport-m0.md) · [État](docs/project/STATUS.md)
+**[Étude de conception](docs/etude/README.md)** · [Architecture](docs/architecture/README.md) · [Backlog H-01 à H-18](docs/etude/backlog.md) · [Recette](docs/etude/validation.md) · [Rapport M0](docs/benchmarks/m0/rapport-m0.md) · [État](docs/project/STATUS.md)
 
 
 Passerelle IA pour partager Ollama entre applications, choisir un modèle selon la tâche et contrôler les données envoyées aux fournisseurs distants.

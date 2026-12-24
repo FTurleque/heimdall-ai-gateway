@@ -1,5 +1,26 @@
-# Règles de linter
+# Linter Rules
 
-Archgate réserve ce dossier aux règles de linter qui complètent les contrôles des ADR. Il n'en contient aucune : le dépôt n'utilise pas de linter JavaScript.
+This directory hosts linter-specific rules that enforce your ADRs at the linter level.
 
-Les règles automatiques des décisions sont les fichiers `.rules.ts` du [registre](../../docs/architecture/arc42/09-decisions.md). Leur usage est décrit dans la page [Archgate](../../docs/developer/archgate.md).
+## Convention
+
+Place linter plugin files here, named by tool:
+
+- `oxlint.js` — Custom oxlint rules (JavaScript plugin)
+- `eslint.js` — Custom ESLint rules
+- `biome.js` — Custom Biome rules
+
+## Usage with oxlint
+
+1. Create `.archgate/lint/oxlint.js` exporting your plugin rules.
+2. Reference it in your oxlint config:
+
+```json
+{
+  "plugins": [".archgate/lint/oxlint.js"]
+}
+```
+
+## Why here?
+
+Archgate standardizes `.archgate/lint/` as the location for linter rules that complement ADR checks. This keeps governance artifacts together — ADRs in `adrs/`, linter rules in `lint/`.

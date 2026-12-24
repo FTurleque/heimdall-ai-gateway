@@ -53,8 +53,6 @@ Le plugin [`code-supervisor`](https://github.com/FTurleque/ai-toolkit-registry/t
 | `heimdall-qualification` | Qualifications et mesures, rapports de `docs/benchmarks/` | sonnet | rapports |
 | `heimdall-controleur` | Exécution des contrôles, lecture de la CI | haiku | non |
 
-[`agent-memory/archgate-developer/`](agent-memory/archgate-developer/MEMORY.md) est la mémoire de l'agent `developer` du plugin Archgate, installé sur le poste : le dépôt versionne sa mémoire, pas l'agent.
-
 ## Skills
 
 `heimdall-routage-documentaire` (où écrire quoi, portes), `heimdall-verification` (contrôles par portée), `heimdall-correction-bug`, `heimdall-audit`, `heimdall-qualification-mesures`, `heimdall-pr-ci`.

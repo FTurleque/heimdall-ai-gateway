@@ -15,7 +15,7 @@ description: Dit où écrire chaque information dans HEIMDALL (exigence → Open
 | Mesure, qualification, rapport de campagne | `docs/benchmarks/` | `m0/`, `m1/`, `m2/` ; données sans texte utilisateur |
 | État publié (ce qui est prouvé, versions, blocages) | `docs/project/STATUS.md` | lien vers la preuve, jamais une affirmation seule |
 | Traçabilité exigence → preuve | `docs/project/TRACEABILITY.md` | dix colonnes ; statut `prouvé`, `partiel` ou `à faire` ; lien de preuve obligatoire |
-| Tâches du backlog, dépendances | `docs/etude/backlog.md` | un changement OpenSpec par tâche |
+| Tâches H-01 à H-18, dépendances | `docs/etude/backlog.md` | un changement OpenSpec par tâche |
 | Procédure du développeur | `docs/developer/` | contrôles, installation, OpenSpec, Archgate |
 
 Les autres supports renvoient vers ces sources ; ils ne recopient pas leur contenu. Deux emplacements pour la même chose divergent.
