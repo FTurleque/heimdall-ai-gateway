@@ -33,7 +33,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Service inutile : Ollama direct suffit |
-| **État** | Accepté : [décision du propriétaire](../../project/sprints/campaigns/audit-s6.json), 24 décembre 2026. Raison : une deuxième application est prévue pour les vecteurs |
+| **État** | Accepté : [décision du propriétaire](../../project/sprints/campaigns/audit-s6.json), 24 décembre 2026. Contexte, hors de cette décision : le propriétaire prévoit une deuxième application pour les vecteurs ([réponse du 17 décembre 2026](../../project/STATUS.md#blocages-et-points-ouverts)) |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
 | **Signal précoce** | Chaque application a son propre moteur, seule ARGOS utilise le sien, et quatre de ses sept tâches ne sont pas des résumés |
 | **Mitigation** | Accepté par choix du propriétaire ; il prévoit une deuxième application, MINOS ou JARVIS, pour les vecteurs : le critère de remise en cause d'[ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) à H-10 n'est pas atteint |
@@ -81,7 +81,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Données envoyées hors du poste |
-| **État** | Ouvert : aucune connexion hors boucle locale observée, mais l'absence de sortie du conteneur est [indéterminée](../../benchmarks/m1/qualification.md#indéterminé) |
+| **État** | Ouvert. Windows : aucune connexion hors boucle locale observée ([qualification](../../benchmarks/m1/qualification-windows.md)). Compose : aucune connexion hors réseaux privés observée, moteur actif ([relevé H-23](../../benchmarks/h23/releve-connexions.md)) ; moteur arrêté, ses connexions sont indéterminées, et l'absence de sortie du conteneur n'est pas prouvée ([qualification](../../benchmarks/m1/qualification-compose.md#isolement-réseau)) |
 | **Probabilité · impact · exposition** | Faible · Élevé · Moyenne |
 | **Signal précoce** | 503 alors que le moteur répond : cloud non déclaré désactivé |
 | **Mitigation** | Destination locale ou nommée, cloud du moteur vérifié avant chaque envoi ; couper la route, vérifier les sorties |
@@ -153,7 +153,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Mise à jour d'Ollama qui change l'espace vectoriel |
-| **État** | Ouvert : la version d'Ollama déployée n'est pas qualifiée pour un index existant |
+| **État** | Ouvert : les versions en service chez MINOS et JARVIS sont mesurées compatibles avec la référence ([comparaison du 18 décembre 2026](../../benchmarks/m2/compatibilite-versions-minos-jarvis.md)), pour `nomic-embed-text` seul, sur un seul poste et un corpus synthétique. Les index existants, les autres modèles et les versions postérieures à la référence restent indéterminés |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
 | **Signal précoce** | Version du moteur différente de la référence ; cosinus des textes témoins sous 0,999 ([mesure](../../benchmarks/m2/signature-vectorielle.md)) |
 | **Mitigation** | Version de référence du moteur dans la signature ; qualifier une version avant de la déployer ([DATA-001](../adr/DATA-001-compatibilite-vectorielle.md)) |
@@ -177,7 +177,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Failles connues d'`orjson` 3.13.0, installé avec le candidat LiteLLM du banc : [GHSA-x24x-6cph-g679](https://github.com/advisories/GHSA-x24x-6cph-g679) (critique), [GHSA-8w9h-qcf8-jg86](https://github.com/advisories/GHSA-8w9h-qcf8-jg86) et [GHSA-gxwc-9pfr-x84p](https://github.com/advisories/GHSA-gxwc-9pfr-x84p) (hautes), [GHSA-xx49-6mph-j9xm](https://github.com/advisories/GHSA-xx49-6mph-j9xm) (moyenne) |
-| **État** | Accepté : décision du propriétaire, 22 décembre 2026. Raison et conditions dans la mitigation |
+| **État** | Accepté le 22 décembre 2026, acceptation reprise dans la [décision du propriétaire](../../project/sprints/campaigns/audit-s6.json) du 24 décembre 2026. Raison et conditions dans la mitigation |
 | **Probabilité · impact · exposition** | Faible · Moyen · Faible |
 | **Signal précoce** | Version corrigée d'`orjson` publiée ; nouvelle campagne prévue avec LiteLLM ; alerte Dependabot sur `benchmarks/candidates/litellm` |
 | **Mitigation** | Accepté par le propriétaire le 22 décembre 2026 : aucune version corrigée n'est publiée et LiteLLM 1.108.26 est figé par les [mesures M0](../../benchmarks/m0/rapport-m0.md). Conditions : banc seulement, boucle locale, corpus synthétique. La passerelle n'utilise pas `orjson`. Avant tout nouvel usage de LiteLLM, réexaminer l'acceptation |
@@ -189,10 +189,10 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Débit non limité : un processus local peut répéter sans fin des demandes refusées, ou ouvrir des connexions |
-| **État** | Accepté : boucle locale seulement ([SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md)). Raison dans la mitigation |
+| **État** | Accepté : [décision du propriétaire](../../project/sprints/campaigns/audit-s6.json), 24 décembre 2026. Portée : boucle locale seulement ; conditions dans la mitigation |
 | **Probabilité · impact · exposition** | Faible · Moyen · Faible |
 | **Signal précoce** | Lignes `client=unknown outcome=UNAUTHENTICATED` ou `connection closed reason=…` en rafale ; processeur occupé sans demande admise |
-| **Mitigation** | Accepté en boucle locale ([SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md)) : ni limitation du débit, ni comptage des échecs d'authentification. Chaque demande se lit en 10 s au plus et ne prend aucune place d'admission avant son autorisation (ENT-01, ENT-02). Elle fait conserver au plus 262 144 octets ; un corps annoncé plus grand est refusé, puis lu sans être conservé jusqu'à 4 Mio, au-delà desquels la connexion est fermée. En HTTP/2, cette fermeture termine aussi les autres demandes de la même connexion, donc du même client. Des en-têtes envoyés octet par octet ne sont bornés que par leur taille et par le délai d'inactivité. À réexaminer avant toute écoute hors de la boucle locale |
+| **Mitigation** | Écoute en boucle locale ([SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md)), sans autre protection : ni limitation du débit, ni comptage des échecs d'authentification. Chaque demande se lit en 10 s au plus et ne prend aucune place d'admission avant son autorisation (ENT-01, ENT-02). Elle fait conserver au plus 262 144 octets ; un corps annoncé plus grand est refusé, puis lu sans être conservé jusqu'à 4 Mio, au-delà desquels la connexion est fermée. En HTTP/2, cette fermeture termine aussi les autres demandes de la même connexion, donc du même client. Des en-têtes envoyés octet par octet ne sont bornés que par leur taille et par le délai d'inactivité. À réexaminer avant toute écoute hors de la boucle locale |
 | **Propriétaire** | Propriétaire |
 | **Échéance** | Première écoute hors de la boucle locale |
 
@@ -213,7 +213,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Dette** | Inventions critiques non détectées automatiquement |
-| **État** | Accepté : [décision du propriétaire](../../project/sprints/campaigns/audit-s6.json), 24 décembre 2026. Raison : la relecture humaine couvre le modèle et le prompt en service |
+| **État** | Accepté : [décision du propriétaire](../../project/sprints/campaigns/audit-s6.json), 24 décembre 2026. Contexte, hors de cette décision : une [relecture humaine](../../benchmarks/m1/relecture.md) couvre le prompt de la passerelle. Elle ne couvre pas les profils de Watchtower, dont l'instruction est intégrée au runtime ([H-20](../../benchmarks/h20/rapport.md)) |
 | **Origine** | M0 |
 | **Coût de portage** | Relecture humaine à refaire si le modèle ou le prompt change |
 | **Remboursement** | Faite pour le prompt de M0 ([relecture](../../benchmarks/m0/relecture.md)) et pour celui de la passerelle ([relecture](../../benchmarks/m1/relecture.md)) ; à refaire si le modèle ou le prompt change |
@@ -236,8 +236,8 @@ stateDiagram-v2
 
 | Attribut | Valeur |
 | --- | --- |
-| **Dette** | Numéro vacant, jamais réutilisé. Il désignait la sonde qui vérifie la présence du modèle, pas son chargement |
-| **État** | Clos : [décision du propriétaire](../../project/sprints/campaigns/audit-s6.json), 24 décembre 2026. Preuve : la passerelle se déclare prête après le chargement et l'échauffement du modèle ([disponibilité mesurée sous Windows](../../benchmarks/m1/qualification-windows.md)) ; entrée retirée par le [commit `856408d`](https://github.com/FTurleque/heimdall-ai-gateway/commit/856408d9ff0defd0ffd56d05fc1303c6ef0d5788) |
+| **Dette** | Numéro vacant, jamais réutilisé : sonde qui vérifie la présence du modèle, pas son chargement |
+| **État** | Clos : [décision du propriétaire](../../project/sprints/campaigns/audit-s6.json), 24 décembre 2026. Preuve : la passerelle se déclare prête après le chargement et l'échauffement du modèle ([disponibilité mesurée sous Windows](../../benchmarks/m1/qualification-windows.md)) |
 | **Échéance** | — |
 
 ## D-05
@@ -257,7 +257,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Dette** | Réponse 413 sans corps JSON, parfois perdue, pour un envoi fragmenté de plus de 262 144 octets |
-| **État** | Accepté : [décision du propriétaire](../../project/sprints/campaigns/audit-s6.json), 24 décembre 2026. Raison : l'écart est annoncé dans le [contrat](../../api/heimdall.yaml) et ARGOS envoie moins de 64 Kio |
+| **État** | Accepté : [décision du propriétaire](../../project/sprints/campaigns/audit-s6.json), 24 décembre 2026. Contexte, hors de cette décision : le [contrat](../../api/heimdall.yaml) annonce l'écart |
 | **Origine** | Limite du serveur HTTP, qui coupe pendant la lecture |
 | **Coût de portage** | Écart annoncé dans le [contrat](../../api/heimdall.yaml), pour un client qui n'annonce pas la taille. ARGOS envoie moins de 64 Kio |
 | **Remboursement** | Borner la lecture dans la passerelle |

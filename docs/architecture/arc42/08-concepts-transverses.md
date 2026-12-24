@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-24  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
-Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Réalisé sur moteur simulé** : présent dans la passerelle, sans preuve sur un Ollama réel. L'opération vectorielle est [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). **Cible** : proposé, sans code.
+Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Réalisé sur moteur simulé** : présent dans la passerelle, sans preuve sur un Ollama réel. L'opération vectorielle est [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul. **Cible** : proposé, sans code.
 
 Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#états--place-dadmission), [ordre des refus](../diagrams/request-intake.md#activité--ordre-des-refus), [états de la disponibilité](../diagrams/local-summary.md#états--disponibilité).
 
@@ -42,7 +42,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 - **Réalisé** : corps `{requestId, code}`, dix codes publiés, portés par `domain/GatewayFailure.java` pour toute opération, statuts traduits dans `rest/FailureResponses.java`. Aucun message brut du moteur.
 - **Réalisé** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long, cherchée en soumettant les textes un à un après l'erreur du lot (`application/EmbedUseCase.java`). Une échéance atteinte pendant cette recherche donne 504 sans `textIndex` (VEC-06). Un modèle imposé par le client donne 400 sans appel au moteur.
-- **Réalisé sur moteur simulé** : un résultat vectoriel incomplet donne 502 `BAD_RESPONSE` ; un moteur réel ne le provoque pas ([essai](../../benchmarks/m2/essai-reel-vecteurs.md)).
+- **Réalisé sur moteur simulé** : un résultat vectoriel incomplet donne 502 `BAD_RESPONSE` ; non provoqué à l'essai sur Ollama réel : `Non déterminé` ([essai](../../benchmarks/m2/essai-reel-vecteurs.md)).
 - **Limite** : un envoi fragmenté de plus de 262 144 octets reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
 
 ## 8.6 Résilience

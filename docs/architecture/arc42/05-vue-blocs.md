@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-24  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
-Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), avec l'opération vectorielle de M2 (H-12) réalisée et [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md).
+Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), avec l'opération vectorielle de M2 (H-12) réalisée et [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
 
 Le détail UML de chaque capacité (cas d'utilisation, activité, états, classes) est dans les pages [réception](../diagrams/request-intake.md), [résumé](../diagrams/local-summary.md), [vecteurs](../diagrams/local-embeddings.md), [stratégie de prompt](../diagrams/prompt-strategy.md).
 

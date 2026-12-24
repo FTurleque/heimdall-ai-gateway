@@ -6,7 +6,7 @@
 
 ## 3.1 Frontière du système
 
-**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu (après H-08), calcul de vecteurs et signature de leur espace (M2, réalisés et [essayés sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md)).
+**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu (après H-08), calcul de vecteurs et signature de leur espace (M2, réalisés et [essayés sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md)). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
 
 **Hors périmètre** : droits des utilisateurs, quotas par espace, documents, index vectoriels, pertinence et mode dégradé. Ils restent dans les applications clientes.
 

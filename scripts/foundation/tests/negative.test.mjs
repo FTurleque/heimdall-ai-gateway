@@ -124,6 +124,7 @@ for (const [name, check, file, change, message = /^/] of CASES) {
 
 for (const [name, check, file, content, message, code] of [
   ['lien relatif rompu', 'links', '.claude/essai.md', '[absent](../docs/absent.md)\n', /\.claude\/essai\.md : lien cassé \.\.\/docs\/absent\.md/, 1],
+  ['lien relatif rompu dans un sous-dossier', 'links', '.claude/rules/essai.md', '[absent](../../docs/absent.md)\n', /\.claude\/rules\/essai\.md : lien cassé \.\.\/\.\.\/docs\/absent\.md/, 1],
   ['même lien corrigé', 'links', '.claude/essai.md', '[état](../docs/project/STATUS.md)\n', /OK\s+links/, 0],
   ['diagramme Mermaid invalide', 'mermaid', '.claude/essai.md', '```mermaid\nflowchart LR\n  A[[[ --> \n```\n', /\.claude\/essai\.md : /, 1],
   ['lien rompu dans une copie de travail, hors périmètre', 'links', '.claude/worktrees/essai/README.md', '[absent](docs/absent.md)\n', /OK\s+links/, 0],
