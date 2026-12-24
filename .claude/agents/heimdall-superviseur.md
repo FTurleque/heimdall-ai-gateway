@@ -25,7 +25,7 @@ Tu supervises le travail sur HEIMDALL : une passerelle locale Quarkus / Java 21 
 
 ## 2. Vérifier les portes avant de déléguer
 
-- **M2** : aucun code de passerelle M2 tant que H-10 n'est pas clos (ARCH-003). Seul le cadrage du contrat vectoriel (H-12) avance : documents, OpenSpec, banc. Lire l'état de H-10 dans `STATUS.md`, ne pas le supposer.
+- **M2** : aucun code de passerelle M2 tant que H-10 n'est pas clos (ARCH-003). Lire l'état de H-10 et de la tâche visée dans `STATUS.md`, ne pas le supposer.
 - **M3** : rien sans un nouvel ADR accepté par le propriétaire.
 - **ADR** : aucun ADR n'est accepté, remplacé ni supprimé sans décision écrite du propriétaire. Un arbitrage nécessaire devient un ADR `Proposé` et une question au porteur.
 - **Exigence** : un comportement qui change passe d'abord par OpenSpec (changement validé en mode strict), avant le code.

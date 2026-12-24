@@ -1,6 +1,6 @@
 # 11. Risques et dette technique
 
-> **Version** : 1.8.0  
+> **Version** : 1.8.1  
 > **LastUpdate** : 2026-12-24  
 > **But** : Prioriser les risques d'architecture et la dette technique assumée.
 
@@ -19,11 +19,11 @@
 | [R-04](../risks/register.md#r-04) | Régression du moteur ou d'un produit amont | Ouvert | Moyenne | Moyen | Moyenne | Développeur | Prochaine montée de version d'Ollama ou de Quarkus |
 | [R-05](../risks/register.md#r-05) | Données envoyées hors du poste | Ouvert | Faible | Élevé | Moyenne | Exploitant | Première mise en service, avec l'essai de [D-05](../risks/register.md#d-05) |
 | [R-06](../risks/register.md#r-06) | Famine des petits clients | Ouvert | Moyenne | Moyen | Moyenne | Développeur | H-11 |
+| [R-09](../risks/register.md#r-09) | Premier chargement plus long que l'échéance | Ouvert | Moyenne | Moyen | Moyenne | Exploitant | Prochaine mise en service sous Compose |
 | [R-07](../risks/register.md#r-07) | Attente maximale trop courte | Ouvert | Faible | Moyen | Faible | Développeur | Mesure de charge mixte de H-11 |
 | [R-12](../risks/register.md#r-12) | Profil `EMBEDDED` jamais prêt : `num_predict` trop court pour le préchauffage | Ouvert | Faible | Moyen | Faible | Exploitant | Premier profil `EMBEDDED` mis en service |
 | [R-13](../risks/register.md#r-13) | Failles connues d'`orjson` dans le candidat LiteLLM du banc | Accepté | Faible | Moyen | Faible | Propriétaire | Prochain usage de LiteLLM, au plus tard le 31 mars 2027 |
 | [R-14](../risks/register.md#r-14) | Débit non limité en boucle locale | Accepté | Faible | Moyen | Faible | Propriétaire | Première écoute hors de la boucle locale |
-| [R-09](../risks/register.md#r-09) | Premier chargement plus long que l'échéance | Ouvert | Moyenne | Moyen | Moyen | Exploitant | Prochaine mise en service sous Compose |
 
 ## 11.2 Dette technique
 
