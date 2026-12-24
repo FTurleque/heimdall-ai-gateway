@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.9.1  
+> **Version** : 1.9.2  
 > **LastUpdate** : 2026-12-24  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -197,7 +197,8 @@ C4Component
 | EmbedUseCase | ClientPolicy, InputText, Admitter, EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
 | Admitter | AdmissionGate | `application/Admitter.java` |
 | ClientPolicy | JDK | `domain/ClientPolicy.java` ; refus communs aux opérations dans `domain/GatewayFailure.java` |
-| InputText | JDK | `domain/InputText.java`, bornes d'un texte communes aux opérations |
+| InputText | Blank | `domain/InputText.java`, bornes d'un texte communes aux opérations |
+| Blank | JDK | `domain/Blank.java`, ce que le contrat tient pour blanc, en demande comme en réponse |
 | AdmissionGate | JDK | `domain/AdmissionGate.java` |
 | InferencePort | JDK | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
 | EmbeddingPort | JDK | `domain/EmbeddingPort.java`, identité lue dans `domain/EngineIdentity.java` |
@@ -206,7 +207,7 @@ C4Component
 | VectorSignature | JDK | `domain/VectorSignature.java` |
 | OutputSchema | JDK | `domain/OutputSchema.java` |
 | ModelKeeper | InferencePort, AdmissionGate | `application/ModelKeeper.java` |
-| OllamaAdapter | InferencePort, ModelProfile, EngineHttp | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java` |
+| OllamaAdapter | InferencePort, ModelProfile, Blank, EngineHttp | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java` |
 | OllamaEmbeddings | EmbeddingPort, EngineHttp | `ollama/OllamaEmbeddings.java` |
 | EngineHttp | Ollama | `ollama/EngineHttp.java` |
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java` |
@@ -235,6 +236,9 @@ classDiagram
     }
     class InputText {
         +accepts(text) boolean
+    }
+    class Blank {
+        +matches(text) boolean
     }
     class Admitter {
         +admit(receivedAtNanos) Permit
@@ -302,6 +306,7 @@ classDiagram
     SummarizeUseCase --> Admitter : demande une place
     EmbedUseCase --> ClientPolicy : vérifie le droit
     EmbedUseCase --> InputText : vérifie chaque texte
+    InputText --> Blank : refuse un texte blanc
     EmbedUseCase --> Admitter : demande une place
     EmbedUseCase --> EmbeddingPort : lit l'identité et demande les vecteurs
     EmbedUseCase --> VectorPolicy : lit le modèle et les versions
@@ -316,6 +321,7 @@ classDiagram
     InferencePort --> OutputSchema : reçoit
     ModelKeeper --> InferencePort : charge le modèle
     OllamaAdapter --> ModelProfile : construit les messages
+    OllamaAdapter --> Blank : refuse une réponse blanche
     ModelProfile --> PromptStrategy : déclare
 ```
 

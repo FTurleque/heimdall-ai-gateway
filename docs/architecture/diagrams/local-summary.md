@@ -1,6 +1,6 @@
 # Vues — résumé local
 
-> **Version** : 1.0.1  
+> **Version** : 1.0.2  
 > **LastUpdate** : 2026-12-24  
 > **But** : Détailler, en UML, la validation, l'admission, le moteur et la réponse d'un résumé.
 
@@ -83,7 +83,7 @@ flowchart TD
     taille -->|Non| refus["502 BAD_RESPONSE<br/>aucun nouvel essai"]
     taille -->|Oui| fini{"Terminée par « stop » ?"}
     fini -->|Non| refus
-    fini -->|Oui| contenu{"Non vide,<br/>4 000 caractères au plus ?"}
+    fini -->|Oui| contenu{"Non blanche,<br/>4 000 points de code au plus ?"}
     contenu -->|Non| refus
     contenu -->|Oui| demande{"Schéma demandé ?"}
     demande -->|Non| resume(["200 avec summary"])
@@ -92,7 +92,7 @@ flowchart TD
     conforme -->|Oui| output(["200 avec output"])
 ```
 
-Une réponse tronquée par la limite de sortie est refusée, pas publiée comme un résumé complet.
+La réponse perd ses blancs de bord avant ce contrôle ; la règle `Blank` est celle de la demande. Une réponse tronquée par la limite de sortie est refusée, pas publiée comme un résumé complet.
 
 ## États : place d'admission
 
@@ -143,10 +143,6 @@ stateDiagram-v2
 ```
 
 La sonde répond 503 pendant le chargement et l'échauffement. L'échauffement réussi reste acquis pour la vie du processus ; la présence du modèle se relit à chaque sonde.
-
-## Écart connu
-
-Le contrat borne `summary` à 4 000 points de code ; `OllamaAdapter` compte des unités UTF-16. Une réponse riche en émojis peut donc être refusée par 502 `BAD_RESPONSE` avant la borne du contrat.
 
 ## Preuves
 
