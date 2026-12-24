@@ -28,20 +28,21 @@ M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/p
 | Audit — H-27 | Terminé et archivé le 24 décembre 2026 : référence de configuration écrite et contrôlée, registre des décisions conforme à GEN-002 ; H-21 à H-27 traitent 38 constats de l'audit du 19 décembre 2026 | [Référence de configuration](../etude/exploitation.md#référence-de-configuration), [GEN-002](../architecture/adr/GEN-002-registre-unique-et-gabarits.md), [tâches de completer-references](../../openspec/changes/archive/2026-12-24-completer-references/tasks.md) |
 | Audit — H-28 | Terminé et archivé le 23 décembre 2026 : destinataire et suite d'un échec planifié écrits | [Conduite à tenir](../developer/controles.md#échec-dun-contrôle-planifié), [tâches de suivre-controles-planifies](../../openspec/changes/archive/2026-12-23-suivre-controles-planifies/tasks.md) |
 | Audit — H-29 | Terminé et archivé le 23 décembre 2026 ; recette Compose rejouée le 23 décembre 2026 sur les images de `main`, mêmes statuts que H-23 ; image construite et attendue saine par le job « Prototype » à chaque PR | [Rapport](../benchmarks/h29/rapport.md), [tâches de requalifier-compose](../../openspec/changes/archive/2026-12-23-requalifier-compose/tasks.md) |
+| Audit — H-30 | Terminé et archivé le 24 décembre 2026 : cinq passages remis en accord avec leurs sources | [Tâches de corriger-etats-publies](../../openspec/changes/archive/2026-12-24-corriger-etats-publies/tasks.md) |
 
 ## Contrôles exécutés
 
-Chiffres de l'[exécution de `controles.yml` du 24 décembre 2026](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622) sur `main`, commit `4da72b3` ; ils décrivent cette exécution, pas l'état permanent du dépôt.
+Chiffres de l'[exécution de `controles.yml` du 24 décembre 2026](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51586564908) sur `main`, commit `d5115b6` ; ils décrivent cette exécution, pas l'état permanent du dépôt.
 
 | Contrôle | Résultat | Job |
 | --- | --- | --- |
-| `scripts/foundation/verify` | Conforme ; 12 contrôles | [Windows](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622/job/159111314366), [Linux](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622/job/159111314214) |
-| Tests négatifs des fondations | 53 sur 53 | Les mêmes |
+| `scripts/foundation/verify` | Conforme ; 13 contrôles | [Windows](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51586564908/job/159441320724), [Linux](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51586564908/job/159441320729) |
+| Tests négatifs des fondations | 65 sur 65 | Les mêmes |
 | Tests des garde-fous des assistants | 34 sur 34 | Les mêmes |
-| Tests du banc | 108 sur 108 | [Banc](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622/job/159111314357) |
-| `mvn verify` | 182 tests, aucun échec ; SpotBugs sans alerte | [Prototype](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622/job/159111314127) |
-| `mvn verify -Pmutation` | 233 mutants détectés sur 252 | [Mutation](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622/job/159111314086) |
-| Gitleaks 8.30.1 sur l'historique | Aucune fuite | [Secrets](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51486429622/job/159111313803) |
+| Tests du banc | 108 sur 108 | [Banc](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51586564908/job/159441320359) |
+| `mvn verify` | 185 tests, aucun échec ; SpotBugs sans alerte | [Prototype](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51586564908/job/159441320652) |
+| `mvn verify -Pmutation` | 230 mutants détectés sur 249 | [Mutation](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51586564908/job/159441320699) |
+| Gitleaks 8.30.1 sur l'historique | Aucune fuite | [Secrets](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51586564908/job/159441320662) |
 
 Vulnérabilités connues, relevées le 13 décembre 2026 par interrogation d'OSV : aucune pour le prototype, un paquet pour LiteLLM, deux pour Portkey ([rapport M0](../benchmarks/m0/rapport-m0.md)).
 

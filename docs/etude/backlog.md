@@ -67,7 +67,7 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-27 | [completer-references](../../openspec/changes/archive/2026-12-24-completer-references/tasks.md) | Terminé et archivé le 24 décembre 2026 : [GEN-002](../architecture/adr/GEN-002-registre-unique-et-gabarits.md) accepté |
 | H-28 | [suivre-controles-planifies](../../openspec/changes/archive/2026-12-23-suivre-controles-planifies/tasks.md) | Terminé et archivé le 23 décembre 2026 |
 | H-29 | [requalifier-compose](../../openspec/changes/archive/2026-12-23-requalifier-compose/tasks.md) | Terminé et archivé le 23 décembre 2026 ; [rapport](../benchmarks/h29/rapport.md) |
-| H-30 | [corriger-etats-publies](../../openspec/changes/corriger-etats-publies/tasks.md) | Après H-26 et H-27 |
+| H-30 | [corriger-etats-publies](../../openspec/changes/archive/2026-12-24-corriger-etats-publies/tasks.md) | Terminé et archivé le 24 décembre 2026 |
 
 H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`. H-30 traite cinq constats de la campagne `audit-s6`, numérotés dans sa proposition.
 
