@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.11.0  
+> **Version** : 1.11.1  
 > **LastUpdate** : 2026-12-24  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -130,7 +130,7 @@ stateDiagram-v2
 | --- | --- |
 | **Risque** | Premier chargement plus long que l'échéance |
 | **État** | Ouvert : un moteur recréé sans cache reste exposé |
-| **Probabilité · impact · exposition** | Moyenne · Moyen · Moyen |
+| **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Plus de 120 s relevées en M0 à la première lecture des poids ; sous Compose avec un cache de calcul CUDA vide, 100 s de chargement puis 80 s de première inférence, au-delà de l'échéance de 30 s d'une demande ([rapport](../../benchmarks/m1/qualification-compose.md#première-demande)) |
 | **Mitigation** | La passerelle charge le modèle, réussit une inférence d'échauffement, puis se déclare prête ; volume de cache CUDA conservé ; ARGOS supporte l'absence. L'échauffement a lieu une fois par processus : un moteur recréé sans cache sous une passerelle en service expose de nouveau les demandes suivantes |
 | **Propriétaire** | Exploitant |

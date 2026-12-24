@@ -28,10 +28,10 @@ Oui si le choix est coûteux à inverser, modifie une frontière ou une dépenda
 
 | Porte | Condition | Où la lire |
 | --- | --- | --- |
-| Code de passerelle M2 (quotas, isolation, vectoriel) | H-10 clos | ligne H-10 de `STATUS.md` et ARCH-003. Seul le cadrage du contrat vectoriel (H-12) avance avant |
+| Code de passerelle M2 (quotas, isolation, vectoriel) | H-10 clos | ligne H-10 de `STATUS.md` et ARCH-003 |
 | Quoi que ce soit de M3 (accès distant, budgets, interface web) | nouvel ADR accepté par le propriétaire | `09-decisions.md` ; l'engagement de SEC-001 pour M3 est `Proposé` |
 | Comportement nouveau | exigence OpenSpec validée en mode strict | `openspec validate --all --strict` |
-| Archivage OpenSpec | demande explicite du propriétaire | `openspec/config.yaml` |
+| Archivage OpenSpec | demande explicite du propriétaire ou campagne FURY approuvée | `openspec/config.yaml` |
 | `openspec init` | jamais `--scope project` | `docs/developer/openspec.md` |
 
 ## Vérité

@@ -1,6 +1,6 @@
 # Feuille de route de HEIMDALL
 
-**[Étude de conception](etude/README.md)** · [Architecture](etude/architecture.md) · [Backlog](etude/backlog.md) · [Recette](etude/validation.md)
+**[Étude de conception](etude/README.md)** · [Architecture](architecture/README.md) · [Backlog](etude/backlog.md) · [Recette](etude/validation.md)
 
 
 **[État des jalons](project/STATUS.md)** — M1 : H-04 à H-08 et H-10 sont terminés, les quatre preuves du jalon sont réunies, avec des points indéterminés listés. M2 : seul H-12 est terminé ; H-11 et H-13 à H-15 ne sont pas lancés.
