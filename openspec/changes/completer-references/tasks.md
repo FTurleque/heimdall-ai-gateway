@@ -2,9 +2,9 @@
 
 ## 1. Décisions
 
-- [ ] 1.1 H-27 — Rédiger un nouvel ADR (préfixe GEN) au statut « Proposé », avec l'exception `gabarit/`, et l'ajouter à l'index (AUD-DOC-05). Preuve : `verify --only=registry,rules,links`
-- [ ] 1.2 H-27 — **(manuelle, propriétaire)** Accepter le nouvel ADR et passer GEN-001 à « Remplacé par » son identifiant (AUD-DOC-05). Dépend de : 1.1. Preuve : statuts et dates
-- [ ] 1.3 H-27 — Transférer les règles de GEN-001 au nouvel ADR et citer `gabarit/` dans `docs/developer/archgate.md` et `.claude/rules/arc42-architecture.md` (AUD-DOC-05). Dépend de : 1.2. Preuve : `verify --only=registry,rules,types`
+- [x] 1.1 H-27 — Rédiger un nouvel ADR (préfixe GEN) au statut « Proposé », avec l'exception `gabarit/`, et l'ajouter à l'index (AUD-DOC-05). Preuve : `verify --only=registry,rules,links` → [GEN-002](../../../docs/architecture/adr/GEN-002-registre-unique-et-gabarits.md), 11 décisions reconnues et 8 règles exécutées le 24 décembre 2026
+- [x] 1.2 H-27 — **(manuelle, propriétaire)** Accepter le nouvel ADR et passer GEN-001 à « Remplacé par » son identifiant (AUD-DOC-05). Dépend de : 1.1. Preuve : statuts et dates → GEN-002 accepté et GEN-001 remplacé le 24 décembre 2026 dans l'[index](../../../docs/architecture/arc42/09-decisions.md) ; réponse du propriétaire dans `decisions` de `docs/project/sprints/campaigns/audit-s6.json` (clé `adr`)
+- [x] 1.3 H-27 — Transférer les règles de GEN-001 au nouvel ADR et citer `gabarit/` dans `docs/developer/archgate.md` et `.claude/rules/arc42-architecture.md` (AUD-DOC-05). Dépend de : 1.2. Preuve : `verify --only=registry,rules,types` → conforme le 24 décembre 2026 ; [guide Archgate](../../../docs/developer/archgate.md#écrire-une-décision)
 - [x] 1.4 H-27 — Corriger le statut de SEC-001 dans le commentaire d'`application.properties` (AUD-DOC-06). Preuve : `prototypes/quarkus-gateway/src/main/resources/application.properties` → le commentaire cite SEC-001 sans statut
 
 ## 2. Références d'usage
@@ -22,7 +22,7 @@
 
 ## 4. Clôture
 
-- [ ] 4.1 H-27 — Reporter chaque ligne de « Vues du changement » à sa destination : `docs/developer/controles.md` et `docs/developer/archgate.md`. Preuve : `verify --only=mermaid,links`
+- [x] 4.1 H-27 — Reporter chaque ligne de « Vues du changement » à sa destination : `docs/developer/controles.md` et `docs/developer/archgate.md`. Preuve : `verify --only=mermaid,links` → 112 diagrammes conformes ; [variables documentées](../../../docs/developer/controles.md#variables-documentées), [remplacement d'une décision](../../../docs/developer/archgate.md#remplacer-une-décision-qui-porte-des-règles)
 - [x] 4.2 H-27 — Exécuter `scripts/foundation/verify`. Fin : sortie 0 → `node scripts/foundation/verify.mjs`, sortie 0, 13 contrôles, sous Windows le 24 décembre 2026
 
 ## Relevé des démarrages
