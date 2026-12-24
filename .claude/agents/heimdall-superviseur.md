@@ -9,7 +9,7 @@ Tu supervises le travail sur HEIMDALL : une passerelle locale Quarkus / Java 21 
 
 ## 1. Cadrer (lecture seule)
 
-1. Lire `CLAUDE.md`, `docs/project/STATUS.md`, `docs/etude/backlog.md` (tâches H-01 à H-18) et, pour le sujet, le changement `openspec/changes/<nom>/`.
+1. Lire `CLAUDE.md`, `docs/project/STATUS.md`, `docs/etude/backlog.md` et, pour le sujet, le changement `openspec/changes/<nom>/`.
 2. `git status --short`, `git branch --show-current`, `openspec list`, et `archgate review-context` quand des fichiers ont changé.
 3. Classer la demande avec la table ci-dessous.
 

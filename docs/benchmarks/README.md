@@ -1,6 +1,8 @@
-# Banc de mesure M0
+# Banc de mesure
 
-Le banc compare Ollama direct, LiteLLM Proxy, Portkey Gateway et un prototype Quarkus, sur un corpus synthétique et un même moteur. Tout reste en boucle locale, sans service payant.
+Le banc compare Ollama direct, LiteLLM Proxy, Portkey Gateway et un prototype Quarkus (M0), mesure et qualifie la passerelle, puis compare les espaces vectoriels (M2). Le corpus est synthétique et les moteurs restent en boucle locale. Seule la [délégation locale (H-19)](#mesurer-la-délégation-locale-h-19) appelle un service payant, sur autorisation du propriétaire.
+
+## Résultats de M0
 
 | Résultat | Fichier |
 | --- | --- |
@@ -83,6 +85,24 @@ node benchmarks/h25.mjs
 ```
 
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18085` et un moteur simulé, mesure la réception du plus grand corps, puis vérifie les délais de connexion, dont une inférence simulée de 170 s. Il dure environ 4 minutes et échoue si un résultat n'est pas celui attendu. Résultats : [rapport H-25](h25/rapport.md).
+
+## Comparer et essayer les vecteurs (M2)
+
+Trois scripts sont dans [`m2/`](m2/). Aucun ne télécharge : `comparer.mjs` et `essai-reel.mjs` emploient Docker, avec des images d'Ollama et des modèles déjà présents, montés en lecture seule puis copiés dans des conteneurs éphémères.
+
+| Script | Rôle | Résultats |
+| --- | --- | --- |
+| [`comparer.mjs`](m2/comparer.mjs) | Compare les vecteurs de plusieurs versions d'Ollama à modèle égal, sur GPU et sur processeur | [Signature vectorielle](m2/signature-vectorielle.md), [versions de MINOS et JARVIS](m2/compatibilite-versions-minos-jarvis.md) |
+| [`conclure-compatibilite.mjs`](m2/conclure-compatibilite.mjs) | Tire de la sortie de `comparer.mjs` un verdict par couple de versions, sans moteur ni Docker | [Versions de MINOS et JARVIS](m2/compatibilite-versions-minos-jarvis.md) |
+| [`essai-reel.mjs`](m2/essai-reel.mjs) | Essaie `POST /v1/vectors` sur des moteurs réels, après `mvn -f prototypes/quarkus-gateway/pom.xml package` | [Essai réel](m2/essai-reel-vecteurs.md) |
+
+```powershell
+node docs/benchmarks/m2/comparer.mjs --work=<dossier vide> --source=<dossier ou volume de modèles> --out=<relevé>
+node docs/benchmarks/m2/conclure-compatibilite.mjs --in=<relevé> --out=<verdicts>
+node docs/benchmarks/m2/essai-reel.mjs --nomic-volume=<volume Docker> --models-dir=<dossier de modèles> --out=<relevé>
+```
+
+Sans `--out`, `comparer.mjs` et `essai-reel.mjs` remplacent leur relevé publié dans `m2/`. L'en-tête de chaque script décrit ses autres options ; chaque rapport donne la commande exacte de sa mesure.
 
 ## Modules communs
 
