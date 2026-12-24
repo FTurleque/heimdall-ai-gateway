@@ -89,6 +89,46 @@ flowchart TD
     schema -->|Oui| conforme(["Conforme"])
 ```
 
+## Variables documentées
+
+`verify --only=configuration` compare les variables `HEIMDALL_*` qu'appelle [`application.properties`](../../prototypes/quarkus-gateway/src/main/resources/application.properties) à celles du tableau « [Variables de la passerelle](../etude/exploitation.md#variables-de-la-passerelle) ». Une variable présente d'un seul côté est nommée et fait échouer le contrôle. Il ne compare ni les défauts ni les effets. Les variables des clients et du Compose, absentes du fichier de propriétés, ont leurs propres sections, hors de la comparaison.
+
+**Type** : `C4Component` · **Portée** : sources de la référence de configuration et leur contrôle
+
+```mermaid
+C4Component
+    title Référence de configuration — sources et contrôle
+
+    Person(exploitant, "Exploitant", "Configure les clients et surveille l'état")
+
+    Container_Boundary(depot, "Dépôt") {
+        Component(proprietes, "application.properties", "Quarkus", "Clés, variables HEIMDALL_* et défauts")
+        Component(gatewayConfig, "GatewayConfig", "Java", "Clés lues au démarrage")
+        Component(exploitation, "exploitation.md", "Markdown", "Clé, variable, défaut et effet")
+        Component(couverture, "Contrôle configuration", "Node.js", "Compare les deux listes de variables")
+    }
+
+    Rel(gatewayConfig, proprietes, "Lit")
+    Rel(couverture, proprietes, "Relève les variables")
+    Rel(couverture, exploitation, "Relève les variables")
+    Rel(exploitant, exploitation, "Consulte")
+
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
+```
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : les variables, du relevé au verdict
+
+```mermaid
+flowchart TD
+    debut(["Relever les variables HEIMDALL_*"]) --> vide{"Liste vide ?"}
+    vide -->|Oui| echec(["Échec : le relevé ne lit rien"])
+    vide -->|Non| manque{"Variable absente de la page ?"}
+    manque -->|Oui| nomme(["Échec, variable nommée"])
+    manque -->|Non| surplus{"Variable de la page<br/>inconnue du fichier ?"}
+    surplus -->|Oui| nomme
+    surplus -->|Non| conforme(["Conforme"])
+```
+
 ## Confidentialité
 
 `verify --only=privacy` lit tous les fichiers texte suivis ou non ignorés par Git, sans exclusion de dossier. Il refuse les chemins personnels, le nom de session, les clés privées et les jetons `gh?_`, `github_pat_`, `sk-`, `AKIA` et `xox?-`. Le hook d'édition des assistants refuse les mêmes formats, nom de session excepté ; les tests négatifs comparent les deux verdicts.
