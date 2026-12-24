@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.10.0  
+> **Version** : 1.10.1  
 > **LastUpdate** : 2026-12-24  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -71,7 +71,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 ## 8.11 Performance
 
 - **Réalisé** : un lot de vecteurs compte au plus 32 textes de 12 000 points de code et 262 144 octets de corps, atteints avant 32 textes de longueur maximale. Le profil qualifié a un GPU, où un lot maximal dure au plus 6,6 s une fois le modèle chargé ; la première demande d'un moteur neuf peut dépasser l'échéance ; le processeur seul n'est pas qualifié ([décision du 18 décembre 2026](../../benchmarks/m2/essai-reel-vecteurs.md#décisions-du-propriétaire)).
-- **Réalisé** : entrée limitée à 12 000 caractères et 64 Kio, contexte à 16 384 jetons, sortie à 400, réponse du moteur à 1 Mio. Un texte de plus de 12 000 caractères est refusé par 400, un texte dont la borne en octets dépasse le contexte par 422 ; rien n'est tronqué en silence. Le modèle reste chargé tant que la passerelle tourne ([R-10](../risks/register.md#r-10)).
+- **Réalisé** : entrée limitée à 12 000 points de code et 64 Kio, contexte à 16 384 jetons, sortie à 400, réponse du moteur à 1 Mio. Un texte de plus de 12 000 points de code est refusé par 400, un texte dont la borne en octets dépasse le contexte par 422 ; rien n'est tronqué en silence. Le modèle reste chargé tant que la passerelle tourne ([R-10](../risks/register.md#r-10)).
 - Mesures : [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [rapport M0](../../benchmarks/m0/rapport-m0.md). Aucun cache.
 
 ## 8.12 Concurrence
@@ -92,7 +92,7 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 
 | Élément | Preuve |
 | --- | --- |
-| Limites et délais | `prototypes/quarkus-gateway/src/main/resources/application.properties`, `application/SummarizeUseCase.java`, `BodyLimitTest`, `SlowClientTest`, `ContractBoundsTest`, [rapport H-25](../../benchmarks/h25/rapport.md) |
+| Limites et délais | `prototypes/quarkus-gateway/src/main/resources/application.properties`, `domain/InputText.java`, `BodyLimitTest`, `SlowClientTest`, `ContractBoundsTest`, [rapport H-25](../../benchmarks/h25/rapport.md) |
 | Destination et schéma | `EnginePolicyTest`, `OutputSchemaTest`, `SummaryContractTest` |
 | Vecteurs | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs`, sur moteur simulé ; [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
 | Absence de contenu journalisé | `SummaryContractTest`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [contrôles M0](../../benchmarks/m0/controls.json) |
