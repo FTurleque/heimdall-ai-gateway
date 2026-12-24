@@ -122,8 +122,8 @@ class SummaryContractTest {
 
     @Test
     void refusesInvalidBodiesWithoutInference() {
-        for (String body : List.of("", "{", "[]", "{}", "{\"text\":1}", "{\"text\":\" \"}", "{\"text\":\"a\",\"model\":\"autre\"}",
-                "{\"text\":\"a\",\"url\":\"http://example.invalid\"}", "{\"text\":\"a\"} {}",
+        for (String body : List.of("", "{", "[]", "{}", "{\"text\":1}", "{\"text\":\" \"}", "{\"text\":\"\u00A0\uFEFF\"}",
+                "{\"text\":\"a\",\"model\":\"autre\"}", "{\"text\":\"a\",\"url\":\"http://example.invalid\"}", "{\"text\":\"a\"} {}",
                 "{\"text\":\"" + "a".repeat(12_001) + "\"}")) {
             refused(raw(body), 400, "INVALID_INPUT");
         }
@@ -136,6 +136,16 @@ class SummaryContractTest {
     @Test
     void refusesATextThatCannotFitTheContext() {
         refused(post(ARGOS, Map.of("text", "é".repeat(5_000))), 422, "CONTEXT_LIMIT");
+        assertEquals(0, FakeEngine.calls());
+    }
+
+    @Test
+    void countsCodePointsForTheTextAndBytesForTheContextAndTheBody() {
+        String emoji = Character.toString(0x1F600);
+        refused(raw("{\"text\":\"" + emoji.repeat(6_001) + "\"}"), 422, "CONTEXT_LIMIT");
+        refused(raw("{\"text\":\"" + emoji.repeat(12_000) + "\"}"), 422, "CONTEXT_LIMIT");
+        refused(raw("{\"text\":\"" + emoji.repeat(12_001) + "\"}"), 400, "INVALID_INPUT");
+        refused(raw("{\"text\":\"" + emoji.repeat(16_384) + "\"}"), 413, "TOO_LARGE");
         assertEquals(0, FakeEngine.calls());
     }
 

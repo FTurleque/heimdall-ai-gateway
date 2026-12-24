@@ -13,6 +13,7 @@ import io.heimdall.gateway.domain.EmbeddingPort;
 import io.heimdall.gateway.domain.EngineIdentity;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
+import io.heimdall.gateway.domain.InputText;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.VectorPolicy;
 import java.time.Duration;
@@ -107,7 +108,7 @@ class EmbedUseCaseTest {
     @Test
     void refusesAnInvalidBatchWithoutCallingTheEngine() {
         List<List<String>> invalid = new ArrayList<>(List.of(Collections.emptyList(), List.of(""), List.of(" \n"), List.of("a", " "),
-                Collections.nCopies(EmbedUseCase.MAX_TEXTS + 1, "a"), List.of("a".repeat(EmbedUseCase.MAX_TEXT_LENGTH + 1))));
+                Collections.nCopies(EmbedUseCase.MAX_TEXTS + 1, "a"), List.of("a".repeat(InputText.MAX_LENGTH + 1))));
         invalid.add(java.util.Arrays.asList("a", null));
         for (List<String> texts : invalid) {
             assertEquals(Code.INVALID_INPUT, refusal(texts));
@@ -122,8 +123,8 @@ class EmbedUseCaseTest {
         String emoji = new String(Character.toChars(0x1F600));
         // 7 000 code points are 14 000 UTF-16 units: the contract bounds code points.
         assertEquals(1, useCase.execute(List.of(emoji.repeat(7_000)), System.nanoTime()).vectors().size());
-        assertEquals(1, useCase.execute(List.of(emoji.repeat(EmbedUseCase.MAX_TEXT_LENGTH)), System.nanoTime()).vectors().size());
-        assertEquals(Code.INVALID_INPUT, refusal(List.of(emoji.repeat(EmbedUseCase.MAX_TEXT_LENGTH + 1))));
+        assertEquals(1, useCase.execute(List.of(emoji.repeat(InputText.MAX_LENGTH)), System.nanoTime()).vectors().size());
+        assertEquals(Code.INVALID_INPUT, refusal(List.of(emoji.repeat(InputText.MAX_LENGTH + 1))));
     }
 
     @Test

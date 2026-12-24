@@ -6,6 +6,7 @@ import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.InputText;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.OutputSchema;
 import java.time.Duration;
@@ -14,7 +15,6 @@ import java.time.Duration;
 public final class SummarizeUseCase {
 
     public static final String OPERATION = Operations.SUMMARY;
-    public static final int MAX_TEXT_LENGTH = 12_000;
 
     /** Completed answer and the time spent waiting and in the engine. */
     public record Summary(Answer answer, Duration queued, Duration engine) {
@@ -40,7 +40,7 @@ public final class SummarizeUseCase {
      * @param schema schema the answer must follow, or {@code null} for a plain summary
      */
     public Summary execute(String text, OutputSchema schema, long receivedAtNanos) throws InterruptedException {
-        if (text == null || text.isBlank() || text.length() > MAX_TEXT_LENGTH) {
+        if (!InputText.accepts(text)) {
             throw new GatewayFailure(GatewayFailure.Code.INVALID_INPUT);
         }
         long waitingSince = System.nanoTime();

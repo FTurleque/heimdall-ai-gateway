@@ -13,8 +13,10 @@ import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.InputText;
 import io.heimdall.gateway.domain.OutputSchema;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -75,12 +77,33 @@ class SummarizeUseCaseTest {
 
     @Test
     void refusesInvalidTextWithoutInference() throws InterruptedException {
-        for (String text : new String[] {null, "", " \n", "a".repeat(SummarizeUseCase.MAX_TEXT_LENGTH + 1)}) {
+        for (String text : new String[] {null, "", " \n", "a".repeat(InputText.MAX_LENGTH + 1)}) {
             assertEquals(Code.INVALID_INPUT, refusal(text, System.nanoTime()));
         }
         assertEquals(0, engine.calls);
-        useCase.execute("a".repeat(SummarizeUseCase.MAX_TEXT_LENGTH), null, System.nanoTime());
+        useCase.execute("a".repeat(InputText.MAX_LENGTH), null, System.nanoTime());
         assertEquals(1, engine.calls);
+    }
+
+    @Test
+    void countsTheLengthOfATextInCodePoints() throws InterruptedException {
+        String emoji = Character.toString(0x1F600);
+        assertEquals(Code.INVALID_INPUT, refusal(emoji.repeat(12_001), System.nanoTime()));
+        assertEquals(0, engine.calls);
+        useCase.execute(emoji.repeat(12_000), null, System.nanoTime());
+        assertEquals(1, engine.calls);
+    }
+
+    @Test
+    void takesAsBlankWhatTheContractPatternTakesAsBlank() throws InterruptedException {
+        for (String blank : List.of("\u00A0", "\u2007", "\u202F", "\uFEFF", "\t\n\u000B\f\r ", " \u00A0\uFEFF\u3000")) {
+            assertEquals(Code.INVALID_INPUT, refusal(blank, System.nanoTime()), blank);
+        }
+        assertEquals(0, engine.calls);
+        // Not blank for the pattern, whatever other definitions of a space say.
+        for (String text : List.of("\u001C", "\u0085", "\u200B", "a\u00A0")) {
+            assertEquals(new Answer.Text("résumé"), useCase.execute(text, null, System.nanoTime()).answer(), text);
+        }
     }
 
     @Test

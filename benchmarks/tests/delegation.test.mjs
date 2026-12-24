@@ -80,7 +80,11 @@ test('DEL-04-S1 : moteur hors boucle locale ou cloud actif, aucune entrée trans
 
 test('adaptateur : chemin hors du répertoire autorisé refusé', async () => {
   const before = received;
-  await assert.rejects(adapter().delegate({ fichiers: ['../corpus.json'], consigne: 'x' }), /hors du répertoire|ENOENT/);
+  const root = join(dir, 'racine');
+  mkdirSync(root);
+  // The file exists next to the allowed root: only the directory check can refuse it.
+  writeFileSync(join(dir, 'dehors.log'), 'Contenu synthétique hors de la racine.\n');
+  await assert.rejects(adapter({ root }).delegate({ fichiers: ['../dehors.log'], consigne: 'x' }), /hors du répertoire/);
   await assert.rejects(adapter().delegate({ fichiers: [join(dir, 'build.log')], consigne: 'x' }), /refusé/);
   assert.equal(received, before);
 });

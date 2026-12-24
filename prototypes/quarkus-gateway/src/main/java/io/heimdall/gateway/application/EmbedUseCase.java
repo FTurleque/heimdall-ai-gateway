@@ -7,6 +7,7 @@ import io.heimdall.gateway.domain.EmbeddingPort;
 import io.heimdall.gateway.domain.EngineIdentity;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
+import io.heimdall.gateway.domain.InputText;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.VectorBatch;
 import io.heimdall.gateway.domain.VectorPolicy;
@@ -14,19 +15,12 @@ import io.heimdall.gateway.domain.VectorSignature;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /** Authorises, validates, admits and runs one batch of texts, and signs the space of its vectors. */
 public final class EmbedUseCase {
 
     public static final String OPERATION = Operations.VECTORS;
     public static final int MAX_TEXTS = 32;
-    /** Bound of a text, in code points. */
-    public static final int MAX_TEXT_LENGTH = 12_000;
-
-    /** The {@code \S} of the contract pattern: any character but the white space and line terminators of ECMAScript. */
-    private static final Pattern NOT_BLANK =
-            Pattern.compile("[^\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]");
 
     /**
      * Vector model the server approves and the port that reaches it.
@@ -87,11 +81,9 @@ public final class EmbedUseCase {
         }
     }
 
-    /** Same bounds as the contract: at most {@link #MAX_TEXT_LENGTH} code points, and at least one character that is not a blank. */
+    /** Same bounds as the contract: 1 to {@link #MAX_TEXTS} texts, each within {@link InputText}. */
     private static boolean valid(List<String> texts) {
-        return texts != null && !texts.isEmpty() && texts.size() <= MAX_TEXTS && texts.stream()
-                .noneMatch(text -> text == null || text.codePointCount(0, text.length()) > MAX_TEXT_LENGTH
-                        || !NOT_BLANK.matcher(text).find());
+        return texts != null && !texts.isEmpty() && texts.size() <= MAX_TEXTS && texts.stream().allMatch(InputText::accepts);
     }
 
     /** One call for the batch. The engine does not say which text is too long: only then are the texts asked one by one. */
