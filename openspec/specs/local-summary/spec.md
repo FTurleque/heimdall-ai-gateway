@@ -142,7 +142,7 @@ Le service SHALL signaler une panne sans repli automatique ni répétition.
 - **THEN** le service renvoie 503 avec le code `UNAVAILABLE` et ARGOS poursuit la collecte sans résumé
 
 #### Scenario: PAN-01 — réponse inexploitable
-- **WHEN** la réponse du moteur est illisible, vide, incomplète ou trop longue
+- **WHEN** la réponse du moteur est illisible, vide, faite seulement de blancs, incomplète ou trop longue
 - **THEN** la réponse est 502 avec le code `BAD_RESPONSE`, après un seul appel
 
 #### Scenario: PAN-02 — échéance pendant l'inférence
