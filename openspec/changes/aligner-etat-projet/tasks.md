@@ -14,7 +14,7 @@
 ## 3. Risques et qualité
 
 - [ ] 3.1 H-26 — Donner un état et une preuve à chaque entrée du registre, clore D-03, expliquer D-04, remplacer les échéances passées, et reporter le tout dans `docs/architecture/arc42/11-risques-dette.md` (AUD-DOC-08). Preuve : `verify --only=links`
-- [ ] 3.2 H-26 — **(manuelle, propriétaire)** Valider les risques clos ou acceptés (AUD-DOC-08). Dépend de : 3.1. Preuve : approbation de la PR
+- [ ] 3.2 H-26 — **(manuelle, propriétaire)** Valider les risques clos ou acceptés (AUD-DOC-08). Preuve : réponse du propriétaire, consignée dans `decisions` de `docs/project/sprints/campaigns/audit-s6.json`
 - [ ] 3.3 H-26 — Passer QS-04 et QS-08 à « Partiel », avec leurs preuves et leur reste indéterminé (AUD-DOC-09). Preuve : `docs/architecture/quality/scenarios.md`
 
 ## 4. Clôture
