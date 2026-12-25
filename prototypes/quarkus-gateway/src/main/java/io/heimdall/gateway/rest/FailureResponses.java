@@ -31,7 +31,7 @@ public class FailureResponses {
             case TOO_LARGE -> 413;
             case UNSUPPORTED_MEDIA -> 415;
             case CONTEXT_LIMIT -> 422;
-            case BUSY -> 429;
+            case QUOTA_EXHAUSTED, BUSY -> 429;
             case BAD_RESPONSE -> 502;
             case UNAVAILABLE -> 503;
             case TIMEOUT -> 504;

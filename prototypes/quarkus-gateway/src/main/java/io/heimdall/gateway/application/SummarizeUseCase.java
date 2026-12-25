@@ -24,9 +24,9 @@ public final class SummarizeUseCase {
     private final Admitter admitter;
     private final InferencePort inference;
 
-    public SummarizeUseCase(ClientPolicy policy, AdmissionGate gate, InferencePort inference, Duration maxWait, Duration maxTotal) {
+    public SummarizeUseCase(ClientPolicy policy, Admitter admitter, InferencePort inference) {
         this.policy = policy;
-        this.admitter = new Admitter(gate, maxWait, maxTotal);
+        this.admitter = admitter;
         this.inference = inference;
     }
 
@@ -37,14 +37,15 @@ public final class SummarizeUseCase {
     /**
      * Runs after {@link #authorize}. The total time starts at {@code receivedAtNanos}.
      *
+     * @param client application found by {@link #authorize}
      * @param schema schema the answer must follow, or {@code null} for a plain summary
      */
-    public Summary execute(String text, OutputSchema schema, long receivedAtNanos) throws InterruptedException {
+    public Summary execute(Client client, String text, OutputSchema schema, long receivedAtNanos) throws InterruptedException {
         if (!InputText.accepts(text)) {
             throw new GatewayFailure(GatewayFailure.Code.INVALID_INPUT);
         }
         long waitingSince = System.nanoTime();
-        try (AdmissionGate.Permit permit = admitter.admit(receivedAtNanos)) {
+        try (AdmissionGate.Permit permit = admitter.admit(client, receivedAtNanos)) {
             long startedAt = System.nanoTime();
             Answer answer = inference.summarize(text, schema, admitter.remaining(receivedAtNanos));
             return new Summary(answer, Duration.ofNanos(startedAt - waitingSince), Duration.ofNanos(System.nanoTime() - startedAt));

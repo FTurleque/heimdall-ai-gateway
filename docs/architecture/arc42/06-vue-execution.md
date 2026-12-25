@@ -1,10 +1,10 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.8.0  
-> **LastUpdate** : 2026-12-24  
+> **Version** : 1.9.0  
+> **LastUpdate** : 2026-12-25  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
-Les scénarios 6.1 à 6.5 et 6.7 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est réalisé et [essayé sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; ses participants portent les noms du [chapitre 3](03-contexte-perimetre.md), et les composants qui l'exécutent sont ceux de la vue « Vecteurs » du [chapitre 5](05-vue-blocs.md#vecteurs). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
+Les scénarios 6.1 à 6.5, 6.7 et 6.8 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est réalisé et [essayé sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; ses participants portent les noms du [chapitre 3](03-contexte-perimetre.md), et les composants qui l'exécutent sont ceux de la vue « Vecteurs » du [chapitre 5](05-vue-blocs.md#vecteurs). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
 
 L'ordre des contrôles et les états sont dessinés par capacité : [réception](../diagrams/request-intake.md), [résumé](../diagrams/local-summary.md), [vecteurs](../diagrams/local-embeddings.md), [stratégie de prompt](../diagrams/prompt-strategy.md).
 
@@ -61,6 +61,7 @@ sequenceDiagram
     participant summaryResource as SummaryResource
     participant requestIntake as RequestIntake
     participant summarizeUseCase as SummarizeUseCase
+    participant clientQuota as ClientQuota
     participant admissionGate as AdmissionGate
 
     argos->>summaryResource: POST /v1/summaries
@@ -74,7 +75,11 @@ sequenceDiagram
         summaryResource-->>argos: 413 TOO_LARGE
     else Champ inconnu, texte ou schéma refusé
         summaryResource-->>argos: 400 INVALID_INPUT
-    else File pleine ou attente maximale dépassée
+    else Quota de l'application épuisé
+        summarizeUseCase->>clientQuota: Réserve une demande
+        clientQuota-->>summarizeUseCase: Refus
+        summaryResource-->>argos: 429 QUOTA_EXHAUSTED
+    else File de l'application pleine ou attente maximale dépassée
         summarizeUseCase->>admissionGate: Demande une place
         admissionGate-->>summarizeUseCase: Refus
         summaryResource-->>argos: 429 BUSY
@@ -86,7 +91,7 @@ sequenceDiagram
     argos->>argos: Poursuit la collecte sans résumé
 ```
 
-`RequestIntake` traduit chaque refus et écrit sa ligne de journal. Un corps annoncé à plus de 262 144 octets est refusé avant ces étapes ([6.7](#67-borner-la-lecture-dune-demande)), un type de média inattendu y donne 415. Après l'obtention d'une place, un texte qui dépasse le contexte du modèle donne 422 et un moteur dont le cloud n'est pas déclaré désactivé donne 503.
+`SummarizeUseCase` atteint `ClientQuota` et `AdmissionGate` par `Admitter`. `RequestIntake` traduit chaque refus et écrit sa ligne de journal. Un corps annoncé à plus de 262 144 octets est refusé avant ces étapes ([6.7](#67-borner-la-lecture-dune-demande)), un type de média inattendu y donne 415. Après l'obtention d'une place, un texte qui dépasse le contexte du modèle donne 422 et un moteur dont le cloud n'est pas déclaré désactivé donne 503.
 
 ## 6.3 Scénario d'erreur — moteur en panne
 
@@ -159,13 +164,13 @@ sequenceDiagram
     end
 ```
 
-Une panne du chargement ou de l'échauffement est journalisée quand l'état change, sans contenu. L'échauffement occupe la place active : une demande arrivée pendant ce temps attend en file.
+Une panne du chargement ou de l'échauffement est journalisée quand l'état change, sans contenu. L'échauffement occupe la place active : une demande arrivée pendant ce temps attend dans la file de son application. Il ne compte dans aucun quota.
 
 À l'arrêt du service, `ModelKeeper` interrompt son travail et en attend la fin 2 s au plus : un moteur bloqué ne retient pas l'arrêt. Au-delà, il journalise un avertissement sans contenu.
 
 ## 6.5 Abandon du client
 
-En file, la demande est retirée. Pendant l'appel, la passerelle interrompt le transport vers Ollama et rend le permis à la fin locale du traitement. Une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
+En file, la demande est retirée ; elle reste comptée dans le quota de son application. Pendant l'appel, la passerelle interrompt le transport vers Ollama et rend le permis à la fin locale du traitement. Une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
 
 ## 6.6 Calculer des vecteurs
 
@@ -241,6 +246,47 @@ sequenceDiagram
 
 Le délai s'arrête avec le corps : la durée de l'inférence n'y compte pas. Une connexion sans aucun trafic, en-têtes incomplets compris, est fermée après 5 min ; ce second délai court aussi pendant l'inférence et reste donc au-dessus de l'échéance d'une demande : sinon, la passerelle ne démarre pas. Une fermeture par `BodyDeadline` ou `OversizedBody` écrit une ligne de journal, avec sa seule raison. Valeurs et mesure : [rapport H-25](../../benchmarks/h25/rapport.md).
 
+## 6.8 Deux applications, dont une sature
+
+**Déclencheur** : ARGOS envoie plus de demandes que le moteur n'en traite, MINOS en envoie une. **Effet** : MINOS passe au tour suivant ; les refus d'ARGOS ne la touchent pas. **Reprise** : décision de chaque client. Décision : [ARCH-008](../adr/ARCH-008-isolation-des-applications.md).
+
+**Type** : `sequenceDiagram` · **Portée** : admission de deux applications, traitement du moteur à une place
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant argos as ARGOS
+    participant minos as MINOS
+    participant admitter as Admitter
+    participant clientQuota as ClientQuota
+    participant admissionGate as AdmissionGate
+    participant ollama as Ollama
+
+    argos->>admitter: Demande autorisée
+    admitter->>clientQuota: Réserve une demande d'ARGOS
+    alt Quota épuisé
+        admitter-->>argos: 429 QUOTA_EXHAUSTED
+    else File d'ARGOS pleine
+        admitter->>admissionGate: Entre dans la file d'ARGOS
+        admitter->>clientQuota: Rend la demande réservée
+        admitter-->>argos: 429 BUSY
+    else Attente ou échéance dépassée
+        admitter->>admissionGate: Attend son tour
+        admitter-->>argos: 429 BUSY ou 504 TIMEOUT
+    else Place obtenue
+        admitter->>ollama: Inférence d'ARGOS par le cas d'usage
+        ollama-->>argos: Résultat, place rendue
+    end
+    minos->>admitter: Demande autorisée
+    admitter->>clientQuota: Réserve une demande de MINOS
+    admitter->>admissionGate: Entre dans la file de MINOS
+    admissionGate-->>admitter: Tour de MINOS, après le traitement en cours
+    admitter->>ollama: Inférence de MINOS par le cas d'usage
+    ollama-->>minos: Résultat, place rendue
+```
+
+Aucune issue d'ARGOS ne change celle de MINOS, sauf l'attente du traitement en cours. Avec plus de deux applications, l'attente compte un traitement par autre application dont la file n'est pas vide. Mesure sur moteur simulé : [rapport H-11](../../benchmarks/h11/rapport.md).
+
 ### Traçabilité
 
 | Élément | Preuve |
@@ -249,6 +295,7 @@ Le délai s'arrête avec le corps : la durée de l'inférence n'y compte pas. Un
 | Vecteurs : ordre des contrôles | `VectorResource.java`, `EmbedUseCase.java`, `OllamaEmbeddings.java`, `VectorBatch.java` (dans `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
 | Vecteurs : refus, signature, dépassement du contexte | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), [`VectorBatchTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorBatchTest.java), [`VectorSignatureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorSignatureTest.java), moteur simulé. Dépassement réel du contexte et durée d'un lot maximal : [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
 | Lecture bornée | `BodyDeadline.java`, `OversizedBody.java`, [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [rapport H-25](../../benchmarks/h25/rapport.md) |
+| Isolation des applications | [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java), [`ClientIsolationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationTest.java), [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [rapport H-11](../../benchmarks/h11/rapport.md) |
 | Refus et pannes | `SummaryContractTest`, `EnginePolicyTest`, [contrôles M0](../../benchmarks/m0/controls.json), [mesures M1](../../benchmarks/m1/mesures-passerelle.md) |
 | Chargement, disponibilité et arrêt | `ModelKeeper.java`, [`ModelKeeperTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelKeeperTest.java), [mesures M1](../../benchmarks/m1/mesures-passerelle.md#disponibilité) |
 | Collecte poursuivie par ARGOS | [Recette avec ARGOS](../../benchmarks/m1/recette-argos.md) : passerelle arrêtée, une ARGOS d'essai collecte, crée les impacts et l'alerte, sans appeler un autre moteur ; l'installation du porteur n'est pas essayée |

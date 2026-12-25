@@ -100,6 +100,8 @@
         <configuration>
           <systemPropertyVariables>
             <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
+            <!-- The simulated engine writes headers and body apart: without it, Linux delays each answer by 40 ms. -->
+            <sun.net.httpserver.nodelay>true</sun.net.httpserver.nodelay>
           </systemPropertyVariables>
         </configuration>
       </plugin>
@@ -210,6 +212,8 @@
               <targetTests>
                 <param>io.heimdall.gateway.AdmissionGateTest</param>
                 <param>io.heimdall.gateway.ClientPolicyTest</param>
+                <param>io.heimdall.gateway.ClientQuotaTest</param>
+                <param>io.heimdall.gateway.ClientIsolationTest</param>
                 <param>io.heimdall.gateway.SummarizeUseCaseTest</param>
                 <param>io.heimdall.gateway.OutputSchemaTest</param>
                 <param>io.heimdall.gateway.EnginePolicyTest</param>
@@ -222,6 +226,7 @@
                 <param>io.heimdall.gateway.EmbeddingEnginePolicyTest</param>
                 <param>io.heimdall.gateway.rest.ContractBoundsTest</param>
                 <param>io.heimdall.gateway.rest.LifecycleTest</param>
+                <param>io.heimdall.gateway.rest.ClientSettingsTest</param>
               </targetTests>
               <mutationThreshold>75</mutationThreshold>
               <timestampedReports>false</timestampedReports>

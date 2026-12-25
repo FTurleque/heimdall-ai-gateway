@@ -1,7 +1,7 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.9.2  
-> **LastUpdate** : 2026-12-24  
+> **Version** : 1.10.0  
+> **LastUpdate** : 2026-12-25  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
 Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), avec l'opération vectorielle de M2 (H-12) réalisée et [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
@@ -94,8 +94,9 @@ C4Component
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
         Component(healthResource, "HealthResource", "Jakarta REST", "Expose vivacité et disponibilité")
         Component(ollamaAdapter, "«adapter» OllamaAdapter", "Client HTTP du JDK", "Traduit vers le protocole Ollama")
-        Component(admissionGate, "AdmissionGate", "Java", "Borne les demandes actives et en attente")
-        Component(admitter, "Admitter", "Java", "Donne la place d'admission et le temps restant, pour toute opération")
+        Component(clientQuota, "ClientQuota", "Java", "Compte les demandes admises par application et par heure")
+        Component(admissionGate, "AdmissionGate", "Java", "Sert à tour de rôle une file bornée par application")
+        Component(admitter, "Admitter", "Java", "Applique quota, attente et échéance à une application, pour toute opération")
         Component(engineHttp, "EngineHttp", "Client HTTP du JDK", "Appelle le moteur sans proxy, redirection ni répétition")
         Component(summarizeUseCase, "SummarizeUseCase", "Java", "Enchaîne droit, validation, admission et appel")
         Component(inferencePort, "«interface» InferencePort", "Java", "Contrat d'inférence du domaine")
@@ -115,6 +116,7 @@ C4Component
     Rel(summaryResource, summarizeUseCase, "Exécute")
     Rel(summarizeUseCase, clientPolicy, "Vérifie le droit")
     Rel(summarizeUseCase, admitter, "Demande une place")
+    Rel(admitter, clientQuota, "Réserve ou rend une demande")
     Rel(admitter, admissionGate, "Prend une place")
     Rel(summarizeUseCase, inferencePort, "Demande un résumé")
     Rel(healthResource, modelKeeper, "Demande la disponibilité")
@@ -151,8 +153,9 @@ C4Component
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
         Component(embedUseCase, "EmbedUseCase", "Java", "Enchaîne droit, validation, admission, calcul, contrôle et signature")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
-        Component(admitter, "Admitter", "Java", "Donne la place d'admission et le temps restant, pour toute opération")
-        Component(admissionGate, "AdmissionGate", "Java", "Borne les demandes actives et en attente")
+        Component(admitter, "Admitter", "Java", "Applique quota, attente et échéance à une application, pour toute opération")
+        Component(clientQuota, "ClientQuota", "Java", "Compte les demandes admises par application et par heure")
+        Component(admissionGate, "AdmissionGate", "Java", "Sert à tour de rôle une file bornée par application")
         Component(embeddingPort, "«interface» EmbeddingPort", "Java", "Contrat vectoriel du domaine : identité du moteur et vecteurs")
         Component(vectorPolicy, "VectorPolicy", "Java", "Fixe le modèle et les versions du moteur équivalentes")
         Component(vectorBatch, "VectorBatch", "Java", "Contrôle nombre, dimension, finitude et norme")
@@ -169,6 +172,7 @@ C4Component
     Rel(vectorResource, embedUseCase, "Exécute")
     Rel(embedUseCase, clientPolicy, "Vérifie le droit")
     Rel(embedUseCase, admitter, "Demande une place")
+    Rel(admitter, clientQuota, "Réserve ou rend une demande")
     Rel(admitter, admissionGate, "Prend une place")
     Rel(embedUseCase, embeddingPort, "Lit l'identité et demande les vecteurs")
     Rel(embedUseCase, vectorPolicy, "Lit le modèle et les versions équivalentes")
@@ -195,11 +199,12 @@ C4Component
 | HealthResource | ModelKeeper | `rest/HealthResource.java` |
 | SummarizeUseCase | ClientPolicy, InputText, Admitter, InferencePort | `application/SummarizeUseCase.java` |
 | EmbedUseCase | ClientPolicy, InputText, Admitter, EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
-| Admitter | AdmissionGate | `application/Admitter.java` |
-| ClientPolicy | JDK | `domain/ClientPolicy.java` ; refus communs aux opérations dans `domain/GatewayFailure.java` |
+| Admitter | ClientQuota, AdmissionGate | `application/Admitter.java` |
+| ClientPolicy | JDK | `domain/ClientPolicy.java`, client et part dans `domain/Client.java` et `domain/ClientLimits.java` ; refus communs aux opérations dans `domain/GatewayFailure.java` |
 | InputText | Blank | `domain/InputText.java`, bornes d'un texte communes aux opérations |
 | Blank | JDK | `domain/Blank.java`, ce que le contrat tient pour blanc, en demande comme en réponse |
-| AdmissionGate | JDK | `domain/AdmissionGate.java` |
+| ClientQuota | Client | `domain/ClientQuota.java` |
+| AdmissionGate | Client | `domain/AdmissionGate.java` |
 | InferencePort | JDK | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
 | EmbeddingPort | JDK | `domain/EmbeddingPort.java`, identité lue dans `domain/EngineIdentity.java` |
 | VectorPolicy | EngineIdentity | `domain/VectorPolicy.java` |
@@ -213,9 +218,9 @@ C4Component
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java` |
 | ManifestReader | ModelProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE` ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale qui atteint le délai d'inactivité, et lance `ModelKeeper`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE` ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale qui atteint le délai d'inactivité, et lance `ModelKeeper`.
 
-Les compteurs par client, opération et issue viennent après H-08 ; le journal par demande en tient lieu.
+Aucun compteur par client, opération et issue n'est publié ; le journal par demande, qui porte l'alias et l'issue, en tient lieu.
 
 ## 5.3 Niveau 3 — Code
 
@@ -225,11 +230,11 @@ Les compteurs par client, opération et issue viennent après H-08 ; le journal 
 classDiagram
     class SummarizeUseCase {
         +authorize(token) Client
-        +execute(text, schema, receivedAtNanos) Summary
+        +execute(client, text, schema, receivedAtNanos) Summary
     }
     class EmbedUseCase {
         +authorize(token) Client
-        +execute(texts, receivedAtNanos) Embedding
+        +execute(client, texts, receivedAtNanos) Embedding
     }
     class ClientPolicy {
         +authorize(token, operation) Client
@@ -241,13 +246,33 @@ classDiagram
         +matches(text) boolean
     }
     class Admitter {
-        +admit(receivedAtNanos) Permit
+        +admit(client, receivedAtNanos) Permit
         +remaining(receivedAtNanos) Duration
     }
+    class Client {
+        <<record>>
+        +alias() String
+        +limits() ClientLimits
+    }
+    class ClientLimits {
+        <<record>>
+        +queued() int
+        +hourlyQuota() int
+    }
+    class ClientQuota {
+        +reserve(client) Reservation
+    }
+    class Reservation {
+        +giveBack() void
+    }
     class AdmissionGate {
+        +enter(client) Place
         +acquire(maxWait) Permit
         +active() int
         +queued() int
+    }
+    class Place {
+        +await(maxWait) Permit
     }
     class Permit {
         +close() void
@@ -312,9 +337,17 @@ classDiagram
     EmbedUseCase --> VectorPolicy : lit le modèle et les versions
     EmbedUseCase --> VectorBatch : contrôle les vecteurs
     EmbedUseCase --> VectorSignature : calcule la signature
+    Admitter --> ClientQuota : réserve avant l'attente
     Admitter --> AdmissionGate : prend une place
+    ClientPolicy --> Client : reconnaît
+    Client --> ClientLimits : porte sa part
+    ClientQuota ..> Client : compte par alias
+    ClientQuota --> Reservation : délivre
+    AdmissionGate ..> Client : choisit la file
+    AdmissionGate --> Place : range dans la file
     SummarizeUseCase --> InferencePort : demande un résumé
-    AdmissionGate --> Permit : délivre
+    Place --> Permit : délivre à son tour
+    ModelKeeper --> AdmissionGate : prend une place hors quota
     InferencePort <|.. OllamaAdapter : implémente
     EmbeddingPort <|.. OllamaEmbeddings : implémente
     InferencePort --> Answer : renvoie
@@ -364,4 +397,5 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Composants | Fichiers cités ci-dessus | — |
 | Réception d'une demande | [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [`RequestLogTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestLogTest.java) | — |
 | Composants vectoriels | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé, puis [essai sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) | Refus d'une réponse incomplète d'un moteur réel : `Non déterminé` |
-| Compteurs | Aucun code, après H-08 | — |
+| Isolation des applications | [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [`ClientIsolationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationTest.java), [`ClientSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/ClientSettingsTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java) | — |
+| Compteurs publiés | Aucun code | — |

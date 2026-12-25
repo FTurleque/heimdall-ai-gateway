@@ -11,8 +11,8 @@ public final class GatewayFailure extends RuntimeException {
 
     /** Codes published by the contract. */
     public enum Code {
-        INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, TOO_LARGE, UNSUPPORTED_MEDIA, CONTEXT_LIMIT, BUSY, BAD_RESPONSE,
-        UNAVAILABLE, TIMEOUT
+        INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, TOO_LARGE, UNSUPPORTED_MEDIA, CONTEXT_LIMIT, QUOTA_EXHAUSTED, BUSY,
+        BAD_RESPONSE, UNAVAILABLE, TIMEOUT
     }
 
     private final Code code;

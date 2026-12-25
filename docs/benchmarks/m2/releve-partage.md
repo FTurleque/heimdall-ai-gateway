@@ -1,7 +1,7 @@
 # Relevé de partage du moteur et des index
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-23  
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-25  
 > **But** : Établir, pour la tâche 1.1 de `contrat-vectoriel` (H-12), si deux applications confient leurs vecteurs à un même moteur, et recueillir ce que H-11, H-13 et H-14 attendent de ce relevé.
 
 **Statut : relevé du 18 décembre 2026, en lecture seule, validé par le propriétaire le 23 décembre 2026.** Les sections 1 à 4 portent les faits relevés sur le poste et dans les dépôts de MINOS et de JARVIS, chacun avec sa source. Une donnée absente se lit **Non déterminé**, suivie de la tâche qui l'établit ; elle ne vaut ni « oui » ni « zéro ».
@@ -73,17 +73,27 @@ Ces valeurs décident de la migration prévue par [DATA-001](../../architecture/
 
 ## 5. Charge attendue
 
-Valeurs attendues par [H-11](../../../openspec/changes/isolation-clients/tasks.md) pour fixer quotas et files. Une valeur sans source reste **Non déterminé**.
+La charge de MINOS et de JARVIS n'est pas relevée : une valeur sans source reste **Non déterminé**. [H-13](../../../openspec/changes/qualification-minos/tasks.md) la relève pour MINOS, [H-14](../../../openspec/changes/qualification-jarvis/tasks.md) pour JARVIS.
 
 | Application | Textes par lot (typique, maximal) | Longueur d'un texte (typique, maximale) | Lots par heure (courant, pic) | Source |
 | --- | --- | --- | --- | --- |
-| MINOS | Non déterminé (H-11) | Non déterminé (H-11) | Non déterminé (H-11) | Aucune : 0 demande d'embedding observée |
-| JARVIS | Non déterminé (H-11) | Non déterminé (H-11) | Non déterminé (H-11) | Aucune : 0 demande d'embedding observée sur la période du journal |
+| MINOS | Non déterminé (H-13) | Non déterminé (H-13) | Non déterminé (H-13) | Aucune : 0 demande d'embedding observée |
+| JARVIS | Non déterminé (H-14) | Non déterminé (H-14) | Non déterminé (H-14) | Aucune : 0 demande d'embedding observée sur la période du journal |
 
 | Question | Réponse |
 | --- | --- |
-| Les deux applications appellent-elles en même temps (réindexation et requêtes) ? | Non déterminé (H-11) |
-| Un lot peut-il attendre derrière un résumé d'ARGOS pendant plusieurs dizaines de secondes ? | Non déterminé (H-11) |
+| Les deux applications appellent-elles en même temps (réindexation et requêtes) ? | Non déterminé (H-13, H-14) |
+| Un lot peut-il attendre derrière un résumé d'ARGOS pendant plusieurs dizaines de secondes ? | Non : une demande attend 10 s au plus, puis reçoit `BUSY` ([ARCH-008](../../architecture/adr/ARCH-008-isolation-des-applications.md)). Durée réelle de cette attente : Non déterminé (H-13, H-14) |
+
+### Valeurs fixées sans cette charge
+
+[ARCH-008](../../architecture/adr/ARCH-008-isolation-des-applications.md), accepté le 25 décembre 2026, fixe des valeurs communes à toutes les applications. Elles sont provisoires et ne viennent d'aucune charge de MINOS ou de JARVIS : H-13 et H-14 les révisent.
+
+| Valeur | Fixée à | Source |
+| --- | --- | --- |
+| Demandes en attente, par application | 4 | Borne de M1 reprise par ARCH-008 |
+| Demandes admises par heure et par application, résumés et lots confondus | 600 | Garde-fou d'ARCH-008 contre une application en boucle |
+| Attente maximale, dans le total | 10 s dans 30 s | [ARCH-003](../../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md), [mesures M1](../m1/mesures-passerelle.md#attente-et-charge) |
 
 ## 6. Ce que le relevé ne couvre pas
 
@@ -99,6 +109,8 @@ Le propriétaire valide ce relevé le 23 décembre 2026, avec ce constat :
 
 - MINOS et JARVIS n'emploient pas un même moteur : chacun a le sien.
 - Le partage est visé à travers HEIMDALL, qui calcule les vecteurs des deux applications.
-- Les données absentes restent **Non déterminé**. Elles passent à [H-11](../../../openspec/changes/isolation-clients/tasks.md) pour la charge, à [H-13](../../../openspec/changes/qualification-minos/tasks.md) pour l'index de MINOS et à [H-14](../../../openspec/changes/qualification-jarvis/tasks.md) pour l'index et les modèles de vision de JARVIS.
+- Les données absentes restent **Non déterminé**. Elles passent à [H-11](../../../openspec/changes/archive/2026-12-25-isolation-clients/tasks.md) pour la charge, à [H-13](../../../openspec/changes/qualification-minos/tasks.md) pour l'index de MINOS et à [H-14](../../../openspec/changes/qualification-jarvis/tasks.md) pour l'index et les modèles de vision de JARVIS.
 
 Cette validation clôt la tâche 1.1 de [`contrat-vectoriel`](../../../openspec/changes/archive/2026-12-23-contrat-vectoriel/tasks.md).
+
+[ARCH-008](../../architecture/adr/ARCH-008-isolation-des-applications.md), accepté le 25 décembre 2026, fixe les valeurs de H-11 sans attendre la charge : son relevé revient à H-13 et à H-14 ([section 5](#5-charge-attendue)).

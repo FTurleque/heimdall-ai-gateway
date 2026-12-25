@@ -6,6 +6,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 
 /** Server-side policy. Nothing here can be changed by a request. */
@@ -72,9 +73,14 @@ public interface GatewayConfig {
 
     /** Load limits. */
     interface Admission {
+        /** Requests the engine runs at the same time, all applications together. */
         int active();
 
+        /** Requests an application may have waiting, unless {@link Application#queued()} replaces it. */
         int queued();
+
+        /** Requests an application may have admitted per hour, unless {@link Application#hourlyQuota()} replaces it. */
+        int hourlyQuota();
 
         Duration maxWait();
 
@@ -90,5 +96,11 @@ public interface GatewayConfig {
 
         @WithDefault("none")
         Set<String> operations();
+
+        /** Replaces {@link Admission#queued()} for this application. */
+        OptionalInt queued();
+
+        /** Replaces {@link Admission#hourlyQuota()} for this application. */
+        OptionalInt hourlyQuota();
     }
 }

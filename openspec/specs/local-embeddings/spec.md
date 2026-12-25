@@ -121,7 +121,7 @@ Le service SHALL signaler une panne du moteur pendant un lot par un code stable,
 - **THEN** la demande est refusée et le moteur ne reçoit aucun texte
 
 ### Requirement: VEC-09 — Admission commune aux opérations
-Le service SHALL faire passer les lots de vecteurs par la même admission que les résumés et rendre la place d'un client qui part.
+Le service SHALL faire passer les lots de vecteurs par la même admission que les résumés, avec la file et le quota de l'application, et rendre la place d'un client qui part.
 
 #### Scenario: VEC-09-S1 — place occupée
 - **GIVEN** une autre demande qui garde la place active
@@ -132,3 +132,8 @@ Le service SHALL faire passer les lots de vecteurs par la même admission que le
 - **WHEN** le client part pendant le calcul de son lot
 - **THEN** la place est rendue sans attendre la réponse du moteur
 - **AND** le journal porte l'issue `CANCELLED`, sans aucun texte
+
+#### Scenario: VEC-09-S3 — quota commun
+- **GIVEN** une application dont les résumés ont épuisé le quota
+- **WHEN** elle envoie un lot de vecteurs
+- **THEN** la réponse est 429 avec le code `QUOTA_EXHAUSTED`, sans appel au moteur

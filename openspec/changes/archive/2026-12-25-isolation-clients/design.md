@@ -18,11 +18,13 @@ Besoin : `proposal.md`. Le moteur traite une demande à la fois dans le réglage
 
 | Bloc | Responsabilité |
 | --- | --- |
-| Politique par application | Quota et taille de file, lus dans la configuration du serveur |
+| Politique par application | Quota et taille de file, lus dans la configuration du serveur, portés par `Client.limits` |
 | Admission | Une file par application, tour de rôle, retrait des demandes annulées ou expirées |
-| Compteurs | Demandes admises et refusées, par application et par motif |
+| Compteurs | Demandes admises par application, dans `ClientQuota` ; refus par application et par motif, dans le journal |
 
-Codes 429 : `BUSY` existe ; un code propre au quota s'ajoute au contrat.
+Codes 429 : `BUSY` existe ; `QUOTA_EXHAUSTED` s'ajoute au contrat.
+
+Valeurs communes (ARCH-008, accepté) : file de 4 demandes, quota de 600 demandes admises par heure. Une application peut les remplacer dans la configuration du serveur. L'heure s'ouvre à la première demande admise.
 
 ## Vues du changement
 
@@ -52,8 +54,8 @@ C4Component
 
     Container_Boundary(passerelle, "Passerelle") {
         Component(requestIntake, "RequestIntake", "Java", "Existant : reçoit toute opération et traduit les refus")
-        Component(clientPolicy, "ClientPolicy", "Java", "Existant : reconnaît le client et son droit")
-        Component(gatewayConfig, "GatewayConfig", "Quarkus", "Modifié : quota et taille de file par client")
+        Component(clientPolicy, "ClientPolicy", "Java", "Modifié : reconnaît le client, son droit et sa part")
+        Component(gatewayConfig, "GatewayConfig", "Quarkus", "Modifié : quota et taille de file, communs ou par client")
         Component(admitter, "Admitter", "Java", "Modifié : transmet le client à l'admission")
         Component(clientQuota, "ClientQuota", "Java", "Cible : compte les demandes admises par période")
         Component(admissionGate, "AdmissionGate", "Java", "Modifié : une file par client, servies à tour de rôle")
@@ -63,10 +65,9 @@ C4Component
     Rel(minos, requestIntake, "Demande des vecteurs", "HTTP/JSON")
     Rel(requestIntake, clientPolicy, "Vérifie le droit par le cas d'usage")
     Rel(requestIntake, admitter, "Demande une place par le cas d'usage")
-    Rel(admitter, clientQuota, "Vérifie le quota")
+    Rel(admitter, clientQuota, "Réserve ou rend une demande")
     Rel(admitter, admissionGate, "Prend une place")
-    Rel(gatewayConfig, clientQuota, "Règle")
-    Rel(gatewayConfig, admissionGate, "Règle")
+    Rel(gatewayConfig, clientPolicy, "Règle la part de chaque client")
 
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
@@ -90,7 +91,7 @@ sequenceDiagram
     argos->>admitter: Demande autorisée
     admitter->>clientQuota: Quota d'ARGOS ?
     alt Quota épuisé
-        clientQuota-->>argos: 429, code du quota épuisé
+        clientQuota-->>argos: 429 QUOTA_EXHAUSTED
     else File d'ARGOS pleine
         admitter->>admissionGate: Place pour ARGOS ?
         admitter->>clientQuota: Rend le quota réservé
@@ -112,7 +113,7 @@ Aucune issue d'ARGOS ne change celle de MINOS, sauf l'attente du traitement en c
 
 ### Quels types portent quota et file ?
 
-**Type** : `classDiagram` (UML) · **Portée** : cible, noms de `ClientQuota` et de ses méthodes proposés · **Exigences** : ISO-01, ISO-03, ISO-04
+**Type** : `classDiagram` (UML) · **Portée** : cible · **Exigences** : ISO-01, ISO-03, ISO-04
 
 ```mermaid
 classDiagram
@@ -121,26 +122,42 @@ classDiagram
         +remaining(receivedAtNanos) Duration
     }
     class ClientQuota {
-        +reserve(client) void
-        +giveBack(client) void
+        +reserve(client) Reservation
+    }
+    class Reservation {
+        +giveBack() void
     }
     class AdmissionGate {
-        +acquire(client, maxWait) Permit
+        +enter(client) Place
+        +acquire(maxWait) Permit
         +active() int
         +queued() int
+    }
+    class Place {
+        +await(maxWait) Permit
     }
     class Permit {
         +close() void
     }
     class Client {
         <<record>>
+        +alias() String
+        +limits() ClientLimits
+    }
+    class ClientLimits {
+        <<record>>
+        +queued() int
+        +hourlyQuota() int
     }
     class GatewayFailure {
         +code() Code
     }
     Admitter --> ClientQuota : vérifie avant l'attente
     Admitter --> AdmissionGate : prend une place
-    AdmissionGate --> Permit : délivre
+    ClientQuota --> Reservation : délivre
+    AdmissionGate --> Place : range dans la file
+    Place --> Permit : délivre à son tour
+    Client --> ClientLimits : porte sa part
     ClientQuota ..> Client : compte par alias
     AdmissionGate ..> Client : choisit la file
     ClientQuota ..> GatewayFailure : quota épuisé
@@ -179,7 +196,7 @@ La différence avec l'existant tient à deux transitions : le refus de quota, et
 ```mermaid
 flowchart TD
     D(["Demande authentifiée"]) --> Q{"Quota restant ?"}
-    Q -->|Non| RQ["429, quota épuisé"]
+    Q -->|Non| RQ["429 QUOTA_EXHAUSTED"]
     Q -->|Oui| F{"File de l'application pleine ?"}
     F -->|Oui| RF["429 BUSY"]
     F -->|Non| E["En attente dans sa file"]
@@ -195,38 +212,42 @@ Le quota se vérifie avant l'attente : une demande refusée n'occupe jamais une 
 - **D2 — Quota compté en demandes admises.** Il se réserve avant l'attente et se rend si la file est pleine : un refus ne consomme rien. Une demande admise puis abandonnée reste comptée. Écarté : jetons du moteur, connus seulement après l'inférence.
 - **D3 — Compteurs en mémoire**, remis à zéro au redémarrage. [Proposition] Suffisant en local et gratuit ; `acces-distant` impose un stockage durable pour l'argent.
 
+- **D4 — Admission en deux temps**, `enter` puis `await`. Une file pleine se distingue ainsi d'une attente dépassée : la première rend le quota, la seconde le garde. `Reservation.giveBack()` ne touche que l'heure de sa propre réservation.
+- **D5 — Tour de rôle par ancienneté de service.** La place libre va à la file non vide dont l'application est servie depuis le plus longtemps ; à égalité, à celle dont la première demande est la plus ancienne. Une application occasionnelle passe donc devant la file d'une application qui vient d'être servie.
+- **D6 — `acquire(maxWait)` réservé à la passerelle.** `ModelKeeper` prend la place active à son tour, hors des files des applications.
+- **D7 — Aucun compteur publié.** Le journal par demande porte déjà l'alias et l'issue.
+
 ## Sécurité et confidentialité
 
 L'application vient du jeton, jamais du corps. Un refus ne dit rien des autres applications.
 
 ## Concurrence et admission
 
-Le total en attente est la somme des files : le borner aussi, pour garder une attente maximale annoncée. La valeur vient d'une mesure à charge mixte. L'échauffement du modèle garde sa place active, hors de tout quota.
+Le total en attente est borné par la somme des files, donc par le nombre d'applications déclarées. L'attente annoncée ne dépend pas de ce total : 10 s au plus dans un total de 30 s. L'échauffement du modèle garde sa place active, hors de tout quota. Une demande annulée ou expirée au moment où son tour arrive rend la place ou la garde, sans la perdre ni la doubler.
 
 ## Observabilité
 
-Étiquettes : alias de l'application, motif. Jamais de texte ni d'identifiant de demande.
+Ligne de journal par demande : alias de l'application, motif. Jamais de texte ni d'identifiant de demande.
 
 ## Vérification
 
 | Exigence | Preuve |
 | --- | --- |
 | ISO-01, ISO-04 | Test de contrat à deux jetons sur moteur simulé, sur le modèle de `SummaryContractTest` |
-| ISO-02, ISO-03 | Test à horloge et moteur simulés, puis charge mixte du banc |
+| ISO-02, ISO-03 | Test à horloge et moteur simulés, puis charge mixte du banc sur moteur simulé |
 
 PIT sur l'admission : aucune mutation qui supprime un refus ne survit.
 
 ## Migration Plan
 
-Configurer quota et file de chaque application, puis activer. Retour : rétablir la file commune par configuration, ou le fournisseur direct de chaque application.
+Les valeurs communes s'appliquent sans configuration ; une application au besoin différent reçoit les siennes. Retour : fournisseur direct de chaque application, ou annulation du commit.
 
 ## Risks / Trade-offs
 
+- [Dernière demande du quota réservée puis rendue] → une demande simultanée peut recevoir `QUOTA_EXHAUSTED` ; accepté, le client réessaie plus tard.
 - [Quota perdu au redémarrage] → accepté en local, documenté.
 - [Files trop courtes] → mesurer avant de fixer, comme pour l'attente de 2 s jugée trop courte en M0.
 
 ## Open Questions
 
-- [Question] Quel quota et quelle période par application ? Réponse par le relevé d'usage qui précède l'ADR.
-- [Question] Quel nom pour le code de quota épuisé ?
-- [Question] Le quota se compte-t-il par opération, ou en commun pour les résumés et les lots de vecteurs ?
+Aucune : période, valeurs, code et compte commun aux opérations sont dans ARCH-008 (accepté). La charge de MINOS et de JARVIS reste `Non déterminé` ; H-13 et H-14 la relèvent et révisent les valeurs.

@@ -44,9 +44,9 @@ public final class EmbedUseCase {
     private final Optional<Engine> engine;
 
     /** @param engine the approved vector model, or empty when the server policy sets none: every batch is then refused */
-    public EmbedUseCase(ClientPolicy clients, AdmissionGate gate, Optional<Engine> engine, Duration maxWait, Duration maxTotal) {
+    public EmbedUseCase(ClientPolicy clients, Admitter admitter, Optional<Engine> engine) {
         this.clients = clients;
-        this.admitter = new Admitter(gate, maxWait, maxTotal);
+        this.admitter = admitter;
         this.engine = engine;
     }
 
@@ -57,16 +57,17 @@ public final class EmbedUseCase {
     /**
      * Runs after {@link #authorize}. The total time starts at {@code receivedAtNanos}. The whole batch succeeds or fails.
      *
-     * @throws GatewayFailure INVALID_INPUT, UNAVAILABLE, BUSY, TIMEOUT, BAD_RESPONSE, or CONTEXT_LIMIT with the position
-     *         of the first text above the context
+     * @param client application found by {@link #authorize}
+     * @throws GatewayFailure INVALID_INPUT, UNAVAILABLE, QUOTA_EXHAUSTED, BUSY, TIMEOUT, BAD_RESPONSE, or CONTEXT_LIMIT with the
+     *         position of the first text above the context
      */
-    public Embedding execute(List<String> texts, long receivedAtNanos) throws InterruptedException {
+    public Embedding execute(Client client, List<String> texts, long receivedAtNanos) throws InterruptedException {
         if (!valid(texts)) {
             throw new GatewayFailure(Code.INVALID_INPUT);
         }
         Engine approved = engine.orElseThrow(() -> new GatewayFailure(Code.UNAVAILABLE));
         long waitingSince = System.nanoTime();
-        try (AdmissionGate.Permit permit = admitter.admit(receivedAtNanos)) {
+        try (AdmissionGate.Permit permit = admitter.admit(client, receivedAtNanos)) {
             long startedAt = System.nanoTime();
             EngineIdentity before = approved.port().identity(admitter.remaining(receivedAtNanos));
             List<List<Double>> vectors = compute(approved.port(), texts, receivedAtNanos);

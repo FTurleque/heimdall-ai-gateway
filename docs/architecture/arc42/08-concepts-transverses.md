@@ -1,7 +1,7 @@
 # 8. Concepts transverses
 
-> **Version** : 1.10.1  
-> **LastUpdate** : 2026-12-24  
+> **Version** : 1.11.0  
+> **LastUpdate** : 2026-12-25  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
 Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Réalisé sur moteur simulé** : présent dans la passerelle, sans preuve sur un Ollama réel. L'opération vectorielle est [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul. **Cible** : proposé, sans code.
@@ -40,7 +40,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.5 Erreurs
 
-- **Réalisé** : corps `{requestId, code}`, dix codes publiés, portés par `domain/GatewayFailure.java` pour toute opération, statuts traduits dans `rest/FailureResponses.java`. Aucun message brut du moteur.
+- **Réalisé** : corps `{requestId, code}`, onze codes publiés, portés par `domain/GatewayFailure.java` pour toute opération, statuts traduits dans `rest/FailureResponses.java`. Le statut 429 porte `QUOTA_EXHAUSTED` quand l'application a épuisé son quota, `BUSY` quand sa file est pleine ou son attente dépassée. Aucun refus ne dit l'état d'une autre application. Aucun message brut du moteur.
 - **Réalisé** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long, cherchée en soumettant les textes un à un après l'erreur du lot (`application/EmbedUseCase.java`). Une échéance atteinte pendant cette recherche donne 504 sans `textIndex` (VEC-06). Un modèle imposé par le client donne 400 sans appel au moteur.
 - **Réalisé sur moteur simulé** : un résultat vectoriel incomplet donne 502 `BAD_RESPONSE` ; non provoqué à l'essai sur Ollama réel : `Non déterminé` ([essai](../../benchmarks/m2/essai-reel-vecteurs.md)).
 - **Limite** : un envoi fragmenté de plus de 262 144 octets reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
@@ -52,13 +52,14 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.7 Configuration
 
-- **Réalisé** : `application.properties`, surchargé par des variables `HEIMDALL_*`, lues au démarrage : moteur, hôtes permis, modèle, instruction, gabarit du message, contexte, maintien, attentes. Les clients et leurs jetons viennent d'une source protégée hors du dépôt, fichier ou environnement, jamais de Git.
+- **Réalisé** : `application.properties`, surchargé par des variables `HEIMDALL_*`, lues au démarrage : moteur, hôtes permis, modèle, instruction, gabarit du message, contexte, maintien, attentes. Les clients et leurs jetons viennent d'une source protégée hors du dépôt, fichier ou environnement, jamais de Git. La file et le quota ont une valeur commune (`heimdall.admission.queued`, `heimdall.admission.hourly-quota`), qu'une application remplace par `heimdall.clients.<alias>.queued` et `heimdall.clients.<alias>.hourly-quota` ; une valeur sans sens arrête le démarrage.
 - **Limite** : aucun rechargement à chaud.
 
 ## 8.8 Observabilité
 
 - **Réalisé** : une ligne de journal par demande, avec alias, issue et durées ; en-tête `Server-Timing` ; une ligne quand le chargement du modèle change d'état ; une ligne `connection closed reason=…` quand une borne de lecture ferme une connexion, sans rien de ce que le client a envoyé (`rest/RequestCut.java`).
-- **Cible** : compteurs par client, opération, issue et modèle approuvé. Ni texte ni identifiant de demande comme étiquette.
+- **Réalisé** : un refus de quota ou de file se compte dans le journal, par alias et par issue.
+- **Cible** : compteurs publiés par client, opération, issue et modèle approuvé. Ni texte ni identifiant de demande comme étiquette.
 
 ## 8.9 Persistance
 
@@ -66,7 +67,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.10 Messagerie
 
-`Non applicable` : les échanges sont synchrones. La file d'attente vit en mémoire et disparaît avec le processus.
+`Non applicable` : les échanges sont synchrones. Les files d'attente et les compteurs de quota vivent en mémoire et disparaissent avec le processus.
 
 ## 8.11 Performance
 
@@ -76,8 +77,31 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.12 Concurrence
 
-- **Réalisé** : `domain/AdmissionGate.java` admet une demande active et quatre en attente, servies dans l'ordre d'arrivée ; `application/Admitter.java` applique l'attente et l'échéance, communes aux résumés et aux lots de vecteurs, qui occupent la même place. Chaque demande occupe un thread virtuel, interrompu si le client part. `application/ModelKeeper.java` tient un thread virtuel distinct, hors de l'admission.
-- **Cible M2** : une file par client, servies à tour de rôle.
+- **Réalisé** : `domain/AdmissionGate.java` admet une demande active pour le moteur et une file par application, de quatre demandes au plus, servie dans l'ordre d'arrivée. La place libre va à la file non vide dont l'application est servie depuis le plus longtemps : ce tour de rôle n'a pas de poids. Le total en attente est borné par la somme des files.
+- **Réalisé** : `domain/ClientQuota.java` compte 600 demandes admises par heure et par application, résumés et lots de vecteurs confondus. L'heure s'ouvre à la première demande admise. Le quota se réserve avant l'attente et se rend si la file est pleine ; une demande admise puis abandonnée ou expirée reste comptée. Le compteur repart de zéro au redémarrage.
+- **Réalisé** : `application/Admitter.java` enchaîne échéance, quota, file et attente, communs aux résumés et aux lots de vecteurs. Chaque demande occupe un thread virtuel, interrompu si le client part. `application/ModelKeeper.java` tient un thread virtuel distinct ; son échauffement prend la place active à son tour, hors des files des applications et de tout quota.
+- **Limite** : une demande simultanée peut recevoir `QUOTA_EXHAUSTED` pendant que la dernière demande du quota est réservée, puis rendue pour file pleine.
+- **Limite** : les valeurs 4 et 600 sont provisoires ; la charge de MINOS et de JARVIS est `Non déterminé` ([relevé](../../benchmarks/m2/releve-partage.md)).
+- **Décision** : [ARCH-008](../adr/ARCH-008-isolation-des-applications.md).
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant, `Admitter`, `ClientQuota` et `AdmissionGate` · **Exigences** : ISO-01, ISO-02, ISO-03
+
+```mermaid
+flowchart TD
+    debut(["Demande autorisée"]) --> quota{"Quota restant ?"}
+    quota -->|Non| epuise["429 QUOTA_EXHAUSTED"]
+    quota -->|Oui| reserve["Réserve une demande"]
+    reserve --> file{"File de l'application pleine ?"}
+    file -->|Oui| rend["Rend la demande réservée"]
+    rend --> occupe["429 BUSY"]
+    file -->|Non| attente["En attente dans sa file"]
+    attente --> tour{"Place libre et tour<br/>de l'application ?"}
+    tour -->|"Non, 10 s écoulées"| occupe
+    tour -->|"Non, 30 s écoulées"| delai["504 TIMEOUT"]
+    tour -->|Oui| moteur(["Moteur"])
+```
+
+Le quota se vérifie avant l'attente : une demande refusée n'occupe jamais une place.
 
 ## 8.13 Tests
 
@@ -93,6 +117,7 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 | Élément | Preuve |
 | --- | --- |
 | Limites et délais | `prototypes/quarkus-gateway/src/main/resources/application.properties`, `domain/InputText.java`, `BodyLimitTest`, `SlowClientTest`, `ContractBoundsTest`, [rapport H-25](../../benchmarks/h25/rapport.md) |
+| Isolation des applications | `ClientIsolationContractTest`, `ClientIsolationTest`, `ClientQuotaTest`, `AdmissionGateTest`, `ClientSettingsTest`, `ModelKeeperTest`, sur moteur simulé ; [rapport H-11](../../benchmarks/h11/rapport.md) ; moteur réel : `Non déterminé` |
 | Destination et schéma | `EnginePolicyTest`, `OutputSchemaTest`, `SummaryContractTest` |
 | Vecteurs | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs`, sur moteur simulé ; [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
 | Absence de contenu journalisé | `SummaryContractTest`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [contrôles M0](../../benchmarks/m0/controls.json) |

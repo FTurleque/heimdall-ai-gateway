@@ -20,7 +20,7 @@ Le protocole M0 s’exécute avec le [banc de mesure](../benchmarks/README.md).
 | T01 | Article valide et moteur simulé | 200, résumé conforme, une invocation locale, identifiant opaque |
 | T02 | Jeton absent, invalide puis droit absent | 401, 401, 403 et compteur fournisseur à zéro |
 | T03 | Texte vide, URL ajoutée, corps > 64 Kio | 400, 400, 413 sans inférence |
-| T04 | Moteur bloqué et six demandes avant expiration | 1 active, 4 en file, 429 pour le surplus, file vide après annulation |
+| T04 | Moteur bloqué et six demandes d'une même application avant expiration | 1 active, 4 en file, 429 pour le surplus, file vide après annulation |
 | T05 | Arrêt moteur, JSON amont invalide, échéance dépassée | 503, 502, 504. Aucun nouvel essai. La collecte ARGOS aboutit sans résumé |
 | T06 | Secret sentinelle et politique manquante | Aucune fuite dans les sorties, aucune destination externe même si le moteur tombe |
 | T07 | Deux clients et quota épuisé | Refus isolé au client concerné, l’autre peut progresser |

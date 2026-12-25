@@ -181,7 +181,8 @@ services:
         condition: service_healthy
 
 secrets:
-  # Properties heimdall.clients.<alias>.token and .operations, kept outside the repository.
+  # Properties heimdall.clients.<alias>.token and .operations, with .queued and .hourly-quota where its share differs,
+  # kept outside the repository.
   clients:
     file: ${HEIMDALL_CLIENTS_FILE:?chemin du fichier des clients, clients.properties}
 

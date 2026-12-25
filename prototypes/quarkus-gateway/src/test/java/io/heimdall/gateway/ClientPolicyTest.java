@@ -8,13 +8,12 @@ import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class ClientPolicyTest {
 
-    private final ClientPolicy policy = new ClientPolicy(Map.of("token-a", new Client("argos", Set.of("summary")), "token-m",
-            new Client("morpheus", Set.of())));
+    private final ClientPolicy policy = new ClientPolicy(Map.of("token-a", TestClients.client("argos", TestClients.COMMON, "summary"),
+            "token-m", TestClients.client("morpheus", TestClients.COMMON)));
 
     @Test
     void identifiesTheClientFromItsTokenOnly() {
@@ -36,7 +35,7 @@ class ClientPolicyTest {
 
     @Test
     void blankConfiguredTokenIsRejected() {
-        Map<String, Client> clients = Map.of("", new Client("argos", Set.of("summary")));
+        Map<String, Client> clients = Map.of("", TestClients.client("argos", TestClients.COMMON, "summary"));
         assertThrows(IllegalArgumentException.class, () -> new ClientPolicy(clients));
     }
 

@@ -51,7 +51,7 @@ public class VectorResource {
     }
 
     private Response embed(RequestIntake.Accepted request, byte[] body) throws InterruptedException {
-        EmbedUseCase.Embedding embedding = useCase.execute(texts(body), request.receivedAtNanos());
+        EmbedUseCase.Embedding embedding = useCase.execute(request.client(), texts(body), request.receivedAtNanos());
         LOG.infof("vectors client=%s texts=%d dimension=%d signature=%s outcome=OK queued_ms=%d engine_ms=%d",
                 request.client().alias(), embedding.vectors().size(), embedding.signature().dimension(),
                 embedding.signature().id(), embedding.queued().toMillis(), embedding.engine().toMillis());

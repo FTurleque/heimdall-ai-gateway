@@ -4,7 +4,7 @@
 
 Avec plusieurs applications sur un même moteur, une file commune laisse un client bavard retarder tous les autres (risque R-06). [Existant vérifié] Le prototype a une seule file, dans l'ordre d'arrivée (`AdmissionGate`).
 
-[Décision] ARCH-003 (accepté) n'ouvre pas ce changement ; il ne se lance qu'après un nouvel ADR accepté.
+[Décision] ARCH-003 (accepté) n'ouvre pas ce changement. ARCH-008 (accepté) l'ouvre et fixe ses valeurs.
 
 ## What Changes
 
@@ -20,10 +20,10 @@ Avec plusieurs applications sur un même moteur, une file commune laisse un clie
 
 ### Modified Capabilities
 
-Deux exigences en vigueur supposent une file commune. Leur delta `MODIFIED` s'écrit quand la tâche 1.2 a fixé les valeurs :
+Deux exigences en vigueur supposent une file commune :
 
-- `local-summary` › Admission : « un actif et quatre en attente » devient une borne par application et un total
-- `local-embeddings` › VEC-09 : l'admission reste commune aux deux opérations, avec la file de l'application
+- `local-summary` › Admission : quatre demandes en attente par application, un seul actif pour le moteur
+- `local-embeddings` › VEC-09 : l'admission reste commune aux deux opérations, avec la file et le quota de l'application
 
 ## Hors périmètre
 
@@ -38,7 +38,7 @@ Deux exigences en vigueur supposent une file commune. Leur delta `MODIFIED` s'é
 - **Application et opérations** : ARGOS, puis MINOS ou JARVIS ; résumés et lots de vecteurs, qui partagent déjà la même admission
 - **Effets coûteux à inverser** : un code d'erreur ajouté au contrat HTTP
 - **Contrats et clients** : nouveau motif de refus dans `docs/api/heimdall.yaml` ; aucun champ ajouté à la demande
-- **ADR** : ARCH-002 et ARCH-003 (acceptés) ; un nouvel ADR, proposé puis accepté par le propriétaire, doit ouvrir ce travail
+- **ADR** : ARCH-002, ARCH-003 et ARCH-007 (acceptés) ; ARCH-008 (accepté) ouvre ce travail
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-11. Dépend de H-10, portée par `resume-local`
 - **Documentation durable** : `docs/architecture/arc42/08-concepts-transverses.md`

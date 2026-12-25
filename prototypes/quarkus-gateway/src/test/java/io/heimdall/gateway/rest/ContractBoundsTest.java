@@ -5,14 +5,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Properties;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -57,6 +62,19 @@ class ContractBoundsTest {
     void keepsAConnectionLongerThanTheLongestInference() throws IOException {
         Duration idle = Duration.parse("PT" + shipped().getProperty("quarkus.http.idle-timeout"));
         assertTrue(idle.compareTo(LONGEST_INFERENCE) > 0, () -> "An idle delay of " + idle + " cuts an inference");
+    }
+
+    @Test
+    void publishesEveryCodeTheGatewayGives() {
+        Set<String> published = new TreeSet<>();
+        contract.at("/components/schemas/ErrorCode/enum").forEach(code -> published.add(code.asText()));
+        assertEquals(Arrays.stream(Code.values()).map(Enum::name).collect(Collectors.toCollection(TreeSet::new)), published);
+    }
+
+    @Test
+    void shipsTheShareOfEachApplicationDecidedByARCH008() throws IOException {
+        assertEquals("4", shipped().getProperty("heimdall.admission.queued"));
+        assertEquals("600", shipped().getProperty("heimdall.admission.hourly-quota"));
     }
 
     /** Configuration of the gateway, without the values of the tests. */

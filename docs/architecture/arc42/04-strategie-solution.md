@@ -1,7 +1,7 @@
 # 4. Stratégie de solution
 
-> **Version** : 1.6.2  
-> **LastUpdate** : 2026-12-23  
+> **Version** : 1.7.0  
+> **LastUpdate** : 2026-12-25  
 > **But** : Exposer les principes, le style de décomposition et les mécanismes qui servent les objectifs qualité.
 
 [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) retient une passerelle Quarkus étroite jusqu'à M1. Ce chapitre décrit la passerelle de `prototypes/quarkus-gateway/`.
@@ -32,8 +32,8 @@ Monolithe à un module Maven, en hexagonal léger : `domain` et `application` ig
 | Objectif qualité (§1.4) | Mécanisme retenu | Où c'est réalisé | Décision |
 | --- | --- | --- | --- |
 | Confidentialité | Destination en boucle locale ou hôte nommé, cloud du moteur exigé désactivé, ni proxy ni redirection, journal limité à l'alias et à l'issue | `EngineAddress`, `OllamaAdapter`, `SummaryResource` | SEC-001 |
-| Continuité métier | Dix codes d'erreur stables, aucune répétition | `FailureResponses`, contrat OpenAPI | ARCH-002 |
-| Maîtrise de la charge | Une demande active, quatre en attente, attente, durée, corps et réponse bornés ; modèle chargé à l'avance | `AdmissionGate`, `ModelKeeper` | ARCH-003 |
+| Continuité métier | Onze codes d'erreur stables, aucune répétition | `FailureResponses`, contrat OpenAPI | ARCH-002 |
+| Maîtrise de la charge | Une demande active, une file de quatre et un quota horaire par application, servies à tour de rôle ; attente, durée, corps et réponse bornés ; modèle chargé à l'avance | `AdmissionGate`, `ClientQuota`, `ModelKeeper` | ARCH-003, ARCH-008 |
 | Simplicité d'exploitation | Un processus, aucune base | `prototypes/quarkus-gateway/` | ARCH-003 |
 
 ## 4.5 Alternatives comparées

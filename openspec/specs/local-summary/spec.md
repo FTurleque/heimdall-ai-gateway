@@ -82,10 +82,11 @@ Le service SHALL n'accepter que du JSON, limiter le corps à 65 536 octets et le
 - **THEN** la réponse est 422 avec le code `CONTEXT_LIMIT`, sans inférence
 
 ### Requirement: Admission
-Le service SHALL limiter les traitements à un actif et quatre en attente, attendre au plus 10 s dans un total de 30 s et retirer les travaux annulés ou expirés.
+Le service SHALL limiter les traitements à un actif, et les demandes en attente à quatre par application sauf réglage de l'exploitant, attendre au plus 10 s dans un total de 30 s et retirer les travaux annulés ou expirés.
 
 #### Scenario: T04 — file pleine
-- **WHEN** une sixième requête arrive avec un traitement actif et quatre demandes en attente
+- **GIVEN** une application qui a un traitement actif et quatre demandes en attente
+- **WHEN** elle envoie une sixième requête
 - **THEN** la réponse est 429 avec le code `BUSY`, sans appel supplémentaire
 
 #### Scenario: ADM-01 — échéance totale en file
@@ -104,9 +105,9 @@ Le service SHALL limiter les traitements à un actif et quatre en attente, atten
 - **AND** aucune des demandes en attente n'a atteint le moteur
 
 #### Scenario: ADM-04 — ordre d'arrivée
-- **GIVEN** plusieurs demandes en attente
-- **WHEN** la place active se libère
-- **THEN** la demande arrivée la première est servie la première
+- **GIVEN** plusieurs demandes en attente d'une même application
+- **WHEN** la place active se libère pour cette application
+- **THEN** sa demande arrivée la première est servie la première
 
 ### Requirement: Disponibilité
 Le service SHALL charger le modèle approuvé sans attendre une demande et se déclarer prêt seulement quand ce modèle est chargé et qu'une inférence d'échauffement sur un texte fixe a réussi.
