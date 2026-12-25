@@ -128,3 +128,15 @@ Une ligne par exigence, dans les changements OpenSpec ouverts et dans `openspec/
 | `gateway-release` | publication-versionnee | REL-02 — Artefacts d'une version publiés avec leur empreinte | REL-02-S1, REL-02-S2, REL-02-S3 | 8 | ARCH-007 | H-38 | — | — | à faire |
 | `gateway-release` | publication-versionnee | REL-03 — Client de référence conforme au contrat | REL-03-S1, REL-03-S2, REL-03-S3 | 8 | ARCH-007 | H-38 | — | — | à faire |
 | `gateway-release` | publication-versionnee | REL-04 — Espace vectoriel vérifié par le client | REL-04-S1, REL-04-S2, REL-04-S3 | 8 | ARCH-007 | H-38 | — | — | à faire |
+| `usage-bounds` | bornes-par-usage | BRN-01 — Échéance réglée par usage | BRN-01-S1, BRN-01-S2, BRN-01-S3 | 8 | ARCH-009 | H-39 | — | — | à faire |
+| `usage-bounds` | bornes-par-usage | BRN-02 — Longueur de sortie réglée par usage | BRN-02-S1, BRN-02-S2, BRN-02-S3 | 8 | ARCH-009 | H-39 | — | — | à faire |
+| `usage-bounds` | bornes-par-usage | BRN-03 — Plafond du serveur | BRN-03-S1, BRN-03-S2, BRN-03-S3 | 8 | ARCH-009 | H-39 | — | — | à faire |
+| `usage-bounds` | bornes-par-usage | BRN-04 — Bornes hors de portée de la demande | BRN-04-S1, BRN-04-S2 | 8 | ARCH-009 | H-39 | — | — | à faire |
+| `token-rotation` | rotation-des-jetons | JET-01 — Deux jetons valides pour une application | JET-01-S1, JET-01-S2, JET-01-S3 | 8 | SEC-001 | H-40 | — | — | à faire |
+| `token-rotation` | rotation-des-jetons | JET-02 — Jeton retiré refusé | JET-02-S1, JET-02-S2 | 8 | SEC-001 | H-40 | — | — | à faire |
+| `token-rotation` | rotation-des-jetons | JET-03 — Un jeton, une seule application | JET-03-S1, JET-03-S2, JET-03-S3 | 8 | SEC-001 | H-40 | — | — | à faire |
+| `token-rotation` | rotation-des-jetons | JET-04 — Rang du jeton tracé sans le jeton | JET-04-S1, T06 | 8 | SEC-001 | H-40 | — | — | à faire |
+| `injection-evaluation` | resistance-aux-consignes | INJ-01 — Corpus de pièges synthétique et versionné | INJ-01-S1, INJ-01-S2, INJ-01-S3 | 8 | GEN-001 | H-41 | — | — | à faire |
+| `injection-evaluation` | resistance-aux-consignes | INJ-02 — Pièges servis par chaque route génératrice | INJ-02-S1, INJ-02-S2, INJ-02-S3 | 8 | GEN-001 | H-41 | — | — | à faire |
+| `injection-evaluation` | resistance-aux-consignes | INJ-03 — Rapport sans texte | INJ-03-S1, T06 | 8 | GEN-001 | H-41 | — | — | à faire |
+| `injection-evaluation` | resistance-aux-consignes | INJ-04 — Évolution signalée | INJ-04-S1, INJ-04-S2, INJ-04-S3 | 8 | GEN-001 | H-41 | — | — | à faire |

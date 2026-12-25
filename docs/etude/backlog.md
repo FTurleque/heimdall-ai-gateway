@@ -41,6 +41,9 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 | H-36 | M2 | Tirer la politique vectorielle d'un profil d'embeddings publié | 12 | VEC-10 et VEC-11 prouvées, même signature par la clé et par le manifeste |
 | H-37 | M2 | Mesurer l'usage, publier l'état par opération et le délai d'un refus de quota | 11,32 | OBS-01 à OBS-05 prouvées, relevé de charge lu dans les compteurs |
 | H-38 | M2 | Publier des versions et un client de référence | 09,32 | REL-01 à REL-04 prouvées, première version publiée avec ses empreintes |
+| H-39 | M2 | Borner le délai et la longueur de sortie par usage | 32,34 | BRN-01 à BRN-04 prouvées, plafonds du serveur refusés au démarrage quand ils sont dépassés |
+| H-40 | M2 | Remplacer le jeton d'une application sans la couper | 05 | JET-01 à JET-04 prouvées, procédure rejouée sans aucun 401 |
+| H-41 | M2 | Mesurer la résistance aux consignes parasites par route | 32,34 | INJ-01 à INJ-04 prouvées, taux relevé pour le résumé et un usage de génération |
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
@@ -83,6 +86,9 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-36 | [vecteurs-par-profil](../../openspec/changes/vecteurs-par-profil/tasks.md) | Après un nouvel ADR accepté et le manifeste de Cerebro chez Watchtower |
 | H-37 | [mesures-et-disponibilite](../../openspec/changes/mesures-et-disponibilite/tasks.md) | Après un nouvel ADR accepté ; utile avant la qualification commune de H-33 |
 | H-38 | [publication-versionnee](../../openspec/changes/publication-versionnee/tasks.md) | Après un nouvel ADR accepté ; utile avant les adaptateurs de H-13 et H-14 |
+| H-39 | [bornes-par-usage](../../openspec/changes/bornes-par-usage/tasks.md) | Après un nouvel ADR accepté ; utile avant H-13 et H-14 |
+| H-40 | [rotation-des-jetons](../../openspec/changes/rotation-des-jetons/tasks.md) | Après un nouvel ADR accepté ; utile avant la mise en service de H-33 |
+| H-41 | [resistance-aux-consignes](../../openspec/changes/resistance-aux-consignes/tasks.md) | Après un nouvel ADR accepté ; à rejouer à chaque changement de modèle ou de consigne |
 
 H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`. H-30 traite cinq constats de la campagne `audit-s6`, numérotés dans sa proposition. H-31 traite trois constats de la vérification du 24 décembre 2026. H-35 à H-38 cadrent, le 25 décembre 2026, ce qui manque pour servir les profils de Watchtower tels qu'ils ont été qualifiés et pour brancher une application de plus ; aucun n'est lancé, et ARCH-009 ne les ouvre pas.
 
