@@ -164,7 +164,8 @@ class GenerationRouteTest {
     void BRN_03_S3_refusesABoundThatIsNotAboveZero() {
         for (int value : new int[] {0, -1}) {
             assertThrows(IllegalArgumentException.class, () -> INJECTED.withMaxTotal(Duration.ofSeconds(value), CEILING));
-            assertThrows(IllegalArgumentException.class, () -> INJECTED.withMaxOutputLength(value, 9_000));
+            IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class, () -> INJECTED.withMaxOutputLength(value, 9_000));
+            assertEquals(value + " is not above zero and at most 9000", refusal.getMessage());
         }
     }
 
