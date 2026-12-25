@@ -23,16 +23,16 @@ export async function outcome(url, { path, token, body, timeoutMs = 60_000 }) {
 /** Keeps `parallel` requests in flight until `stop()`: more than the active slot and the queue hold, so that some are refused. */
 export function saturate(send, { parallel, pauseMs }) {
   const results = [];
-  let running = true;
+  const stopping = new AbortController();
   const client = async () => {
-    while (running) {
+    while (!stopping.signal.aborted) {
       const result = await send();
       results.push(result);
       if (result.issue !== 'OK') await sleep(pauseMs);
     }
   };
   const clients = Array.from({ length: parallel }, client);
-  return { results, stop: async () => { running = false; await Promise.all(clients); return results; } };
+  return { results, stop: async () => { stopping.abort(); await Promise.all(clients); return results; } };
 }
 
 /** Summaries the engine received between position `from` of its log and the next batch; null when no batch followed. */
