@@ -12,6 +12,35 @@ Lecture du code des clients aux [révisions relevées](../project/pratiques-de-r
 | [ARIANE — LangChain4jAnswerGenerator](https://github.com/FTurleque/ariane-chatbot/blob/9b632142aeb1bd630bad588a5b23c47a7342e7df/src/main/java/fr/ariane/chatbot/ai/LangChain4jAnswerGenerator.java) | Conversation et vecteurs par Quarkus LangChain4j, `qwen3:1.7b` et `bge-m3` en 1 024 dimensions ; tous deux facultatifs | 60 s | Aucun jeton vers Ollama | Réponse produite par le générateur local |
 | [MORPHEUS](https://github.com/FTurleque/morpheus-engine/tree/f7e34812bf81bcd80b4a0999e6052e668be8c3de) | Aucun : la règle `no-llm-client-dependency` l'interdit | Sans objet | Sans objet | Fonctionnement normal |
 
+## Usages du moteur par application
+
+Lecture du code du 25 décembre 2026, sans modification ni exécution : ARGOS à la révision `011e4700`, MINOS sur sa branche de travail du jour, JARVIS et Watchtower sur leur branche courante. Les valeurs réellement configurées sur le poste ne sont pas lues : **Non déterminé**.
+
+| Application | Usage | Appel au moteur | Actif par défaut | Opération de HEIMDALL | Changement |
+| --- | --- | --- | --- | --- | --- |
+| ARGOS | `resume-alerte`, `resume-actualite`, `resume-avis` | `POST /api/chat`, schéma de sortie | Non : IA désactivée | `POST /v1/summaries`, adaptateur livré, désactivé par défaut | — |
+| ARGOS | `analyse-correlation`, `fiche-reglementaire`, `domaine-reglementaire`, `suggestion-standard` | `POST /api/chat`, consigne propre et schéma de sortie | Non | `POST /v1/generations`, proposée | `moteur-unique`, `generation-locale` |
+| MINOS | Vecteurs d'indexation et de requête | `POST /api/embed`, un texte par appel, `truncate=true` | Non : fournisseur désactivé | `POST /v1/vectors` | `qualification-minos` |
+| JARVIS | Vecteurs d'indexation | `POST /api/embed`, une page entière par appel | Oui | `POST /v1/vectors` | `qualification-jarvis` |
+| JARVIS | Vecteur de requête de la recherche hybride | `POST /api/embed`, un texte par appel | Avec « Approfondir » ou le mode hybride | `POST /v1/vectors` | `qualification-jarvis` |
+| JARVIS | Génération « Approfondir » | `POST /api/generate`, texte libre, précédée de `GET /api/tags` | Oui | `POST /v1/generations`, proposée | `qualification-jarvis`, `generation-locale` |
+
+Aucun appel avec flux continu, conversation à plusieurs tours, image ou outil n'est relevé dans les trois applications. ARGOS règle un modèle et une borne de sortie par tâche ; JARVIS choisit entre un profil par défaut et un profil de raisonnement, ce dernier sans modèle dans le catalogue de Watchtower. L'OCR de JARVIS emploie Tesseract, sans modèle de langage. Les scripts de Watchtower créent, évaluent et déchargent des modèles par un accès direct au moteur : c'est de l'administration, hors des opérations de HEIMDALL.
+
+Ce que chaque application embarque comme moteur :
+
+| Application | Service | Publication | Ce qui en dépend |
+| --- | --- | --- | --- |
+| ARGOS | `ollama`, profil Compose `ia`, réseau interne ; un service ponctuel de téléchargement de modèles lance un second processus | Aucun port | Les sept tâches, selon l'option de l'adaptateur |
+| MINOS | `minos-ollama`, profil Compose `ollama`, réseau interne | Aucun port | Les vecteurs ; le fournisseur refuse tout autre hôte que la boucle locale et ce conteneur |
+| JARVIS | `ollama`, dans son Compose | Port 11434 de l'hôte | Vecteurs et génération ; ses services en dépendent au démarrage |
+
+[ARCH-009](../architecture/adr/ARCH-009-moteur-mutualise-et-generation.md) (accepté) vise un seul moteur pour ces trois applications. Trois faits pèsent sur la bascule :
+
+- **Volume de MINOS** : une indexation complète compte de l'ordre de 25 000 documents, un appel par document. En lots de 32, elle dépasse le quota de 600 demandes par heure ; le quota se règle par application.
+- **Refus passagers** : MINOS et JARVIS traitent tout échec de vecteur comme une erreur, sans distinguer `BUSY` ou `QUOTA_EXHAUSTED`. JARVIS met alors le document en erreur ; MINOS perd les vecteurs de la passe en cours.
+- **Port de l'hôte** : le Compose de JARVIS publie le port 11434, celui qu'un Ollama natif écoute.
+
 ## Adaptations minimales
 
 | Client | Changement | Risques | Tests | Retour arrière |
@@ -19,7 +48,7 @@ Lecture du code des clients aux [révisions relevées](../project/pratiques-de-r
 | ARGOS | Nouveau fournisseur derrière son interface, choisi par configuration. Garder sa passerelle et ses quotas par espace | Le **schéma JSON** de la tâche passe dans `responseSchema`. 12 000 caractères acceptés contre 8 000 envoyés. 429 (`BUSY` ou `QUOTA_EXHAUSTED`) à traiter comme une absence, sans consommer le quota d'ARGOS | T01 à T06 et T10 ; collecte complète avec HEIMDALL arrêté | Rétablir le fournisseur Ollama dans la configuration |
 | MINOS | Fournisseur dédié avec destination approuvée et jeton. Ne pas élargir `OllamaEmbeddingProvider` | Contournement de la liste de destinations ; troncature différente | T08, T10 ; nombre, ordre, dimension et finitude des vecteurs | Configuration et index initiaux |
 | JARVIS, vecteurs | Option propre à `/api/embed`, vers une collection Qdrant parallèle | Un vecteur ignoré peut décaler textes et métadonnées ; `embedding_version` est constante et ne distingue pas les modèles | T08, T10 ; un vecteur manquant fait échouer le lot | Ancienne collection, jamais réécrite |
-| JARVIS, texte | Option séparée pour `/api/generate` | Une conversation ne produit pas la même réponse ; sources documentaires perdues | T10 ; mêmes sources citées | Option désactivée |
+| JARVIS, texte | Option séparée, second adaptateur de son port `LanguageModelClient` vers `POST /v1/generations` (proposée) | Une conversation ne produit pas la même réponse ; sources documentaires perdues ; format de citation du profil Alfred différent de celui de JARVIS | T05, T10 ; mêmes sources citées | Option désactivée |
 | NEXUS | Compression facultative, après H-18 | Références perdues | Références avant et après | Contexte non compressé |
 | ARIANE | Aucun jalon : à arbitrer après M2 | Espace vectoriel incompatible si le modèle change | Sans objet | Générateur local et vecteurs `hash`, déjà par défaut |
 | MORPHEUS | Aucun pour M1 et M2 ; aide facultative à la rédaction à arbitrer en M3 (H-18) | Dépendance IA dans un contrôle déterministe | Sa règle existante reste verte | Sans objet |

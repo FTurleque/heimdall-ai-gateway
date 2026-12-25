@@ -1,0 +1,36 @@
+{
+  "campaign": "mutualiser-ollama",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "parallel_sprints": 3,
+  "follow_ups": true,
+  "sprints": [
+    {
+      "id": "M2-GENERATION",
+      "changes": [
+        {"id": "generation-locale", "after": [], "locks": ["passerelle", "contrat", "banc", "moteur"]}
+      ]
+    },
+    {
+      "id": "M2-GENERATION-INTERACTIVE",
+      "changes": [
+        {"id": "generation-interactive", "after": ["generation-locale"], "locks": ["passerelle", "contrat", "banc", "moteur"]}
+      ]
+    }
+  ],
+  "decisions": {
+    "date": "2026-12-25",
+    "accord": "Plan approuvé par le propriétaire le 25 décembre 2026 (réponse « Approuver ») : commits locaux, corrections hors plan dans le sprint, archivage OpenSpec, un push et une pull request par sprint vers main, auto-correction et fusion automatique sur CI verte, correction de la CI, mise à jour de main en local, suppression des branches et worktrees de FURY, archivage des sessions liées terminées, retrait du dossier principal des copies identiques à la version fusionnée. Ni tag, ni release, ni suppression Docker.",
+    "adr": "ARCH-009 accepté par le propriétaire le 25 décembre 2026 (réponse « Accepter »). Applicables aussi : ARCH-002, ARCH-005, ARCH-006, ARCH-007, ARCH-008, SEC-001. DATA-001 reste proposé et ne conditionne aucun des deux changements.",
+    "exclusions": "Le propriétaire sort moteur-unique (H-33) du plan : décisions qui lui reviennent, PR dans le dépôt d'ARGOS, essais qui attendent H-13 et H-14. Il reste ouvert pour une campagne suivante.",
+    "h34": "Le propriétaire lance generation-interactive maintenant, à la suite de H-32, pour l'usage « approfondir » de JARVIS : réponse au fil de l'eau, puis conversation.",
+    "mesure": "Sur l'Ollama natif du poste, en boucle locale, avec le corpus synthétique et les modèles déjà installés. Aucun téléchargement. Ce qui n'est pas exécuté est publié indéterminé.",
+    "copie": "Le cadrage non commité du dossier principal (branche docs/mutualiser-ollama) est copié sur la branche de campagne, améliorations de qualification-minos et de qualification-jarvis comprises ; il part dans la pull request du premier sprint.",
+    "archivage": "Par le skill openspec-archive-change, spécifications synchronisées. Le hook du dépôt demande au propriétaire de confirmer chaque openspec archive.",
+    "outillage": "Dans chaque worktree : npm ci --offline --ignore-scripts dans tools/foundation. Maven avec un JDK 21. Aucun téléchargement. Pas de curl : les appels locaux passent par Node.",
+    "fusion": "Par commit de fusion.",
+    "apres_fusion": "CI de main verte après chaque fusion.",
+    "avertissements": "Archgate signale la section Decision d'ARCH-009 et de DATA-001 au-delà de 2 000 caractères : non bloquant, rapporté au propriétaire."
+  }
+}

@@ -44,11 +44,41 @@ Une ligne par exigence, dans les changements OpenSpec ouverts et dans `openspec/
 | `minos-embeddings` | qualification-minos | MIN-02 — Signature absente bloquante | MIN-02-S1 | 3 | DATA-001 | H-13 | — | — | à faire |
 | `minos-embeddings` | qualification-minos | MIN-03 — Destination approuvée | MIN-03-S1, MIN-03-S2 | 3 | DATA-001 | H-13 | — | — | à faire |
 | `minos-embeddings` | qualification-minos | MIN-04 — Retour au fournisseur initial | T10 | 3 | DATA-001 | H-13 | — | — | à faire |
+| `minos-embeddings` | qualification-minos | MIN-05 — Indexation par lots bornés | MIN-05-S1, MIN-05-S2 | 3 | ARCH-009 | H-13 | — | — | à faire |
+| `minos-embeddings` | qualification-minos | MIN-06 — Recherche sans passerelle | T05 | 3 | ARCH-009 | H-13 | — | — | à faire |
+| `minos-embeddings` | qualification-minos | MIN-07 — Refus de la passerelle sans perte | MIN-07-S1 | 3 | ARCH-009 | H-13 | — | — | à faire |
 | `jarvis-embeddings` | qualification-jarvis | JAR-01 — Collection parallèle | T08 | 3 | DATA-001 | H-14 | — | — | à faire |
 | `jarvis-embeddings` | qualification-jarvis | JAR-02 — Lot incomplet refusé | JAR-02-S1, JAR-02-S2 | 3 | DATA-001 | H-14 | — | — | à faire |
-| `jarvis-embeddings` | qualification-jarvis | JAR-03 — Génération de texte inchangée | JAR-03-S1 | 3 | DATA-001 | H-14 | — | — | à faire |
+| `jarvis-embeddings` | qualification-jarvis | JAR-03 — Bascules indépendantes | JAR-03-S1, JAR-03-S2 | 3 | ARCH-009 | H-14 | — | — | à faire |
 | `jarvis-embeddings` | qualification-jarvis | JAR-04 — Retour à la collection initiale | T10 | 3 | DATA-001 | H-14 | — | — | à faire |
 | `jarvis-embeddings` | qualification-jarvis | JAR-05 — Signature vérifiée avant accès | JAR-05-S1, JAR-05-S2 | 3 | DATA-001 | H-14 | — | — | à faire |
+| `jarvis-embeddings` | qualification-jarvis | JAR-06 — Génération par la passerelle | JAR-06-S1, T05 | 3 | ARCH-009 | H-14 | — | — | à faire |
+| `jarvis-embeddings` | qualification-jarvis | JAR-07 — Lots réels et bornés | JAR-07-S1, JAR-07-S2 | 3 | ARCH-009 | H-14 | — | — | à faire |
+| `jarvis-embeddings` | qualification-jarvis | JAR-08 — Refus passager sans mise en erreur | JAR-08-S1, JAR-08-S2 | 3 | ARCH-009 | H-14 | — | — | à faire |
+| `local-generation` | generation-locale | GNR-01 — Génération sur consigne | GNR-01-S1, GNR-01-S2, GNR-01-S3, GNR-01-S4 | 6 | ARCH-009 | H-32 | — | — | à faire |
+| `local-generation` | generation-locale | GNR-02 — Sortie selon le schéma | GNR-02-S1, GNR-02-S2, GNR-02-S3 | 6 | ARCH-009 | H-32 | — | — | à faire |
+| `local-generation` | generation-locale | GNR-03 — Route choisie par le serveur | GNR-03-S1, GNR-03-S2, GNR-03-S3, GNR-03-S4 | 6 | ARCH-009 | H-32 | — | — | à faire |
+| `local-generation` | generation-locale | GNR-04 — Droit propre à la génération | GNR-04-S1, GNR-04-S2, GNR-04-S3 | 6 | ARCH-009 | H-32 | — | — | à faire |
+| `local-generation` | generation-locale | GNR-05 — Une seule instruction par appel | GNR-05-S1, GNR-05-S2, GNR-05-S3, GNR-05-S4 | 6 | ARCH-009 | H-32 | — | — | à faire |
+| `local-generation` | generation-locale | GNR-06 — Demande hors contexte refusée | GNR-06-S1 | 6 | ARCH-009 | H-32 | — | — | à faire |
+| `local-generation` | generation-locale | GNR-07 — Sortie interrompue refusée | GNR-07-S1, GNR-07-S2 | 6 | ARCH-009 | H-32 | — | — | à faire |
+| `local-generation` | generation-locale | GNR-08 — Admission commune | GNR-08-S1, GNR-08-S2, GNR-08-S3 | 6 | ARCH-009 | H-32 | — | — | à faire |
+| `local-generation` | generation-locale | GNR-09 — Panne sans reprise | GNR-09-S1, GNR-09-S2, GNR-09-S3 | 6 | ARCH-009 | H-32 | — | — | à faire |
+| `local-generation` | generation-locale | GNR-10 — Consigne et contenu hors des traces | GNR-10-S1, GNR-10-S2 | 6 | ARCH-009 | H-32 | — | — | à faire |
+| `shared-engine` | moteur-unique | MOT-01 — Un seul moteur sur le poste | MOT-01-S1, MOT-01-S2 | 7 | ARCH-009 | H-33 | — | — | à faire |
+| `shared-engine` | moteur-unique | MOT-02 — Droits minimaux par application | MOT-02-S1, MOT-02-S2 | 7 | ARCH-009 | H-33 | — | — | à faire |
+| `shared-engine` | moteur-unique | MOT-03 — ARGOS entier par la passerelle | MOT-03-S1, MOT-03-S2 | 7 | ARCH-009 | H-33 | — | — | à faire |
+| `shared-engine` | moteur-unique | MOT-04 — Fonctionnement sans passerelle | T05 | 7 | ARCH-009 | H-33 | — | — | à faire |
+| `shared-engine` | moteur-unique | MOT-05 — Retour par configuration | T10 | 7 | ARCH-009 | H-33 | — | — | à faire |
+| `shared-engine` | moteur-unique | MOT-06 — Profils partagés par les routes | MOT-06-S1, MOT-06-S2 | 7 | ARCH-009, ARCH-005 | H-33 | — | — | à faire |
+| `interactive-generation` | generation-interactive | DLG-01 — Conversation bornée | DLG-01-S1, DLG-01-S2, DLG-01-S3, DLG-01-S4 | 6 | ARCH-009 | H-34 | — | — | à faire |
+| `interactive-generation` | generation-interactive | DLG-02 — Rôle système réservé à la consigne | DLG-02-S1, DLG-02-S2 | 6 | ARCH-009 | H-34 | — | — | à faire |
+| `interactive-generation` | generation-interactive | DLG-03 — Aucune conversation conservée | DLG-03-S1 | 6 | ARCH-009 | H-34 | — | — | à faire |
+| `interactive-generation` | generation-interactive | DLG-04 — Flux à issue explicite | DLG-04-S1, DLG-04-S2, DLG-04-S3 | 6 | ARCH-009 | H-34 | — | — | à faire |
+| `interactive-generation` | generation-interactive | DLG-05 — Refus avant le premier fragment | DLG-05-S1 | 6 | ARCH-009 | H-34 | — | — | à faire |
+| `interactive-generation` | generation-interactive | DLG-06 — Flux réservé au texte | DLG-06-S1, DLG-06-S2 | 6 | ARCH-009 | H-34 | — | — | à faire |
+| `interactive-generation` | generation-interactive | DLG-07 — Flux borné et interruptible | DLG-07-S1, DLG-07-S2 | 6 | ARCH-009 | H-34 | — | — | à faire |
+| `interactive-generation` | generation-interactive | DLG-08 — Conversation et fragments hors des traces | DLG-08-S1, DLG-08-S2 | 6 | ARCH-009 | H-34 | — | — | à faire |
 | `budget-reservation` | acces-distant | BUD-01 — Réservation avant envoi | T09, BUD-01-S1, BUD-01-S2 | 8 | SEC-001 | H-16 | — | — | à faire |
 | `budget-reservation` | acces-distant | BUD-02 — Régularisation unique | BUD-02-S1 | 8 | SEC-001 | H-16 | — | — | à faire |
 | `budget-reservation` | acces-distant | BUD-03 — Issue inconnue conservée | BUD-03-S1, BUD-03-S2 | 8 | SEC-001 | H-16 | — | — | à faire |

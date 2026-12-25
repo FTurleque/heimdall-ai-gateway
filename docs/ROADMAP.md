@@ -27,6 +27,7 @@ Les jalons sont proposés dans leur ordre de dépendance. Chaque case correspond
 - [x] Authentifier chaque application et déduire ses droits de son identité vérifiée. Tester l’isolation des quotas entre deux clients. Preuve : [`ClientPolicyTest`](../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientPolicyTest.java), [`ClientIsolationContractTest`](../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java) et [charge mixte](benchmarks/h11/rapport.md) sur moteur simulé ; charge sur moteur réel indéterminée.
 - [ ] Ajouter les embeddings. Vérifier le modèle, sa révision, la dimension et la compatibilité des index avant toute bascule de MINOS ou JARVIS.
 - [ ] Mesurer délais, erreurs et consommation sans enregistrer le contenu des requêtes. Tester les journaux avec des secrets factices.
+- [ ] Servir ARGOS, MINOS et JARVIS par un seul Ollama, à travers la passerelle, avec une opération de génération pour les tâches à consigne propre. Ouvert par [ARCH-009](architecture/adr/ARCH-009-moteur-mutualise-et-generation.md).
 
 ## M3 — Autoriser des fournisseurs distants
 
