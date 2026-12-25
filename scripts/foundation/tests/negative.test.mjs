@@ -64,7 +64,7 @@ const CASES = [
   ['diagramme Mermaid invalide', 'mermaid', 'docs/architecture/arc42/05-vue-blocs.md', replace('```mermaid\n', '```mermaid\nflowchart LR\n  A[[[ --> \n')],
   ['lien relatif rompu', 'links', 'README.md', (text) => `${text}\n[absent](docs/absent.md)\n`],
   ['exigence absente de la matrice', 'traceability', 'docs/project/TRACEABILITY.md', replace(/^\| `gateway-evaluation`.*EVAL-01.*\n/m, '')],
-  ['statut prouvé sans preuve', 'traceability', 'docs/project/TRACEABILITY.md', (text) => text.replace(/^(\| `client-isolation`.*ISO-01.*)\| à faire \|$/m, '$1| prouvé |')],
+  ['statut prouvé sans preuve', 'traceability', 'docs/project/TRACEABILITY.md', replace(/^(\| `gateway-evaluation`.*EVAL-01.*\| )[^|]+(\| prouvé \|)$/m, '$1— $2')],
   ['exemple OpenAPI contraire au contrat', 'openapi', 'docs/api/heimdall.yaml', replace('additionalProperties: false', 'additionalProperties: true')],
   ['empreinte retirée du Dockerfile', 'images', DOCKERFILE, replace(/@sha256:[0-9a-f]{64}/, ''), /quarkus-gateway\/Dockerfile : image eclipse-temurin:/],
   ['étiquette flottante du Dockerfile', 'images', DOCKERFILE, replace(/eclipse-temurin:[^@]+/, 'eclipse-temurin:21-jre'), /quarkus-gateway\/Dockerfile : image eclipse-temurin:21-jre@/],
