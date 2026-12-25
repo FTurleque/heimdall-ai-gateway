@@ -5,4 +5,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| generation-interactive | 1 | 2/16 | Prêt |
+| generation-interactive | 1 | 16/16 | Intégré localement |
