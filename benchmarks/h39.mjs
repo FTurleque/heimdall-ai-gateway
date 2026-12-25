@@ -2,10 +2,11 @@
 //
 //   node benchmarks/h39.mjs                    simulated engine: a wait and a stream beyond 30 s, an output beyond 4,000 code points
 //   node benchmarks/h39.mjs reel <manifest>    an Ollama started by the bench, cloud disabled, on the runtime of an EMBEDDED profile
+//                                              whose status the gateway admits: experimental, candidate or stable
 //
 // The result files hold codes, durations and lengths only: no request, instruction nor output. Tokens are fictitious and
 // the requests synthetic. The real trial downloads nothing and reads the model directory that OLLAMA_MODELS names.
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { causeOf, COMMON_BOUNDS, declaredTokens, describeTrial, engineReference, textOf, trialManifest, undetermined, unexpectedBounds, usageEnvironment } from './src/bornes.mjs';
@@ -13,10 +14,10 @@ import { parameters, ports, repoDir, workDir } from './src/config.mjs';
 import { benchDir, sha256 } from './src/corpus.mjs';
 import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
 import { streamedGeneration } from './src/flux.mjs';
-import { argosClient, GATEWAY_APP_DIR, startGateway, untilReady } from './src/gateway.mjs';
+import { applicationDigest, argosClient, startGateway, untilReady } from './src/gateway.mjs';
 import { generation } from './src/generation.mjs';
 import { outcome } from './src/isolation.mjs';
-import { embeddedProfile } from './src/pieges.mjs';
+import { admittedStatuses, embeddedProfile, requireServable } from './src/pieges.mjs';
 import { requireAnonymous } from './src/rapport-pieges.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
@@ -41,10 +42,6 @@ const SILENCE_MS = 35_000;
 const STREAM_WORDS = 80;
 const STREAM_PAUSE_MS = 500;
 const OUTPUT = (name) => join(repoDir, 'docs/benchmarks/h39', `bornes-${name}.json`);
-
-/** Fingerprint of the code of the gateway: the launcher jar does not change with it. */
-const applicationDigest = () => sha256(readdirSync(GATEWAY_APP_DIR).filter((name) => name.endsWith('.jar')).sort()
-  .map((name) => sha256(readFileSync(join(GATEWAY_APP_DIR, name)))).join('\n'));
 
 const usageOf = (route, bounds) => usageEnvironment({ alias: 'jarvis', usage: USAGE, token: TOKENS.jarvis, route, bounds });
 
@@ -159,7 +156,7 @@ async function gatewaySeries({ name, engine, manifest, corpus, references, bound
   requireFreeMemory();
   const gateway = await startGateway({
     id: `h39-reel-${name}`, port: PORT, engine,
-    env: { HEIMDALL_ENGINE_PROFILE_MANIFEST: manifest, HEIMDALL_ENGINE_INSTRUCTION: '', ...usageOf({ manifeste: manifest }, bounds) },
+    env: { ...admittedStatuses, HEIMDALL_ENGINE_PROFILE_MANIFEST: manifest, HEIMDALL_ENGINE_INSTRUCTION: '', ...usageOf({ manifeste: manifest }, bounds) },
   });
   try {
     if (warmed) await untilReady(gateway.url, { timeoutMs: 600_000, pollMs: 500 });
@@ -224,6 +221,8 @@ async function attempt(measure) {
 async function main() {
   const [mode, manifest, ...rest] = process.argv.slice(2);
   if ((mode !== undefined && (mode !== 'reel' || !manifest)) || rest.length) throw new Error('Usage : node benchmarks/h39.mjs [reel <manifeste>]');
+  // A profile the gateway refuses stops here: the published measures of an earlier trial stay as they are.
+  if (mode) requireServable(embeddedProfile(readFileSync(resolve(manifest), 'utf8')));
   const corpus = JSON.parse(readFileSync(join(benchDir, 'corpus', 'raisonnement.json'), 'utf8'));
   // The path of the manifest belongs to the workstation: the published command does not hold it.
   const head = {

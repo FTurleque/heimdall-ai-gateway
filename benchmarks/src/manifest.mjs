@@ -11,7 +11,8 @@ function version(command, pattern = /\d+\.\d+[\w.-]*/) {
   return result.status === 0 ? pattern.exec(text)?.[1] ?? pattern.exec(text)?.[0] ?? null : null;
 }
 
-function gpu() {
+/** Graphics cards of the workstation and the memory other programs hold on them; null without a readable one. */
+export function gpu() {
   const result = spawnSync(nvidiaSmi, ['--query-gpu=name,memory.total,memory.used,driver_version', '--format=csv,noheader,nounits'], { encoding: 'utf8' });
   if (result.status !== 0) return null;
   return result.stdout.trim().split(/\r?\n/).map((line) => {

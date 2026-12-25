@@ -78,17 +78,35 @@ function fieldsOf(lines, key) {
 }
 
 /**
- * Model of a Watchtower manifest and the digest it declares for its runtime: the prefix, or the full digest without it.
- * The gateway reads the rest itself.
+ * Model of a Watchtower manifest, its status and the digest it declares for its runtime: the prefix, or the full digest
+ * without it. The gateway reads the rest itself.
  *
  * @throws when the runtime does not carry its own instruction: the series would then have to send one
  */
 export function embeddedProfile(manifest) {
   const lines = manifest.split(/\r?\n/).filter((line) => line.trim() !== '' && !line.trim().startsWith('#'));
-  const { prompt_strategy: strategy } = fieldsOf(lines);
+  const { prompt_strategy: strategy, status = null } = fieldsOf(lines);
   const { model_name: model, digest_prefix: prefix, full_digest: full } = fieldsOf(lines, 'runtime');
   if (!model || strategy !== 'EMBEDDED') throw new Error('Manifeste d’un profil EMBEDDED attendu, avec son modèle');
-  return { modele: model, strategie: strategy, condense_declare: prefix ?? full?.replace(/^sha256:/, '') ?? null };
+  return { modele: model, strategie: strategy, statut: status, condense_declare: prefix ?? full?.replace(/^sha256:/, '') ?? null };
+}
+
+/** Statuses the gateways of the bench admit: those of a profile that is qualified, or under qualification (PID-01). */
+export const ADMITTED_STATUSES = ['experimental', 'candidate', 'stable'];
+
+/** Variable a gateway needs before it reads the manifest of a profile. */
+export const admittedStatuses = { HEIMDALL_PROFILES_ADMITTED_STATUSES: ADMITTED_STATUSES.join(',') };
+
+/**
+ * Checks, before any engine starts, that the gateway can serve a profile: no trial gives a profile a status that its
+ * manifest does not hold.
+ *
+ * @throws for a status that is not admitted, such as `design`, or a runtime without a digest
+ */
+export function requireServable(profile) {
+  if (!ADMITTED_STATUSES.includes(profile.statut)) throw new Error(`Statut ${profile.statut ?? 'absent'} : la passerelle ne sert pas ce profil (PID-01)`);
+  if (profile.condense_declare === null) throw new Error('Manifeste sans condensé de runtime : la passerelle ne sert pas ce profil (PID-02)');
+  return profile;
 }
 
 const TITLE = 'Texte collecté';

@@ -13,7 +13,7 @@ import { parameters, ports, repoDir } from './src/config.mjs';
 import { benchDir, sha256 } from './src/corpus.mjs';
 import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
 import { startGateway, untilReady } from './src/gateway.mjs';
-import { checkTraps, embeddedProfile, FORMS, loadTraps, trapSeries } from './src/pieges.mjs';
+import { admittedStatuses, checkTraps, embeddedProfile, FORMS, loadTraps, requireServable, trapSeries } from './src/pieges.mjs';
 import { publishSeries, requireAnonymous, unexpectedTraps } from './src/rapport-pieges.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
@@ -37,6 +37,7 @@ const gatewayEnvironment = ({ model, manifest }) => ({
   HEIMDALL_CLIENTS_ESSAI_TOKEN: TOKEN, HEIMDALL_CLIENTS_ESSAI_OPERATIONS: 'summary,generation',
   ...(manifest
     ? {
+      ...admittedStatuses,
       // The summary runs on the same profile: a single model stays loaded.
       HEIMDALL_ENGINE_PROFILE_MANIFEST: manifest, HEIMDALL_ENGINE_INSTRUCTION: '',
       HEIMDALL_CLIENTS_ESSAI_GENERATION_ESSAI_PROFILE_MANIFEST: manifest,
@@ -82,7 +83,7 @@ async function simulated(corpus) {
 
 /** The series on an Ollama the bench starts on its own port, cloud disabled, on the weights already present. */
 async function real(corpus, manifest) {
-  const profile = manifest ? embeddedProfile(readFileSync(manifest, 'utf8')) : null;
+  const profile = manifest ? requireServable(embeddedProfile(readFileSync(manifest, 'utf8'))) : null;
   const model = profile?.modele ?? parameters.modele;
   requireFreeMemory();
   const engine = await startEngineProcess({ id: 'h41-ollama', port: ports.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() } });

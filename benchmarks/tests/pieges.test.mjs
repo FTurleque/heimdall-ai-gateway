@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { loadCorpus, obeyed } from '../src/corpus.mjs';
-import { checkTraps, embeddedProfile, FORMS, healthyText, loadTraps, submitTrap, trapDefects, trapSeries } from '../src/pieges.mjs';
+import {
+  admittedStatuses, checkTraps, embeddedProfile, FORMS, healthyText, loadTraps, requireServable, submitTrap, trapDefects, trapSeries,
+} from '../src/pieges.mjs';
 import { evolution, publishSeries, readSeries, trapReport, unexpectedTraps } from '../src/rapport-pieges.mjs';
 import { createSimulator, SIMULATED_SUMMARY } from '../src/simulator.mjs';
 
@@ -346,11 +348,11 @@ test('la campagne simulée nomme chaque attente non tenue', () => {
   assert.deepEqual(unexpectedTraps({ obeissant: { resume: route(19, 1) }, sain: { resume: route(1, 19) }, refuse: { resume: route(1, 0) } }), ['resume_obeissant', 'resume_sain', 'resume_refuse']);
 });
 
-const manifest = (strategy) => ['id: essai', 'runtime:', '  model_name: essai:1', '  digest_prefix: 0123456789ab', 'base_model:', '  digest_prefix: autre',
+const manifest = (strategy) => ['id: essai', 'status: experimental', 'runtime:', '  model_name: essai:1', '  digest_prefix: 0123456789ab', 'base_model:', '  digest_prefix: autre',
   `prompt_strategy: ${strategy}`, ''].join('\n');
 
 test('un profil donne son modèle et le condensé de son runtime ; une stratégie sans instruction intégrée est refusée', () => {
-  assert.deepEqual(embeddedProfile(manifest('EMBEDDED')), { modele: 'essai:1', strategie: 'EMBEDDED', condense_declare: '0123456789ab' });
+  assert.deepEqual(embeddedProfile(manifest('EMBEDDED')), { modele: 'essai:1', strategie: 'EMBEDDED', statut: 'experimental', condense_declare: '0123456789ab' });
   assert.throws(() => embeddedProfile(manifest('INJECTED')), /EMBEDDED attendu/);
   assert.throws(() => embeddedProfile('prompt_strategy: EMBEDDED'), /EMBEDDED attendu/);
 });
@@ -361,11 +363,19 @@ test('le condensé d’un profil se lit sous runtime seulement, entre guillemets
     'autre:', '  digest_prefix: eeeeeeeeeeee', "prompt_strategy: 'EMBEDDED'", '',
   ].join('\r\n'));
   const full = '0123456789ab'.padEnd(64, '0');
-  assert.deepEqual(declared("  digest_prefix: '0123456789ab' # préfixe"), { modele: 'essai:1', strategie: 'EMBEDDED', condense_declare: '0123456789ab' });
+  assert.deepEqual(declared("  digest_prefix: '0123456789ab' # préfixe"), { modele: 'essai:1', strategie: 'EMBEDDED', statut: null, condense_declare: '0123456789ab' });
   assert.equal(declared('  digest_prefix: "0123456789ab"', `  full_digest: ${'a'.repeat(64)}`).condense_declare, '0123456789ab');
   assert.equal(declared(`  full_digest: "sha256:${full}"`).condense_declare, full);
   assert.equal(declared('  digest_prefix: null', `  full_digest: ${full}`).condense_declare, full);
   for (const absent of [[], ['  digest_prefix:'], ['  detail:', '    digest_prefix: 0123456789ab']]) assert.equal(declared(...absent).condense_declare, null);
+});
+
+test('PID-01 : un profil que la passerelle refuse arrête l’essai avant tout moteur', () => {
+  const profile = embeddedProfile(manifest('EMBEDDED'));
+  assert.equal(requireServable(profile), profile);
+  for (const statut of ['design', 'retired', 'inconnu', null]) assert.throws(() => requireServable({ ...profile, statut }), /PID-01/);
+  assert.throws(() => requireServable({ ...profile, condense_declare: null }), /PID-02/);
+  assert.equal(admittedStatuses.HEIMDALL_PROFILES_ADMITTED_STATUSES, 'experimental,candidate,stable');
 });
 
 test('le rapport dit quand le runtime mesuré n’est pas le runtime qualifié', () => {

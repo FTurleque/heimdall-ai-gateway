@@ -227,9 +227,23 @@ node benchmarks/h39.mjs reel <manifeste>
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre deux fois la passerelle sur `127.0.0.1:18093`, avec les bornes communes puis avec des bornes propres à l'usage, et compare les issues.
 
 - **Sans argument** : moteur simulé, silences et flux de plus de 30 s, sorties aux longueurs limites, et résumé d'une autre application pendant un usage long. Remplace [`h39/bornes-simule.json`](h39/bornes-simule.json) et échoue si une issue diffère de celle attendue.
-- **`reel <manifeste>`** : le runtime d'un profil `EMBEDDED` sur un Ollama lancé sur `127.0.0.1:11500`, cloud désactivé, sans élagage (`OLLAMA_NOPRUNE`), avec les demandes de [`benchmarks/corpus/raisonnement.json`](../../benchmarks/corpus/raisonnement.json). Il demande d'abord chaque sortie au moteur seul, pour établir la cause d'un refus. Il ne télécharge rien et remplace [`h39/bornes-reel.json`](h39/bornes-reel.json) ; un essai impossible y est publié indéterminé, avec sa raison.
+- **`reel <manifeste>`** : le runtime d'un profil `EMBEDDED` sur un Ollama lancé sur `127.0.0.1:11500`, cloud désactivé, sans élagage (`OLLAMA_NOPRUNE`), avec les demandes de [`benchmarks/corpus/raisonnement.json`](../../benchmarks/corpus/raisonnement.json). Un profil dont le statut n'est pas admis, comme `design`, ou sans condensé de runtime est refusé avant tout démarrage : rien n'est remplacé. Il demande d'abord chaque sortie au moteur seul, pour établir la cause d'un refus. Il ne télécharge rien et remplace [`h39/bornes-reel.json`](h39/bornes-reel.json) ; un essai impossible y est publié indéterminé, avec sa raison.
 
 Le manifeste reste hors du dépôt. Les fichiers portent des codes, des durées et des longueurs, jamais une sortie. Résultats : [rapport H-39](h39/rapport.md).
+
+## Essayer l'identité d'un profil (H-35)
+
+```powershell
+node benchmarks/h35.mjs
+node benchmarks/h35.mjs reel <manifeste>
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18097`, avec un même profil pour le résumé et pour un usage.
+
+- **Sans argument** : moteur simulé, runtime conforme, remplacé sous le même nom, rétabli, puis moteur trop ancien. Remplace [`h35/identite-simule.json`](h35/identite-simule.json) et échoue si un état diffère de celui attendu.
+- **`reel <manifeste>`** : le runtime d'un profil `EMBEDDED` au statut admis, sur un Ollama lancé sur `127.0.0.1:11500`, cloud désactivé, sans élagage. Un relais en boucle locale note la forme de chaque appel, le motif d'arrêt et la cause d'une erreur, sans message ni sortie. Le condensé lu choisit le fichier remplacé : [`identite-reel.json`](h35/identite-reel.json) pour le runtime déclaré, [`identite-autre-runtime.json`](h35/identite-autre-runtime.json) pour un autre, dont le refus est le résultat.
+
+`OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-35](h35/rapport.md).
 
 ## Comparer et essayer les vecteurs (M2)
 
@@ -266,7 +280,8 @@ Les scripts d'entrée (`benchmarks/*.mjs` et `docs/benchmarks/m2/*.mjs`) partage
 | `flux.mjs` | Issue d'un flux de génération sans message ni fragment, durée jusqu'au premier fragment, synthèse d'une série, attentes vérifiées de H-34 |
 | `bornes.mjs` | Déclaration d'un usage et de ses bornes, sortie du moteur seul, cause d'un refus et décomptes de H-39 |
 | `mesures.mjs` | Issues et durées reçues, journalisées et publiées, leurs écarts et les attentes vérifiées de H-37 |
-| `pieges.mjs` | Contrôle et empreinte du corpus de pièges, demande de chaque route, série et décomptes de H-41, lecture du manifeste d'un profil |
+| `observation.mjs` | Relais entre la passerelle et le moteur, forme des appels, cause d'une erreur du moteur, plus grande entrée admise |
+| `pieges.mjs` | Contrôle et empreinte du corpus de pièges, demande de chaque route, série et décomptes de H-41, lecture du manifeste d'un profil et refus d'un statut non admis |
 | `rapport-pieges.mjs` | Évolution depuis la série précédente, rapport, lecture et publication d'une série, attentes vérifiées de H-41 |
 | `qualification.mjs` | Jugements des recettes, recherche de fuites, cause d'un échec sans jeton ni chemin personnel |
 

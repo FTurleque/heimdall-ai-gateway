@@ -1,12 +1,18 @@
 // The gateway built from prototypes/quarkus-gateway, as every campaign starts it, waits for it and calls it.
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { assertLoopback, quarkusJar, repoDir } from './config.mjs';
+import { sha256 } from './corpus.mjs';
 import { findJava, startProcess } from './processes.mjs';
 
 export const GATEWAY_JAR = join(repoDir, quarkusJar);
 /** Folder of the jar that holds the code of the gateway; the launcher above only points to it. */
 export const GATEWAY_APP_DIR = join(dirname(GATEWAY_JAR), 'app');
+
+/** Fingerprint of the code of the gateway: the launcher jar does not change with it. */
+export const applicationDigest = () => sha256(readdirSync(GATEWAY_APP_DIR).filter((name) => name.endsWith('.jar')).sort()
+  .map((name) => sha256(readFileSync(join(GATEWAY_APP_DIR, name)))).join('\n'));
 
 let java;
 

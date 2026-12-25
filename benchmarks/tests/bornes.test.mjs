@@ -24,8 +24,12 @@ test('un usage borné déclare ses bornes et leurs plafonds', () => {
 });
 
 test('le manifeste d’essai garde le modèle et porte ses propres bornes en jetons', () => {
-  const manifest = trialManifest({ modele: 'local:7b' }, { contexte: 16_384, sortie: 1_536 });
+  const manifest = trialManifest({ modele: 'local:7b', statut: 'candidate', condense_declare: '012345678901' }, { contexte: 16_384, sortie: 1_536 });
   assert.match(manifest, /^ {2}model_name: "local:7b"$/m);
+  assert.match(manifest, /^status: candidate$/m);
+  assert.match(manifest, /^ {2}digest_prefix: "012345678901"$/m);
+  assert.equal(manifest.includes('minimum_version'), false);
+  assert.match(trialManifest({}, { moteur: '0.31.2' }), /^ {2}minimum_version: 0\.31\.2$/m);
   assert.deepEqual(declaredTokens(manifest), { contexte: 16_384, sortie: 1_536 });
   assert.throws(() => declaredTokens('generation: {num_ctx: 8192}\n'), /sortie maximale/);
   assert.throws(() => declaredTokens('candidate_generation: {num_ctx: 1, num_predict: 1}\n'), /sortie maximale/);
