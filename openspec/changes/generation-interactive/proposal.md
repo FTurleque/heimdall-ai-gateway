@@ -26,7 +26,7 @@ Aucune rupture : une demande à texte seul et à réponse entière garde son con
 
 ### Modified Capabilities
 
-Aucune dans `openspec/specs/`. Ce changement étend `local-generation`, que `generation-locale` livre : ses exigences GNR-01 à GNR-10 valent pour une conversation comme pour un flux, sauf GNR-07, que DLG-04 précise pour un flux. Le delta `MODIFIED` de GNR-01 et de GNR-03 s'écrit quand `local-generation` est en vigueur (tâche 1.2).
+- `local-generation` : GNR-01 et GNR-03 admettent le champ `messages` ; GNR-02, GNR-06, GNR-07 et GNR-09 disent ce qu'elles valent pour une conversation et pour un flux. Les autres exigences GNR valent sans changement pour une conversation comme pour un flux.
 
 ## Hors périmètre
 
