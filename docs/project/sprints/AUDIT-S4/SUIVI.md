@@ -1,8 +1,8 @@
 <!-- FURY audit-1-3-4-5 -->
 # AUDIT-S4 · audit-1-3-4-5
 
-Suivi local déclaré par le pilote. CI et fusion non vérifiées.
+Sprint livré. La CI et la fusion se lisent dans chaque pull request.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| mutualiser-banc | 1 | 11/11 | Intégré localement |
+| mutualiser-banc | 1 | 11/11 | [Fusionné, PR 77](https://github.com/FTurleque/heimdall-ai-gateway/pull/77) |

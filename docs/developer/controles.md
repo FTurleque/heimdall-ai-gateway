@@ -35,7 +35,7 @@ La règle de `main` exige aussi une branche à jour avec `main` et des conversat
 | --- | --- | --- |
 | Images de runner | `ubuntu-26.04`, `windows-2025` | `controles.yml`, `planifie.yml` |
 | JDK | Temurin 21.0.13 | `controles.yml`, `planifie.yml` |
-| Maven | 3.9.16, empreinte SHA-256 vérifiée par le wrapper | `prototypes/quarkus-gateway/.mvn/wrapper/maven-wrapper.properties` |
+| Maven | Celle de [`maven-wrapper.properties`](../../prototypes/quarkus-gateway/.mvn/wrapper/maven-wrapper.properties), empreinte SHA-256 vérifiée par le wrapper | `prototypes/quarkus-gateway/.mvn/wrapper/maven-wrapper.properties` |
 | Node.js | 24.24.0 | `controles.yml` |
 
 Le poste demande Node.js 24 ou plus récent : `setup` et `tools/foundation/package.json` portent ce minimum.

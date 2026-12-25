@@ -38,4 +38,4 @@ Une PR externe ou de Dependabot se lit par `gh pr diff <numéro>` avant tout `gh
 
 `git push`, fusion de PR et toute modification d'ADR demandent une validation du porteur. Jamais de push direct sur `main`, jamais de `--no-verify`, jamais de fusion `--admin`.
 
-L'accord du porteur sur un plan FURY (`"approved": true` dans le manifeste de campagne) vaut validation, pour les seuls changements de ce plan, de `git push`, de la création et de la fusion de leurs PR sur CI verte, de leur archivage OpenSpec et de la suppression de leurs branches et worktrees. Il ne couvre ni la modification d'un ADR, ni un tag, ni une release.
+L'accord du porteur sur un plan FURY (`"approved": true` dans le manifeste de campagne) vaut validation, pour les seuls changements de ce plan, de `git push`, de la création et de la fusion de leurs PR sur CI verte, de leur archivage OpenSpec et de la suppression de leurs branches et worktrees. Il ne couvre ni la modification d'un ADR, ni un tag, ni une release. Écrire cet accord déclenche une demande de confirmation du hook, que le porteur tranche ([garde-fous](../README.md#garde-fous)).
