@@ -37,6 +37,10 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 | H-32 | M2 | Ajouter l'opération de génération sur consigne du client | 11 | GNR-01 à GNR-10 prouvées, contrat sans choix de route |
 | H-33 | M2 | Servir ARGOS, MINOS et JARVIS par un seul Ollama | 13,14,32 | MOT-01 à MOT-06, T05 et T10 par application, un seul moteur relevé sur le poste |
 | H-34 | M2 | Ajouter la conversation à plusieurs tours et la réponse au fil de l'eau | 32 | DLG-01 à DLG-08 prouvées |
+| H-35 | M2 | N'appeler qu'un profil de Watchtower admis, dans le runtime qualifié | 20,32 | PID-01 à PID-05 prouvées, essai avec le runtime réel d'Alfred |
+| H-36 | M2 | Tirer la politique vectorielle d'un profil d'embeddings publié | 12 | VEC-10 et VEC-11 prouvées, même signature par la clé et par le manifeste |
+| H-37 | M2 | Mesurer l'usage, publier l'état par opération et le délai d'un refus de quota | 11,32 | OBS-01 à OBS-05 prouvées, relevé de charge lu dans les compteurs |
+| H-38 | M2 | Publier des versions et un client de référence | 09,32 | REL-01 à REL-04 prouvées, première version publiée avec ses empreintes |
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
@@ -75,7 +79,11 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-32 | [generation-locale, archivé](../../openspec/changes/archive/2026-12-25-generation-locale/tasks.md) | Réalisé le 25 décembre 2026, GNR-01 à GNR-10 prouvées sur moteur simulé et générations mesurées sur Ollama ([rapport](../benchmarks/h32/rapport.md)) ; livraison et archivage par la campagne `mutualiser-ollama` |
 | H-33 | [moteur-unique](../../openspec/changes/moteur-unique/tasks.md) | Après H-32 ; sa qualification commune attend H-13 et H-14 |
 | H-34 | [generation-interactive](../../openspec/changes/generation-interactive/tasks.md) | Après H-32 ; premier usage : « approfondir » de JARVIS ; campagne `mutualiser-ollama` |
+| H-35 | [identite-des-profils](../../openspec/changes/identite-des-profils/tasks.md) | Après un nouvel ADR accepté ; H-20 et H-32 sont livrés |
+| H-36 | [vecteurs-par-profil](../../openspec/changes/vecteurs-par-profil/tasks.md) | Après un nouvel ADR accepté et le manifeste de Cerebro chez Watchtower |
+| H-37 | [mesures-et-disponibilite](../../openspec/changes/mesures-et-disponibilite/tasks.md) | Après un nouvel ADR accepté ; utile avant la qualification commune de H-33 |
+| H-38 | [publication-versionnee](../../openspec/changes/publication-versionnee/tasks.md) | Après un nouvel ADR accepté ; utile avant les adaptateurs de H-13 et H-14 |
 
-H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`. H-30 traite cinq constats de la campagne `audit-s6`, numérotés dans sa proposition. H-31 traite trois constats de la vérification du 24 décembre 2026.
+H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`. H-30 traite cinq constats de la campagne `audit-s6`, numérotés dans sa proposition. H-31 traite trois constats de la vérification du 24 décembre 2026. H-35 à H-38 cadrent, le 25 décembre 2026, ce qui manque pour servir les profils de Watchtower tels qu'ils ont été qualifiés et pour brancher une application de plus ; aucun n'est lancé, et ARCH-009 ne les ouvre pas.
 
 **Ordre de départ** — H-01, H-02 puis H-03. Après arbitrage, H-09 peut progresser en parallèle de H-04. Reporter tout engagement de délai jusqu’à l’inventaire des dépendances et des intervenants.
