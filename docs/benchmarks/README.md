@@ -86,6 +86,14 @@ node benchmarks/h25.mjs
 
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18085` et un moteur simulé, mesure la réception du plus grand corps, puis vérifie les délais de connexion, dont une inférence simulée de 170 s. Il dure environ 4 minutes et échoue si un résultat n'est pas celui attendu. Résultats : [rapport H-25](h25/rapport.md).
 
+## Mesurer l'isolation de deux applications (H-11)
+
+```powershell
+node benchmarks/h11.mjs
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18086` et un moteur simulé, mesure une application occasionnelle seule puis face à une application qui sature sa file, et épuise un quota de 600 demandes. Il remplace [`h11/charge-mixte.json`](h11/charge-mixte.json) et échoue si un résultat n'est pas celui attendu. Il ne mesure pas un moteur réel. Résultats : [rapport H-11](h11/rapport.md).
+
 ## Comparer et essayer les vecteurs (M2)
 
 Trois scripts sont dans [`m2/`](m2/). Aucun ne télécharge : `comparer.mjs` et `essai-reel.mjs` emploient Docker, avec des images d'Ollama et des modèles déjà présents, montés en lecture seule puis copiés dans des conteneurs éphémères.
@@ -116,6 +124,7 @@ Les scripts d'entrée (`benchmarks/*.mjs` et `docs/benchmarks/m2/*.mjs`) partage
 | `store.mjs` | Lecture des séries enregistrées et écriture atomique |
 | `timing.mjs` | Lecture des durées de l’en-tête `Server-Timing` |
 | `stats.mjs` | Percentiles, synthèses et décomptes. `rankMedian` rend une valeur mesurée ; `averagedMedian` arrondit la moyenne des deux valeurs centrales |
+| `isolation.mjs` | Charge d'une application saturante et d'une application occasionnelle, attentes vérifiées de H-11 |
 | `qualification.mjs` | Jugements des recettes, recherche de fuites, cause d'un échec sans jeton ni chemin personnel |
 
 Une sonde en échec garde un statut absent (`null`) et publie sa cause dans `erreur`. Ce champ n'apparaît que dans ce cas.
