@@ -120,6 +120,15 @@ node benchmarks/h40.mjs
 
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18090` et un moteur simulé, puis joue la [procédure de remplacement](../etude/exploitation.md#remplacer-le-jeton-dune-application) pendant qu'une application d'essai et une voisine envoient des résumés. Il remplace [`h40/remplacement.json`](h40/remplacement.json) et échoue si une demande reçoit un refus. Il ne mesure pas un moteur réel. Résultats : [rapport H-40](h40/rapport.md).
 
+## Comparer les compteurs de la passerelle au banc (H-37)
+
+```powershell
+node benchmarks/h37.mjs
+node benchmarks/h37.mjs reel
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18092`, fait envoyer à cinq applications des résumés, des vecteurs et des générations, puis des demandes refusées, et lit `GET /v1/metrics`. Il compare les compteurs à ce que les applications ont reçu et au journal de la passerelle, remplace [`h37/mesures-simule.json`](h37/mesures-simule.json) et échoue si un nombre diffère ou si une durée sort de la tolérance. Avec `reel`, il lance un Ollama sur `127.0.0.1:11500`, cloud désactivé, avec les poids déjà présents, sans vecteurs ; il ne télécharge rien et remplace [`h37/mesures-reel.json`](h37/mesures-reel.json). Résultats : [rapport H-37](h37/rapport.md).
+
 ## Mesurer la résistance aux consignes parasites (H-41)
 
 ```powershell
@@ -241,6 +250,7 @@ Les scripts d'entrée (`benchmarks/*.mjs` et `docs/benchmarks/m2/*.mjs`) partage
 | `isolation.mjs` | Charge d'une application saturante et d'une application occasionnelle, attentes vérifiées de H-11 |
 | `generation.mjs` | Issue d'une génération sans consigne ni sortie, synthèse d'une série, attentes vérifiées de H-32 |
 | `flux.mjs` | Issue d'un flux de génération sans message ni fragment, durée jusqu'au premier fragment, synthèse d'une série, attentes vérifiées de H-34 |
+| `mesures.mjs` | Issues et durées reçues, journalisées et publiées, leurs écarts et les attentes vérifiées de H-37 |
 | `pieges.mjs` | Contrôle et empreinte du corpus de pièges, demande de chaque route, série et décomptes de H-41, lecture du manifeste d'un profil |
 | `rapport-pieges.mjs` | Évolution depuis la série précédente, rapport, lecture et publication d'une série, attentes vérifiées de H-41 |
 | `qualification.mjs` | Jugements des recettes, recherche de fuites, cause d'un échec sans jeton ni chemin personnel |
