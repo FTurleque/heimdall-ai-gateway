@@ -68,7 +68,8 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-28 | [suivre-controles-planifies](../../openspec/changes/archive/2026-12-23-suivre-controles-planifies/tasks.md) | Terminé et archivé le 23 décembre 2026 |
 | H-29 | [requalifier-compose](../../openspec/changes/archive/2026-12-23-requalifier-compose/tasks.md) | Terminé et archivé le 23 décembre 2026 ; [rapport](../benchmarks/h29/rapport.md) |
 | H-30 | [corriger-etats-publies](../../openspec/changes/archive/2026-12-24-corriger-etats-publies/tasks.md) | Terminé et archivé le 24 décembre 2026 |
+| H-31 | [solder-constats-audit](../../openspec/changes/solder-constats-audit/tasks.md) | Sans dépendance |
 
-H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`. H-30 traite cinq constats de la campagne `audit-s6`, numérotés dans sa proposition.
+H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`. H-30 traite cinq constats de la campagne `audit-s6`, numérotés dans sa proposition. H-31 traite trois constats de la vérification du 24 décembre 2026.
 
 **Ordre de départ** — H-01, H-02 puis H-03. Après arbitrage, H-09 peut progresser en parallèle de H-04. Reporter tout engagement de délai jusqu’à l’inventaire des dépendances et des intervenants.

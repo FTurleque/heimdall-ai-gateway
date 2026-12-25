@@ -1,0 +1,34 @@
+{
+  "campaign": "ouverts-et-constats",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "parallel_sprints": 3,
+  "follow_ups": true,
+  "sprints": [
+    {
+      "id": "M2-ISOLATION",
+      "changes": [
+        {"id": "isolation-clients", "after": [], "locks": ["passerelle", "banc"]}
+      ]
+    },
+    {
+      "id": "AUDIT-CONSTATS",
+      "changes": [
+        {"id": "solder-constats-audit", "after": [], "locks": ["garde-fous"]}
+      ]
+    }
+  ],
+  "decisions": {
+    "date": "2026-12-25",
+    "accord": "Plan approuvé par le propriétaire le 25 décembre 2026 : commits locaux, corrections hors plan, archivage OpenSpec, un push et une pull request par sprint vers main, auto-correction et fusion automatique sur CI verte, mise à jour de main en local, suppression des branches et worktrees de FURY. Ni tag, ni release, ni suppression Docker.",
+    "adr": "ARCH-008 accepté par le propriétaire le 25 décembre 2026 (réponse « Accepter ») : file de 4 demandes et quota de 600 demandes admises par heure et par application, code QUOTA_EXHAUSTED. Applicables aussi : ARCH-002, ARCH-003, ARCH-007, SEC-001, GEN-002.",
+    "exclusions": "Le propriétaire laisse ouverts qualification-minos, qualification-jarvis, profil-nas, acces-distant, adaptateur-distant et arbitrage-extensions : dépendance à H-11, code dans un autre dépôt, matériel, jalon M3 fermé ou dépense.",
+    "hooks": "Le propriétaire accorde les confirmations sur .claude/hooks avant le départ. La tâche 1.1 de solder-constats-audit est committée sur la branche de campagne, puis reportée sur celle du sprint.",
+    "mesure": "La charge mixte se mesure sur moteur simulé en boucle locale. La mesure sur moteur réel est publiée comme indéterminée.",
+    "archivage": "Par le skill openspec-archive-change, spécifications synchronisées.",
+    "outillage": "Dans chaque worktree : npm ci --offline --ignore-scripts dans tools/foundation. Maven avec un JDK 21. Aucun téléchargement.",
+    "fusion": "Par commit de fusion.",
+    "apres_fusion": "CI de main verte après chaque fusion."
+  }
+}
