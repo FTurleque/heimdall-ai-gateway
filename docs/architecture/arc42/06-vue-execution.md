@@ -1,12 +1,12 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.10.0  
+> **Version** : 1.10.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
 Les scénarios 6.1 à 6.5 et 6.7 à 6.9 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est réalisé et [essayé sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; ses participants portent les noms du [chapitre 3](03-contexte-perimetre.md), et les composants qui l'exécutent sont ceux de la vue « Vecteurs » du [chapitre 5](05-vue-blocs.md#vecteurs). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
 
-L'ordre des contrôles et les états sont dessinés par capacité : [réception](../diagrams/request-intake.md), [résumé](../diagrams/local-summary.md), [vecteurs](../diagrams/local-embeddings.md), [stratégie de prompt](../diagrams/prompt-strategy.md).
+L'ordre des contrôles et les états sont dessinés par capacité : [réception](../diagrams/request-intake.md), [résumé](../diagrams/local-summary.md), [vecteurs](../diagrams/local-embeddings.md), [génération](../diagrams/local-generation.md), [stratégie de prompt](../diagrams/prompt-strategy.md).
 
 ## 6.1 Scénario nominal — résumer un article
 
