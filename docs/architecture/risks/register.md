@@ -1,7 +1,7 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.12.0  
-> **LastUpdate** : 2026-12-24  
+> **Version** : 1.13.0  
+> **LastUpdate** : 2026-12-25  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
 Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11, R-14 et R-15 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
@@ -93,12 +93,12 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Famine des petits clients |
-| **État** | Ouvert : la file est commune à toutes les applications |
+| **État** | Clos : chaque application a sa file et son quota, servis à tour de rôle ([ARCH-008](../adr/ARCH-008-isolation-des-applications.md)). Preuve : [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java), [charge mixte](../../benchmarks/h11/rapport.md) sur moteur simulé. Même charge sur moteur réel : indéterminée |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Attente différente selon le client |
-| **Mitigation** | Une file par client, puis rejouer la charge |
+| **Mitigation** | Une file bornée et un quota horaire par application ; aucun poids entre elles |
 | **Propriétaire** | Développeur |
-| **Échéance** | H-11 |
+| **Échéance** | — |
 
 ## R-07
 
@@ -108,9 +108,9 @@ stateDiagram-v2
 | **État** | Ouvert : la charge de deux applications réelles n'est pas mesurée |
 | **Probabilité · impact · exposition** | Faible · Moyen · Faible |
 | **Signal précoce** | Pire file mesurée : 8,5 s d'attente pour 10 s ([mesures M1](../../benchmarks/m1/mesures-passerelle.md#attente-et-charge)) |
-| **Mitigation** | Suivre les 429 ; réduire la file ou allonger l'attente dans le total de 30 s |
+| **Mitigation** | Suivre les 429 `BUSY` : le total en attente croît avec le nombre d'applications, l'attente reste bornée à 10 s ; réduire la file ou allonger l'attente dans le total de 30 s |
 | **Propriétaire** | Développeur |
-| **Échéance** | Mesure de charge mixte de H-11 |
+| **Échéance** | Relevé de charge de MINOS ou de JARVIS, H-13 ou H-14 |
 
 ## R-08
 

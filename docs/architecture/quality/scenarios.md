@@ -1,7 +1,7 @@
 # Scénarios qualité
 
-> **Version** : 1.6.1  
-> **LastUpdate** : 2026-12-24  
+> **Version** : 1.6.2  
+> **LastUpdate** : 2026-12-25  
 > **But** : Détailler chaque scénario qualité avec ses sept attributs et son propriétaire.
 
 ## QS-01
@@ -26,15 +26,15 @@
 | --- | --- |
 | **Type** | Usage |
 | **Qualité** | Maîtrise de la charge |
-| **Stimulus** | Six demandes arrivent ensemble |
+| **Stimulus** | Six demandes d'une application arrivent ensemble |
 | **Environnement** | Moteur bloqué, avant expiration de l'attente |
 | **Réponse attendue** | Le surplus reçoit 429 sans délai |
-| **Mesure** | Demandes actives et en file |
+| **Mesure** | Demandes actives et en file de cette application |
 | **Seuil** | 1 active, 4 en file |
 | **Méthode de vérification** | T04 |
 | **Propriétaire** | Propriétaire du projet |
 | **État** | Vérifié : `SummaryContractTest`, `QueueCancellationTest` et [charge sur moteur réel](../../benchmarks/m1/mesures-passerelle.md#attente-et-charge) |
-| **Décision** | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) |
+| **Décision** | [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), [ARCH-008](../adr/ARCH-008-isolation-des-applications.md) |
 
 ## QS-03
 

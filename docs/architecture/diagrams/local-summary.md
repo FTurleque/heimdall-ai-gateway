@@ -1,7 +1,7 @@
 # Vues — résumé local
 
-> **Version** : 1.0.2  
-> **LastUpdate** : 2026-12-24  
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-25  
 > **But** : Détailler, en UML, la validation, l'admission, le moteur et la réponse d'un résumé.
 
 Capacité : [`local-summary`](../../../openspec/specs/local-summary/spec.md). Parties : Résumé, Identité et admission, Moteur et disponibilité.
@@ -56,8 +56,10 @@ flowchart TD
     schema -->|Non| invalide["400 INVALID_INPUT"]
     schema -->|Oui| texte{"Texte non blanc,<br/>12 000 points de code au plus ?"}
     texte -->|Non| invalide
-    texte -->|Oui| place{"Place obtenue ?"}
-    place -->|"File pleine ou 10 s d'attente"| occupe["429 BUSY"]
+    texte -->|Oui| quota{"Quota de l'application<br/>restant ?"}
+    quota -->|Non| epuise["429 QUOTA_EXHAUSTED"]
+    quota -->|Oui| place{"Place obtenue ?"}
+    place -->|"File de l'application pleine<br/>ou 10 s d'attente"| occupe["429 BUSY"]
     place -->|"30 s écoulées"| delai["504 TIMEOUT"]
     place -->|Oui| neutralise["Neutralise les balises du texte"]
     neutralise --> runtime{"Runtime conforme<br/>à la stratégie ?"}
@@ -98,17 +100,18 @@ La réponse perd ses blancs de bord avant ce contrôle ; la règle `Blank` est c
 
 **Question** : Par quels états passe une place d'admission ?
 
-**Type** : `stateDiagram-v2` (UML) · **Portée** : existant, `AdmissionGate` et `Admitter` · **Exigences** : Admission, VEC-09
+**Type** : `stateDiagram-v2` (UML) · **Portée** : existant, `AdmissionGate`, `ClientQuota` et `Admitter` · **Exigences** : Admission, VEC-09, ISO-01, ISO-02, ISO-03
 
 ```mermaid
 stateDiagram-v2
-    state "En attente (4 au plus)" as attente
-    state "Active (1 au plus)" as active
+    state "En attente dans la file de son application (4 au plus)" as attente
+    state "Active (1 au plus pour le moteur)" as active
     state "Refusée" as refusee
     state "Rendue" as rendue
-    [*] --> refusee: file pleine, 429
+    [*] --> refusee: quota épuisé, 429
+    [*] --> refusee: file de l'application pleine, 429
     [*] --> attente: admise
-    attente --> active: place libre, ordre d'arrivée
+    attente --> active: place libre, tour de l'application
     attente --> refusee: attente maximale, 429
     attente --> refusee: échéance totale, 504
     attente --> rendue: client parti
@@ -118,7 +121,7 @@ stateDiagram-v2
     rendue --> [*]
 ```
 
-Résumés, lots de vecteurs et échauffement partagent ces places. Le permis se rend à la fin du traitement local, quelle qu'en soit l'issue : une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
+Résumés, lots de vecteurs et échauffement partagent la place active. Les files non vides sont servies à tour de rôle, chacune dans l'ordre d'arrivée ; l'échauffement prend son tour hors de ces files et de tout quota. Choix de la demande suivante : [chapitre 8.12](../arc42/08-concepts-transverses.md#812-concurrence). Le permis se rend à la fin du traitement local, quelle qu'en soit l'issue : une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
 
 ## États : disponibilité
 
@@ -146,4 +149,4 @@ La sonde répond 503 pendant le chargement et l'échauffement. L'échauffement r
 
 ## Preuves
 
-[`SummaryContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummaryContractTest.java), [`SummarizeUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummarizeUseCaseTest.java), [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`QueueCancellationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/QueueCancellationTest.java), [`ModelKeeperTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelKeeperTest.java), [`OutputSchemaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/OutputSchemaTest.java), [mesures M1](../../benchmarks/m1/mesures-passerelle.md).
+[`SummaryContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummaryContractTest.java), [`SummarizeUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummarizeUseCaseTest.java), [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java), [`QueueCancellationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/QueueCancellationTest.java), [`ModelKeeperTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelKeeperTest.java), [`OutputSchemaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/OutputSchemaTest.java), [mesures M1](../../benchmarks/m1/mesures-passerelle.md).
