@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-25  
 > **But** : Mesurer ce qu'une application occasionnelle obtient quand une autre sature sa file ou épuise son quota.
 
-Changement [`isolation-clients`](../../../openspec/changes/isolation-clients/proposal.md), décision [ARCH-008](../../architecture/adr/ARCH-008-isolation-des-applications.md). Données : [`charge-mixte.json`](charge-mixte.json) (issues, compteurs et durées seulement).
+Changement [`isolation-clients`](../../../openspec/changes/archive/2026-12-25-isolation-clients/proposal.md), décision [ARCH-008](../../architecture/adr/ARCH-008-isolation-des-applications.md). Données : [`charge-mixte.json`](charge-mixte.json) (issues, compteurs et durées seulement).
 
 **Conclusion** : sur moteur simulé, l'application occasionnelle est servie au tour suivant, 30 fois sur 30, pendant que l'autre garde sa file pleine. Sur moteur réel : **indéterminé**.
 

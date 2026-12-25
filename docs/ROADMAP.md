@@ -3,7 +3,7 @@
 **[Étude de conception](etude/README.md)** · [Architecture](architecture/README.md) · [Backlog](etude/backlog.md) · [Recette](etude/validation.md)
 
 
-**[État des jalons](project/STATUS.md)** — M1 : H-04 à H-08 et H-10 sont terminés, les quatre preuves du jalon sont réunies, avec des points indéterminés listés. M2 : H-12 est terminé ; H-11 est réalisé et qualifié sur moteur simulé ; H-13 à H-15 ne sont pas lancés.
+**[État des jalons](project/STATUS.md)** — M1 : H-04 à H-08 et H-10 sont terminés, les quatre preuves du jalon sont réunies, avec des points indéterminés listés. M2 : H-12 est terminé ; H-11 est terminé, qualifié sur moteur simulé ; H-13 à H-15 ne sont pas lancés.
 
 [ARCH-003](architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) reprend le projet jusqu'à M1. M3 n'est pas lancé.
 
