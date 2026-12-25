@@ -7,13 +7,28 @@ Permet à plusieurs applications de partager un moteur local sans que la charge 
 ## ADDED Requirements
 
 ### Requirement: ISO-01 — Quota isolé par application
-Le service SHALL appliquer à chaque application authentifiée son propre quota et refuser ses demandes au-delà, sans effet sur les autres applications.
+Le service SHALL admettre au plus 600 demandes par heure et par application, toutes opérations confondues et sauf réglage de l'exploitant, l'heure s'ouvrant à la première demande admise, et refuser les suivantes sans effet sur les autres applications.
 
 #### Scenario: T07 — quota épuisé
 - **GIVEN** deux applications autorisées, dont la première a épuisé son quota
 - **WHEN** chacune envoie une demande valide
 - **THEN** la première reçoit 429 et la seconde reçoit 200
 - **AND** le moteur ne reçoit qu'un seul appel
+
+#### Scenario: ISO-01-S1 — quota à la borne
+- **GIVEN** une application qui a 599 demandes admises dans l'heure
+- **WHEN** elle envoie deux demandes valides l'une après l'autre
+- **THEN** la première est admise et la seconde reçoit 429 avec le code `QUOTA_EXHAUSTED`
+
+#### Scenario: ISO-01-S2 — heure écoulée
+- **GIVEN** une application dont le quota est épuisé
+- **WHEN** l'heure ouverte par sa première demande admise est écoulée
+- **THEN** sa demande suivante est admise
+
+#### Scenario: ISO-01-S3 — refus sans consommation
+- **GIVEN** une application dont la file est pleine
+- **WHEN** une de ses demandes reçoit `BUSY` parce que sa file est pleine
+- **THEN** son quota restant ne change pas
 
 ### Requirement: ISO-02 — Absence de famine
 Le service SHALL servir à tour de rôle les applications qui ont des demandes en attente.
@@ -39,9 +54,9 @@ Le service SHALL borner la file de chaque application et SHALL NOT refuser une d
 - **THEN** sa demande suivante est admise
 
 ### Requirement: ISO-04 — Motif de refus distinct
-Le service SHALL distinguer par un code stable un quota épuisé d'une file pleine.
+Le service SHALL refuser un quota épuisé par le code `QUOTA_EXHAUSTED` et une file pleine par le code `BUSY`.
 
 #### Scenario: ISO-04-S1 — deux causes de 429
 - **WHEN** une demande est refusée pour quota, puis une autre pour file pleine
-- **THEN** les deux réponses sont 429 avec deux codes différents
+- **THEN** les deux réponses sont 429, avec `QUOTA_EXHAUSTED` puis `BUSY`
 - **AND** aucune ne révèle l'état d'une autre application

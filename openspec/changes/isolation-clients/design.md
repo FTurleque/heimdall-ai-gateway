@@ -22,7 +22,9 @@ Besoin : `proposal.md`. Le moteur traite une demande à la fois dans le réglage
 | Admission | Une file par application, tour de rôle, retrait des demandes annulées ou expirées |
 | Compteurs | Demandes admises et refusées, par application et par motif |
 
-Codes 429 : `BUSY` existe ; un code propre au quota s'ajoute au contrat.
+Codes 429 : `BUSY` existe ; `QUOTA_EXHAUSTED` s'ajoute au contrat.
+
+Valeurs communes (ARCH-008, accepté) : file de 4 demandes, quota de 600 demandes admises par heure. Une application peut les remplacer dans la configuration du serveur. L'heure s'ouvre à la première demande admise.
 
 ## Vues du changement
 
@@ -90,7 +92,7 @@ sequenceDiagram
     argos->>admitter: Demande autorisée
     admitter->>clientQuota: Quota d'ARGOS ?
     alt Quota épuisé
-        clientQuota-->>argos: 429, code du quota épuisé
+        clientQuota-->>argos: 429 QUOTA_EXHAUSTED
     else File d'ARGOS pleine
         admitter->>admissionGate: Place pour ARGOS ?
         admitter->>clientQuota: Rend le quota réservé
@@ -179,7 +181,7 @@ La différence avec l'existant tient à deux transitions : le refus de quota, et
 ```mermaid
 flowchart TD
     D(["Demande authentifiée"]) --> Q{"Quota restant ?"}
-    Q -->|Non| RQ["429, quota épuisé"]
+    Q -->|Non| RQ["429 QUOTA_EXHAUSTED"]
     Q -->|Oui| F{"File de l'application pleine ?"}
     F -->|Oui| RF["429 BUSY"]
     F -->|Non| E["En attente dans sa file"]
@@ -201,7 +203,7 @@ L'application vient du jeton, jamais du corps. Un refus ne dit rien des autres a
 
 ## Concurrence et admission
 
-Le total en attente est la somme des files : le borner aussi, pour garder une attente maximale annoncée. La valeur vient d'une mesure à charge mixte. L'échauffement du modèle garde sa place active, hors de tout quota.
+Le total en attente est borné par la somme des files, donc par le nombre d'applications déclarées. L'attente annoncée ne dépend pas de ce total : 10 s au plus dans un total de 30 s. L'échauffement du modèle garde sa place active, hors de tout quota.
 
 ## Observabilité
 
@@ -212,13 +214,13 @@ Le total en attente est la somme des files : le borner aussi, pour garder une at
 | Exigence | Preuve |
 | --- | --- |
 | ISO-01, ISO-04 | Test de contrat à deux jetons sur moteur simulé, sur le modèle de `SummaryContractTest` |
-| ISO-02, ISO-03 | Test à horloge et moteur simulés, puis charge mixte du banc |
+| ISO-02, ISO-03 | Test à horloge et moteur simulés, puis charge mixte du banc sur moteur simulé |
 
 PIT sur l'admission : aucune mutation qui supprime un refus ne survit.
 
 ## Migration Plan
 
-Configurer quota et file de chaque application, puis activer. Retour : rétablir la file commune par configuration, ou le fournisseur direct de chaque application.
+Les valeurs communes s'appliquent sans configuration ; une application au besoin différent reçoit les siennes. Retour : fournisseur direct de chaque application, ou annulation du commit.
 
 ## Risks / Trade-offs
 
@@ -227,6 +229,4 @@ Configurer quota et file de chaque application, puis activer. Retour : rétablir
 
 ## Open Questions
 
-- [Question] Quel quota et quelle période par application ? Réponse par le relevé d'usage qui précède l'ADR.
-- [Question] Quel nom pour le code de quota épuisé ?
-- [Question] Le quota se compte-t-il par opération, ou en commun pour les résumés et les lots de vecteurs ?
+Aucune : période, valeurs, code et compte commun aux opérations sont dans ARCH-008 (accepté). La charge de MINOS et de JARVIS reste `Non déterminé` ; H-13 et H-14 la relèvent et révisent les valeurs.
