@@ -12,10 +12,12 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +95,27 @@ class QueueCancellationTest {
         }
         assertEquals(0, gate.queued());
         assertEquals(1, FakeEngine.calls());
+    }
+
+    @Test
+    void OBS_01_S3_countsAWaitingRequestWhoseClientLeavesOnceApartFromAnyOther() throws IOException, InterruptedException {
+        PublishedMetrics before = PublishedMetrics.read();
+        try (LogCapture log = new LogCapture("io.heimdall.gateway.rest.SummaryResource");
+                AdmissionGate.Permit running = gate.acquire(Duration.ofSeconds(5))) {
+            try (RawConnection client = new RawConnection(endpoint)) {
+                client.head("/v1/summaries", TOKEN, String.valueOf(BODY.length())).write(BODY);
+                awaitQueued(1);
+            }
+            awaitQueued(0);
+            while (log.lines().isEmpty()) {
+                Thread.sleep(2);
+            }
+            PublishedMetrics after = PublishedMetrics.read();
+            assertEquals(Map.of("argos summary CANCELLED", 1), after.requestsSince(before));
+            assertEquals(0, after.admittedSince(before, "argos summary"));
+            PublishedMetrics.assertAgree(before, log.lines());
+        }
+        assertEquals(0, FakeEngine.calls());
     }
 
     private CompletableFuture<HttpResponse<String>> send(HttpClient client) {
