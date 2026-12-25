@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, en UML, la route d'un usage, la règle d'instruction, l'ordre des refus d'une génération et les états de son flux.
 
-Capacités : `local-generation` (GNR-01 à GNR-10), décrite par sa [spécification](../../../openspec/specs/local-generation/spec.md), et `interactive-generation` (DLG-01 à DLG-08), décrite par le changement `openspec/changes/generation-interactive/`. Parties : Génération, Profils et instruction. Décision : [ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md). Sources : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`.
+Capacités : `local-generation` (GNR-01 à GNR-10), décrite par sa [spécification](../../../openspec/specs/local-generation/spec.md), et `interactive-generation` (DLG-01 à DLG-08), décrite par sa [spécification](../../../openspec/specs/interactive-generation/spec.md). Parties : Génération, Profils et instruction. Décision : [ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md). Sources : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`.
 
 | Vue | Où |
 | --- | --- |

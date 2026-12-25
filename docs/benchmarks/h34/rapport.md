@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-25  
 > **But** : Mesurer la durée jusqu'au premier fragment et la durée totale d'une génération en flux, seule puis sous charge mixte, sur moteur simulé puis sur Ollama.
 
-Changement `openspec/changes/generation-interactive/`, décision [ARCH-009](../../architecture/adr/ARCH-009-moteur-mutualise-et-generation.md). Données : [`flux-simule.json`](flux-simule.json) et [`flux-reel.json`](flux-reel.json) (issues, compteurs et durées seulement).
+Changement [`generation-interactive`](../../../openspec/changes/archive/2026-12-25-generation-interactive/proposal.md), décision [ARCH-009](../../architecture/adr/ARCH-009-moteur-mutualise-et-generation.md). Données : [`flux-simule.json`](flux-simule.json) et [`flux-reel.json`](flux-reel.json) (issues, compteurs et durées seulement).
 
 **Conclusion** : sur moteur simulé comme sur un Ollama lancé par le banc, chaque flux demandé est servi et finit par l'événement `done`, seul et pendant qu'une autre application sature sa file. Sur Ollama, le premier fragment arrive en 207,7 ms en médiane, pour une réponse entière rendue en 670,8 ms. Le flux le plus long dure 1 223,6 ms : l'échéance de 30 s suffit à cette série, d'une sortie de 400 jetons au plus sur un modèle déjà chargé. Un modèle à charger, une sortie plus longue, la qualité des sorties et un second modèle sont **indéterminés**.
 
