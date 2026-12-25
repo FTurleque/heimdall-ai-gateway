@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.16.0  
+> **Version** : 1.16.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -87,7 +87,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 ## 8.11 Performance
 
 - **Réalisé** : un lot de vecteurs compte au plus 32 textes de 12 000 points de code et 262 144 octets de corps, atteints avant 32 textes de longueur maximale. Le profil qualifié a un GPU, où un lot maximal dure au plus 6,6 s une fois le modèle chargé ; la première demande d'un moteur neuf peut dépasser l'échéance ; le processeur seul n'est pas qualifié ([décision du 18 décembre 2026](../../benchmarks/m2/essai-reel-vecteurs.md#décisions-du-propriétaire)).
-- **Réalisé** : entrée limitée à 12 000 points de code et 64 Kio, contexte à 16 384 jetons, sortie à 400, réponse du moteur à 1 Mio. Au-delà de 4 000 points de code, la longueur de sortie d'un usage élargit cette dernière borne de 256 octets par point de code : un flux écrit une ligne JSON par fragment (`ollama/OllamaAdapter.java`). Un texte de plus de 12 000 points de code est refusé par 400, un texte dont la borne en octets dépasse le contexte par 422 ; rien n'est tronqué en silence. Le modèle reste chargé tant que la passerelle tourne ([R-10](../risks/register.md#r-10)).
+- **Réalisé** : entrée limitée à 12 000 points de code et 64 Kio, contexte à 16 384 jetons, sortie à 400, réponse du moteur à 1 Mio. Au-delà de 4 000 points de code, la longueur de sortie d'un usage élargit cette dernière borne de 256 octets par point de code : un flux écrit une ligne JSON par fragment (`ollama/OllamaAdapter.java`). Les lignes sans point de code compté, comme une réflexion du modèle ou les blancs de bord, peuvent atteindre cette borne avant la longueur : l'issue est la même, `BAD_RESPONSE`. Un texte de plus de 12 000 points de code est refusé par 400, un texte dont la borne en octets dépasse le contexte par 422 ; rien n'est tronqué en silence. Le modèle reste chargé tant que la passerelle tourne ([R-10](../risks/register.md#r-10)).
 - Mesures : [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [rapport M0](../../benchmarks/m0/rapport-m0.md). Aucun cache.
 
 ## 8.12 Concurrence

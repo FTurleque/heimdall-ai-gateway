@@ -352,8 +352,10 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     }
 
     /**
-     * Bound in bytes of the engine answer that carries an output. It grows with the length of the output, so that the
-     * length refuses an output before the bytes do, even when the engine sends one code point per line.
+     * Bound in bytes of the engine answer that carries an output. It grows with the length of the output, so that an
+     * output of one code point per line meets its length first. Lines that add no code point, such as those of a reasoning
+     * or the blanks at the edges of the output, count in bytes only: enough of them reach this bound before the length, and
+     * the answer is refused by the same BAD_RESPONSE.
      */
     static int engineBytes(int maxOutputLength) {
         long beyondCommon = Math.max(0, maxOutputLength - GenerationRoute.COMMON_OUTPUT_LENGTH);

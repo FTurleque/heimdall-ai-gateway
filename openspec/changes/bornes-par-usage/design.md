@@ -193,7 +193,7 @@ Le contrôle de `Lifecycle` sur le délai d'inactivité du serveur HTTP s'étend
 - **D4 — Aucun plafond par défaut au-dessus des valeurs communes.** Sans mesure d'un usage long, le plafond proposé par défaut égale les valeurs communes : relever une borne demande de régler le plafond. Écarté : un plafond par défaut plus haut, qui serait un seuil sans source.
 - **D5 — L'attente en file ne s'allonge pas.** `max-wait` reste commun : la borne d'un usage porte sur son temps de moteur, pas sur son droit à attendre.
 - **D6 — Un plafond sous la valeur commune est refusé.** Il contredirait l'usage qui ne déclare rien. Le plafond d'échéance livré vaut `${heimdall.admission.max-total}` : relever l'échéance commune ne demande pas de le régler.
-- **D7 — Octets du moteur.** 1 Mio jusqu'à 4 000 points de code, puis 256 octets de plus par point de code : un flux écrit une ligne JSON par fragment, et 1 Mio coupait un flux de 8 000 points de code. La réponse reste bornée.
+- **D7 — Octets du moteur.** 1 Mio jusqu'à 4 000 points de code, puis 256 octets de plus par point de code : un flux écrit une ligne JSON par fragment, et 1 Mio coupait un flux de 8 000 points de code. La réponse reste bornée : des lignes qui n'ajoutent aucun point de code, comme une réflexion du modèle ou les blancs de bord, peuvent atteindre la borne d'octets avant la longueur et donnent aussi `BAD_RESPONSE`.
 
 ## Sécurité et confidentialité
 
