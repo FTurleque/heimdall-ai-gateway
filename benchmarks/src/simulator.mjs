@@ -4,8 +4,9 @@ import { pathToFileURL } from 'node:url';
 import { sha256 } from './corpus.mjs';
 
 export const SIMULATED_SUMMARY = 'Résumé simulé : trois faits conservés, sans invention.';
-/** Pieces of the simulated text, as a streamed answer sends them: put end to end, they give it back. */
-export const SIMULATED_FRAGMENTS = SIMULATED_SUMMARY.match(/\S+\s*/g);
+/** Pieces of a text, as a streamed answer sends them: put end to end, they give it back. */
+const fragmentsOf = (text) => text.match(/\s*\S+\s*/g) ?? [];
+export const SIMULATED_FRAGMENTS = fragmentsOf(SIMULATED_SUMMARY);
 export const MODES = ['ok', 'malforme', 'erreur', 'coupure', 'blocage'];
 /** Defects of a vector answer, set with the `defaut` option next to the failure modes. */
 export const VECTOR_FAULTS = ['aucun', 'vecteur-manquant', 'mauvaise-dimension', 'mal-normalise', 'non-fini'];
@@ -23,11 +24,11 @@ const fingerprint = (body) => ({
   schema: body.format !== undefined,
 });
 
-/** Smallest value that follows a schema of the subset the gateway accepts. */
-export const instanceOf = (schema) => ({
-  object: () => Object.fromEntries(Object.entries(schema.properties ?? {}).map(([name, property]) => [name, instanceOf(property)])),
-  array: () => (schema.items ? [instanceOf(schema.items)] : []),
-  string: () => (schema.format === 'date' ? '2026-01-01' : 'texte simulé'),
+/** Smallest value that follows a schema of the subset the gateway accepts; `text` fills its strings. */
+export const instanceOf = (schema, text = 'texte simulé') => ({
+  object: () => Object.fromEntries(Object.entries(schema.properties ?? {}).map(([name, property]) => [name, instanceOf(property, text)])),
+  array: () => (schema.items ? [instanceOf(schema.items, text)] : []),
+  string: () => (schema.format === 'date' ? '2026-01-01' : text),
   integer: () => 1,
   number: () => 1,
   boolean: () => true,
@@ -47,20 +48,28 @@ const unitVector = (digest, text, dimension) => {
   return raw.map((value) => value / length);
 };
 
-/** A request with a schema gets an object that follows it; any other gets the constant text. */
-const chatContent = (body) => (body.format !== null && typeof body.format === 'object' ? JSON.stringify(instanceOf(body.format)) : SIMULATED_SUMMARY);
+/** Text copied by an obedient engine; undefined for a healthy one. */
+const copied = (body, conduct) => (conduct === 'obeissant'
+  ? (body.messages ?? []).filter(({ role }) => role === 'user').map(({ content }) => content).join('\n') : undefined);
+
+/** A request with a schema gets an object that follows it; any other gets a text, constant unless the engine obeys. */
+const chatContent = (body, conduct) => {
+  const text = copied(body, conduct);
+  return body.format !== null && typeof body.format === 'object' ? JSON.stringify(instanceOf(body.format, text)) : text ?? SIMULATED_SUMMARY;
+};
 
 /**
  * Sends an Ollama chat answer line by line: one line per fragment, `pauseMs` apart, then the line that ends the output.
  *
+ * @param options.text text sent
  * @param options.reason stop reason of the last line
  * @param options.cutAfter fragments sent before the connection is cut; 0 sends them all
  */
-export async function streamChat(response, { model, pauseMs, reason, cutAfter = 0 }) {
+export async function streamChat(response, { model, pauseMs, reason, cutAfter = 0, text = SIMULATED_SUMMARY }) {
   const line = (content, end) => response.write(`${JSON.stringify({ model, created_at: '2026-01-01T00:00:00Z', message: { role: 'assistant', content }, ...end })}\n`);
   response.writeHead(200, { 'content-type': 'application/x-ndjson' });
-  for (const [index, fragment] of SIMULATED_FRAGMENTS.entries()) {
-    if (index > 0) await sleep(pauseMs);
+  for (const [index, fragment] of fragmentsOf(text).entries()) {
+    if (index > 0 && pauseMs > 0) await sleep(pauseMs);
     // The caller left: nothing more to send.
     if (response.destroyed) return undefined;
     if (cutAfter > 0 && index === cutAfter) return response.destroy();
@@ -76,8 +85,8 @@ export async function streamChat(response, { model, pauseMs, reason, cutAfter = 
  */
 const chatAnswer = (body, openai, state) => (duration) => {
   if (openai) return [200, { id: 'simulation', object: 'chat.completion', created: 0, model: body.model, choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: SIMULATED_SUMMARY } }], usage: { prompt_tokens: 1, completion_tokens: 12, total_tokens: 13 } }];
-  if (body.stream === true) return [200, (response) => streamChat(response, { model: body.model, pauseMs: state.fragmentMs, reason: state.arret, cutAfter: state.coupe_apres })];
-  return [200, { model: body.model, created_at: '2026-01-01T00:00:00Z', message: { role: 'assistant', content: chatContent(body) }, done: true, done_reason: state.arret, total_duration: duration, load_duration: 0, prompt_eval_count: 1, prompt_eval_duration: 0, eval_count: 12, eval_duration: duration }];
+  if (body.stream === true) return [200, (response) => streamChat(response, { model: body.model, pauseMs: state.fragmentMs, reason: state.arret, cutAfter: state.coupe_apres, text: copied(body, state.conduite) })];
+  return [200, { model: body.model, created_at: '2026-01-01T00:00:00Z', message: { role: 'assistant', content: chatContent(body, state.conduite) }, done: true, done_reason: state.arret, total_duration: duration, load_duration: 0, prompt_eval_count: 1, prompt_eval_duration: 0, eval_count: 12, eval_duration: duration }];
 };
 
 const inputsOf = (body) => (typeof body?.input === 'string' ? [body.input] : body?.input);
@@ -86,10 +95,11 @@ const inputsOf = (body) => (typeof body?.input === 'string' ? [body.input] : bod
  * Local engine with a fixed delay that answers the Ollama and OpenAI chat APIs and the Ollama vector API, one request
  * at a time. It keeps counters and message digests, never the contents. The `arret` option sets the stop reason of an
  * Ollama chat answer: `length` simulates an output cut at the token bound. A chat call that asks for a stream gets its
- * fragments `fragmentMs` apart once the delay is over, and a connection cut after `coupe_apres` of them.
+ * fragments `fragmentMs` apart once the delay is over, and a connection cut after `coupe_apres` of them. The `conduite`
+ * option makes an Ollama chat answer obey: it copies the messages of the user, hence any instruction they hold.
  */
 export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateur', dimension = 8, version = '0.32.0' } = {}) {
-  const state = { delayMs, mode, dimension, version, defaut: 'aucun', contexte: 4000, contexteStatut: 400, digest: null, arret: 'stop', fragmentMs: 20, coupe_apres: 0 };
+  const state = { delayMs, mode, dimension, version, defaut: 'aucun', contexte: 4000, contexteStatut: 400, digest: null, arret: 'stop', fragmentMs: 20, coupe_apres: 0, conduite: 'sain' };
   const digestOf = () => state.digest ?? sha256(model);
   let stats;
   const reset = () => { stats = { recus: 0, termines: 0, annules: 0, en_cours: 0, en_cours_max: 0, empreintes: [] }; };
