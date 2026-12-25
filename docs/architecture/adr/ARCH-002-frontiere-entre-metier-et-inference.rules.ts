@@ -1,7 +1,7 @@
 /// <reference path="../rules.d.ts" />
 
 const CONTRACT = "docs/api/heimdall.yaml";
-const REQUEST_SCHEMAS = ["Input", "VectorInput"];
+const REQUEST_SCHEMAS = ["Input", "VectorInput", "GenerationInput"];
 const ROUTING_PROPERTIES = ["model", "url", "host", "endpoint", "provider", "client", "clientId", "options"];
 
 type Mapping = { [key: string]: YamlValue };
