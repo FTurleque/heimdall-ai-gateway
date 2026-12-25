@@ -5,4 +5,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| resistance-aux-consignes | 1 | 1/13 | Prêt |
+| resistance-aux-consignes | 1 | 13/13 | Intégré localement |
