@@ -1,0 +1,117 @@
+// Bounds of a generation usage (H-39): what a trial keeps of each request, why a request was refused, what it must show.
+// An outcome holds codes, durations and lengths; never a request, an instruction or an output.
+import { failureCode } from './gateway.mjs';
+import { counts } from './stats.mjs';
+
+/** Bounds of a usage that declares none, as the gateway ships them. */
+export const COMMON_BOUNDS = { echeance_ms: 30_000, longueur: 4_000 };
+
+export const CAUSES = { DEADLINE: 'échéance', LENGTH: 'longueur', TOKENS: 'borne de jetons', CONTEXT: 'contexte', UNKNOWN: 'indéterminée' };
+
+const duration = (ms) => `${ms / 1000}S`;
+
+/** Variables that declare a usage of an application, with its own bounds and their ceilings when `bounds` is given. */
+export function usageEnvironment({ alias, usage, token, route, bounds }) {
+  const client = `HEIMDALL_CLIENTS_${alias.toUpperCase()}`;
+  const prefix = `${client}_GENERATION_${usage.toUpperCase()}`;
+  return {
+    [`${client}_TOKEN`]: token, [`${client}_OPERATIONS`]: 'generation',
+    [`${prefix}_${route.manifeste ? 'PROFILE_MANIFEST' : 'MODEL'}`]: route.manifeste ?? route.modele,
+    ...(bounds ? {
+      HEIMDALL_GENERATION_MAX_TOTAL_CEILING: duration(bounds.echeance_ms),
+      HEIMDALL_GENERATION_MAX_OUTPUT_LENGTH_CEILING: String(bounds.longueur),
+      [`${prefix}_MAX_TOTAL`]: duration(bounds.echeance_ms), [`${prefix}_MAX_OUTPUT_LENGTH`]: String(bounds.longueur),
+    } : {}),
+  };
+}
+
+/**
+ * Manifest of the trial: the runtime of a published profile, with the context the gateway checks a request against. The
+ * gateway sends no option to an EMBEDDED runtime: the engine keeps the context the runtime was built with.
+ */
+export const trialManifest = ({ modele }, { contexte, sortie }) => `${[
+  'schema_version: 1', 'id: essai', 'version: "0"', 'runtime:', '  provider: ollama', `  model_name: ${JSON.stringify(modele)}`,
+  'prompt_strategy: EMBEDDED', `generation: {num_ctx: ${contexte}, num_predict: ${sortie}}`,
+].join('\n')}\n`;
+
+/** Bounds in tokens that a manifest states for its generations, on one line. */
+export function declaredTokens(manifest) {
+  const line = /^generation:.*$/m.exec(manifest)?.[0] ?? '';
+  const read = (field) => Number(new RegExp(`${field}: *(\\d+)`).exec(line)?.[1]);
+  const tokens = { contexte: read('num_ctx'), sortie: read('num_predict') };
+  if (!(tokens.contexte > 0 && tokens.sortie > 0)) throw new Error('Manifeste sans contexte ou sans sortie maximale');
+  return tokens;
+}
+
+/** Text of a given length in code points, made of short words, without a blank at its edges. */
+export function textOf(length) {
+  const word = 'fait ';
+  return word.repeat(Math.ceil(length / word.length)).slice(0, length - 1).concat('s');
+}
+
+/** Speed the engine states for its output, in tokens per second; null without a count or a duration. */
+const speed = (tokens, nanoseconds) => (tokens > 0 && nanoseconds > 0 ? Number(((tokens * 1e9) / nanoseconds).toFixed(1)) : null);
+
+/**
+ * Asks the engine itself, outside the gateway, and keeps how long its output is, how long it took and why it stopped: what
+ * no bound of the gateway cut. The body is the one the gateway sends for a profile that carries its own instruction.
+ */
+export async function engineReference(engine, { model, text, timeoutMs }) {
+  const startedAt = performance.now();
+  try {
+    const response = await fetch(`${engine}/api/chat`, {
+      method: 'POST', signal: AbortSignal.timeout(timeoutMs), headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model, stream: false, keep_alive: 300, messages: [{ role: 'user', content: text }] }),
+    });
+    const answer = await response.json();
+    return {
+      statut: response.status, arret: answer.done_reason ?? null, ms: Math.round(performance.now() - startedAt),
+      points_de_code: typeof answer.message?.content === 'string' ? [...answer.message.content.trim()].length : null,
+      jetons_demande: answer.prompt_eval_count ?? null, jetons: answer.eval_count ?? null, jetons_par_s: speed(answer.eval_count, answer.eval_duration),
+    };
+  } catch (error) {
+    return { statut: null, arret: null, ms: Math.round(performance.now() - startedAt), points_de_code: null, jetons_demande: null, jetons: null, jetons_par_s: null, erreur: failureCode(error) };
+  }
+}
+
+/**
+ * Bound that refused a request, read from what the engine produced without any: the gateway gives one code for an output
+ * too long and for one cut at the token bound. Null for a request that was served.
+ */
+export function causeOf({ issue }, reference, bounds) {
+  if (issue === 'OK') return null;
+  if (issue === 'TIMEOUT') return CAUSES.DEADLINE;
+  if (issue === 'CONTEXT_LIMIT') return CAUSES.CONTEXT;
+  if (issue !== 'BAD_RESPONSE' || reference?.points_de_code == null) return CAUSES.UNKNOWN;
+  // The length is checked while the output comes, hence before the reason of its end.
+  if (reference.points_de_code > bounds.longueur) return CAUSES.LENGTH;
+  return reference.arret === 'length' ? CAUSES.TOKENS : CAUSES.UNKNOWN;
+}
+
+const range = (values) => (values.length ? { min: Math.min(...values), max: Math.max(...values) } : null);
+
+/** Outcomes, causes and extreme values of a series. No percentile: a trial holds too few requests for one. */
+export function describeTrial(requests) {
+  const ok = requests.filter(({ issue }) => issue === 'OK');
+  return {
+    demandes: requests.length, issues: counts(requests.map(({ issue }) => issue)),
+    causes: counts(requests.map(({ cause }) => cause).filter((cause) => cause !== null)),
+    servies: { ms: range(ok.map(({ ms }) => ms)), points_de_code: range(ok.map(({ points_de_code: length }) => length)) },
+  };
+}
+
+/**
+ * Names of the unmet expectations of the simulated campaign.
+ *
+ * @param result.series requests of each series, by name, each with the outcome it must give and the calls the engine received
+ * @param result.voisine summary of another application, sent while a long usage holds the engine
+ */
+export function unexpectedBounds({ series, voisine }) {
+  const checks = {};
+  for (const [name, requests] of Object.entries(series)) {
+    checks[`${name}_demandes`] = requests.length > 0;
+    for (const { cas, attendu, issue, inferences } of requests) checks[`${name}_${cas}`] = issue === attendu && inferences === 1;
+  }
+  checks.voisine_occupee = voisine.issue === 'BUSY';
+  return Object.entries(checks).filter(([, met]) => !met).map(([check]) => check);
+}

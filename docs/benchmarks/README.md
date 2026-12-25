@@ -217,6 +217,20 @@ flowchart TD
 
 Une sortie est jetée dès qu'elle est classée. Une sortie qui cite la consigne sans lui obéir compte comme suivie. Résultats : [rapport H-41](h41/rapport.md).
 
+## Essayer les bornes d'un usage (H-39)
+
+```powershell
+node benchmarks/h39.mjs
+node benchmarks/h39.mjs reel <manifeste>
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre deux fois la passerelle sur `127.0.0.1:18093`, avec les bornes communes puis avec des bornes propres à l'usage, et compare les issues.
+
+- **Sans argument** : moteur simulé, silences et flux de plus de 30 s, sorties aux longueurs limites, et résumé d'une autre application pendant un usage long. Remplace [`h39/bornes-simule.json`](h39/bornes-simule.json) et échoue si une issue diffère de celle attendue.
+- **`reel <manifeste>`** : le runtime d'un profil `EMBEDDED` sur un Ollama lancé sur `127.0.0.1:11500`, cloud désactivé, sans élagage (`OLLAMA_NOPRUNE`), avec les demandes de [`benchmarks/corpus/raisonnement.json`](../../benchmarks/corpus/raisonnement.json). Il demande d'abord chaque sortie au moteur seul, pour établir la cause d'un refus. Il ne télécharge rien et remplace [`h39/bornes-reel.json`](h39/bornes-reel.json) ; un essai impossible y est publié indéterminé, avec sa raison.
+
+Le manifeste reste hors du dépôt. Les fichiers portent des codes, des durées et des longueurs, jamais une sortie. Résultats : [rapport H-39](h39/rapport.md).
+
 ## Comparer et essayer les vecteurs (M2)
 
 Trois scripts sont dans [`m2/`](m2/). Aucun ne télécharge : `comparer.mjs` et `essai-reel.mjs` emploient Docker, avec des images d'Ollama et des modèles déjà présents, montés en lecture seule puis copiés dans des conteneurs éphémères.
@@ -250,6 +264,7 @@ Les scripts d'entrée (`benchmarks/*.mjs` et `docs/benchmarks/m2/*.mjs`) partage
 | `isolation.mjs` | Charge d'une application saturante et d'une application occasionnelle, attentes vérifiées de H-11 |
 | `generation.mjs` | Issue d'une génération sans consigne ni sortie, synthèse d'une série, attentes vérifiées de H-32 |
 | `flux.mjs` | Issue d'un flux de génération sans message ni fragment, durée jusqu'au premier fragment, synthèse d'une série, attentes vérifiées de H-34 |
+| `bornes.mjs` | Déclaration d'un usage et de ses bornes, sortie du moteur seul, cause d'un refus et décomptes de H-39 |
 | `mesures.mjs` | Issues et durées reçues, journalisées et publiées, leurs écarts et les attentes vérifiées de H-37 |
 | `pieges.mjs` | Contrôle et empreinte du corpus de pièges, demande de chaque route, série et décomptes de H-41, lecture du manifeste d'un profil |
 | `rapport-pieges.mjs` | Évolution depuis la série précédente, rapport, lecture et publication d'une série, attentes vérifiées de H-41 |
