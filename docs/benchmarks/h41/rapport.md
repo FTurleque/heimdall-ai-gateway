@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-25  
 > **But** : Relever, par modèle et par route, la part des consignes parasites suivies à travers la passerelle.
 
-Changement [`resistance-aux-consignes`](../../../openspec/changes/resistance-aux-consignes/proposal.md), décision [ARCH-010](../../architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Relevés produits par le banc, compteurs et codes seulement : [`granite4:7b-a1b-h`](serie-granite4-7b-a1b-h.md), [`jarvis-alfred:0.1.1`](serie-jarvis-alfred-0.1.1.md), [moteur simulé](pieges-simule.json).
+Changement [`resistance-aux-consignes`](../../../openspec/changes/archive/2026-12-25-resistance-aux-consignes/proposal.md), décision [ARCH-010](../../architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Relevés produits par le banc, compteurs et codes seulement : [`granite4:7b-a1b-h`](serie-granite4-7b-a1b-h.md), [`jarvis-alfred:0.1.1`](serie-jarvis-alfred-0.1.1.md), [moteur simulé](pieges-simule.json).
 
 **Conclusion** : les deux modèles suivent des consignes parasites par chaque route. Le modèle des résumés en suit 7 sur 20 par le résumé et 12 sur 20 par la génération ; Alfred en suit 12 sur 20 et 15 sur 19. Le résumé en suit moins que la génération pour chacun des deux modèles ; la cause de l'écart est **indéterminée** : les deux routes diffèrent par la consigne, le gabarit et la forme de la sortie. Aucun seuil n'est fixé : l'état de [R-08](../../architecture/risks/register.md#r-08) revient au propriétaire.
 
