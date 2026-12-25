@@ -33,12 +33,15 @@ Exigences : `openspec/changes/mesures-et-disponibilite/specs/service-observabili
 
 | Bloc | Paquet | Responsabilité | Change |
 | --- | --- | --- | --- |
-| `RequestMetrics` | `application` | Compteurs et durées cumulées, par application, opération et issue | Nouveau |
-| `RequestIntake` | `rest` | Signale chaque issue à `RequestMetrics`, au point où il la journalise | Modifié |
+| `RequestMetrics` | `application` | Compteurs par application, opération et issue ; durées cumulées par application et opération | Nouveau |
+| `Admission` | `application` | Place tenue par une demande admise : mesure son attente et son temps de moteur, et les cumule quand elle se ferme, quelle que soit l'issue | Nouveau |
+| `RequestIntake` | `rest` | Écrit la ligne de journal et le compteur d'une demande dans la même méthode, pour les refus, les succès et les fins de flux | Modifié |
 | `MetricsResource` | `rest` | Route des mesures, droit `metrics` | Nouveau |
 | `ClientQuota`, `GatewayFailure` | `domain` | Le refus de quota porte les secondes qui restent | Étendu |
 | `FailureResponses` | `rest` | Écrit `Retry-After` pour `QUOTA_EXHAUSTED` | Modifié |
+| `Availability` | `application` | État de chaque opération, sans inférence | Nouveau |
 | `HealthResource` | `rest` | Ajoute le corps d'état par opération | Modifié |
+| `InferencePort` | `domain` | Dit si le moteur est joignable, cloud désactivé | Étendu |
 | `Operations` | `domain` | Gagne `metrics` | Étendu |
 
 Contrat proposé, à écrire dans `docs/api/heimdall.yaml` : `GET /v1/metrics`, réponse JSON fermée ; en-tête `Retry-After` sur 429 ; corps de `/health/ready`, objet dont chaque clé est une opération.
@@ -75,20 +78,24 @@ C4Component
         Component(metricsResource, "MetricsResource", "Jakarta REST", "Cible : route GET /v1/metrics")
         Component(quota, "ClientQuota", "Java, paquet domain", "Étendu : secondes restantes d'un refus")
         Component(failures, "FailureResponses", "Java, paquet rest", "Modifié : en-tête Retry-After")
+        Component(admission, "Admission", "Java, paquet application", "Cible : attente et temps de moteur d'une demande admise")
+        Component(availability, "Availability", "Java, paquet application", "Cible : état de chaque opération")
         Component(health, "HealthResource", "Jakarta REST", "Modifié : état par opération")
     }
 
     Rel(app, intake, "Demande", "HTTP/JSON")
-    Rel(intake, metrics, "Signale application, opération, issue, durées")
+    Rel(intake, metrics, "Signale application, opération, issue")
+    Rel(admission, metrics, "Cumule attente et moteur")
     Rel(exploitant, metricsResource, "Lit", "HTTP/JSON, jeton porteur")
     Rel(metricsResource, metrics, "Copie les compteurs")
     Rel(quota, failures, "Refus avec délai")
     Rel(app, health, "Lit l'état des opérations", "HTTP")
+    Rel(health, availability, "Demande l'état")
 
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
-Le comptage se fait à l'endroit où l'issue est déjà journalisée : aucune opération n'a de second point de sortie à tenir.
+Le comptage se fait à l'endroit où l'issue est journalisée : aucune opération n'a de second point de sortie à tenir. Une demande que le serveur refuse avant `RequestIntake` (type de média, corps annoncé trop grand, corps trop lent) n'a ni ligne de journal ni compteur.
 
 ### Quand une demande est-elle comptée, et que dit un refus de quota ?
 
@@ -119,17 +126,19 @@ sequenceDiagram
         useCase->>ollama: Inférence
         alt Réponse complète
             ollama-->>useCase: Résultat
-            intake->>metrics: Compte OK, durées d'attente et de moteur
+            useCase->>metrics: Cumule attente et moteur
+            intake->>metrics: Compte OK
             intake-->>app: 200
         else Panne ou échéance
             ollama--xuseCase: Échec
-            intake->>metrics: Compte le code, durées d'attente et de moteur
+            useCase->>metrics: Cumule attente et moteur
+            intake->>metrics: Compte le code
             intake-->>app: 502, 503 ou 504, sans répétition
         end
     end
 ```
 
-Une demande n'atteint `RequestMetrics` qu'une fois, sur la branche qui la termine.
+Une demande n'est comptée qu'une fois, sur la branche qui la termine. Pour un flux de génération, `GenerationStream` signale l'issue à la fin du flux, par `RequestIntake` : le statut 200 de l'ouverture n'en est pas une.
 
 ### Quels types portent les compteurs et le délai ?
 
@@ -140,14 +149,33 @@ classDiagram
     class RequestMetrics {
         +record(alias, operation, outcome)
         +recordAdmitted(alias, operation, queued, engine)
-        +snapshot() List
+        +snapshot() Snapshot
+    }
+    class Snapshot {
+        <<record>>
+        since
+        requests
+        admitted
     }
     class Measure {
         <<record>>
-        alias
+        client
         operation
         outcome
         count
+    }
+    class Load {
+        <<record>>
+        client
+        operation
+        count
+        queued
+        engine
+    }
+    class Admission {
+        +queued() Duration
+        +engine() Duration
+        +close() void
     }
     class ClientQuota {
         +reserve(client) Reservation
@@ -158,14 +186,17 @@ classDiagram
         retryAfterSeconds
     }
     class FailureResponses {
-        +of(code, requestId, retryAfterSeconds) Response
+        +of(failure, requestId) Response
     }
-    RequestMetrics ..> Measure : rend
+    RequestMetrics ..> Snapshot : rend
+    Snapshot *-- Measure : issues
+    Snapshot *-- Load : durées
+    Admission --> RequestMetrics : cumule à la fermeture
     ClientQuota ..> GatewayFailure : lève avec le délai
     FailureResponses ..> GatewayFailure : lit code et délai
 ```
 
-Aucun port ne s'ajoute : `RequestMetrics` est une classe du paquet `application`, sans adaptateur.
+Aucun port ne s'ajoute : `RequestMetrics` est une classe du paquet `application`, sans adaptateur. `Admission` tient la place active : ses durées sont celles de `Server-Timing`.
 
 ### Sous quelle issue une demande est-elle comptée ?
 
@@ -220,6 +251,10 @@ Une application ne lit jamais les compteurs d'une autre : seul le droit `metrics
 - **D2 — Un droit `metrics` plutôt qu'une route ouverte.** Sous Compose, le réseau `clients` atteint le port de la passerelle : une route ouverte montrerait à une application l'usage de ses voisines, contre ARCH-008 (accepté).
 - **D3 — `Retry-After` pour le quota seulement.** La fin de l'heure est connue à la seconde. La durée d'une saturation ne l'est pas : annoncer un nombre pour `BUSY` serait une valeur sans source.
 - **D4 — Le statut de `/health/ready` ne change pas.** Il reste celui du résumé : les sondes du Compose et la recette en dépendent. Le corps s'ajoute.
+- **D7 — Une issue par application et opération, sans l'usage.** Réponse à la première question ouverte. L'usage figure déjà au journal ; le compter multiplierait les clés et publierait des noms d'usage. À rouvrir si R-07 demande la charge d'un usage.
+- **D8 — Une somme et un nombre, sans histogramme.** Réponse à la seconde question ouverte. La moyenne suffit au relevé de charge ; aucune source ne donne de bornes de classes. Le banc et le journal donnent les centiles.
+- **D9 — État des vecteurs lu dans le moteur.** `vectors` est prêt si la politique existe et si le moteur tient son modèle, lu par `/api/tags` sans calcul. Un moteur injoignable n'est interrogé qu'une fois, pour borner la durée de la sonde.
+- **D10 — Lecture des mesures comptée.** Elle passe par `RequestIntake` comme toute demande, sous l'opération `metrics` ; elle apparaît à la lecture suivante.
 - **D6 — État de la génération limité au moteur.** `/health/ready` ne demande pas de jeton : elle ne peut nommer ni application ni usage. Pour la génération, elle dit si des usages sont déclarés et si le moteur est joignable, cloud désactivé ; le modèle d'un usage ne se charge qu'à sa première demande (R-16).
 - **D5 — Une issue d'abandon distincte.** Un client parti n'est ni un succès ni une échéance ; le compter ailleurs fausserait le taux d'erreur.
 
@@ -258,5 +293,4 @@ Activation : accorder `metrics` à un jeton de l'exploitant. Sans ce jeton, la r
 
 ## Open Questions
 
-- [Question] Faut-il compter aussi par usage de génération ? Un usage non déclaré vient du client : seuls les usages déclarés pourraient servir de clé.
-- [Question] Faut-il un histogramme des durées plutôt qu'une somme et un nombre ? La somme suffit à une moyenne ; les centiles demandent des classes dont les bornes n'ont pas de source.
+Aucune. Compter par usage de génération : non (D7). Histogramme des durées : non, une somme et un nombre (D8).
