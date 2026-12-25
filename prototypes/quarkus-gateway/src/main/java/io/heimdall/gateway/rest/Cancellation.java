@@ -14,6 +14,10 @@ final class Cancellation implements AutoCloseable {
                 interrupt();
             }
         });
+        // The end handlers never run for a client that left before they were added.
+        if (routing.response().closed()) {
+            interrupt();
+        }
     }
 
     /**

@@ -1,6 +1,7 @@
 package io.heimdall.gateway.rest;
 
 import io.smallrye.config.ConfigMapping;
+import io.smallrye.config.ConfigValue;
 import io.smallrye.config.WithDefault;
 import java.net.URI;
 import java.time.Duration;
@@ -93,6 +94,13 @@ public interface GatewayConfig {
     /** One calling application. */
     interface Application {
         String token();
+
+        /**
+         * Second valid token, for the time of a replacement (JET-01), whose value is {@code null} when the key is absent.
+         * Two faulty keys must stop the start-up (JET-03): one without a value, which an {@link Optional} would read as absent,
+         * and one whose expression does not resolve, whose value is {@code null} as well but not its raw value.
+         */
+        ConfigValue nextToken();
 
         @WithDefault("none")
         Set<String> operations();

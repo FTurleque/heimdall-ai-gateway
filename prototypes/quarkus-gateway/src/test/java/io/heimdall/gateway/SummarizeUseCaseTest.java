@@ -55,7 +55,7 @@ class SummarizeUseCaseTest {
 
     private final RecordingEngine engine = new RecordingEngine();
     private final AdmissionGate gate = new AdmissionGate(1);
-    private final ClientPolicy policy = new ClientPolicy(Map.of("token", ARGOS));
+    private final ClientPolicy policy = TestClients.policy(Map.of("token", ARGOS));
     private final SummarizeUseCase useCase =
             new SummarizeUseCase(policy, TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5)), engine);
 
@@ -72,7 +72,7 @@ class SummarizeUseCaseTest {
 
     @Test
     void authorizesThroughThePolicy() {
-        assertEquals("argos", useCase.authorize("token").alias());
+        assertEquals("argos", useCase.authorize("token").client().alias());
         assertThrows(GatewayFailure.class, () -> useCase.authorize("other"));
     }
 

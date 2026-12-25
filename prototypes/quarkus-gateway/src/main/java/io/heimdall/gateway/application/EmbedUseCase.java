@@ -9,6 +9,7 @@ import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.InputText;
 import io.heimdall.gateway.domain.Operations;
+import io.heimdall.gateway.domain.Recognised;
 import io.heimdall.gateway.domain.VectorBatch;
 import io.heimdall.gateway.domain.VectorPolicy;
 import io.heimdall.gateway.domain.VectorSignature;
@@ -50,7 +51,7 @@ public final class EmbedUseCase {
         this.engine = engine;
     }
 
-    public Client authorize(String token) {
+    public Recognised authorize(String token) {
         return clients.authorize(token, OPERATION);
     }
 

@@ -234,6 +234,7 @@
                 <param>io.heimdall.gateway.rest.ContractBoundsTest</param>
                 <param>io.heimdall.gateway.rest.LifecycleTest</param>
                 <param>io.heimdall.gateway.rest.ClientSettingsTest</param>
+                <param>io.heimdall.gateway.rest.CancellationTest</param>
               </targetTests>
               <mutationThreshold>75</mutationThreshold>
               <timestampedReports>false</timestampedReports>

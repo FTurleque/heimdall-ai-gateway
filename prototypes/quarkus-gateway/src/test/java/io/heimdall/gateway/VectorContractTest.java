@@ -396,7 +396,7 @@ class VectorContractTest {
         } finally {
             root.removeHandler(capture);
         }
-        assertTrue(lines.stream().anyMatch(line -> line.contains("vectors client=minos outcome=CANCELLED")), lines.toString());
+        assertTrue(lines.stream().anyMatch(line -> line.contains("vectors client=minos token=current outcome=CANCELLED")), lines.toString());
         assertEquals(1, FakeEngine.embedCalls());
     }
 

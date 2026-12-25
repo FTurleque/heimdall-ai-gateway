@@ -11,19 +11,24 @@ import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientLimits;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.ClientQuota;
+import io.heimdall.gateway.domain.DeclaredToken;
 import io.heimdall.gateway.domain.GenerationPort;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.ModelProfile;
+import io.heimdall.gateway.domain.TokenRank;
 import io.heimdall.gateway.domain.VectorPolicy;
 import io.heimdall.gateway.ollama.OllamaAdapter;
 import io.heimdall.gateway.ollama.OllamaEmbeddings;
 import io.heimdall.gateway.watchtower.ManifestReader;
+import io.smallrye.config.ConfigValue;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -70,20 +75,32 @@ public class GatewayFactory {
         return new ModelKeeper(inference, gate, config.engine().refreshPeriod(), config.engine().loadTimeout());
     }
 
-    /** Refuses at start-up meaningless limits, common ones included, and a token shared by two clients. */
+    /** Refuses at start-up meaningless limits, common ones included, and a token blank, unresolved or declared twice (JET-03). */
     @Produces
     @Singleton
     ClientPolicy clientPolicy(GatewayConfig config) {
         ClientLimits common = limits("heimdall.admission", config.admission().queued(), config.admission().hourlyQuota());
-        Map<String, Client> clients = new HashMap<>();
+        List<DeclaredToken> tokens = new ArrayList<>();
         config.clients().forEach((alias, application) -> {
             ClientLimits own = limits("heimdall.clients." + alias, application.queued().orElse(common.queued()),
                     application.hourlyQuota().orElse(common.hourlyQuota()));
-            if (clients.put(application.token(), new Client(alias, application.operations(), own)) != null) {
-                throw new IllegalStateException("Client " + alias + " shares its token with another client");
+            // The same client for both tokens: one queue and one quota.
+            Client client = new Client(alias, application.operations(), own);
+            String prefix = "heimdall.clients." + alias;
+            tokens.add(new DeclaredToken(prefix + ".token", application.token(), client, TokenRank.CURRENT));
+            ConfigValue next = application.nextToken();
+            if (next.getValue() != null) {
+                tokens.add(new DeclaredToken(prefix + ".next-token", next.getValue(), client, TokenRank.NEXT));
+            } else if (next.getRawValue() != null) {
+                // Starting without it would refuse the new token once the application switches.
+                throw new IllegalStateException(prefix + ".next-token names a property that does not exist");
             }
         });
-        return new ClientPolicy(clients);
+        try {
+            return new ClientPolicy(tokens);
+        } catch (IllegalArgumentException refused) {
+            throw new IllegalStateException(refused.getMessage(), refused);
+        }
     }
 
     /** Names the configuration keys at fault. */

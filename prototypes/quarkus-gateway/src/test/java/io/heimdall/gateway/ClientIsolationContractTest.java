@@ -48,6 +48,8 @@ class ClientIsolationContractTest {
         public Map<String, String> getConfigOverrides() {
             Map<String, String> settings = new HashMap<>(Map.of("heimdall.admission.max-wait", "60s", "heimdall.admission.max-total", "120s"));
             settings.putAll(application("epuisee", "summary", "2"));
+            settings.putAll(application("relevee", "summary,vectors", "2"));
+            settings.put("heimdall.clients.relevee.next-token", token("relevee-next"));
             settings.putAll(application("mixte", "summary,vectors", "1"));
             settings.putAll(application("commune", "vectors", null));
             settings.putAll(application("reguliere", "vectors", null));
@@ -89,6 +91,17 @@ class ClientIsolationContractTest {
                 && line.endsWith("outcome=QUOTA_EXHAUSTED")).count(), lines.toString());
         post(VECTORS, "commune").statusCode(200);
         assertEquals(1, FakeEngine.calls() + FakeEngine.embedCalls());
+    }
+
+    @Test
+    void JET_01_S2_countsOneQuotaForBothTokensOfAnApplication() {
+        post(SUMMARIES, "relevee").statusCode(200);
+        post(SUMMARIES, "relevee-next").statusCode(200);
+        FakeEngine.reset();
+        refused(post(SUMMARIES, "relevee-next"), "QUOTA_EXHAUSTED");
+        refused(post(VECTORS, "relevee-next"), "QUOTA_EXHAUSTED");
+        refused(post(SUMMARIES, "relevee"), "QUOTA_EXHAUSTED");
+        assertEquals(0, FakeEngine.calls() + FakeEngine.embedCalls());
     }
 
     @Test

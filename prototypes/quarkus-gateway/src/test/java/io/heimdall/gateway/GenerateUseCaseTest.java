@@ -69,7 +69,7 @@ class GenerateUseCaseTest {
 
     private final RecordingEngine engine = new RecordingEngine();
     private final AdmissionGate gate = new AdmissionGate(1);
-    private final ClientPolicy policy = new ClientPolicy(Map.of("token-a", ARGOS, "token-j", JARVIS, "token-m", MINOS));
+    private final ClientPolicy policy = TestClients.policy(Map.of("token-a", ARGOS, "token-j", JARVIS, "token-m", MINOS));
     private final GenerationRoutes routes = new GenerationRoutes(Map.of("argos", Map.of("fiche", FICHE, "analyse", ANALYSE),
             "jarvis", Map.of("fiche", INTEGRE, "approfondir", INTEGRE)));
     private final Admitter admitter = TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5));
@@ -91,7 +91,7 @@ class GenerateUseCaseTest {
 
     @Test
     void GNR_04_S1_authorizesTheRightToGenerateOnly() {
-        assertEquals("argos", useCase.authorize("token-a").alias());
+        assertEquals("argos", useCase.authorize("token-a").client().alias());
         assertEquals(Code.UNAUTHENTICATED, assertThrows(GatewayFailure.class, () -> useCase.authorize("other")).code());
         assertEquals(Code.FORBIDDEN, assertThrows(GatewayFailure.class, () -> useCase.authorize("token-m")).code());
     }

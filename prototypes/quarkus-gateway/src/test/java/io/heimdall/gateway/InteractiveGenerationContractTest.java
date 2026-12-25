@@ -372,7 +372,7 @@ class InteractiveGenerationContractTest {
         List<String> lines = PromptStrategyContractTest.capture(() -> assertEquals(List.of("fragment", "fragment", "done"),
                 SseClient.post(endpoint, ATLAS, conversation("fiche", INSTRUCTION, TURNS)).names()));
         assertEquals(1, lines.stream().filter(line -> line.matches(
-                "generation client=atlas usage=fiche outcome=OK queued_ms=\\d+ engine_ms=\\d+ first_fragment_ms=\\d+ fragments=2")).count(),
+                "generation client=atlas token=current usage=fiche outcome=OK queued_ms=\\d+ engine_ms=\\d+ first_fragment_ms=\\d+ fragments=2")).count(),
                 lines.toString());
         assertNoMarker(String.join("\n", lines));
     }
@@ -387,7 +387,7 @@ class InteractiveGenerationContractTest {
         assertFailure(last, "BAD_RESPONSE");
         assertNoMarker(last.data().toString());
         assertEquals(1, lines.stream().filter(line -> line.matches(
-                "generation client=atlas usage=fiche outcome=BAD_RESPONSE first_fragment_ms=\\d+ total_ms=\\d+ fragments=1")).count(),
+                "generation client=atlas token=current usage=fiche outcome=BAD_RESPONSE first_fragment_ms=\\d+ total_ms=\\d+ fragments=1")).count(),
                 lines.toString());
         assertNoMarker(String.join("\n", lines));
     }

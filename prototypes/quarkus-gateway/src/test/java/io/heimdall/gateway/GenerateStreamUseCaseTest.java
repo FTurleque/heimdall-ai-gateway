@@ -90,7 +90,7 @@ class GenerateStreamUseCaseTest {
     private final AdmissionGate gate = new AdmissionGate(1);
     private final StreamingEngine engine = new StreamingEngine(gate);
     private final List<String> received = new ArrayList<>();
-    private final ClientPolicy policy = new ClientPolicy(Map.of("token-a", ARGOS));
+    private final ClientPolicy policy = TestClients.policy(Map.of("token-a", ARGOS));
     private final GenerationRoutes routes = new GenerationRoutes(Map.of("argos", Map.of("fiche", FICHE, "etroit", ETROIT)));
     private final Admitter admitter = TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5));
     private final GenerateUseCase useCase = new GenerateUseCase(policy, routes, admitter, engine);

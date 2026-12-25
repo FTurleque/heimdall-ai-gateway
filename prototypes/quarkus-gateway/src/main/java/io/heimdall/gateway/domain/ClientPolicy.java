@@ -5,43 +5,59 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
-/** Resolves a client from its token. An empty policy authorises nobody. */
+/**
+ * Resolves a client from its token, the current one or the next one while it is being replaced. An empty policy
+ * authorises nobody. Only the digests of the tokens are kept.
+ */
 public final class ClientPolicy {
 
-    private record Entry(byte[] tokenDigest, Client client) {
+    private record Entry(String key, byte[] tokenDigest, Recognised recognised) {
     }
 
     private final List<Entry> entries = new ArrayList<>();
 
-    /** @param clientsByToken one distinct, non-blank token per client */
-    public ClientPolicy(Map<String, Client> clientsByToken) {
-        clientsByToken.forEach((token, client) -> {
-            if (token.isBlank()) {
-                throw new IllegalArgumentException("Blank token for client " + client.alias());
+    /**
+     * @param tokens one token per rank of each client at most, all distinct and none blank
+     * @throws IllegalArgumentException for a blank token or one declared twice; the message names the keys, never a token
+     */
+    public ClientPolicy(List<DeclaredToken> tokens) {
+        for (DeclaredToken token : tokens) {
+            if (token.value().isBlank()) {
+                throw new IllegalArgumentException(token.key() + " is blank");
             }
-            entries.add(new Entry(digest(token), client));
-        });
+            byte[] digest = digest(token.value());
+            for (Entry entry : entries) {
+                if (MessageDigest.isEqual(entry.tokenDigest(), digest)) {
+                    throw new IllegalArgumentException(entry.key() + " and " + token.key() + " hold the same token");
+                }
+            }
+            entries.add(new Entry(token.key(), digest, new Recognised(token.client(), token.rank())));
+        }
     }
 
-    /** Returns the client allowed to run the operation, or fails before any inference. */
-    public Client authorize(String token, String operation) {
+    /**
+     * Returns the client allowed to run the operation and the rank of its token, or fails before any inference.
+     *
+     * @throws GatewayFailure UNAUTHENTICATED for an unknown token, FORBIDDEN with the recognised client for a missing right
+     */
+    public Recognised authorize(String token, String operation) {
         if (token == null || token.isBlank()) {
             throw new GatewayFailure(GatewayFailure.Code.UNAUTHENTICATED);
         }
         byte[] candidate = digest(token);
-        Client known = null;
+        Recognised known = null;
+        // Every digest is compared, found or not: the duration tells nothing of the declared tokens.
         for (Entry entry : entries) {
             if (MessageDigest.isEqual(entry.tokenDigest(), candidate)) {
-                known = entry.client();
+                known = entry.recognised();
             }
         }
         if (known == null) {
             throw new GatewayFailure(GatewayFailure.Code.UNAUTHENTICATED);
         }
-        if (!known.mayRun(operation)) {
-            throw new GatewayFailure(GatewayFailure.Code.FORBIDDEN);
+        if (!known.client().mayRun(operation)) {
+            throw new GatewayFailure(GatewayFailure.Code.FORBIDDEN, known);
         }
         return known;
     }

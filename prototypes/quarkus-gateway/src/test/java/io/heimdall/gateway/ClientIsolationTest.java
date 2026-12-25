@@ -10,7 +10,6 @@ import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientLimits;
-import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.ClientQuota;
 import io.heimdall.gateway.domain.EmbeddingPort;
 import io.heimdall.gateway.domain.EngineIdentity;
@@ -71,8 +70,8 @@ class ClientIsolationTest {
     private final AdmissionGate gate = new AdmissionGate(1);
     private long now;
     private final Admitter admitter = new Admitter(gate, new ClientQuota(() -> now), MAX_WAIT, MAX_TOTAL);
-    private final SummarizeUseCase summaries = new SummarizeUseCase(new ClientPolicy(Map.of()), admitter, engine);
-    private final EmbedUseCase vectors = new EmbedUseCase(new ClientPolicy(Map.of()), admitter,
+    private final SummarizeUseCase summaries = new SummarizeUseCase(TestClients.policy(Map.of()), admitter, engine);
+    private final EmbedUseCase vectors = new EmbedUseCase(TestClients.policy(Map.of()), admitter,
             Optional.of(new EmbedUseCase.Engine(new VectorPolicy("embed:latest", "0.32.0", Set.of()), engine)));
 
     @Test
