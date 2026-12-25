@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 
-/** Client that asks a generation for events and reads them one by one. Every wait is bounded. */
+/** HTTP/1.1 client that asks a generation for events and reads them one by one. Every wait is bounded. */
 final class SseClient {
 
     static final String EVENT_STREAM = "text/event-stream";
@@ -88,7 +88,7 @@ final class SseClient {
 
     /** Sends the request and reads the answer until the server ends it. */
     static Reply post(URI endpoint, String token, String body) {
-        try (HttpClient client = HttpClient.newHttpClient()) {
+        try (HttpClient client = client()) {
             HttpResponse<String> response = await(client, request(endpoint, token, body), HttpResponse.BodyHandlers.ofString());
             return new Reply(response.statusCode(), response.headers().firstValue("Content-Type").orElse(""), response.body());
         }
@@ -96,13 +96,18 @@ final class SseClient {
 
     /** Sends the request and returns once the server answered 200 with events. */
     static Open open(URI endpoint, String token, String body) {
-        HttpClient client = HttpClient.newHttpClient();
+        HttpClient client = client();
         HttpResponse<Stream<String>> response = await(client, request(endpoint, token, body), HttpResponse.BodyHandlers.ofLines());
         if (response.statusCode() != 200) {
             client.shutdownNow();
             throw new AssertionError("no stream: status " + response.statusCode());
         }
         return new Open(client, response.body());
+    }
+
+    /** Without a version, this client would ask the server to upgrade a clear connection to HTTP/2. */
+    private static HttpClient client() {
+        return HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
     }
 
     private static HttpRequest request(URI endpoint, String token, String body) {

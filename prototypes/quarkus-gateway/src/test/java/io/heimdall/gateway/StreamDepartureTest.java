@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 /**
- * Departure of a client that reads a generation as events (DLG-07-S2), through the HTTP contract.
+ * Departure of a client that reads a generation as events (DLG-07-S2), on an HTTP/1.1 connection it closes itself.
  *
  * <p>The engine stays silent and the admission bounds outlast the time limit of the test: a slot freed in time was freed
  * by the departure, never by an answer or by the deadline.
@@ -61,9 +61,11 @@ class StreamDepartureTest {
     void DLG_07_S2_freesTheSlotOfAClientThatLeavesAnOpenStreamAndLogsTheCancellation() throws IOException, InterruptedException {
         FakeEngine.set("stream.hold", "1");
         try (LogCapture log = new LogCapture(CATEGORY)) {
-            try (SseClient.Open stream = SseClient.open(endpoint, "test-token-atlas", BODY)) {
+            try (RawConnection client = new RawConnection(endpoint)) {
                 // The first event came: the stream is open and the engine is silent.
-                assertEquals("fragment", stream.next().name());
+                String received = client.write(request()).readUntil("\n\n", Duration.ofSeconds(15));
+                assertTrue(received.startsWith("HTTP/1.1 200"), "no stream");
+                assertTrue(received.matches("(?s).*event: ?fragment\\n.*"), "no fragment");
                 assertEquals(1, gate.active());
             }
             long start = System.nanoTime();
