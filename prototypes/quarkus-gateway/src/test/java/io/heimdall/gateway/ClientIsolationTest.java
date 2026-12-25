@@ -143,7 +143,7 @@ class ClientIsolationTest {
     }
 
     @Test
-    void aRequestAbandonedInTheQueueStaysCounted() {
+    void aCancelledRequestStaysCounted() {
         for (int i = 0; i < 2; i++) {
             Thread.currentThread().interrupt();
             assertThrows(InterruptedException.class, () -> summarize(twice));

@@ -79,6 +79,7 @@ const conforming = () => ({
   melangee: {
     occasionnelle: { demandes: 2, issues: { OK: 2 }, resumes_avant: [0, 1] },
     saturante: { demandes: 9, issues: { OK: 5, BUSY: 4 } },
+    moteur_en_cours_max: 1,
   },
   quota: { saturante: { demandes: 5, issues: { OK: 3, QUOTA_EXHAUSTED: 2 } }, resumes_recus: 3, occasionnelle: { demandes: 1, issues: { OK: 1 } } },
 });
@@ -95,6 +96,7 @@ test('chaque attente non tenue est nommée', () => {
     saturante_servie: (result) => { result.melangee.saturante.issues = { BUSY: 9 }; },
     saturante_refusee: (result) => { result.melangee.saturante.issues = { OK: 9 }; },
     saturante_sans_autre_issue: (result) => { result.melangee.saturante.issues.TIMEOUT = 1; },
+    moteur_une_demande_a_la_fois: (result) => { result.melangee.moteur_en_cours_max = 2; },
     quota_sans_inference: (result) => { result.quota.resumes_recus = 4; },
     quota_occasionnelle_servie: (result) => { result.quota.occasionnelle.issues = { QUOTA_EXHAUSTED: 1 }; },
   };

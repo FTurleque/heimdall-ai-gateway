@@ -55,7 +55,7 @@ Ce que l'adaptateur de H-08 doit faire, d'après le code d'ARGOS à la révision
 | Réponse | Lire `output` et le resérialiser pour `ValidationSortie` |
 | Consignes d'ARGOS | Remplacées par l'instruction du serveur, trois phrases au plus : les deux phrases et 600 caractères de `resume-alerte` ne sont pas garantis |
 | Délais | Attendre plus que les 30 s de HEIMDALL |
-| Refus | 429 : absence sans consommer le quota d'ARGOS. `BUSY` signale une saturation passagère ; `QUOTA_EXHAUSTED` dure jusqu'à la fin de l'heure ouverte par la première demande admise : ne rien renvoyer avant. Rembourser le quota pour les seuls refus antérieurs à l'inférence (400, 401, 403, 413, 415, 422, 429). Aucune répétition automatique |
+| Refus | 429 : absence sans consommer le quota d'ARGOS. `BUSY` signale une saturation passagère ; `QUOTA_EXHAUSTED` dure en général jusqu'à la fin de l'heure ouverte par la première demande admise, que la réponse n'indique pas : espacer les demandes suivantes. Un redémarrage de la passerelle ou une demande rendue par une file pleine peut libérer le quota plus tôt. Rembourser le quota pour les seuls refus antérieurs à l'inférence (400, 401, 403, 413, 415, 422, 429). Aucune répétition automatique |
 | Activation | Désactivé par défaut ; retour par configuration (T10) |
 | Moteur | Le conteneur Ollama d'ARGOS démarre avec `OLLAMA_NO_CLOUD=1` et, en réseau Docker, son nom figure dans `heimdall.engine.allowed-hosts` |
 

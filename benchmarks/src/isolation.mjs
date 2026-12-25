@@ -85,6 +85,7 @@ export function unexpected({ seule, melangee, quota }, { admitted }) {
     saturante_servie: saturante.issues.OK > 0,
     saturante_refusee: saturante.issues.BUSY > 0,
     saturante_sans_autre_issue: Object.keys(saturante.issues).every((issue) => ['OK', 'BUSY'].includes(issue)),
+    moteur_une_demande_a_la_fois: melangee.moteur_en_cours_max === 1,
     quota_admises: quota.saturante.issues.OK === admitted,
     quota_refusees: quota.saturante.issues.QUOTA_EXHAUSTED === quota.saturante.demandes - admitted
       && quota.saturante.demandes > admitted,

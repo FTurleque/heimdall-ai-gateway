@@ -1,7 +1,7 @@
 # 10. Exigences qualité
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-13  
+> **Version** : 1.0.1  
+> **LastUpdate** : 2026-12-25  
 > **But** : Rendre les objectifs qualité mesurables au travers de scénarios vérifiables.
 
 ## 10.1 Tableau des qualités
@@ -20,7 +20,7 @@ Les sept attributs de chaque scénario sont dans [`quality/scenarios.md`](../qua
 | ID | Type | Résumé | Seuil | Vérification | Jalon |
 | --- | --- | --- | --- | --- | --- |
 | [QS-01](../quality/scenarios.md#qs-01) | Défaillance | Moteur absent, article confidentiel | Zéro transmission distante | T05, T06 | M1 |
-| [QS-02](../quality/scenarios.md#qs-02) | Usage | Six demandes simultanées | Une active, quatre en file | T04 | M1 |
+| [QS-02](../quality/scenarios.md#qs-02) | Usage | Six demandes simultanées d'une application | Une active, quatre en file | T04 | M1 |
 | [QS-03](../quality/scenarios.md#qs-03) | Usage | Texte sentinelle | Zéro occurrence | T06 | M1 |
 | [QS-04](../quality/scenarios.md#qs-04) | Changement | Modèle remplacé, même dimension | Zéro écriture | T08 | M2 |
 | [QS-05](../quality/scenarios.md#qs-05) | Usage | Dernier crédit disputé | Une réservation | T09 | M3 |

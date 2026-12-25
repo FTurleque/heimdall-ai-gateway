@@ -108,7 +108,7 @@ stateDiagram-v2
 | **État** | Ouvert : la charge de deux applications réelles n'est pas mesurée |
 | **Probabilité · impact · exposition** | Faible · Moyen · Faible |
 | **Signal précoce** | Pire file mesurée : 8,5 s d'attente pour 10 s ([mesures M1](../../benchmarks/m1/mesures-passerelle.md#attente-et-charge)) |
-| **Mitigation** | Suivre les 429 `BUSY` : le total en attente croît avec le nombre d'applications, l'attente reste bornée à 10 s ; réduire la file ou allonger l'attente dans le total de 30 s |
+| **Mitigation** | Suivre les 429 `BUSY` : le total en attente croît avec le nombre d'applications, l'attente reste bornée à 10 s. À trois applications ou plus, deux traitements longs peuvent épuiser cette attente avant le tour d'une demande, qui reste comptée dans le quota ; réduire la file ou allonger l'attente dans le total de 30 s |
 | **Propriétaire** | Développeur |
 | **Échéance** | Relevé de charge de MINOS ou de JARVIS, H-13 ou H-14 |
 
