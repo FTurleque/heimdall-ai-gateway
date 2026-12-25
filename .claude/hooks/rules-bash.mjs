@@ -5,7 +5,7 @@
 // to a paid model API.
 // Asks: `git reset --hard`, `git clean -f`, discarding the whole tree, `git push --force-with-lease`,
 // `openspec init --scope global`, `archgate init`, mutating `gh api`, `gh pr checkout`, `--output` of `git diff`,
-// `git log` and `git show`, writing to the hooks or the settings, inline code (`node -e`, `python -c`), `nc`, any
+// `git log` and `git show`, writing to the hooks, the settings or a FURY campaign manifest, inline code (`node -e`, `python -c`), `nc`, any
 // call to a non-loopback host.
 // Warns (context for the model): a commit message that is not a Conventional Commit.
 //
@@ -14,7 +14,7 @@
 // first line of defence.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { ADR_DIRECTORY, PROTECTED_BRANCHES, authorizedAdrs, isAssistantConfiguration, isSecretFile } from './_common.mjs';
+import { ADR_DIRECTORY, PROTECTED_BRANCHES, authorizedAdrs, isAssistantConfiguration, isCampaignPath, isSecretFile, repoRelative } from './_common.mjs';
 
 /** Words that run the command after them, with their options that take a value. */
 const WRAPPERS = new Map([
@@ -33,6 +33,9 @@ const EVALUATORS = new Set(['eval', 'invoke-expression', 'iex']);
 const POWERSHELL_WEB = new Set(['invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm']);
 const HTTP_PROGRAMS = new Set(['curl', 'wget', 'http', 'https', ...POWERSHELL_WEB]);
 const COPIERS = new Set(['cp', 'copy', 'copy-item', 'ci', 'install']);
+const MOVERS = new Set(['mv', 'move', 'move-item', 'mi']);
+const DELETERS = new Set(['rm', 'rmdir', 'del', 'erase', 'remove-item', 'ri', 'rd', 'unlink', 'shred']);
+const DIRECTORY_CHANGERS = new Set(['cd', 'chdir', 'pushd', 'set-location', 'sl', 'push-location']);
 const CONTENT_SETTERS = new Set(['set-content', 'sc', 'add-content', 'ac']);
 const MUTATORS = new Set(['rm', 'rmdir', 'del', 'erase', 'remove-item', 'ri', 'rd', 'mv', 'move', 'move-item', 'mi',
   'sed', 'tee', 'tee-object', 'out-file', 'clear-content', 'rename-item', 'rni', 'truncate', 'dd', ...COPIERS, ...CONTENT_SETTERS]);
@@ -515,7 +518,10 @@ function copyDestination(args, powershell) {
   return args.filter((arg) => !arg.startsWith('-')).at(-1);
 }
 
-const editsInPlace = (args) => args.some((arg) => /^-[A-Za-z]*i/.test(arg) || arg.startsWith('--in-place'));
+const createsDirectory = (program, words) => ['new-item', 'ni'].includes(program)
+  && /^directory$/i.test(parsePowershell(words.slice(1)).value('itemtype', 'type') ?? '');
+
+const editsInPlace =(args) => args.some((arg) => /^-[A-Za-z]*i/.test(arg) || arg.startsWith('--in-place'));
 
 /** Files that a git command writes, moves or deletes in the working tree. */
 function gitWrites(words, cwd) {
@@ -559,6 +565,37 @@ function judgeProtectedPaths({ writes, reads }, cwd, verdict) {
   for (const target of reads) if (targetsSecret(target, cwd)) verdict.refuse(`Lecture refusée : ${target} ${secret}`);
 }
 
+/** Path that Node reads: on Windows, Git Bash writes the drive `N:/` as `/n/`. */
+const nativePath = (word) => (process.platform === 'win32' ? String(word).replace(/^\/([A-Za-z])(\/|$)/, '$1:/') : String(word));
+
+/** Directories where the rest of the text may run: the end of a subshell is not followed, so earlier ones stay possible. */
+function followDirectoryChange(program, args, powershell, directories) {
+  if (!DIRECTORY_CHANGERS.has(program)) return;
+  const target = pathOperands(args, powershell)[0];
+  if (!target || directories.length > 32) return;
+  directories.push(...directories.map((directory) => path.resolve(directory, nativePath(target))));
+}
+
+/** Asks before a shell command writes a campaign manifest, except a copy of a manifest that is already confirmed. */
+function judgeCampaign(program, words, command, access, directories, powershell, verdict) {
+  const git = program === 'git' ? parseGit(words, directories[0]) : null;
+  const from = git ? [git.directory, ...directories] : directories;
+  const anywhere = (word, accepts) => from.some((directory) => accepts(absolutePath(nativePath(word), directory)));
+  // A manifest of this repository or of one of its worktrees was confirmed when it was written.
+  const confirmed = (word) => anywhere(word, (file) => isCampaignPath(file) && repoRelative(file) !== null);
+  const targets = [...command.writes];
+  if (COPIERS.has(program) || MOVERS.has(program) || git?.sub === 'mv') {
+    const args = git ? git.args : words.slice(1);
+    const destination = copyDestination(args, powershell && !git);
+    const sources = pathOperands(args, powershell && !git).filter((operand) => operand !== destination);
+    if (!sources.length || !sources.every(confirmed)) targets.push(destination);
+  } else if (!git && !DELETERS.has(program) && !createsDirectory(program, words)) targets.push(...access.writes);
+  const target = targets.find((file) => file && anywhere(file, isCampaignPath));
+  if (target) {
+    verdict.confirm(`${target} peut porter l'accord du propriétaire sur une campagne FURY, qui vaut validation du push et de la fusion. Confirmer que cet accord a été donné.`);
+  }
+}
+
 function judgeAdrMutation(program, words, redirected, verdict, environment) {
   const operands = words.slice(1);
   const targets = [...operands, ...redirected].filter(isAdrPath);
@@ -580,7 +617,10 @@ function judgeSimple(command, cwd, verdict, deps, powershell, raw, depth) {
   const unwrapped = unwrap(command.words);
   const program = programName(unwrapped[0] ?? '');
   const http = HTTP_PROGRAMS.has(program) ? httpArguments(program, unwrapped.slice(1)) : { urls: [], writes: [], reads: [] };
-  judgeProtectedPaths(fileAccess(program, unwrapped, command, http, cwd, powershell), cwd, verdict);
+  const access = fileAccess(program, unwrapped, command, http, cwd, powershell);
+  judgeProtectedPaths(access, cwd, verdict);
+  judgeCampaign(program, unwrapped, command, access, deps.directories, powershell, verdict);
+  followDirectoryChange(program, unwrapped.slice(1), powershell, deps.directories);
   judgeAdrMutation(program, unwrapped, command.writes, verdict, deps.environment);
   if (!unwrapped.length) return;
   if (SHELLS.has(program) && depth < 3) {
@@ -627,8 +667,9 @@ function judgeText(text, cwd, verdict, deps, powershell, raw, depth) {
  */
 export function evaluateCommand(event, deps = {}) {
   const command = event?.tool_input?.command ?? '';
-  const settled = { branch: currentBranch, environment: process.env, ...deps };
+  const cwd = event?.cwd || process.cwd();
+  const settled = { branch: currentBranch, environment: process.env, ...deps, directories: [cwd] };
   const verdict = new Verdict();
-  judgeText(command, event?.cwd || process.cwd(), verdict, settled, event?.tool_name === 'PowerShell', command, 0);
+  judgeText(command, cwd, verdict, settled, event?.tool_name === 'PowerShell', command, 0);
   return verdict.result();
 }

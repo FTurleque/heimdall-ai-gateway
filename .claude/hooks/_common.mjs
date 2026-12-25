@@ -15,11 +15,23 @@ export const FROZEN_STATUSES = ['Accepté', 'Rejeté', 'Remplacé', 'Déprécié
 const SECRET_FILE = /(^|\/)(\.env(\..*)?|[^/]*\.(pem|key|p12|pfx|jks))$/i;
 const SECRET_EXAMPLE = /\.env\.example$/i;
 const ASSISTANT_CONFIGURATION = /(^|\/)\.claude\/(settings\.json|settings\.local\.json|hooks)(\/|$)/i;
+const CAMPAIGNS = /(^|\/)docs\/project\/sprints\/campaigns(\/|$)/i;
 
 /** Secret or local configuration file; the committed `.env.example` is not one. */
 export const isSecretFile = (file) => SECRET_FILE.test(file) && !SECRET_EXAMPLE.test(file);
 /** Hooks and settings that carry the guard rails of the assistants. */
 export const isAssistantConfiguration = (file) => ASSISTANT_CONFIGURATION.test(file);
+/** Directory of the FURY campaign manifests, or a file in it: `"approved": true` there stands for the owner's approval. */
+export const isCampaignPath = (file) => CAMPAIGNS.test(file);
+
+/** True when a manifest carries the owner's approval; a text that is not JSON is searched for it. */
+export function grantsApproval(text) {
+  try {
+    return JSON.parse(text)?.approved === true;
+  } catch {
+    return /"approved"\s*:\s*true\b/.test(text ?? '');
+  }
+}
 
 export function readEvent() {
   try {
