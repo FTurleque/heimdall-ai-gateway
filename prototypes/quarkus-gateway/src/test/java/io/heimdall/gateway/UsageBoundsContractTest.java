@@ -106,7 +106,8 @@ class UsageBoundsContractTest {
 
     @Test
     void BRN_01_S3_endsAStreamAtTheTotalTimeOfItsUsageAndFreesTheSlot() throws InterruptedException {
-        // The engine stays silent after its first fragment: the end comes from the total time, 500 ms for this usage.
+        // The engine stays silent after its first fragment: only a total time ends the stream. GenerateStreamUseCaseTest
+        // proves that it is the one of the usage.
         FakeEngine.set("stream.hold", "1");
         try {
             SseClient.Reply reply = SseClient.post(endpoint, ATLAS, body("breve"));
@@ -147,6 +148,10 @@ class UsageBoundsContractTest {
 
     @Test
     void BRN_02_S3_boundsAStreamedOutputByTheCommonLengthForAUsageWithoutItsOwn() {
+        FakeEngine.set("stream.answer", FakeEngine.fragment("T".repeat(4_000)) + "\n" + FakeEngine.end("stop"));
+        SseClient.Reply atTheBound = SseClient.post(endpoint, ATLAS, body("fiche"));
+        assertEquals(List.of("fragment", "done"), atTheBound.names());
+        assertEquals(List.of("T".repeat(4_000)), atTheBound.fragments());
         FakeEngine.set("stream.answer", FakeEngine.fragment("T".repeat(4_001)) + "\n" + FakeEngine.end("stop"));
         SseClient.Reply common = SseClient.post(endpoint, ATLAS, body("fiche"));
         assertEquals(502, common.status());
