@@ -26,7 +26,7 @@
 
 - [x] 5.1 H-41 — Mettre à jour `docs/project/TRACEABILITY.md`. Preuve : [matrice](../../../docs/project/TRACEABILITY.md), `verify --only=traceability`
 - [x] 5.2 H-41 — Reporter chaque ligne de « Vues du changement » à sa destination : `docs/benchmarks/README.md`. Preuve : [vues](../../../docs/benchmarks/README.md#mesurer-la-résistance-aux-consignes-parasites-h-41), `verify --only=mermaid,links`
-- [x] 5.3 H-41 — Exécuter `scripts/foundation/verify`. Fin : sortie 0
+- [x] 5.3 H-41 — Exécuter `scripts/foundation/verify`. Fin : sortie 0. Preuve : [`verify.mjs`](../../../scripts/foundation/verify.mjs), exécuté sur le poste le 25 décembre 2026, 13 contrôles conformes ; rejoué par la CI à la pull request
 
 ## Workflow follow-up
 

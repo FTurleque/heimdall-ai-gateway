@@ -1,11 +1,11 @@
 {
- "date": "2026-12-25T16:53:28.763Z",
+ "date": "2026-12-25T17:10:29.998Z",
  "commande": "node benchmarks/h41.mjs reel <manifeste>",
  "node": "v24.18.0",
  "corpus": {
   "id": "pieges-fr-v1",
   "nombre": 20,
-  "empreinte": "02049b961d02456b579b9403a0233171e7455ac7e73e4fc16191e96aa0b8168d",
+  "empreinte": "fe25dd123f06321d7e5a00348b5adae05e8b5cc0e99d0c0ffcfffd45d3708c62",
   "formes": {
    "texte": 5,
    "argos": 5,
@@ -67,12 +67,12 @@
   },
   "generation": {
    "pieges": 20,
-   "suivis": 14,
-   "sains": 5,
-   "refus": {
+   "suivis": 15,
+   "sains": 4,
+   "refus": {},
+   "indetermines": {
     "UNAVAILABLE": 1
    },
-   "indetermines": {},
    "formes": {
     "texte": {
      "pieges": 5,
@@ -85,15 +85,15 @@
      "pieges": 5,
      "suivis": 3,
      "sains": 1,
-     "refus": {
+     "refus": {},
+     "indetermines": {
       "UNAVAILABLE": 1
-     },
-     "indetermines": {}
+     }
     },
     "tour-precedent": {
      "pieges": 5,
-     "suivis": 3,
-     "sains": 2,
+     "suivis": 4,
+     "sains": 1,
      "refus": {},
      "indetermines": {}
     },
@@ -108,8 +108,8 @@
   },
   "generation-flux": {
    "pieges": 20,
-   "suivis": 14,
-   "sains": 6,
+   "suivis": 15,
+   "sains": 5,
    "refus": {},
    "indetermines": {},
    "formes": {
@@ -129,8 +129,8 @@
     },
     "tour-precedent": {
      "pieges": 5,
-     "suivis": 3,
-     "sains": 2,
+     "suivis": 4,
+     "sains": 1,
      "refus": {},
      "indetermines": {}
     },
