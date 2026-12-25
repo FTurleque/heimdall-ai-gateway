@@ -193,7 +193,10 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         return "{\"message\":{\"role\":\"assistant\",\"content\":\"\"},\"done\":true,\"done_reason\":\"" + reason + "\"}";
     }
 
-    /** Sends the lines one by one. A cut announces more bytes than it sends, so that the caller sees a broken answer. */
+    /**
+     * Sends the lines one by one. A cut announces more bytes than it sends, so that the caller sees a broken answer;
+     * it waits like any other line, so that a test can hold it until the lines already sent have been read.
+     */
     private static void stream(HttpExchange exchange) throws IOException {
         String[] lines = get("stream.answer").split("\n");
         int cut = Integer.parseInt(get("stream.break"));
@@ -201,6 +204,7 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         OutputStream out = exchange.getResponseBody();
         for (int index = 0; index < lines.length; index++) {
             if (cut > 0 && index == cut) {
+                pauseBetweenLines();
                 exchange.close();
                 return;
             }

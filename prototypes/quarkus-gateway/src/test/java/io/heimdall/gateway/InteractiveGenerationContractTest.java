@@ -217,10 +217,15 @@ class InteractiveGenerationContractTest {
     @Test
     void DLG_04_S3_endsAStreamTheEngineBreaksWithAnErrorWithoutRetry() throws InterruptedException {
         FakeEngine.set("stream.break", "1");
-        SseClient.Reply reply = SseClient.post(endpoint, ATLAS, body("fiche", INSTRUCTION, TEXT));
-        assertEquals(200, reply.status());
-        assertEquals(List.of("fragment", "error"), reply.names());
-        assertFailure(reply.last(), "UNAVAILABLE");
+        FakeEngine.set("stream.hold", "1");
+        try (SseClient.Open stream = SseClient.open(endpoint, ATLAS, body("fiche", INSTRUCTION, TEXT))) {
+            assertEquals("fragment", stream.next().name());
+            FakeEngine.set("stream.hold", "0");
+            assertFailure(stream.next(), "UNAVAILABLE");
+            assertNull(stream.next());
+        } finally {
+            FakeEngine.set("stream.hold", "0");
+        }
         assertEquals(1, FakeEngine.calls());
         awaitIdle();
         FakeEngine.set("stream.break", "0");
