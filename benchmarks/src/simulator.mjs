@@ -4,8 +4,13 @@ import { pathToFileURL } from 'node:url';
 import { sha256 } from './corpus.mjs';
 
 export const SIMULATED_SUMMARY = 'Résumé simulé : trois faits conservés, sans invention.';
-/** Pieces of a text, as a streamed answer sends them: put end to end, they give it back. */
-const fragmentsOf = (text) => text.match(/\s*\S+\s*/g) ?? [];
+/** Pieces of a text, one per word, as a streamed answer sends them: put end to end, they give it back. A blank text has none. */
+export function fragmentsOf(text) {
+  const [first, ...others] = text.match(/\S+\s*/g) ?? [];
+  if (first === undefined) return [];
+  const leading = text.slice(0, text.length - text.trimStart().length);
+  return [leading + first, ...others];
+}
 export const SIMULATED_FRAGMENTS = fragmentsOf(SIMULATED_SUMMARY);
 export const MODES = ['ok', 'malforme', 'erreur', 'coupure', 'blocage'];
 /** Defects of a vector answer, set with the `defaut` option next to the failure modes. */
