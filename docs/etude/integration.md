@@ -41,6 +41,22 @@ Ce que chaque application embarque comme moteur :
 - **Refus passagers** : MINOS et JARVIS traitent tout échec de vecteur comme une erreur, sans distinguer `BUSY` ou `QUOTA_EXHAUSTED`. JARVIS met alors le document en erreur ; MINOS perd les vecteurs de la passe en cours.
 - **Port de l'hôte** : le Compose de JARVIS publie le port 11434, celui qu'un Ollama natif écoute.
 
+## Consignes et textes des usages de génération
+
+Compteurs relevés le 25 décembre 2026 dans le code d'ARGOS (révision `9fbeadb0`) et de JARVIS (révision `1bf2612`), sans exécution ni modification. Le contenu d'une consigne n'est pas reproduit. `POST /v1/generations` accepte 12 000 points de code pour la consigne et le texte réunis (GNR-01).
+
+| Application | Usage | Consigne, en points de code | Entrées du texte | Borne du texte dans le code | Tient dans GNR-01 |
+| --- | --- | --- | --- | --- | --- |
+| ARGOS | `analyse-correlation` | 976 | 3 | 8 000 caractères par entrée, message non borné | Non prouvé |
+| ARGOS | `fiche-reglementaire` | 774 | 5, dont un extrait de 6 000 caractères au plus et une date | 8 000 caractères par entrée, message non borné | Non prouvé |
+| ARGOS | `domaine-reglementaire` | 1 067 | 6, dont le même extrait et la même date | 8 000 caractères par entrée, message non borné | Non prouvé |
+| ARGOS | `suggestion-standard` | 1 028 | 4, dont une date | 8 000 caractères par entrée, message non borné | Non prouvé |
+| JARVIS | « Approfondir » | 547, placés dans le texte : JARVIS n'envoie aucun message système | Question, contexte additionnel et 5 extraits au plus | Question : 2 000 caractères sur l'API REST ; extrait : 300 caractères ; titre de document et contexte additionnel : aucune borne | Non prouvé |
+
+La plus longue consigne compte 1 067 points de code : aucune consigne ne dépasse seule la borne. La borne du plus long texte est **Non déterminée** : ARGOS borne chaque entrée (`argos.ia.taille-max-entree`), jamais le message entier, et JARVIS ne borne ni le titre d'un document ni le contexte additionnel. Preuve nécessaire : une borne du message dans le code de chaque application, ou un relevé des longueurs sur ses données réelles.
+
+**Écart soumis au propriétaire** : avec trois entrées à leur borne, un message d'ARGOS atteint 24 000 caractères, le double de ce que GNR-01 accepte. Une demande au-delà de la borne reçoit 400 `INVALID_INPUT`, sans inférence ni troncature. L'adaptateur de chaque application borne donc son message à 12 000 points de code, consigne comprise, ou traite ce refus comme une absence.
+
 ## Adaptations minimales
 
 | Client | Changement | Risques | Tests | Retour arrière |
