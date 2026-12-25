@@ -1,10 +1,12 @@
 package io.heimdall.gateway.rest;
 
+import io.heimdall.gateway.application.RequestMetrics;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.Recognised;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.core.Response;
+import java.time.Duration;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Function;
@@ -12,8 +14,8 @@ import java.util.function.Supplier;
 import org.jboss.logging.Logger;
 
 /**
- * Receives a request of any operation: identifier, cancellation, authorisation, refusals and their log line. A resource
- * holds one and gives it the part that is its own.
+ * Receives a request of any operation: identifier, cancellation, authorisation, refusals. A resource holds one and gives
+ * it the part that is its own. The log line of a request and its measure are written together, whatever its end.
  */
 final class RequestIntake {
 
@@ -29,11 +31,6 @@ final class RequestIntake {
         Client client() {
             return recognised.client();
         }
-
-        /** Alias and rank of the token, as every log line of the request writes them. */
-        String caller() {
-            return RequestIntake.caller(recognised);
-        }
     }
 
     /**
@@ -47,17 +44,20 @@ final class RequestIntake {
     }
 
     private final Logger log;
-    private final String name;
+    private final RequestMetrics metrics;
+    private final String operation;
     private final String details;
 
     /**
      * @param log category of the resource, which keeps its own lines
-     * @param name first word of a line
+     * @param metrics counters of the requests that ended
+     * @param operation name of the operation, first word of a line
      * @param details identifiers written after the client on every refusal, empty for none
      */
-    RequestIntake(Logger log, String name, String details) {
+    RequestIntake(Logger log, RequestMetrics metrics, String operation, String details) {
         this.log = log;
-        this.name = name;
+        this.metrics = metrics;
+        this.operation = operation;
         this.details = details;
     }
 
@@ -91,17 +91,39 @@ final class RequestIntake {
             return operation.run(new Accepted(requestId, recognised, receivedAt));
         } catch (GatewayFailure failure) {
             // A client refused at its authorisation is known all the same: the failure carries it.
-            logOutcome(failure.recognised().orElse(recognised), requestDetails.get(), failure.code().name());
-            return refusal.apply(FailureResponses.of(failure.code(), requestId, failure.textIndex()));
+            ended(failure.recognised().orElse(recognised), requestDetails.get(), failure.code().name(), "");
+            return refusal.apply(FailureResponses.of(failure, requestId));
         } catch (InterruptedException e) {
-            logOutcome(recognised, requestDetails.get(), "CANCELLED");
+            ended(recognised, requestDetails.get(), RequestMetrics.CANCELLED, "");
             return refusal.apply(Response.status(HttpSupport.CLIENT_CLOSED_REQUEST).build());
         }
     }
 
-    private void logOutcome(Recognised recognised, String written, String outcome) {
-        log.infof("%s %s%s outcome=%s", name, recognised == null ? "client=unknown" : caller(recognised),
-                written.isEmpty() ? "" : " " + written, outcome);
+    /** Category of the resource. */
+    Logger log() {
+        return log;
+    }
+
+    /** Durations of an admitted request, as its log line writes them. */
+    static String durations(Duration queued, Duration engine) {
+        return "queued_ms=" + queued.toMillis() + " engine_ms=" + engine.toMillis();
+    }
+
+    /**
+     * Counts a request that ended and writes its line: neither goes without the other. Called once per request.
+     *
+     * @param written identifiers written after the client, empty for none
+     * @param outcome {@link RequestMetrics#OK}, {@link RequestMetrics#CANCELLED} or a code
+     * @param figures durations and counters written after the outcome, empty for none
+     */
+    void ended(Recognised recognised, String written, String outcome, String figures) {
+        metrics.record(recognised == null ? RequestMetrics.ANONYMOUS : recognised.client().alias(), operation, outcome);
+        log.infof("%s %s%s outcome=%s%s", operation, recognised == null ? "client=" + RequestMetrics.ANONYMOUS : caller(recognised),
+                spaced(written), outcome, spaced(figures));
+    }
+
+    private static String spaced(String part) {
+        return part.isEmpty() ? "" : " " + part;
     }
 
     private static String caller(Recognised recognised) {

@@ -1,6 +1,7 @@
 package io.heimdall.gateway;
 
 import io.heimdall.gateway.application.Admitter;
+import io.heimdall.gateway.application.RequestMetrics;
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientLimits;
@@ -9,6 +10,7 @@ import io.heimdall.gateway.domain.ClientQuota;
 import io.heimdall.gateway.domain.DeclaredToken;
 import io.heimdall.gateway.domain.TokenRank;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Set;
 
@@ -33,6 +35,11 @@ final class TestClients {
 
     /** Admission whose quota follows the system clock. */
     static Admitter admitter(AdmissionGate gate, Duration maxWait, Duration maxTotal) {
-        return new Admitter(gate, new ClientQuota(System::nanoTime), maxWait, maxTotal);
+        return admitter(gate, new RequestMetrics(Instant.EPOCH), maxWait, maxTotal);
+    }
+
+    /** Admission whose quota follows the system clock and whose durations go to {@code metrics}. */
+    static Admitter admitter(AdmissionGate gate, RequestMetrics metrics, Duration maxWait, Duration maxTotal) {
+        return new Admitter(gate, new ClientQuota(System::nanoTime), metrics, maxWait, maxTotal);
     }
 }

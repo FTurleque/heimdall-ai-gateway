@@ -3,6 +3,7 @@ package io.heimdall.gateway.rest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.GenerateUseCase;
+import io.heimdall.gateway.application.RequestMetrics;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.ChatMessage;
 import io.heimdall.gateway.domain.GatewayFailure;
@@ -51,11 +52,11 @@ public class GenerationResource {
     private final ObjectMapper json;
     private final RequestIntake intake;
 
-    public GenerationResource(GenerateUseCase useCase, ObjectMapper json) {
+    public GenerationResource(GenerateUseCase useCase, ObjectMapper json, RequestMetrics metrics) {
         this.useCase = useCase;
         // Own copy: the reading of a request does not follow a later change of the shared mapper.
         this.json = json.copy();
-        this.intake = new RequestIntake(LOG, "generation", "");
+        this.intake = new RequestIntake(LOG, metrics, GenerateUseCase.OPERATION, "");
     }
 
     @POST
@@ -86,7 +87,7 @@ public class GenerationResource {
         AtomicReference<String> usage = new AtomicReference<>(UNDECLARED);
         Supplier<String> details = () -> "usage=" + usage.get();
         return intake.receive(authorization, routing, useCase::authorize,
-                request -> new GenerationStream(useCase, request, declared(request, body, usage), routing, sse, LOG, details).open(), details,
+                request -> new GenerationStream(useCase, request, declared(request, body, usage), routing, sse, intake, details).open(), details,
                 GenerationResource::refused);
     }
 
@@ -97,8 +98,8 @@ public class GenerationResource {
     private Response generate(RequestIntake.Accepted request, byte[] body, AtomicReference<String> usage) throws InterruptedException {
         GenerationRequest input = declared(request, body, usage);
         GenerateUseCase.Generation generation = useCase.execute(request.client(), input, request.receivedAtNanos());
-        LOG.infof("generation %s usage=%s outcome=OK queued_ms=%d engine_ms=%d", request.caller(), usage.get(),
-                generation.queued().toMillis(), generation.engine().toMillis());
+        intake.ended(request.recognised(), "usage=" + usage.get(), RequestMetrics.OK,
+                RequestIntake.durations(generation.queued(), generation.engine()));
         return Response.ok(result(request.id(), generation.answer()))
                 .header("Server-Timing", HttpSupport.serverTiming(generation.queued(), generation.engine()))
                 .build();

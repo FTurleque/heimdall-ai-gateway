@@ -1,6 +1,5 @@
 package io.heimdall.gateway.application;
 
-import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
@@ -63,11 +62,9 @@ public final class GenerateUseCase {
     public Generation execute(Client client, GenerationRequest request, long receivedAtNanos) throws InterruptedException {
         GenerationRoute route = routeOf(client, request);
         route.accept(request);
-        long waitingSince = System.nanoTime();
-        try (AdmissionGate.Permit permit = admitter.admit(client, receivedAtNanos)) {
-            long startedAt = System.nanoTime();
+        try (Admission admission = admitter.admit(client, OPERATION, receivedAtNanos)) {
             Answer answer = port.generate(route, request, admitter.remaining(receivedAtNanos));
-            return new Generation(answer, Duration.ofNanos(startedAt - waitingSince), Duration.ofNanos(System.nanoTime() - startedAt));
+            return new Generation(answer, admission.queued(), admission.engine());
         }
     }
 
@@ -89,13 +86,11 @@ public final class GenerateUseCase {
             throw new GatewayFailure(GatewayFailure.Code.INVALID_INPUT);
         }
         route.accept(request);
-        long waitingSince = System.nanoTime();
-        try (AdmissionGate.Permit permit = admitter.admit(client, receivedAtNanos)) {
-            long startedAt = System.nanoTime();
+        try (Admission admission = admitter.admit(client, OPERATION, receivedAtNanos)) {
             if (port.stream(route, request, admitter.remaining(receivedAtNanos), sink) == StreamEnd.TRUNCATED) {
                 throw new GatewayFailure(GatewayFailure.Code.BAD_RESPONSE);
             }
-            return new Streamed(Duration.ofNanos(startedAt - waitingSince), Duration.ofNanos(System.nanoTime() - startedAt));
+            return new Streamed(admission.queued(), admission.engine());
         }
     }
 

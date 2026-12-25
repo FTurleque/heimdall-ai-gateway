@@ -2,9 +2,11 @@ package io.heimdall.gateway.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.Admitter;
+import io.heimdall.gateway.application.Availability;
 import io.heimdall.gateway.application.EmbedUseCase;
 import io.heimdall.gateway.application.GenerateUseCase;
 import io.heimdall.gateway.application.ModelKeeper;
+import io.heimdall.gateway.application.RequestMetrics;
 import io.heimdall.gateway.application.SummarizeUseCase;
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Client;
@@ -26,6 +28,7 @@ import io.smallrye.config.ConfigValue;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -42,11 +45,18 @@ public class GatewayFactory {
         return new AdmissionGate(config.admission().active());
     }
 
+    @Produces
+    @Singleton
+    RequestMetrics requestMetrics() {
+        return new RequestMetrics(Instant.now());
+    }
+
     /** One instance for every operation: they share the queue and the quota of an application. */
     @Produces
     @Singleton
-    Admitter admitter(GatewayConfig config, AdmissionGate gate) {
-        return new Admitter(gate, new ClientQuota(System::nanoTime), config.admission().maxWait(), config.admission().maxTotal());
+    Admitter admitter(GatewayConfig config, AdmissionGate gate, RequestMetrics metrics) {
+        return new Admitter(gate, new ClientQuota(System::nanoTime), metrics, config.admission().maxWait(),
+                config.admission().maxTotal());
     }
 
     /** Refuses at start-up an invalid manifest (PRS-01) and a second owner of the instruction (PRS-04). */
@@ -179,5 +189,11 @@ public class GatewayFactory {
             return new EmbedUseCase.Engine(policy, new OllamaEmbeddings(new OllamaEmbeddings.Settings(engine.url(), hosts, policy.model()), json));
         });
         return new EmbedUseCase(clients, admitter, approved);
+    }
+
+    @Produces
+    @Singleton
+    Availability availability(InferencePort inference, ModelKeeper keeper, EmbedUseCase vectors, GenerationRoutes routes) {
+        return new Availability(inference, keeper, vectors, routes);
     }
 }

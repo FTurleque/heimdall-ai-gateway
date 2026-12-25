@@ -1,12 +1,13 @@
 package io.heimdall.gateway.rest;
 
+import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import jakarta.ws.rs.NotSupportedException;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.OptionalInt;
 import java.util.UUID;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
@@ -15,16 +16,15 @@ public class FailureResponses {
 
     @ServerExceptionMapper
     Response unsupportedMedia(NotSupportedException ignored) {
-        return of(Code.UNSUPPORTED_MEDIA, UUID.randomUUID());
+        return of(new GatewayFailure(Code.UNSUPPORTED_MEDIA), UUID.randomUUID());
     }
 
-    static Response of(Code code, UUID requestId) {
-        return of(code, requestId, OptionalInt.empty());
-    }
-
-    /** The position of the text at fault joins the body when the failure designates one. */
-    static Response of(Code code, UUID requestId, OptionalInt textIndex) {
-        int status = switch (code) {
+    /**
+     * The position of the text at fault joins the body when the failure designates one, and the seconds left before the
+     * hour of the application ends go in {@code Retry-After} when it knows them.
+     */
+    static Response of(GatewayFailure failure, UUID requestId) {
+        int status = switch (failure.code()) {
             case INVALID_INPUT -> 400;
             case UNAUTHENTICATED -> 401;
             case FORBIDDEN -> 403;
@@ -38,8 +38,10 @@ public class FailureResponses {
         };
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("requestId", requestId);
-        body.put("code", code);
-        textIndex.ifPresent(index -> body.put("textIndex", index));
-        return Response.status(status).type(MediaType.APPLICATION_JSON).entity(body).build();
+        body.put("code", failure.code());
+        failure.textIndex().ifPresent(index -> body.put("textIndex", index));
+        Response.ResponseBuilder response = Response.status(status).type(MediaType.APPLICATION_JSON).entity(body);
+        failure.retryAfterSeconds().ifPresent(seconds -> response.header(HttpHeaders.RETRY_AFTER, seconds));
+        return response.build();
     }
 }

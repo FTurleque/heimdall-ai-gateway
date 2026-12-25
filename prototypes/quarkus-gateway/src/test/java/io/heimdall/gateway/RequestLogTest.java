@@ -14,7 +14,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-/** Exact lines each operation writes for a request: one per outcome, under the category of its resource. */
+/**
+ * Exact lines each operation writes for a request: one per outcome, under the category of its resource, and the counter
+ * that goes with it (OBS-01).
+ */
 @QuarkusTest
 @QuarkusTestResource(FakeEngine.class)
 @Timeout(30)
@@ -28,11 +31,14 @@ class RequestLogTest {
     @TestHTTPResource("/")
     URI root;
 
+    private PublishedMetrics before;
+
     @BeforeEach
     void resetOnceTheModelIsWarm() throws InterruptedException {
         FakeEngine.reset();
         // The warm-up takes the active slot, which a request waits for a short time only.
         PromptStrategyContractTest.awaitReadiness(200);
+        before = PublishedMetrics.read();
     }
 
     @Test
@@ -51,6 +57,7 @@ class RequestLogTest {
                     "summary client=argos token=current " + PROFILE + " outcome=INVALID_INPUT",
                     "summary client=argos token=current " + PROFILE + " outcome=TOO_LARGE",
                     "summary client=argos token=current " + PROFILE + " outcome=CANCELLED"), await(log, 6));
+            PublishedMetrics.assertAgree(before, log.lines());
         }
     }
 
@@ -68,6 +75,7 @@ class RequestLogTest {
                     "vectors client=argos token=current outcome=FORBIDDEN",
                     "vectors client=minos token=current outcome=INVALID_INPUT",
                     "vectors client=minos token=current outcome=CANCELLED"), await(log, 5));
+            PublishedMetrics.assertAgree(before, log.lines());
         }
     }
 
@@ -80,6 +88,7 @@ class RequestLogTest {
             assertEquals(List.of("summary client=argos token=current " + PROFILE + " outcome=OK queued_ms=# engine_ms=#",
                     "summary client=argos token=next " + PROFILE + " outcome=OK queued_ms=# engine_ms=#",
                     "summary client=argos token=next " + PROFILE + " outcome=INVALID_INPUT"), await(log, 3));
+            PublishedMetrics.assertAgree(before, log.lines());
         }
     }
 

@@ -3,6 +3,7 @@ package io.heimdall.gateway.rest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.EmbedUseCase;
+import io.heimdall.gateway.application.RequestMetrics;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.VectorSignature;
@@ -36,10 +37,10 @@ public class VectorResource {
     private final ObjectMapper json;
     private final RequestIntake intake;
 
-    public VectorResource(EmbedUseCase useCase, ObjectMapper json) {
+    public VectorResource(EmbedUseCase useCase, ObjectMapper json, RequestMetrics metrics) {
         this.useCase = useCase;
         this.json = json;
-        this.intake = new RequestIntake(LOG, "vectors", "");
+        this.intake = new RequestIntake(LOG, metrics, EmbedUseCase.OPERATION, "");
     }
 
     @POST
@@ -52,9 +53,9 @@ public class VectorResource {
 
     private Response embed(RequestIntake.Accepted request, byte[] body) throws InterruptedException {
         EmbedUseCase.Embedding embedding = useCase.execute(request.client(), texts(body), request.receivedAtNanos());
-        LOG.infof("vectors %s texts=%d dimension=%d signature=%s outcome=OK queued_ms=%d engine_ms=%d",
-                request.caller(), embedding.vectors().size(), embedding.signature().dimension(),
-                embedding.signature().id(), embedding.queued().toMillis(), embedding.engine().toMillis());
+        intake.ended(request.recognised(), "texts=" + embedding.vectors().size() + " dimension=" + embedding.signature().dimension()
+                + " signature=" + embedding.signature().id(), RequestMetrics.OK,
+                RequestIntake.durations(embedding.queued(), embedding.engine()));
         return Response.ok(result(request.id(), embedding))
                 .header("Server-Timing", HttpSupport.serverTiming(embedding.queued(), embedding.engine()))
                 .build();

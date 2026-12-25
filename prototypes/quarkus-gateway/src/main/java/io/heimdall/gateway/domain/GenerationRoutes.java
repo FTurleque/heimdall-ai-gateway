@@ -35,6 +35,11 @@ public final class GenerationRoutes {
         return usage != null && usage.length() <= MAX_USAGE_LENGTH && USAGE.matcher(usage).matches();
     }
 
+    /** Tells whether the server declares a usage for any application. */
+    public boolean declaresAny() {
+        return routesByAlias.values().stream().anyMatch(routes -> !routes.isEmpty());
+    }
+
     /** Tells whether the server declares the usage for the application. */
     public boolean declares(Client client, String usage) {
         return usage != null && routesByAlias.getOrDefault(client.alias(), Map.of()).containsKey(usage);

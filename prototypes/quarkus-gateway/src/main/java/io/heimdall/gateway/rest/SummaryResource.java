@@ -2,6 +2,7 @@ package io.heimdall.gateway.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.heimdall.gateway.application.RequestMetrics;
 import io.heimdall.gateway.application.SummarizeUseCase;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.GatewayFailure;
@@ -42,11 +43,11 @@ public class SummaryResource {
     private final String model;
     private final RequestIntake intake;
 
-    public SummaryResource(SummarizeUseCase useCase, ObjectMapper json, ModelProfile profile) {
+    public SummaryResource(SummarizeUseCase useCase, ObjectMapper json, ModelProfile profile, RequestMetrics metrics) {
         this.useCase = useCase;
         this.json = json;
         this.model = "profile=" + profile.id() + " version=" + profile.version() + " strategy=" + profile.strategy();
-        this.intake = new RequestIntake(LOG, "summary", model);
+        this.intake = new RequestIntake(LOG, metrics, SummarizeUseCase.OPERATION, model);
     }
 
     @POST
@@ -60,8 +61,7 @@ public class SummaryResource {
     private Response summarize(RequestIntake.Accepted request, byte[] body) throws InterruptedException {
         Input input = input(body);
         SummarizeUseCase.Summary summary = useCase.execute(request.client(), input.text(), input.schema(), request.receivedAtNanos());
-        LOG.infof("summary %s %s outcome=OK queued_ms=%d engine_ms=%d", request.caller(), model,
-                summary.queued().toMillis(), summary.engine().toMillis());
+        intake.ended(request.recognised(), model, RequestMetrics.OK, RequestIntake.durations(summary.queued(), summary.engine()));
         return Response.ok(result(request.id(), summary.answer()))
                 .header("Server-Timing", HttpSupport.serverTiming(summary.queued(), summary.engine()))
                 .build();

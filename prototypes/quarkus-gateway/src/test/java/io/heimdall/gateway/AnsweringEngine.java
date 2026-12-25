@@ -14,6 +14,11 @@ final class AnsweringEngine implements InferencePort {
     }
 
     @Override
+    public boolean reachable() {
+        return true;
+    }
+
+    @Override
     public boolean ready() {
         return true;
     }

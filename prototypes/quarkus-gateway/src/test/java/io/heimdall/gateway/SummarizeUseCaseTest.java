@@ -41,6 +41,11 @@ class SummarizeUseCaseTest {
         }
 
         @Override
+        public boolean reachable() {
+            return true;
+        }
+
+        @Override
         public boolean ready() {
             return true;
         }

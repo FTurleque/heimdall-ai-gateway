@@ -14,12 +14,14 @@ public final class Admitter {
 
     private final AdmissionGate gate;
     private final ClientQuota quota;
+    private final RequestMetrics metrics;
     private final Duration maxWait;
     private final Duration maxTotal;
 
-    public Admitter(AdmissionGate gate, ClientQuota quota, Duration maxWait, Duration maxTotal) {
+    public Admitter(AdmissionGate gate, ClientQuota quota, RequestMetrics metrics, Duration maxWait, Duration maxTotal) {
         this.gate = gate;
         this.quota = quota;
+        this.metrics = metrics;
         this.maxWait = maxWait;
         this.maxTotal = maxTotal;
     }
@@ -28,15 +30,18 @@ public final class Admitter {
      * Checks the quota, then waits for a slot. A request refused by a full queue is not counted; one admitted to the
      * queue stays counted, whatever its outcome.
      *
+     * @param operation operation whose measures receive the durations of the request
      * @throws GatewayFailure QUOTA_EXHAUSTED; BUSY for a full queue or an exhausted wait; TIMEOUT for a wait cut short
      *         by the total time
      */
-    AdmissionGate.Permit admit(Client client, long receivedAtNanos) throws InterruptedException {
+    Admission admit(Client client, String operation, long receivedAtNanos) throws InterruptedException {
+        long waitingSince = System.nanoTime();
         Duration remaining = remaining(receivedAtNanos);
         boolean deadlineFirst = remaining.compareTo(maxWait) < 0;
         AdmissionGate.Place place = enter(client);
         try {
-            return place.await(deadlineFirst ? remaining : maxWait);
+            AdmissionGate.Permit permit = place.await(deadlineFirst ? remaining : maxWait);
+            return new Admission(permit, metrics, client.alias(), operation, waitingSince);
         } catch (GatewayFailure refused) {
             if (deadlineFirst) {
                 remaining(receivedAtNanos);

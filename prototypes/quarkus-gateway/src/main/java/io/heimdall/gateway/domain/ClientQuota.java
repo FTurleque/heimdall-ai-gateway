@@ -14,6 +14,8 @@ public final class ClientQuota {
 
     private static final long PERIOD_NANOS = Duration.ofHours(1).toNanos();
 
+    private static final long SECOND_NANOS = Duration.ofSeconds(1).toNanos();
+
     private static final class Period {
         private final long openedAtNanos;
         private int admitted;
@@ -62,14 +64,16 @@ public final class ClientQuota {
     /**
      * Counts one more request of the application.
      *
-     * @throws GatewayFailure QUOTA_EXHAUSTED when the application has used its quota of the hour
+     * @throws GatewayFailure QUOTA_EXHAUSTED when the application has used its quota of the hour, with the seconds left
+     *         before that hour ends
      */
     public Reservation reserve(Client client) {
         lock.lock();
         try {
-            Period period = openPeriod(client.alias());
+            long now = nanoTime.getAsLong();
+            Period period = openPeriod(client.alias(), now);
             if (period.admitted >= client.limits().hourlyQuota()) {
-                throw new GatewayFailure(GatewayFailure.Code.QUOTA_EXHAUSTED);
+                throw GatewayFailure.quotaExhausted(secondsLeft(period, now));
             }
             period.admitted++;
             return new Reservation(client.alias(), period);
@@ -78,8 +82,12 @@ public final class ClientQuota {
         }
     }
 
-    private Period openPeriod(String alias) {
-        long now = nanoTime.getAsLong();
+    /** Rounded up: a request sent after that many seconds finds the hour over. */
+    private static long secondsLeft(Period period, long now) {
+        return Math.ceilDiv(PERIOD_NANOS - (now - period.openedAtNanos), SECOND_NANOS);
+    }
+
+    private Period openPeriod(String alias, long now) {
         Period period = periods.get(alias);
         if (period == null || now - period.openedAtNanos >= PERIOD_NANOS) {
             period = new Period(now);

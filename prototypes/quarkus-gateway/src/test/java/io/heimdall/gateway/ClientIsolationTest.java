@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.heimdall.gateway.application.Admitter;
 import io.heimdall.gateway.application.EmbedUseCase;
+import io.heimdall.gateway.application.RequestMetrics;
 import io.heimdall.gateway.application.SummarizeUseCase;
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
@@ -19,6 +20,7 @@ import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.VectorPolicy;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,6 +42,11 @@ class ClientIsolationTest {
         public Answer summarize(String text, OutputSchema schema, Duration remaining) {
             calls++;
             return new Answer.Text("résumé");
+        }
+
+        @Override
+        public boolean reachable() {
+            return true;
         }
 
         @Override
@@ -69,7 +76,7 @@ class ClientIsolationTest {
     private final CountingEngine engine = new CountingEngine();
     private final AdmissionGate gate = new AdmissionGate(1);
     private long now;
-    private final Admitter admitter = new Admitter(gate, new ClientQuota(() -> now), MAX_WAIT, MAX_TOTAL);
+    private final Admitter admitter = new Admitter(gate, new ClientQuota(() -> now), new RequestMetrics(Instant.EPOCH), MAX_WAIT, MAX_TOTAL);
     private final SummarizeUseCase summaries = new SummarizeUseCase(TestClients.policy(Map.of()), admitter, engine);
     private final EmbedUseCase vectors = new EmbedUseCase(TestClients.policy(Map.of()), admitter,
             Optional.of(new EmbedUseCase.Engine(new VectorPolicy("embed:latest", "0.32.0", Set.of()), engine)));

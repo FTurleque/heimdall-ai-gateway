@@ -10,6 +10,9 @@ public final class Operations {
     /** Local generation from the instruction and the text of an application. */
     public static final String GENERATION = "generation";
 
+    /** Reading of the usage counters of every application, for the operator. */
+    public static final String METRICS = "metrics";
+
     private Operations() {
     }
 }

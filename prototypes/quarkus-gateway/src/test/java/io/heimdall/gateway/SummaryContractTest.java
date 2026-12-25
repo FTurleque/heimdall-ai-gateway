@@ -317,6 +317,33 @@ class SummaryContractTest {
     }
 
     @Test
+    void OBS_04_S2_S3_publishesTheStateOfEachOperationWithoutAnyInference() throws InterruptedException {
+        PromptStrategyContractTest.awaitReadiness(200);
+        for (int i = 0; i < 10; i++) {
+            state(200, "ready", "ready", "ready");
+        }
+        FakeEngine.set("loaded", "{\"models\":[{\"name\":\"other\"}]}");
+        state(503, "unavailable", "ready", "ready");
+        FakeEngine.set("loaded", FakeEngine.LOADED);
+        FakeEngine.set("tags.model", "autre:latest");
+        state(200, "ready", "unavailable", "ready");
+        assertEquals(0, FakeEngine.calls() + FakeEngine.embedCalls());
+    }
+
+    @Test
+    void OBS_04_S4_tellsEveryOperationUnavailableWithoutAnEngineItTrusts() throws InterruptedException {
+        PromptStrategyContractTest.awaitReadiness(200);
+        FakeEngine.set("cloud", "{}");
+        state(503, "unavailable", "unavailable", "unavailable");
+    }
+
+    /** Names the operations only: neither an application, nor a usage, nor a model. */
+    private static void state(int status, String summary, String vectors, String generation) {
+        given().get("/health/ready").then().statusCode(status).contentType("application/json")
+                .body("$", equalTo(Map.of("summary", summary, "vectors", vectors, "generation", generation)));
+    }
+
+    @Test
     void loadsTheModelWithoutWaitingForARequest() throws InterruptedException {
         while (FakeEngine.loads() < 2) {
             Thread.sleep(10);

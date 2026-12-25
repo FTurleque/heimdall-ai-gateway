@@ -227,6 +227,19 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     }
 
     @Override
+    public boolean reachable() {
+        try {
+            requireCloudDisabled(CONNECT_TIMEOUT);
+            return true;
+        } catch (GatewayFailure e) {
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    @Override
     public boolean ready() {
         try {
             requireCloudDisabled(CONNECT_TIMEOUT);

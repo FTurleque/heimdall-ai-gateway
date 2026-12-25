@@ -1,6 +1,5 @@
 package io.heimdall.gateway.application;
 
-import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.EmbeddingPort;
@@ -22,6 +21,9 @@ public final class EmbedUseCase {
 
     public static final String OPERATION = Operations.VECTORS;
     public static final int MAX_TEXTS = 32;
+
+    /** Bound of the reading of the state of the engine, outside any request. */
+    private static final Duration STATE_TIMEOUT = Duration.ofSeconds(2);
 
     /**
      * Vector model the server approves and the port that reaches it.
@@ -67,9 +69,7 @@ public final class EmbedUseCase {
             throw new GatewayFailure(Code.INVALID_INPUT);
         }
         Engine approved = engine.orElseThrow(() -> new GatewayFailure(Code.UNAVAILABLE));
-        long waitingSince = System.nanoTime();
-        try (AdmissionGate.Permit permit = admitter.admit(client, receivedAtNanos)) {
-            long startedAt = System.nanoTime();
+        try (Admission admission = admitter.admit(client, OPERATION, receivedAtNanos)) {
             EngineIdentity before = approved.port().identity(admitter.remaining(receivedAtNanos));
             List<List<Double>> vectors = compute(approved.port(), texts, receivedAtNanos);
             if (!before.equals(approved.port().identity(admitter.remaining(receivedAtNanos)))) {
@@ -78,8 +78,23 @@ public final class EmbedUseCase {
             }
             VectorBatch batch = VectorBatch.checked(vectors, texts.size());
             VectorSignature signature = sign(approved.policy(), before, batch);
-            return new Embedding(signature, batch.vectors(), Duration.ofNanos(startedAt - waitingSince),
-                    Duration.ofNanos(System.nanoTime() - startedAt));
+            return new Embedding(signature, batch.vectors(), admission.queued(), admission.engine());
+        }
+    }
+
+    /** Tells whether the policy sets a vector model that the engine holds, with its cloud disabled. Computes no vector. */
+    boolean available() {
+        if (engine.isEmpty()) {
+            return false;
+        }
+        try {
+            engine.get().port().identity(STATE_TIMEOUT);
+            return true;
+        } catch (GatewayFailure unavailable) {
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 
