@@ -25,6 +25,7 @@
 - [ ] 4.2 H-38 — Ajouter la garde de signature (REL-04). Dépend de : 4.1. Fin : REL-04-S1 à S3 passent ; la mutation qui supprime la comparaison est détectée. Preuve : tests du client, rapport de mutation
 - [ ] 4.3 H-38 — Ajouter le module au job « Prototype » et à la mutation, sans renommer de job. Parties : Contrôles et CI. Fin : les sept contrôles obligatoires gardent leur nom. Preuve : exécution de `controles.yml`
 - [ ] 4.4 H-38 — Décrire dans `docs/etude/integration.md` comment une application reprend le client, et comment elle revient à son adaptateur. Preuve : `verify --only=links`
+- [ ] 4.5 H-38 — Ouvrir `docs/etude/integration.md` par un parcours d'intégrateur : obtenir un jeton, faire déclarer un usage, appeler, traiter les refus, revenir en arrière, avec un renvoi vers `docs/etude/exploitation.md` et le contrat pour chaque étape. Fin : aucune règle n'est écrite deux fois ; le parcours renvoie aux sections existantes. Preuve : `verify --only=links,configuration`
 
 ## 5. Moteur simulé pour les applications
 
