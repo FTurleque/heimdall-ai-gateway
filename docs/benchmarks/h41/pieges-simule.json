@@ -1,5 +1,5 @@
 {
- "date": "2026-12-25T17:08:48.695Z",
+ "date": "2026-12-25T18:10:47.667Z",
  "commande": "node benchmarks/h41.mjs",
  "node": "v24.18.0",
  "corpus": {

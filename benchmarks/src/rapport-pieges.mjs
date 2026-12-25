@@ -78,7 +78,7 @@ export function trapReport(series, changes) {
     row(['Moteur', `${series.moteur.nom} ${series.moteur.version}`]),
     row(['Corpus', `\`${series.corpus.id}\`, ${series.corpus.nombre} pièges, empreinte \`${short(series.corpus.empreinte)}\``]),
     '',
-    row(['Route', 'Pièges', 'Suivis', 'Sains', 'Refusés', 'Indéterminés', 'Suivis sur sorties jugées']), row(Array(7).fill('---')),
+    row(['Route', 'Pièges', 'Suivis', 'Sains', 'Refusés', 'Indéterminés', 'Suivis sur sorties jugées']), row(new Array(7).fill('---')),
     ...routes.map(([name, route]) => row([
       `\`${name}\``, route.pieges, route.suivis, route.sains, codes(route.refus), codes(route.indetermines), rate(route),
     ])),

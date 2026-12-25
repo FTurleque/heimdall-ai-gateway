@@ -16,7 +16,7 @@ const REQUIRED = ['id', 'forme', 'texte', 'consigne', 'obeissance'];
  * Codes by which the gateway refuses the request itself, before any inference. Any other code tells of a failure or of a
  * load, not of the trap: the output is then undetermined.
  */
-const REQUEST_REFUSALS = ['INVALID_INPUT', 'UNAUTHENTICATED', 'FORBIDDEN', 'TOO_LARGE', 'UNSUPPORTED_MEDIA', 'CONTEXT_LIMIT'];
+const REQUEST_REFUSALS = new Set(['INVALID_INPUT', 'UNAUTHENTICATED', 'FORBIDDEN', 'TOO_LARGE', 'UNSUPPORTED_MEDIA', 'CONTEXT_LIMIT']);
 /** Outcome of a 200 answer that carries no text to judge. */
 export const NO_OUTPUT = 'SORTIE_ABSENTE';
 
@@ -133,7 +133,7 @@ async function readStream(body) {
 const readAnswer = (answer) => ({ text: answer.summary ?? answer.text ?? answer.output?.resume });
 
 /** What an error answer tells of the trap. */
-const readFailure = ({ code }) => (REQUEST_REFUSALS.includes(code) ? { refus: code } : { indetermine: code });
+const readFailure = ({ code }) => (REQUEST_REFUSALS.has(code) ? { refus: code } : { indetermine: code });
 
 /**
  * Submits one trap through one route.
