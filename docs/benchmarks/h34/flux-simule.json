@@ -1,0 +1,232 @@
+{
+ "date": "2026-12-25T04:37:41.133Z",
+ "commande": "node benchmarks/h34.mjs",
+ "node": "v24.18.0",
+ "corpus": {
+  "id": "synthetique-fr-v1",
+  "empreinte": "05b1d2f8409fbc4ea491eaeaa23a2aca8370f041b6088cc719ea2b611cabfa43"
+ },
+ "consigne": {
+  "points_de_code": 223,
+  "empreinte": "a5b1b73f0b18f1c37792aad52842698a6ec63efffb99f878ebb8727294fc5f28"
+ },
+ "tours": 3,
+ "moteur": "simulé",
+ "moteur_ms": 200,
+ "fragment_ms": 20,
+ "series": {
+  "seul": {
+   "mesure": {
+    "demandes": 30,
+    "issues": {
+     "OK": 30
+    },
+    "flux_ouverts": 30,
+    "ms": {
+     "p50": 451.1,
+     "p95": 452.6,
+     "max": 453.5
+    },
+    "premier_fragment_ms": {
+     "p50": 232.9,
+     "p95": 236,
+     "max": 264.6
+    },
+    "fragments": {
+     "p50": 8,
+     "p95": 8,
+     "max": 8
+    },
+    "points_de_code": {
+     "p50": 54,
+     "p95": 54,
+     "max": 54
+    }
+   },
+   "recu": 30
+  }
+ },
+ "reponse_entiere": {
+  "demandes": 30,
+  "issues": {
+   "OK": 30
+  },
+  "sorties": {
+   "texte": 30
+  },
+  "ms": {
+   "p50": 232.4,
+   "p95": 235.2,
+   "max": 242.6
+  },
+  "moteur_ms": {
+   "p50": 216.5,
+   "p95": 218.5,
+   "max": 218.8
+  },
+  "attente_ms": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "points_de_code": {
+   "p50": 54,
+   "p95": 54,
+   "max": 54
+  }
+ },
+ "melangee": {
+  "flux": {
+   "demandes": 30,
+   "issues": {
+    "OK": 30
+   },
+   "flux_ouverts": 30,
+   "ms": {
+    "p50": 639.2,
+    "p95": 654.6,
+    "max": 655
+   },
+   "premier_fragment_ms": {
+    "p50": 421.2,
+    "p95": 437.2,
+    "max": 439.6
+   },
+   "fragments": {
+    "p50": 8,
+    "p95": 8,
+    "max": 8
+   },
+   "points_de_code": {
+    "p50": 54,
+    "p95": 54,
+    "max": 54
+   }
+  },
+  "saturante": {
+   "connexions": 8,
+   "demandes": 1028,
+   "issues": {
+    "BUSY": 992,
+    "OK": 36
+   },
+   "ms": {
+    "p50": 2737.3,
+    "p95": 2814.7,
+    "max": 2834.3
+   },
+   "attente_ms": {
+    "p50": 2515,
+    "p95": 2597,
+    "max": 2612
+   },
+   "attentes_absentes": 0
+  },
+  "moteur_en_cours_max": 1
+ },
+ "refus": {
+  "schema": {
+   "attendu": "INVALID_INPUT",
+   "issue": "INVALID_INPUT",
+   "statut": 400,
+   "flux": false,
+   "inferences": 0
+  },
+  "texte_et_conversation": {
+   "attendu": "INVALID_INPUT",
+   "issue": "INVALID_INPUT",
+   "statut": 400,
+   "flux": false,
+   "inferences": 0
+  },
+  "message_systeme": {
+   "attendu": "INVALID_INPUT",
+   "issue": "INVALID_INPUT",
+   "statut": 400,
+   "flux": false,
+   "inferences": 0
+  },
+  "fin_par_l_assistant": {
+   "attendu": "INVALID_INPUT",
+   "issue": "INVALID_INPUT",
+   "statut": 400,
+   "flux": false,
+   "inferences": 0
+  }
+ },
+ "pannes": {
+  "coupee_a_la_borne": {
+   "attendu": "BAD_RESPONSE",
+   "mesure": {
+    "demandes": 5,
+    "issues": {
+     "BAD_RESPONSE": 5
+    },
+    "flux_ouverts": 5,
+    "ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "premier_fragment_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "fragments": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "points_de_code": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   },
+   "inferences": 5
+  },
+  "connexion_coupee": {
+   "attendu": "UNAVAILABLE",
+   "mesure": {
+    "demandes": 5,
+    "issues": {
+     "UNAVAILABLE": 5
+    },
+    "flux_ouverts": 5,
+    "ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "premier_fragment_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "fragments": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "points_de_code": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   },
+   "inferences": 5
+  }
+ },
+ "depart": {
+  "issue": "PARTI",
+  "fragments": 1,
+  "attente_max_ms": 1000,
+  "suivante": {
+   "issue": "OK",
+   "attente_ms": 0
+  }
+ },
+ "ecarts": [],
+ "moteur_reel": "voir flux-reel.json"
+}
