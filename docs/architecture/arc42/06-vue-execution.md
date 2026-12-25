@@ -1,6 +1,6 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.12.1  
+> **Version** : 1.13.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
@@ -250,7 +250,7 @@ sequenceDiagram
     end
 ```
 
-Le délai s'arrête avec le corps : la durée de l'inférence n'y compte pas. Une connexion sans aucun trafic, en-têtes incomplets compris, est fermée après 5 min ; ce second délai court aussi pendant l'inférence et reste donc au-dessus de l'échéance d'une demande : sinon, la passerelle ne démarre pas. Une fermeture par `BodyDeadline` ou `OversizedBody` écrit une ligne de journal, avec sa seule raison. Valeurs et mesure : [rapport H-25](../../benchmarks/h25/rapport.md).
+Le délai s'arrête avec le corps : la durée de l'inférence n'y compte pas. Une connexion sans aucun trafic, en-têtes incomplets compris, est fermée après 5 min ; ce second délai court aussi pendant l'inférence et reste donc au-dessus de l'échéance commune et du plafond d'échéance des usages : sinon, la passerelle ne démarre pas. Une fermeture par `BodyDeadline` ou `OversizedBody` écrit une ligne de journal, avec sa seule raison. Valeurs et mesure : [rapport H-25](../../benchmarks/h25/rapport.md).
 
 ## 6.8 Deux applications, dont une sature
 
@@ -331,15 +331,15 @@ sequenceDiagram
                 useCase->>adapter: Demande la sortie pour la route
                 adapter->>ollama: GET /api/status, POST /api/show
                 adapter->>ollama: POST /api/chat, modèle de l'usage
-                alt Sortie complète
+                alt Sortie complète, dans la longueur de l'usage
                     ollama-->>adapter: Arrêt normal
                     useCase->>admitter: Rend la place
                     resource-->>application: 200, text ou output
-                else Sortie coupée, vide ou non conforme
-                    ollama-->>adapter: Arrêt à la longueur
+                else Sortie coupée, vide, trop longue ou non conforme
+                    ollama-->>adapter: Sortie refusée
                     useCase->>admitter: Rend la place
                     resource-->>application: 502 BAD_RESPONSE
-                else Panne, modèle absent ou échéance
+                else Panne, modèle absent ou échéance de l'usage
                     ollama--xadapter: Échec
                     useCase->>admitter: Rend la place
                     resource-->>application: 503 ou 504, sans répétition
@@ -349,7 +349,7 @@ sequenceDiagram
     end
 ```
 
-Tout refus antérieur à la place ne consomme ni quota ni inférence, et toute place prise est rendue, quelle que soit l'issue. Une conversation porte tous ses tours à chaque demande, dans `messages` à la place de `text` : des messages `user` et `assistant`, le dernier de rôle `user`. La passerelle n'en garde aucun ; la borne de 12 000 points de code et le contrôle du contexte portent sur la consigne et tous les tours, et rien n'est tronqué. La route `INJECTED` envoie la consigne dans un seul message `system` ; la route `EMBEDDED` n'en envoie aucun et refuse une consigne par 400. Avant chaque appel, `OllamaAdapter` lit dans `/api/show` si le runtime du modèle porte une instruction : un runtime qui contredit la stratégie de la route, ou un modèle absent, rend 503. L'instruction intégrée d'un profil `EMBEDDED` compte dans le contexte : ce dépassement rend 422 après la place, seul refus de ce code à la suivre. Un usage non déclaré et un usage inexistant reçoivent la même réponse. Le journal porte l'alias, l'usage quand le serveur le déclare pour l'application, l'issue et les durées ; jamais la consigne, le texte ni la sortie.
+Tout refus antérieur à la place ne consomme ni quota ni inférence, et toute place prise est rendue, quelle que soit l'issue. L'échéance court depuis la réception, attente comprise ; elle vient de la route de l'usage, ou de la valeur commune de 30 s. L'attente en file, elle, reste de 10 s pour tous : derrière un usage long, la demande d'une autre application reçoit `BUSY`. Une conversation porte tous ses tours à chaque demande, dans `messages` à la place de `text` : des messages `user` et `assistant`, le dernier de rôle `user`. La passerelle n'en garde aucun ; la borne de 12 000 points de code et le contrôle du contexte portent sur la consigne et tous les tours, et rien n'est tronqué. La route `INJECTED` envoie la consigne dans un seul message `system` ; la route `EMBEDDED` n'en envoie aucun et refuse une consigne par 400. Avant chaque appel, `OllamaAdapter` lit dans `/api/show` si le runtime du modèle porte une instruction : un runtime qui contredit la stratégie de la route, ou un modèle absent, rend 503. L'instruction intégrée d'un profil `EMBEDDED` compte dans le contexte : ce dépassement rend 422 après la place, seul refus de ce code à la suivre. Un usage non déclaré et un usage inexistant reçoivent la même réponse. Le journal porte l'alias, l'usage quand le serveur le déclare pour l'application, l'issue et les durées ; jamais la consigne, le texte ni la sortie.
 
 ## 6.10 Générer au fil de l'eau
 
@@ -425,7 +425,7 @@ sequenceDiagram
     end
 ```
 
-Le statut 200 part avec le premier fragment : jusque-là, chaque refus et chaque panne gardent la réponse JSON du scénario 6.9, avec son statut et son code. Une fois le flux ouvert, le statut ne peut pas changer : l'issue est l'événement final, `done` avec `requestId`, ou `error` avec `requestId` et `code`. Une sortie coupée à la borne de jetons donne `BAD_RESPONSE` après ses fragments, jamais `done`. Une demande de flux qui porte `responseSchema` est refusée par 400 : un objet ne se valide qu'entier. La place d'admission est tenue jusqu'à la fin du flux, dans l'échéance de la demande ([ARCH-008](../adr/ARCH-008-isolation-des-applications.md)) ; le départ du client interrompt la génération, ferme l'appel au moteur et rend la place, avec une ligne `CANCELLED` au journal. Le journal d'un flux porte l'alias, l'usage, l'issue, les durées et le nombre de fragments ; jamais un message ni un fragment. Le départ du client se lit à la fin de sa demande, comme pour une réponse entière : l'annulation du flux d'événements n'en est pas le signal. Une génération qui échoue hors des codes du contrat après le premier fragment clôt le flux par `error` et `UNAVAILABLE`. Les 4 000 points de code d'une sortie se comptent sans ses blancs de bord, en flux comme en réponse entière. Un corps de plus de 64 Kio, un jeton inconnu et un droit absent sont refusés avant `GenerationStream`, par la réception commune.
+Le statut 200 part avec le premier fragment : jusque-là, chaque refus et chaque panne gardent la réponse JSON du scénario 6.9, avec son statut et son code. Une fois le flux ouvert, le statut ne peut pas changer : l'issue est l'événement final, `done` avec `requestId`, ou `error` avec `requestId` et `code`. Une sortie coupée à la borne de jetons donne `BAD_RESPONSE` après ses fragments, jamais `done`. Une demande de flux qui porte `responseSchema` est refusée par 400 : un objet ne se valide qu'entier. La place d'admission est tenue jusqu'à la fin du flux, dans l'échéance de l'usage, 30 s à défaut ([ARCH-008](../adr/ARCH-008-isolation-des-applications.md)) ; le départ du client interrompt la génération, ferme l'appel au moteur et rend la place, avec une ligne `CANCELLED` au journal. Le journal d'un flux porte l'alias, l'usage, l'issue, les durées et le nombre de fragments ; jamais un message ni un fragment. Le départ du client se lit à la fin de sa demande, comme pour une réponse entière : l'annulation du flux d'événements n'en est pas le signal. Une génération qui échoue hors des codes du contrat après le premier fragment clôt le flux par `error` et `UNAVAILABLE`. La longueur d'une sortie, bornée par usage et à 4 000 points de code à défaut, se compte sans ses blancs de bord, en flux comme en réponse entière. Un corps de plus de 64 Kio, un jeton inconnu et un droit absent sont refusés avant `GenerationStream`, par la réception commune.
 
 ### Traçabilité
 
@@ -436,6 +436,7 @@ Le statut 200 part avec le premier fragment : jusque-là, chaque refus et chaque
 | Vecteurs : refus, signature, dépassement du contexte | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), [`VectorBatchTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorBatchTest.java), [`VectorSignatureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorSignatureTest.java), moteur simulé. Dépassement réel du contexte et durée d'un lot maximal : [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
 | Générations : ordre des contrôles | `GenerationResource.java`, `GenerateUseCase.java`, `GenerationRoutes.java`, `GenerationRoute.java`, `OllamaAdapter.java` (dans `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
 | Générations : refus, route, instruction unique, pannes | [`GenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationContractTest.java), [`GenerateUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateUseCaseTest.java), [`GenerationRouteTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationRouteTest.java), moteur simulé ; [rapport H-32](../../benchmarks/h32/rapport.md) sur moteur simulé et sur Ollama |
+| Générations : échéance et longueur par usage | `GenerationRoute.java`, `Deadline.java`, [`UsageBoundsContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/UsageBoundsContractTest.java), moteur simulé ; [rapport H-39](../../benchmarks/h39/rapport.md) |
 | Générations : conversation | `GenerationRequest.java`, `GenerationRoute.java`, [`ConversationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ConversationTest.java), [`InteractiveGenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InteractiveGenerationContractTest.java) |
 | Générations : flux, issue finale, place tenue, départ du client | `GenerationStream.java`, `EngineLines.java`, `StrippedLength.java`, `Cancellation.java`, [`GenerationStreamTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationStreamTest.java), [`GenerateStreamUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateStreamUseCaseTest.java), [`InteractiveGenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InteractiveGenerationContractTest.java), [`StreamDepartureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/StreamDepartureTest.java), moteur simulé ; [rapport H-34](../../benchmarks/h34/rapport.md) sur moteur simulé et sur Ollama |
 | Lecture bornée | `BodyDeadline.java`, `OversizedBody.java`, [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [rapport H-25](../../benchmarks/h25/rapport.md) |

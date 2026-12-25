@@ -1,17 +1,17 @@
 # Vues — génération locale
 
-> **Version** : 1.1.1  
+> **Version** : 1.2.0  
 > **LastUpdate** : 2026-12-25  
-> **But** : Détailler, en UML, la route d'un usage, la règle d'instruction, l'ordre des refus d'une génération et les états de son flux.
+> **But** : Détailler, en UML, la route d'un usage et ses bornes, la règle d'instruction, l'ordre des refus d'une génération et les états de son flux.
 
-Capacités : `local-generation` (GNR-01 à GNR-10), décrite par sa [spécification](../../../openspec/specs/local-generation/spec.md), et `interactive-generation` (DLG-01 à DLG-08), décrite par sa [spécification](../../../openspec/specs/interactive-generation/spec.md). Parties : Génération, Profils et instruction. Décision : [ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md). Sources : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`.
+Capacités : `usage-bounds` (BRN-01 à BRN-04), cadrée par le changement [`bornes-par-usage`](../../../openspec/changes/bornes-par-usage/proposal.md), `local-generation` (GNR-01 à GNR-10), décrite par sa [spécification](../../../openspec/specs/local-generation/spec.md), et `interactive-generation` (DLG-01 à DLG-08), décrite par sa [spécification](../../../openspec/specs/interactive-generation/spec.md). Parties : Génération, Profils et instruction. Décisions : [ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md), [ARCH-010](../adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Sources : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`.
 
 | Vue | Où |
 | --- | --- |
 | Composants (C4) | [Chapitre 5, générations](../arc42/05-vue-blocs.md#générations) |
-| Séquence avec refus | [Chapitre 6.9](../arc42/06-vue-execution.md#69-générer-sur-consigne), [chapitre 6.10](../arc42/06-vue-execution.md#610-générer-au-fil-de-leau) pour le flux |
+| Séquence avec refus | [Chapitre 6.9](../arc42/06-vue-execution.md#69-générer-sur-consigne), [chapitre 6.10](../arc42/06-vue-execution.md#610-générer-au-fil-de-leau) pour le flux ; [bornes d'un usage](#séquence--bornes-dun-usage) |
 | Classes | [Classes d'une route](#classes-dune-route) |
-| Activité | [Activité : demande qui atteint le moteur](#activité--demande-qui-atteint-le-moteur) |
+| Activité | [Activité : demande qui atteint le moteur](#activité--demande-qui-atteint-le-moteur), [Activité : usage recevable au démarrage](#activité--usage-recevable-au-démarrage) |
 | Cas d'utilisation | [Cas d'utilisation](#cas-dutilisation) |
 | États | [États d'un flux](#états-dun-flux) ; admission : [place d'admission](local-summary.md#états--place-dadmission) |
 | Paquets | [Chapitre 5.3](../arc42/05-vue-blocs.md#53-niveau-3--code) : aucun paquet ne s'ajoute |
@@ -53,7 +53,7 @@ MINOS n'a aucun usage de génération : son client ne porte pas ce droit. Une ap
 
 **Question** : Quels types portent la route et la règle d'instruction ?
 
-**Type** : UML `classDiagram` · **Portée** : existant, paquets `domain`, `application`, `ollama` et `rest` · **Exigences** : GNR-02, GNR-03, GNR-05, GNR-06, DLG-01, DLG-04
+**Type** : UML `classDiagram` · **Portée** : existant, paquets `domain`, `application`, `ollama` et `rest` · **Exigences** : GNR-02, GNR-03, GNR-05, GNR-06, DLG-01, DLG-04, BRN-01 à BRN-03
 
 ```mermaid
 classDiagram
@@ -83,12 +83,19 @@ classDiagram
         strategy
         contextTokens
         outputTokens
-        +base(model, contextTokens, outputTokens) GenerationRoute
-        +of(profile) GenerationRoute
+        maxTotal
+        maxOutputLength
+        +base(model, contextTokens, outputTokens, maxTotal, maxOutputLength) GenerationRoute
+        +of(profile, maxTotal, maxOutputLength) GenerationRoute
+        +withMaxTotal(declared, ceiling) GenerationRoute
+        +withMaxOutputLength(declared, ceiling) GenerationRoute
         +accept(request) void
         +requireRoom(request, runtimeInstructionBytes) void
         +messages(request) List~ChatMessage~
         +acceptsRuntime(carriesInstruction) boolean
+    }
+    class Admitter {
+        +admit(client, operation, receivedAtNanos, maxTotal) Admission
     }
     class GenerationPort {
         <<interface>>
@@ -121,6 +128,7 @@ classDiagram
     class OutputSchema
     class Answer
     GenerateUseCase --> GenerationRoutes : lit la route de l'usage
+    GenerateUseCase --> Admitter : passe l'échéance de la route
     GenerateUseCase --> GenerationPort : demande
     GenerationRoutes --> GenerationRoute : associe à un usage
     GenerationRoute --> PromptStrategy : applique
@@ -135,7 +143,7 @@ classDiagram
     GenerationStream --> GenerateUseCase : exécute en flux
 ```
 
-`GenerationRoute.accept` porte dans le domaine la règle d'[ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md) et les bornes : la ressource n'en décide aucune. Une route de modèle de base est `INJECTED` ; une route lue d'un manifeste prend la stratégie et les bornes du manifeste. `OutputSchema`, `Answer`, `ModelProfile` et `PromptStrategy` servent aussi aux résumés. `GenerationRequest.turns` rend la conversation, ou le texte comme unique tour `user` : la route contrôle et compte les deux de la même façon. `GenerationStream` vit dans `rest` et réalise `FragmentSink`, interface du domaine : le format des événements reste hors de `domain` et d'`application`.
+`GenerationRoute.accept` porte dans le domaine la règle d'[ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md) et les bornes : la ressource n'en décide aucune. Une route de modèle de base est `INJECTED` ; une route lue d'un manifeste prend la stratégie et les bornes en jetons du manifeste. L'échéance et la longueur de sortie viennent de la configuration de l'usage dans les deux cas : `withMaxTotal` et `withMaxOutputLength` refusent une valeur nulle, négative ou au-delà du plafond, sans configuration ni moteur. `OutputSchema`, `Answer`, `ModelProfile` et `PromptStrategy` servent aussi aux résumés. `GenerationRequest.turns` rend la conversation, ou le texte comme unique tour `user` : la route contrôle et compte les deux de la même façon. `GenerationStream` vit dans `rest` et réalise `FragmentSink`, interface du domaine : le format des événements reste hors de `domain` et d'`application`.
 
 ## Activité : demande qui atteint le moteur
 
@@ -167,6 +175,74 @@ flowchart TD
 ```
 
 Ces refus précèdent l'admission : aucun ne prend de place ni de quota. Le contexte compte les octets UTF-8 de la consigne et de chaque tour, 64 jetons de gabarit, 32 par tour au-delà du premier, et la sortie maximale de la route, comme une borne haute du nombre de jetons. Une conversation trop longue est refusée entière : aucun tour n'est retiré. Après l'admission, `OllamaAdapter` ajoute l'instruction que porte le runtime d'une route `EMBEDDED` et refuse de même un dépassement.
+
+## Activité : usage recevable au démarrage
+
+**Question** : Un usage est-il recevable au démarrage ?
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant, `GatewayFactory`, `GenerationRoute` et `Lifecycle` · **Exigences** : BRN-03
+
+```mermaid
+flowchart TD
+    debut(["Plafonds lus dans la configuration"]) --> communs{"Chaque plafond au moins égal à la valeur commune ?"}
+    communs -->|Non| arret(["Arrêt : clé du plafond nommée"])
+    communs -->|Oui| declare{"L'usage déclare une échéance ou une longueur ?"}
+    declare -->|Non| defaut["Bornes communes"]
+    declare -->|Oui| borne{"Au-dessus de zéro et au plus égale au plafond ?"}
+    borne -->|Non| refus(["Arrêt : clé de l'usage et clé du plafond nommées"])
+    borne -->|Oui| siennes["Bornes de l'usage"]
+    defaut --> serveur{"Plafond d'échéance sous le délai d'inactivité HTTP ?"}
+    siennes --> serveur
+    serveur -->|Non| inactivite(["Arrêt : clé du plafond et quarkus.http.idle-timeout nommées"])
+    serveur -->|Oui| servi(["Usage servi"])
+```
+
+Le délai d'inactivité HTTP court pendant une inférence muette : une échéance qui l'atteindrait perdrait la réponse.
+
+## Séquence : bornes d'un usage
+
+**Question** : Où l'échéance et la longueur de l'usage s'appliquent-elles ?
+
+**Type** : `sequenceDiagram` (UML) · **Portée** : existant, réponse entière · **Exigences** : BRN-01, BRN-02, BRN-04
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant application as Application cliente
+    participant resource as GenerationResource
+    participant useCase as GenerateUseCase
+    participant admitter as Admitter
+    participant adapter as OllamaAdapter
+    participant ollama as Ollama
+
+    application->>resource: POST /v1/generations, usage et texte
+    alt Corps avec un champ de borne
+        resource-->>application: 400 INVALID_INPUT, aucune inférence
+    else Corps conforme
+        resource->>useCase: Exécute, lit la route de l'usage
+        useCase->>admitter: Demande une place, échéance de la route
+        alt Attente commune dépassée, file pleine ou quota épuisé
+            admitter-->>useCase: Refus
+            resource-->>application: 429 BUSY ou QUOTA_EXHAUSTED
+        else Place obtenue
+            useCase->>adapter: Demande la sortie, route et temps restant
+            adapter->>ollama: POST /api/chat
+            alt Sortie dans la longueur de la route
+                ollama-->>adapter: Sortie
+                resource-->>application: 200
+            else Sortie plus longue
+                ollama-->>adapter: Sortie
+                resource-->>application: 502 BAD_RESPONSE, sans sortie
+            else Échéance de la route atteinte
+                adapter--xollama: Coupe l'appel
+                resource-->>application: 504 TIMEOUT, sans répétition
+            end
+            useCase->>admitter: Rend la place
+        end
+    end
+```
+
+En flux, les mêmes bornes ferment la sortie par un événement `error`, après les fragments déjà envoyés. L'attente en file ne dépend pas de l'usage.
 
 ## États d'un flux
 
@@ -201,5 +277,6 @@ La place d'admission est tenue de `Attente` à la sortie de `Ouvert`, et rendue 
 | Droit et usage | [`GenerateUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateUseCaseTest.java), [`GenerationSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationSettingsTest.java) |
 | Route, instruction et bornes | [`GenerationRouteTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationRouteTest.java) |
 | Scénarios de la capacité | [`GenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationContractTest.java), sur moteur simulé ; [rapport H-32](../../benchmarks/h32/rapport.md) |
+| Échéance, longueur et plafonds d'un usage | [`UsageBoundsContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/UsageBoundsContractTest.java), [`UsageBoundsStartupTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/UsageBoundsStartupTest.java), [`CeilingStartupTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/CeilingStartupTest.java), sur moteur simulé ; [rapport H-39](../../benchmarks/h39/rapport.md) |
 | Conversation, bornes et contexte | [`ConversationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ConversationTest.java) |
 | Flux, issue finale et place tenue | [`GenerateStreamUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateStreamUseCaseTest.java), [`InteractiveGenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InteractiveGenerationContractTest.java), [`StreamDepartureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/StreamDepartureTest.java), sur moteur simulé ; [rapport H-34](../../benchmarks/h34/rapport.md) |

@@ -1,6 +1,6 @@
 # 3. Contexte et périmètre
 
-> **Version** : 1.9.0  
+> **Version** : 1.9.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Fixer la frontière du système et décrire ses échanges avec les acteurs et systèmes externes.
 
@@ -66,7 +66,7 @@ NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se déci
 | `POST /v1/generations` (M2, [mesurée sur moteur simulé et sur Ollama](../../benchmarks/h32/rapport.md) ; [flux mesuré à part](../../benchmarks/h34/rapport.md)) | HTTP, boucle locale | Demande JSON, 64 Kio au plus ; réponse JSON, ou événements `text/event-stream` quand la demande les accepte | Jeton porteur par application, opération `generation` et usage déclaré pour l'application | `Non déterminé` ; aucune application ne l'appelle |
 | `GET /v1/metrics` | HTTP, boucle locale | JSON : compteurs et durées, sans contenu | Jeton porteur, droit `metrics` | Celle du processus ; les compteurs repartent de zéro au redémarrage |
 | `GET /health/live`, `GET /health/ready` | HTTP, boucle locale | Code de statut ; état de chaque opération pour `ready`, sans nom d'application | Aucune | Celle du processus |
-| Ollama `POST /api/chat`, `POST /api/generate`, `POST /api/show`, `GET /api/ps`, `GET /api/status` | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON, réponse bornée à 1 Mio | Aucune | Celle du poste |
+| Ollama `POST /api/chat`, `POST /api/generate`, `POST /api/show`, `GET /api/ps`, `GET /api/status` | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON, réponse bornée à 1 Mio, davantage pour un usage dont la longueur de sortie dépasse 4 000 points de code | Aucune | Celle du poste |
 | Ollama `POST /api/embed`, `GET /api/tags`, `GET /api/version` (M2, [essayés sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md)) | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON | Aucune | Celle du poste |
 
 Les appels directs que font aujourd'hui les clients sont décrits dans l'[étude d'intégration](../../etude/integration.md).

@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.14.1  
+> **Version** : 1.15.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -211,7 +211,7 @@ C4Component
         Component(generateUseCase, "GenerateUseCase", "Java", "Enchaîne droit, route de l'usage, contrôle de la demande, admission et génération, entière ou par fragments")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client par son jeton, courant ou suivant, et son droit")
         Component(generationRoutes, "GenerationRoutes", "Java", "Associe un usage d'une application à sa route")
-        Component(generationRoute, "GenerationRoute", "Java", "Porte modèle, stratégie et bornes ; refuse la demande qui les contredit")
+        Component(generationRoute, "GenerationRoute", "Java", "Porte modèle, stratégie, échéance et bornes de l'usage ; refuse la demande qui les contredit")
         Component(admitter, "Admitter", "Java", "Applique quota, attente et échéance à une application, pour toute opération")
         Component(generationPort, "«interface» GenerationPort", "Java", "Contrat de génération du domaine : une sortie pour une route, entière ou poussée par fragments")
         Component(fragmentSink, "«interface» FragmentSink", "Java", "Reçoit chaque fragment de la sortie, dans l'ordre")
@@ -233,7 +233,7 @@ C4Component
     Rel(generateUseCase, clientPolicy, "Vérifie le droit")
     Rel(generateUseCase, generationRoutes, "Lit la route de l'usage")
     Rel(generateUseCase, generationRoute, "Fait contrôler la demande")
-    Rel(generateUseCase, admitter, "Demande une place")
+    Rel(generateUseCase, admitter, "Demande une place, dans l'échéance de la route")
     Rel(generateUseCase, generationPort, "Demande la sortie")
     Rel(ollamaAdapter, generationPort, "Implémente")
     Rel(ollamaAdapter, engineHttp, "Transmet les appels")
@@ -243,7 +243,7 @@ C4Component
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
-La génération partage la réception, l'identité, l'admission et le transport des autres opérations. Une réponse au fil de l'eau suit les mêmes contrôles : le domaine pousse ses fragments vers `FragmentSink`, que `GenerationStream` réalise dans `rest` ; ni `domain` ni `application` ne connaissent le format des événements ([ARCH-007](../adr/ARCH-007-passerelle-a-deux-operations.md)). Types, ordre des refus et acteurs : [vues de la génération](../diagrams/local-generation.md).
+La génération partage la réception, l'identité, l'admission et le transport des autres opérations. Une réponse au fil de l'eau suit les mêmes contrôles : le domaine pousse ses fragments vers `FragmentSink`, que `GenerationStream` réalise dans `rest` ; ni `domain` ni `application` ne connaissent le format des événements ([ARCH-007](../adr/ARCH-007-passerelle-a-deux-operations.md)). L'échéance et la longueur de sortie d'un usage (BRN-01, BRN-02) voyagent avec sa route : `GenerateUseCase` passe l'échéance à `Admitter`, `OllamaAdapter` compare la sortie à la longueur. Types, ordre des refus et acteurs : [vues de la génération](../diagrams/local-generation.md).
 
 ### Mesures
 
@@ -295,7 +295,7 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 | SummarizeUseCase | ClientPolicy, InputText, Admitter, InferencePort | `application/SummarizeUseCase.java` |
 | EmbedUseCase | ClientPolicy, InputText, Admitter, EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
 | GenerateUseCase | ClientPolicy, GenerationRoutes, GenerationRoute, Admitter, GenerationPort | `application/GenerateUseCase.java` |
-| Admitter | ClientQuota, AdmissionGate, Admission | `application/Admitter.java` |
+| Admitter | ClientQuota, AdmissionGate, Admission | `application/Admitter.java`, échéance d'une demande dans `application/Deadline.java` |
 | Admission | AdmissionGate, RequestMetrics | `application/Admission.java` |
 | RequestMetrics | JDK | `application/RequestMetrics.java` |
 | Availability | ModelKeeper, EmbedUseCase, GenerationRoutes, InferencePort | `application/Availability.java` |
@@ -321,7 +321,7 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java` |
 | ManifestReader | ModelProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale qui atteint le délai d'inactivité, et lance `ModelKeeper`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. L'échéance (`max-total`) et la longueur de sortie (`max-output-length`) d'un usage restent sous deux plafonds, `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling`, égaux par défaut aux valeurs communes ; une valeur nulle, négative ou au-delà arrête le démarrage en nommant la clé de l'usage et celle du plafond (BRN-03). `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale ou un plafond d'échéance qui atteint le délai d'inactivité, et lance `ModelKeeper`.
 
 ## 5.3 Niveau 3 — Code
 
@@ -365,9 +365,16 @@ classDiagram
     }
     class Admitter {
         +admit(client, operation, receivedAtNanos) Admission
-        +remaining(receivedAtNanos) Duration
+        +admit(client, operation, receivedAtNanos, maxTotal) Admission
+    }
+    class Deadline {
+        <<record>>
+        receivedAtNanos
+        maxTotal
+        +remaining() Duration
     }
     class Admission {
+        +remaining() Duration
         +queued() Duration
         +engine() Duration
         +close() void
@@ -470,6 +477,7 @@ classDiagram
     Admitter --> ClientQuota : réserve avant l'attente
     Admitter --> AdmissionGate : prend une place
     Admitter --> Admission : délivre
+    Admission --> Deadline : porte
     Admission --> Permit : tient puis rend
     Admission --> RequestMetrics : cumule ses durées
     ClientPolicy ..> DeclaredToken : garde son empreinte
