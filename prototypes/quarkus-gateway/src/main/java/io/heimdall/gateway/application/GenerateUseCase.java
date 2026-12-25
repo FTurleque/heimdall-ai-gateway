@@ -11,6 +11,7 @@ import io.heimdall.gateway.domain.GenerationRequest;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.Operations;
+import io.heimdall.gateway.domain.Recognised;
 import io.heimdall.gateway.domain.StreamEnd;
 import java.time.Duration;
 
@@ -42,7 +43,7 @@ public final class GenerateUseCase {
         this.port = port;
     }
 
-    public Client authorize(String token) {
+    public Recognised authorize(String token) {
         return policy.authorize(token, OPERATION);
     }
 

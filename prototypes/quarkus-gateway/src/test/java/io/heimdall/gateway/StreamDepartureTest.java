@@ -75,7 +75,7 @@ class StreamDepartureTest {
             List<String> lines = List.copyOf(log.lines());
             assertEquals(1, lines.size(), lines.toString());
             assertTrue(lines.getFirst().matches(
-                    "generation client=atlas usage=fiche outcome=CANCELLED first_fragment_ms=\\d+ total_ms=\\d+ fragments=1"), lines.toString());
+                    "generation client=atlas token=current usage=fiche outcome=CANCELLED first_fragment_ms=\\d+ total_ms=\\d+ fragments=1"), lines.toString());
             assertEquals("1", FakeEngine.get("stream.hold"), "the engine never answered further");
         }
         assertEquals(0, gate.queued());
@@ -93,7 +93,7 @@ class StreamDepartureTest {
             }
             await(() -> gate.active() == 0);
             await(() -> !log.lines().isEmpty());
-            assertEquals(List.of("generation client=atlas usage=fiche outcome=CANCELLED"), List.copyOf(log.lines()));
+            assertEquals(List.of("generation client=atlas token=current usage=fiche outcome=CANCELLED"), List.copyOf(log.lines()));
         }
     }
 

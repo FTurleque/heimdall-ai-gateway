@@ -60,7 +60,7 @@ public class SummaryResource {
     private Response summarize(RequestIntake.Accepted request, byte[] body) throws InterruptedException {
         Input input = input(body);
         SummarizeUseCase.Summary summary = useCase.execute(request.client(), input.text(), input.schema(), request.receivedAtNanos());
-        LOG.infof("summary client=%s %s outcome=OK queued_ms=%d engine_ms=%d", request.client().alias(), model,
+        LOG.infof("summary %s %s outcome=OK queued_ms=%d engine_ms=%d", request.caller(), model,
                 summary.queued().toMillis(), summary.engine().toMillis());
         return Response.ok(result(request.id(), summary.answer()))
                 .header("Server-Timing", HttpSupport.serverTiming(summary.queued(), summary.engine()))

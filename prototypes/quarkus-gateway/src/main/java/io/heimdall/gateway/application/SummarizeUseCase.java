@@ -9,6 +9,7 @@ import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.InputText;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.OutputSchema;
+import io.heimdall.gateway.domain.Recognised;
 import java.time.Duration;
 
 /** Authorises, validates, admits and runs one summary. */
@@ -30,7 +31,7 @@ public final class SummarizeUseCase {
         this.inference = inference;
     }
 
-    public Client authorize(String token) {
+    public Recognised authorize(String token) {
         return policy.authorize(token, OPERATION);
     }
 

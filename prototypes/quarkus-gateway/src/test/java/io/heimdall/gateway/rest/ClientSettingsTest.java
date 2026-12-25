@@ -1,10 +1,15 @@
 package io.heimdall.gateway.rest;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.heimdall.gateway.domain.ClientLimits;
+import io.heimdall.gateway.domain.ClientPolicy;
+import io.heimdall.gateway.domain.Recognised;
+import io.heimdall.gateway.domain.TokenRank;
 import io.smallrye.config.EnvConfigSource;
 import io.smallrye.config.PropertiesConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
@@ -15,8 +20,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
-/** Share of each application, from the shipped configuration and the settings of the operator (ISO-01, ISO-03). */
+/** Share of each application, from the shipped configuration and the settings of the operator (ISO-01, ISO-03), and its tokens (JET-01, JET-03). */
 class ClientSettingsTest {
 
     private static final Map<String, String> CLIENTS = Map.of("heimdall.clients.argos.token", "fictif-argos",
@@ -66,9 +72,57 @@ class ClientSettingsTest {
         assertThrows(IllegalStateException.class, () -> new GatewayFactory().clientPolicy(config));
     }
 
+    @Test
+    void JET_01_recognisesAnApplicationByItsTokenAndByItsNextOne() throws IOException {
+        ClientPolicy policy = policy(Map.of("heimdall.clients.argos.next-token", "fictif-argos-suivant"));
+        Recognised current = policy.authorize("fictif-argos", "summary");
+        Recognised next = policy.authorize("fictif-argos-suivant", "summary");
+        assertEquals(TokenRank.CURRENT, current.rank());
+        assertEquals(TokenRank.NEXT, next.rank());
+        assertEquals(current.client(), next.client());
+    }
+
+    @Test
+    void JET_01_readsTheNextTokenFromAVariable() throws IOException {
+        GatewayConfig config = config(Map.of(), Map.of("HEIMDALL_CLIENTS_ARGOS_NEXT_TOKEN", "fictif-argos-suivant"));
+        assertEquals(TokenRank.NEXT, new GatewayFactory().clientPolicy(config).authorize("fictif-argos-suivant", "summary").rank());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"heimdall.clients.argos.next-token,heimdall.clients.minos.token,fictif-minos",
+            "heimdall.clients.argos.next-token,heimdall.clients.argos.token,fictif-argos",
+            "heimdall.clients.minos.token,heimdall.clients.argos.token,fictif-argos"})
+    void JET_03_refusesARepeatedTokenAndNamesBothKeys(String key, String holder, String value) {
+        String message = refusal(Map.of(key, value));
+        assertTrue(message.contains(key) && message.contains(holder), message);
+        assertFalse(message.contains("fictif"), message);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "  "})
+    void JET_03_refusesABlankNextTokenAndNamesItsKey(String blank) {
+        String message = refusal(Map.of("heimdall.clients.argos.next-token", blank));
+        assertTrue(message.contains("heimdall.clients.argos.next-token"), message);
+    }
+
+    @Test
+    void JET_03_S3_acceptsDistinctTokensForThreeApplications() {
+        assertDoesNotThrow(() -> policy(Map.of("heimdall.clients.argos.next-token", "fictif-argos-suivant",
+                "heimdall.clients.minos.next-token", "fictif-minos-suivant", "heimdall.clients.jarvis.token", "fictif-jarvis",
+                "heimdall.clients.jarvis.next-token", "fictif-jarvis-suivant")));
+    }
+
+    private static ClientPolicy policy(Map<String, String> settings) throws IOException {
+        return new GatewayFactory().clientPolicy(config(settings, Map.of()));
+    }
+
+    private static String refusal(Map<String, String> settings) {
+        return assertThrows(IllegalStateException.class, () -> policy(settings)).getMessage();
+    }
+
     private static ClientLimits limits(Map<String, String> settings, Map<String, String> variables, String alias) throws IOException {
         String operation = alias.equals("argos") ? "summary" : "vectors";
-        return new GatewayFactory().clientPolicy(config(settings, variables)).authorize("fictif-" + alias, operation).limits();
+        return new GatewayFactory().clientPolicy(config(settings, variables)).authorize("fictif-" + alias, operation).client().limits();
     }
 
     private static GatewayConfig config(Map<String, String> settings, Map<String, String> variables) throws IOException {

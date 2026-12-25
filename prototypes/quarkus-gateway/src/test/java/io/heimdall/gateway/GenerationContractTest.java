@@ -333,7 +333,7 @@ class GenerationContractTest {
             long start = System.nanoTime();
             awaitIdle();
             assertTrue(Duration.ofNanos(System.nanoTime() - start).toMillis() < 900, "slot held until the engine answered");
-            assertEquals(List.of("generation client=atlas usage=fiche outcome=CANCELLED"), await(log, 1));
+            assertEquals(List.of("generation client=atlas token=current usage=fiche outcome=CANCELLED"), await(log, 1));
         }
     }
 
@@ -363,7 +363,7 @@ class GenerationContractTest {
     void GNR_10_S1_logsTheApplicationTheOperationTheOutcomeAndTheDurationsOnly() {
         List<String> lines = PromptStrategyContractTest.capture(() -> post(ATLAS, body("fiche", INSTRUCTION, TEXT)).statusCode(200));
         assertEquals(1, lines.stream().filter(line -> line.matches(
-                "generation client=atlas usage=fiche outcome=OK queued_ms=\\d+ engine_ms=\\d+")).count(), lines.toString());
+                "generation client=atlas token=current usage=fiche outcome=OK queued_ms=\\d+ engine_ms=\\d+")).count(), lines.toString());
         assertNoMarker(String.join("\n", lines));
     }
 
@@ -383,9 +383,9 @@ class GenerationContractTest {
             answers.add(post(ATLAS, body("fiche", INSTRUCTION, TEXT)).statusCode(503).extract().asString());
         });
         String log = String.join("\n", lines);
-        assertTrue(log.contains("generation client=atlas usage=- outcome=TOO_LARGE"), log);
-        assertTrue(log.contains("generation client=atlas usage=etroit outcome=CONTEXT_LIMIT"), log);
-        assertTrue(log.contains("generation client=atlas usage=- outcome=FORBIDDEN"), log);
+        assertTrue(log.contains("generation client=atlas token=current usage=- outcome=TOO_LARGE"), log);
+        assertTrue(log.contains("generation client=atlas token=current usage=etroit outcome=CONTEXT_LIMIT"), log);
+        assertTrue(log.contains("generation client=atlas token=current usage=- outcome=FORBIDDEN"), log);
         assertTrue(log.contains("generation client=unknown usage=- outcome=UNAUTHENTICATED"), log);
         assertNoMarker(log);
         assertFalse(log.toLowerCase(Locale.ROOT).contains("balise"), "a usage the server does not declare stays out of the log");

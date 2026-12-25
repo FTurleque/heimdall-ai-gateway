@@ -77,7 +77,7 @@ class EmbedUseCaseTest {
 
     private final ScriptedEngine engine = new ScriptedEngine();
     private final AdmissionGate gate = new AdmissionGate(1);
-    private final ClientPolicy clients = new ClientPolicy(Map.of("token", MINOS));
+    private final ClientPolicy clients = TestClients.policy(Map.of("token", MINOS));
     private final VectorPolicy policy = new VectorPolicy("embed:latest", "0.32.0", Set.of("0.40.21"));
     private final EmbedUseCase useCase = new EmbedUseCase(clients, TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5)),
                 Optional.of(new EmbedUseCase.Engine(policy, engine)));
@@ -100,9 +100,9 @@ class EmbedUseCaseTest {
 
     @Test
     void authorizesThroughThePolicyForTheVectorOperationOnly() {
-        assertEquals("minos", useCase.authorize("token").alias());
+        assertEquals("minos", useCase.authorize("token").client().alias());
         assertEquals(Code.UNAUTHENTICATED, assertThrows(GatewayFailure.class, () -> useCase.authorize("other")).code());
-        ClientPolicy summaryOnly = new ClientPolicy(Map.of("token", TestClients.client("argos", TestClients.COMMON, Operations.SUMMARY)));
+        ClientPolicy summaryOnly = TestClients.policy(Map.of("token", TestClients.client("argos", TestClients.COMMON, Operations.SUMMARY)));
         EmbedUseCase other = new EmbedUseCase(summaryOnly, TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5)),
                 Optional.empty());
         assertEquals(Code.FORBIDDEN, assertThrows(GatewayFailure.class, () -> other.authorize("token")).code());

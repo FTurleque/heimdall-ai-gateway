@@ -97,7 +97,7 @@ public class GenerationResource {
     private Response generate(RequestIntake.Accepted request, byte[] body, AtomicReference<String> usage) throws InterruptedException {
         GenerationRequest input = declared(request, body, usage);
         GenerateUseCase.Generation generation = useCase.execute(request.client(), input, request.receivedAtNanos());
-        LOG.infof("generation client=%s usage=%s outcome=OK queued_ms=%d engine_ms=%d", request.client().alias(), usage.get(),
+        LOG.infof("generation %s usage=%s outcome=OK queued_ms=%d engine_ms=%d", request.caller(), usage.get(),
                 generation.queued().toMillis(), generation.engine().toMillis());
         return Response.ok(result(request.id(), generation.answer()))
                 .header("Server-Timing", HttpSupport.serverTiming(generation.queued(), generation.engine()))

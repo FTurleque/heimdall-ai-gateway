@@ -13,13 +13,16 @@ import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientLimits;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.ClientQuota;
+import io.heimdall.gateway.domain.DeclaredToken;
 import io.heimdall.gateway.domain.FragmentSink;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.GenerationPort;
 import io.heimdall.gateway.domain.GenerationRequest;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
+import io.heimdall.gateway.domain.Recognised;
 import io.heimdall.gateway.domain.StreamEnd;
+import io.heimdall.gateway.domain.TokenRank;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.sse.OutboundSseEvent;
 import java.lang.reflect.Proxy;
@@ -108,7 +111,7 @@ class GenerationStreamTest {
         assertEquals(2, log.lines.size(), log.lines.toString());
         assertEquals("generation stream failed: java.lang.IllegalStateException", log.lines.getFirst());
         assertTrue(log.lines.getLast().matches(
-                "generation client=argos usage=fiche outcome=UNAVAILABLE first_fragment_ms=\\d+ total_ms=\\d+ fragments=2"), log.lines.toString());
+                "generation client=argos token=current usage=fiche outcome=UNAVAILABLE first_fragment_ms=\\d+ total_ms=\\d+ fragments=2"), log.lines.toString());
         assertFalse(log.lines.toString().contains(MARKER));
         assertEquals(0, gate.active());
     }
@@ -137,11 +140,12 @@ class GenerationStreamTest {
 
     private GenerationStream stream(List<String> fragments, Throwable failure) {
         Admitter admitter = new Admitter(gate, new ClientQuota(System::nanoTime), Duration.ofMillis(50), Duration.ofSeconds(5));
-        GenerateUseCase useCase = new GenerateUseCase(new ClientPolicy(Map.of("token-a", ARGOS)),
+        GenerateUseCase useCase = new GenerateUseCase(new ClientPolicy(List.of(new DeclaredToken("argos", "token-a", ARGOS, TokenRank.CURRENT))),
                 new GenerationRoutes(Map.of("argos", Map.of("fiche", GenerationRoute.base("local:7b", 8_192, 400)))), admitter,
                 new FailingEngine(fragments, failure));
         GenerationRequest input = new GenerationRequest("fiche", "Consigne synthétique.", "Texte synthétique.", null);
-        return new GenerationStream(useCase, new RequestIntake.Accepted(id, ARGOS, System.nanoTime()), input, routing(), SseImpl.INSTANCE, log,
+        RequestIntake.Accepted request = new RequestIntake.Accepted(id, new Recognised(ARGOS, TokenRank.CURRENT), System.nanoTime());
+        return new GenerationStream(useCase, request, input, routing(), SseImpl.INSTANCE, log,
                 () -> "usage=fiche");
     }
 

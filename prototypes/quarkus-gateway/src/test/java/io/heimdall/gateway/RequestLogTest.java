@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Timeout;
 class RequestLogTest {
 
     private static final String ARGOS = "test-token-argos";
+    private static final String ARGOS_NEXT = "test-token-argos-next";
     private static final String MINOS = "test-token-minos";
     private static final String PROFILE = "profile=approved-model version=base strategy=INJECTED";
 
@@ -46,12 +47,12 @@ class RequestLogTest {
             post("/v1/summaries", ARGOS, "{\"text\":\"" + "a".repeat(66_000) + "\"}", 413);
             FakeEngine.set("delay", "1400");
             leave("/v1/summaries", ARGOS, "{\"text\":\"a\"}");
-            assertEquals(List.of("summary client=argos " + PROFILE + " outcome=OK queued_ms=# engine_ms=#",
+            assertEquals(List.of("summary client=argos token=current " + PROFILE + " outcome=OK queued_ms=# engine_ms=#",
                     "summary client=unknown " + PROFILE + " outcome=UNAUTHENTICATED",
-                    "summary client=unknown " + PROFILE + " outcome=FORBIDDEN",
-                    "summary client=argos " + PROFILE + " outcome=INVALID_INPUT",
-                    "summary client=argos " + PROFILE + " outcome=TOO_LARGE",
-                    "summary client=argos " + PROFILE + " outcome=CANCELLED"), await(log, 6));
+                    "summary client=minos token=current " + PROFILE + " outcome=FORBIDDEN",
+                    "summary client=argos token=current " + PROFILE + " outcome=INVALID_INPUT",
+                    "summary client=argos token=current " + PROFILE + " outcome=TOO_LARGE",
+                    "summary client=argos token=current " + PROFILE + " outcome=CANCELLED"), await(log, 6));
         }
     }
 
@@ -64,11 +65,23 @@ class RequestLogTest {
             post("/v1/vectors", MINOS, "{", 400);
             FakeEngine.set("embed.delay", "1400");
             leave("/v1/vectors", MINOS, "{\"texts\":[\"a\"]}");
-            assertEquals(List.of("vectors client=minos texts=2 dimension=4 signature=" + id + " outcome=OK queued_ms=# engine_ms=#",
+            assertEquals(List.of("vectors client=minos token=current texts=2 dimension=4 signature=" + id + " outcome=OK queued_ms=# engine_ms=#",
                     "vectors client=unknown outcome=UNAUTHENTICATED",
-                    "vectors client=unknown outcome=FORBIDDEN",
-                    "vectors client=minos outcome=INVALID_INPUT",
-                    "vectors client=minos outcome=CANCELLED"), await(log, 5));
+                    "vectors client=argos token=current outcome=FORBIDDEN",
+                    "vectors client=minos token=current outcome=INVALID_INPUT",
+                    "vectors client=minos token=current outcome=CANCELLED"), await(log, 5));
+        }
+    }
+
+    @Test
+    void JET_04_S1_writesTheRankOfTheTokenUnderTheSameAlias() throws InterruptedException {
+        try (LogCapture log = new LogCapture("io.heimdall.gateway.rest.SummaryResource")) {
+            post("/v1/summaries", ARGOS, "{\"text\":\"a\"}", 200);
+            post("/v1/summaries", ARGOS_NEXT, "{\"text\":\"a\"}", 200);
+            post("/v1/summaries", ARGOS_NEXT, "{", 400);
+            assertEquals(List.of("summary client=argos token=current " + PROFILE + " outcome=OK queued_ms=# engine_ms=#",
+                    "summary client=argos token=next " + PROFILE + " outcome=OK queued_ms=# engine_ms=#",
+                    "summary client=argos token=next " + PROFILE + " outcome=INVALID_INPUT"), await(log, 3));
         }
     }
 

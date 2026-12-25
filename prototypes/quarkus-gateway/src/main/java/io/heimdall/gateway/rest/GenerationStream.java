@@ -100,8 +100,8 @@ final class GenerationStream implements FragmentSink {
     private void run() {
         try {
             GenerateUseCase.Streamed streamed = useCase.stream(request.client(), input, request.receivedAtNanos(), this);
-            log.infof("generation client=%s %s outcome=OK queued_ms=%d engine_ms=%d first_fragment_ms=%d fragments=%d",
-                    request.client().alias(), details.get(), streamed.queued().toMillis(), streamed.engine().toMillis(),
+            log.infof("generation %s %s outcome=OK queued_ms=%d engine_ms=%d first_fragment_ms=%d fragments=%d",
+                    request.caller(), details.get(), streamed.queued().toMillis(), streamed.engine().toMillis(),
                     sinceReception(firstFragmentAtNanos), fragments);
             end(DONE, null);
         } catch (GatewayFailure failure) {
@@ -148,7 +148,7 @@ final class GenerationStream implements FragmentSink {
     }
 
     private void logInterrupted(String outcome) {
-        log.infof("generation client=%s %s outcome=%s first_fragment_ms=%d total_ms=%d fragments=%d", request.client().alias(),
+        log.infof("generation %s %s outcome=%s first_fragment_ms=%d total_ms=%d fragments=%d", request.caller(),
                 details.get(), outcome, sinceReception(firstFragmentAtNanos), sinceReception(System.nanoTime()), fragments);
     }
 
