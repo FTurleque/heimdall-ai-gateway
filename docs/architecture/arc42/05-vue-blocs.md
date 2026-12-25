@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.11.0  
+> **Version** : 1.12.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -189,7 +189,7 @@ C4Component
 
 ### Générations
 
-**Type** : `C4Component` · **Portée** : conteneur Passerelle, opération de génération, [mesurée sur moteur simulé et sur Ollama](../../benchmarks/h32/rapport.md). ARGOS et JARVIS figurent comme clients visés ; aucune application n'est adaptée à ce jour.
+**Type** : `C4Component` · **Portée** : conteneur Passerelle, opération de génération, réponse entière ou au fil de l'eau, [mesurée sur moteur simulé et sur Ollama](../../benchmarks/h32/rapport.md) ; [flux mesuré à part](../../benchmarks/h34/rapport.md). ARGOS et JARVIS figurent comme clients visés ; aucune application n'est adaptée à ce jour.
 
 ```mermaid
 C4Component
@@ -198,21 +198,28 @@ C4Component
     System_Ext(application, "Application cliente", "ARGOS ou JARVIS")
 
     Container_Boundary(passerelle, "Passerelle") {
-        Component(generationResource, "GenerationResource", "Jakarta REST", "Lit l'usage, la consigne, le texte et le schéma")
+        Component(generationResource, "GenerationResource", "Jakarta REST", "Lit l'usage, la consigne, le texte ou la conversation et le schéma ; choisit la réponse entière ou le flux")
+        Component(generationStream, "GenerationStream", "Jakarta REST, Mutiny", "Ouvre le flux au premier fragment, écrit les événements et l'issue finale")
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
-        Component(generateUseCase, "GenerateUseCase", "Java", "Enchaîne droit, route de l'usage, contrôle de la demande, admission et génération")
+        Component(generateUseCase, "GenerateUseCase", "Java", "Enchaîne droit, route de l'usage, contrôle de la demande, admission et génération, entière ou par fragments")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
         Component(generationRoutes, "GenerationRoutes", "Java", "Associe un usage d'une application à sa route")
         Component(generationRoute, "GenerationRoute", "Java", "Porte modèle, stratégie et bornes ; refuse la demande qui les contredit")
         Component(admitter, "Admitter", "Java", "Applique quota, attente et échéance à une application, pour toute opération")
-        Component(generationPort, "«interface» GenerationPort", "Java", "Contrat de génération du domaine : une sortie pour une route")
-        Component(ollamaAdapter, "«adapter» OllamaAdapter", "Client HTTP du JDK", "Traduit vers /api/chat et /api/show")
+        Component(generationPort, "«interface» GenerationPort", "Java", "Contrat de génération du domaine : une sortie pour une route, entière ou poussée par fragments")
+        Component(fragmentSink, "«interface» FragmentSink", "Java", "Reçoit chaque fragment de la sortie, dans l'ordre")
+        Component(ollamaAdapter, "«adapter» OllamaAdapter", "Client HTTP du JDK", "Traduit vers /api/chat et /api/show ; lit une réponse en flux ligne à ligne")
         Component(engineHttp, "EngineHttp", "Client HTTP du JDK", "Appelle le moteur sans proxy, redirection ni répétition")
     }
 
     System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
 
     Rel(application, generationResource, "Demande une génération", "HTTP/JSON")
+    Rel(generationStream, application, "Envoie les événements", "HTTP/SSE")
+    Rel(generationResource, generationStream, "Ouvre un flux")
+    Rel(generationStream, generateUseCase, "Exécute en flux")
+    Rel(generationStream, fragmentSink, "Implémente")
+    Rel(ollamaAdapter, fragmentSink, "Pousse les fragments")
     Rel(generationResource, requestIntake, "Confie la réception")
     Rel(requestIntake, generateUseCase, "Autorise")
     Rel(generationResource, generateUseCase, "Exécute")
@@ -229,7 +236,7 @@ C4Component
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
-La génération partage la réception, l'identité, l'admission et le transport des autres opérations. Types, ordre des refus et acteurs : [vues de la génération](../diagrams/local-generation.md).
+La génération partage la réception, l'identité, l'admission et le transport des autres opérations. Une réponse au fil de l'eau suit les mêmes contrôles : le domaine pousse ses fragments vers `FragmentSink`, que `GenerationStream` réalise dans `rest` ; ni `domain` ni `application` ne connaissent le format des événements ([ARCH-007](../adr/ARCH-007-passerelle-a-deux-operations.md)). Types, ordre des refus et acteurs : [vues de la génération](../diagrams/local-generation.md).
 
 ### Correspondance avec le code
 
@@ -240,7 +247,8 @@ La génération partage la réception, l'identité, l'admission et le transport 
 | RequestIntake | Cas d'usage de l'opération, pour le droit | `rest/RequestIntake.java`, erreurs dans `rest/FailureResponses.java`, abandon du client dans `rest/Cancellation.java`, lecture du jeton, d'un objet JSON borné et des durées dans `rest/HttpSupport.java` |
 | SummaryResource | RequestIntake, SummarizeUseCase, OutputSchema | `rest/SummaryResource.java` |
 | VectorResource | RequestIntake, EmbedUseCase | `rest/VectorResource.java` |
-| GenerationResource | RequestIntake, GenerateUseCase, OutputSchema | `rest/GenerationResource.java` |
+| GenerationResource | RequestIntake, GenerateUseCase, OutputSchema, GenerationStream | `rest/GenerationResource.java` |
+| GenerationStream | GenerateUseCase, FragmentSink, Mutiny | `rest/GenerationStream.java`, départ du client dans `rest/Cancellation.java` |
 | HealthResource | ModelKeeper | `rest/HealthResource.java` |
 | SummarizeUseCase | ClientPolicy, InputText, Admitter, InferencePort | `application/SummarizeUseCase.java` |
 | EmbedUseCase | ClientPolicy, InputText, Admitter, EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
@@ -254,14 +262,15 @@ La génération partage la réception, l'identité, l'admission et le transport 
 | InferencePort | JDK | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
 | GenerationRoutes | Client, GenerationRoute | `domain/GenerationRoutes.java`, forme d'un nom d'usage |
 | GenerationRoute | PromptStrategy, ModelProfile, ChatMessage | `domain/GenerationRoute.java`, demande dans `domain/GenerationRequest.java` |
-| GenerationPort | JDK | `domain/GenerationPort.java`, réponse typée dans `domain/Answer.java` |
+| GenerationPort | FragmentSink | `domain/GenerationPort.java`, réponse typée dans `domain/Answer.java`, fin d'une sortie en flux dans `domain/StreamEnd.java` |
+| FragmentSink | JDK | `domain/FragmentSink.java` |
 | EmbeddingPort | JDK | `domain/EmbeddingPort.java`, identité lue dans `domain/EngineIdentity.java` |
 | VectorPolicy | EngineIdentity | `domain/VectorPolicy.java` |
 | VectorBatch | JDK | `domain/VectorBatch.java` |
 | VectorSignature | JDK | `domain/VectorSignature.java` |
 | OutputSchema | JDK | `domain/OutputSchema.java` |
 | ModelKeeper | InferencePort, AdmissionGate | `application/ModelKeeper.java` |
-| OllamaAdapter | InferencePort, GenerationPort, ModelProfile, Blank, EngineHttp | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java` |
+| OllamaAdapter | InferencePort, GenerationPort, FragmentSink, ModelProfile, Blank, EngineHttp | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java`, lignes d'une réponse en flux dans `ollama/EngineLines.java` |
 | OllamaEmbeddings | EmbeddingPort, EngineHttp | `ollama/OllamaEmbeddings.java` |
 | EngineHttp | Ollama | `ollama/EngineHttp.java` |
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java` |
@@ -446,6 +455,6 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Composants | Fichiers cités ci-dessus | — |
 | Réception d'une demande | [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [`RequestLogTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestLogTest.java) | — |
 | Composants vectoriels | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé, puis [essai sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) | Refus d'une réponse incomplète d'un moteur réel : `Non déterminé` |
-| Composants de génération | [`GenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationContractTest.java), [`GenerateUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateUseCaseTest.java), [`GenerationRouteTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationRouteTest.java), [`GenerationSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationSettingsTest.java), moteur simulé, puis [mesure sur Ollama](../../benchmarks/h32/rapport.md) | Qualité des sorties, second modèle chargé : `Non déterminé` |
+| Composants de génération | [`GenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationContractTest.java), [`GenerateUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateUseCaseTest.java), [`GenerationRouteTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationRouteTest.java), [`GenerationSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationSettingsTest.java), [`ConversationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ConversationTest.java), [`GenerateStreamUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateStreamUseCaseTest.java), [`InteractiveGenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InteractiveGenerationContractTest.java), [`StreamDepartureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/StreamDepartureTest.java), moteur simulé, puis mesures sur Ollama : [réponse entière](../../benchmarks/h32/rapport.md), [flux](../../benchmarks/h34/rapport.md) | Qualité des sorties, second modèle chargé : `Non déterminé` |
 | Isolation des applications | [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [`ClientIsolationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationTest.java), [`ClientSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/ClientSettingsTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java) | — |
 | Compteurs publiés | Aucun code | — |
