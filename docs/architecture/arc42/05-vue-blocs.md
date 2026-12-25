@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.14.0  
+> **Version** : 1.14.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -408,8 +408,8 @@ classDiagram
     class InferencePort {
         <<interface>>
         +summarize(text, schema, remaining) Answer
-        +ready() boolean
-        +reachable() boolean
+        +ready(remaining) boolean
+        +reachable(remaining) boolean
         +load() void
     }
     class Answer {
@@ -418,6 +418,7 @@ classDiagram
     class EmbeddingPort {
         <<interface>>
         +identity(remaining) EngineIdentity
+        +holdsModel(remaining) boolean
         +embed(texts, remaining) List
     }
     class VectorPolicy {
@@ -435,7 +436,7 @@ classDiagram
     }
     class ModelKeeper {
         +start() void
-        +ready() boolean
+        +ready(remaining) boolean
         +close() void
     }
     class OllamaAdapter {

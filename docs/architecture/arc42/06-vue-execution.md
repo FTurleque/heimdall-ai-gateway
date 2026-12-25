@@ -1,6 +1,6 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.12.0  
+> **Version** : 1.12.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
@@ -155,9 +155,11 @@ sequenceDiagram
     healthResource-->>exploitant: 200, processus actif
     exploitant->>healthResource: GET /health/ready
     healthResource->>availability: Demande l'état des opérations
+    availability->>ollamaAdapter: Moteur joignable, cloud désactivé ?
+    ollamaAdapter->>ollama: GET /api/status
     availability->>modelKeeper: Demande la disponibilité du résumé
     modelKeeper->>ollamaAdapter: Vérifie le modèle
-    ollamaAdapter->>ollama: GET /api/status puis GET /api/ps
+    ollamaAdapter->>ollama: POST /api/show puis GET /api/ps
     alt Échauffement réussi, modèle chargé et cloud désactivé
         ollama-->>ollamaAdapter: Liste contenant le modèle
         healthResource-->>exploitant: 200, état des opérations
@@ -166,7 +168,7 @@ sequenceDiagram
     end
 ```
 
-Le statut ne porte que sur le résumé. `Availability` lit aussi l'état des vecteurs et de la génération, sans inférence ([activité](../diagrams/service-observability.md#activité--état-des-opérations)).
+Le statut ne porte que sur le résumé. `Availability` lit aussi l'état des vecteurs et de la génération, sans inférence, en 3 s au plus pour le relevé entier ([activité](../diagrams/service-observability.md#activité--état-des-opérations)).
 
 Une panne du chargement ou de l'échauffement est journalisée quand l'état change, sans contenu. L'échauffement occupe la place active : une demande arrivée pendant ce temps attend dans la file de son application. Il ne compte dans aucun quota.
 

@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.16.0  
+> **Version** : 1.16.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -108,7 +108,7 @@ stateDiagram-v2
 | **État** | Ouvert : la charge de deux applications réelles n'est pas mesurée |
 | **Probabilité · impact · exposition** | Faible · Moyen · Faible |
 | **Signal précoce** | Pire file mesurée : 8,5 s d'attente pour 10 s ([mesures M1](../../benchmarks/m1/mesures-passerelle.md#attente-et-charge)) |
-| **Mitigation** | Suivre les 429 `BUSY` et l'attente moyenne (`queuedMs` sur `count`) de chaque application par `GET /v1/metrics` ([lecture](../../etude/exploitation.md#lire-les-compteurs), [essai sur moteur simulé](../../benchmarks/h37/rapport.md)) ; les centiles viennent du journal. Le total en attente croît avec le nombre d'applications, l'attente reste bornée à 10 s. À trois applications ou plus, deux traitements longs peuvent épuiser cette attente avant le tour d'une demande, qui reste comptée dans le quota ; réduire la file ou allonger l'attente dans le total de 30 s |
+| **Mitigation** | Suivre, pour chaque application, les compteurs `BUSY`, `TIMEOUT` et `CANCELLED` avec l'attente moyenne (`queuedMs` sur `count`) de `GET /v1/metrics` : cette moyenne exclut les attentes finies sans place, les plus longues, et ne se lit pas seule ([lecture](../../etude/exploitation.md#lire-les-compteurs), [essai sur moteur simulé](../../benchmarks/h37/rapport.md)) ; les centiles viennent du journal. Le total en attente croît avec le nombre d'applications, l'attente reste bornée à 10 s. À trois applications ou plus, deux traitements longs peuvent épuiser cette attente avant le tour d'une demande, qui reste comptée dans le quota ; réduire la file ou allonger l'attente dans le total de 30 s |
 | **Propriétaire** | Développeur |
 | **Échéance** | Relevé de charge de MINOS ou de JARVIS, H-13 ou H-14 |
 

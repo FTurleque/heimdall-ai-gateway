@@ -1,6 +1,6 @@
 # Vues — mesures et disponibilité
 
-> **Version** : 1.0.0  
+> **Version** : 1.0.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, en UML, les compteurs d'usage, l'état par opération et le délai d'un refus de quota.
 
@@ -86,7 +86,7 @@ sequenceDiagram
     end
 ```
 
-Le cas d'usage cumule les durées par `Admission`, quand il rend la place : une demande admise y entre, quelle que soit son issue. Pour un flux de génération, `GenerationStream` signale l'issue à `RequestIntake` à la fin du flux : le statut 200 de l'ouverture n'en est pas une.
+Le cas d'usage cumule les durées par `Admission`, quand il rend la place : une demande qui a obtenu une place y entre, quelle que soit son issue. Une demande qui quitte la file sans place, sur `BUSY`, `TIMEOUT` ou `CANCELLED`, n'y entre pas, son attente non plus. Pour un flux de génération, `GenerationStream` signale l'issue à `RequestIntake` à la fin du flux : le statut 200 de l'ouverture n'en est pas une.
 
 ## Activité : issue d'une demande
 
@@ -104,7 +104,7 @@ flowchart TD
     issue -->|200| ok["Issue OK"]
     issue -->|Refus ou panne| code["Issue : code d'erreur rendu"]
     issue -->|Client parti| abandon["Issue d'abandon"]
-    ok --> admise{"Admise par la file ?"}
+    ok --> admise{"Place obtenue ?"}
     code --> admise
     abandon --> admise
     admise -->|Oui| durees["Cumule attente et moteur"]
@@ -112,7 +112,7 @@ flowchart TD
     durees --> fin
 ```
 
-L'application anonyme se nomme `unknown` et l'abandon `CANCELLED`, comme dans le journal. Une application connue mais sans droit garde son alias. Une demande refusée avant `RequestIntake` (415, 413 sur la longueur annoncée, corps trop lent) n'entre pas dans ce parcours : ni ligne ni compteur.
+L'application anonyme se nomme `unknown` et l'abandon `CANCELLED`, comme dans le journal. Une application connue mais sans droit garde son alias. Une demande refusée avant `RequestIntake` (415, 413 sur la longueur annoncée, corps trop lent) ou arrêtée par une erreur imprévue (500) n'entre pas dans ce parcours : ni ligne ni compteur. `admitted` est cumulé avant que l'issue soit comptée : une lecture peut l'y voir en avance de quelques demandes.
 
 ## Activité : état des opérations
 
@@ -133,7 +133,7 @@ flowchart TD
     statut -->|Non| indisponible
 ```
 
-Chaque réponse donne `ready` ou `unavailable` à son opération. Le statut HTTP ne suit que le résumé. Aucune lecture ne déclenche d'inférence, et un moteur injoignable n'est interrogé qu'une fois.
+Chaque réponse donne `ready` ou `unavailable` à son opération. Le statut HTTP ne suit que le résumé. Aucune lecture ne déclenche d'inférence, et un moteur injoignable n'est interrogé qu'une fois. Un seul relevé court à la fois, borné à 3 s en tout ; les sondes simultanées le partagent, et la suivante en ouvre un neuf. Une opération que le moteur n'a pas décrite à temps est `unavailable`.
 
 ## Classes des mesures
 
@@ -220,4 +220,4 @@ classDiagram
 
 ## Preuves
 
-[`RequestMetricsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestMetricsTest.java), [`RequestIntakeTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/RequestIntakeTest.java), [`RequestLogTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestLogTest.java), [`MetricsContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/MetricsContractTest.java), [`AvailabilityTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AvailabilityTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [rapport H-37](../../benchmarks/h37/rapport.md).
+[`RequestMetricsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestMetricsTest.java), [`RequestIntakeTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/RequestIntakeTest.java), [`RequestLogTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestLogTest.java), [`MetricsContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/MetricsContractTest.java), [`AvailabilityTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AvailabilityTest.java), [`QueueCancellationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/QueueCancellationTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [rapport H-37](../../benchmarks/h37/rapport.md).
