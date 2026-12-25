@@ -69,7 +69,7 @@ La plus longue consigne compte 1 067 points de code : aucune consigne ne dépass
 | `messages` | Conversation entière, à la place de `text` : des objets `role` et `content`, de rôle `user` ou `assistant`, le dernier de rôle `user`. Consigne et messages tiennent ensemble dans 12 000 points de code |
 | `responseSchema` | Facultatif. Mêmes limites que pour un résumé : 4 096 octets, 5 niveaux, mots-clés du contrat |
 
-La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. La demande ne nomme ni modèle, ni réglage, ni fournisseur : toute autre propriété est refusée par 400. Le serveur déduit le modèle, le contexte et la sortie maximale de l'application authentifiée et de l'usage ([déclaration d'un usage](exploitation.md#usages-de-génération)).
+La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. La demande ne nomme ni modèle, ni réglage, ni fournisseur, ni échéance, ni longueur : toute autre propriété est refusée par 400. Le serveur déduit le modèle, le contexte, la sortie maximale et l'échéance de l'application authentifiée et de l'usage ([déclaration d'un usage](exploitation.md#usages-de-génération)).
 
 | Réponse | Sens pour l'application |
 | --- | --- |
@@ -77,10 +77,19 @@ La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. L
 | 403 `FORBIDDEN` | L'application n'a pas le droit `generation` ou n'a pas cet usage ; la réponse ne dit pas si l'usage existe pour une autre |
 | 422 `CONTEXT_LIMIT` | Consigne, texte ou conversation, et sortie maximale dépassent le contexte de l'usage ; aucun tour n'est retiré |
 | 429 `BUSY` ou `QUOTA_EXHAUSTED` | File de l'application pleine, attente dépassée ou quota horaire épuisé : traiter comme une absence ; pour le quota, [attendre `Retry-After`](#refus-passagers-et-état-des-opérations) |
-| 502 `BAD_RESPONSE` | Sortie coupée, vide, de plus de 4 000 points de code ou non conforme au schéma ; aucune sortie partielle n'est rendue |
-| 503 `UNAVAILABLE`, 504 `TIMEOUT` | Moteur ou modèle absent, échéance atteinte ; la passerelle ne répète pas l'appel |
+| 502 `BAD_RESPONSE` | Sortie coupée, vide, plus longue que la longueur réglée pour l'usage (4 000 points de code à défaut) ou non conforme au schéma ; aucune sortie partielle n'est rendue |
+| 503 `UNAVAILABLE`, 504 `TIMEOUT` | Moteur ou modèle absent, échéance de l'usage atteinte ; la passerelle ne répète pas l'appel |
 
 Le texte part au modèle tel quel, sans balisage : séparer la consigne des données dans `instruction` et `text` est à la charge de l'application. Une application qui place sa consigne dans `text`, comme l'« Approfondir » de JARVIS, envoie quand même une `instruction` sur un modèle de base.
+
+### Délai du client par usage
+
+L'exploitant règle l'échéance de chaque usage ([bornes d'un usage](exploitation.md#bornes-dun-usage)) : 30 s à défaut, attente en file comprise. L'application :
+
+- règle son délai de lecture **par usage**, au-dessus de l'échéance de cet usage, avec une marge pour la connexion et la réponse : un délai plus court fait annuler une demande que la passerelle sert encore, et qui reste comptée dans le quota ;
+- demande cette échéance à l'exploitant : ni une réponse ni le contrat ne la publient ;
+- pour un flux, applique ce délai à la demande entière, pas à l'intervalle entre deux fragments : le premier fragment peut venir tard ;
+- prévoit la longueur de sortie réglée pour l'usage, qui peut dépasser 4 000 points de code.
 
 ### Conversation
 
@@ -108,7 +117,7 @@ L'application qui lit un flux :
 - tient pour incomplet un flux clos sans `done`, et n'enregistre, n'exécute ni ne cite une sortie incomplète ; elle peut l'afficher comme telle ;
 - ne renvoie pas une sortie incomplète comme message `assistant` de la demande suivante ;
 - ferme la connexion pour abandonner : la passerelle arrête la génération et libère sa place ;
-- compte sur une seule demande active : un flux tient la place de l'application jusqu'à sa fin, dans l'échéance de 30 s, et la passerelle ne répète aucun appel.
+- compte sur une seule demande active : un flux tient la place de l'application jusqu'à sa fin, dans l'échéance de l'usage, et la passerelle ne répète aucun appel.
 
 ## Adaptations minimales
 
