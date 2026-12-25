@@ -7,7 +7,9 @@ Permet à l'exploitant de mesurer l'usage de la passerelle par application et pa
 ## ADDED Requirements
 
 ### Requirement: OBS-01 — Demandes comptées par application, opération et issue
-Le service SHALL compter chaque demande terminée par application, opération et issue, l'issue étant `OK` ou le code d'erreur rendu, et SHALL compter une demande une seule fois.
+Le service SHALL compter chaque demande que la réception traite, une fois terminée, par application, opération et issue, l'issue étant `OK`, le code d'erreur rendu ou l'abandon du client, et SHALL compter une demande une seule fois.
+
+La réception traite une demande dès qu'elle lit son jeton. N'ont ni ligne de journal ni compteur : un type de média inattendu (415), un corps dont la longueur annoncée dépasse 262 144 octets (413), un corps reçu trop lentement, et une erreur imprévue (500).
 
 #### Scenario: OBS-01-S1 — trois issues
 - **GIVEN** une application qui obtient un résumé, puis un refus `INVALID_INPUT`, puis un refus `BUSY`
@@ -25,7 +27,7 @@ Le service SHALL compter chaque demande terminée par application, opération et
 - **THEN** la demande est comptée une fois, sous une issue d'abandon, et n'est comptée ni `OK` ni `TIMEOUT`
 
 ### Requirement: OBS-02 — Durées d'attente et de moteur cumulées
-Le service SHALL cumuler, par application et par opération, la durée passée en file et la durée passée dans le moteur des demandes admises, avec leur nombre.
+Le service SHALL cumuler, par application et par opération, la durée passée en file et la durée passée dans le moteur des demandes qui ont obtenu une place, avec leur nombre. L'attente d'une demande qui quitte la file sans place SHALL NOT y entrer.
 
 #### Scenario: OBS-02-S1 — demande admise
 - **GIVEN** un faux moteur qui répond après un délai connu
@@ -55,7 +57,7 @@ Le service SHALL rendre les mesures aux seules applications dotées du droit `me
 - **THEN** aucune sentinelle n'y apparaît
 
 ### Requirement: OBS-04 — État publié par opération
-Le service SHALL rendre dans le corps de `/health/ready` l'état de chaque opération servie, `ready` ou `unavailable`, sans changer la règle qui fixe le statut HTTP de cette route.
+Le service SHALL rendre dans le corps de `/health/ready` l'état de chaque opération servie, `ready` ou `unavailable`, sans changer la règle qui fixe le statut HTTP de cette route. Le service SHALL borner à 3 secondes le relevé du moteur que demande cette route, et SHALL NOT en mener deux à la fois.
 
 #### Scenario: OBS-04-S1 — résumé prêt, vecteurs sans politique
 - **GIVEN** un modèle des résumés chargé et échauffé, et aucune politique vectorielle
@@ -76,6 +78,11 @@ Le service SHALL rendre dans le corps de `/health/ready` l'état de chaque opér
 - **WHEN** `/health/ready` est appelée
 - **THEN** son corps donne `generation` à `unavailable`
 - **AND** il ne nomme ni application ni usage
+
+#### Scenario: OBS-04-S5 — moteur qui cesse de répondre
+- **GIVEN** un moteur qui dit son cloud désactivé, puis ne répond plus
+- **WHEN** plusieurs appels simultanés demandent `/health/ready`
+- **THEN** ils partagent un seul relevé du moteur, et reçoivent 503 en moins de 5 secondes
 
 ### Requirement: OBS-05 — Délai d'un refus de quota annoncé
 Le service SHALL porter dans une réponse 429 `QUOTA_EXHAUSTED` l'en-tête `Retry-After`, égal au nombre de secondes qui restent avant la fin de l'heure ouverte de l'application, et SHALL NOT le porter dans une réponse `BUSY`.

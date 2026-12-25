@@ -34,7 +34,7 @@ Exigences : `openspec/changes/mesures-et-disponibilite/specs/service-observabili
 | Bloc | Paquet | Responsabilité | Change |
 | --- | --- | --- | --- |
 | `RequestMetrics` | `application` | Compteurs par application, opération et issue ; durées cumulées par application et opération | Nouveau |
-| `Admission` | `application` | Place tenue par une demande admise : mesure son attente et son temps de moteur, et les cumule quand elle se ferme, quelle que soit l'issue | Nouveau |
+| `Admission` | `application` | Place tenue par une demande admise : mesure son attente et son temps de moteur, et les cumule quand elle se ferme, quelle que soit l'issue. Une attente finie sans place n'en crée pas | Nouveau |
 | `RequestIntake` | `rest` | Écrit la ligne de journal et le compteur d'une demande dans la même méthode, pour les refus, les succès et les fins de flux | Modifié |
 | `MetricsResource` | `rest` | Route des mesures, droit `metrics` | Nouveau |
 | `ClientQuota`, `GatewayFailure` | `domain` | Le refus de quota porte les secondes qui restent | Étendu |
@@ -95,7 +95,7 @@ C4Component
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
-Le comptage se fait à l'endroit où l'issue est journalisée : aucune opération n'a de second point de sortie à tenir. Une demande que le serveur refuse avant `RequestIntake` (type de média, corps annoncé trop grand, corps trop lent) n'a ni ligne de journal ni compteur.
+Le comptage se fait à l'endroit où l'issue est journalisée : aucune opération n'a de second point de sortie à tenir. Une demande que le serveur refuse avant `RequestIntake` (415 pour le type de média, 413 pour la longueur annoncée, corps trop lent) n'a ni ligne de journal ni compteur, et une erreur imprévue (500) non plus : OBS-01 porte sur les demandes que la réception traite.
 
 ### Quand une demande est-elle comptée, et que dit un refus de quota ?
 
@@ -212,7 +212,7 @@ flowchart TD
     issue -->|200| ok["Issue OK"]
     issue -->|Refus ou panne| code["Issue : code d'erreur rendu"]
     issue -->|Client parti| abandon["Issue d'abandon"]
-    ok --> admise{"Admise par la file ?"}
+    ok --> admise{"Place obtenue ?"}
     code --> admise
     abandon --> admise
     admise -->|Oui| durees["Cumule attente et moteur"]
@@ -220,7 +220,7 @@ flowchart TD
     durees --> fin
 ```
 
-Les durées ne se cumulent que pour une demande admise : un refus antérieur n'a ni attente ni moteur.
+Les durées ne se cumulent que pour une demande qui a obtenu une place : l'attente d'un `BUSY`, d'un `TIMEOUT` ou d'un départ en file n'y entre pas.
 
 ### Qui lit quoi ?
 
@@ -250,10 +250,12 @@ Une application ne lit jamais les compteurs d'une autre : seul le droit `metrics
 - **D1 — Compteurs écrits sans dépendance nouvelle.** Cherché : `quarkus-micrometer` et `quarkus-micrometer-registry-prometheus`, absents du `pom.xml` (Quarkus 3.40.2.1) ; le JDK offre `LongAdder` et `ConcurrentHashMap`. Le besoin est une vingtaine de compteurs lus à la main ou par le banc. Écarté pour l'instant : Micrometer, qui ajoute une dépendance et un format à exploiter ; l'ajout serait l'arbitrage du propriétaire, par ADR.
 - **D2 — Un droit `metrics` plutôt qu'une route ouverte.** Sous Compose, le réseau `clients` atteint le port de la passerelle : une route ouverte montrerait à une application l'usage de ses voisines, contre ARCH-008 (accepté).
 - **D3 — `Retry-After` pour le quota seulement.** La fin de l'heure est connue à la seconde. La durée d'une saturation ne l'est pas : annoncer un nombre pour `BUSY` serait une valeur sans source.
-- **D4 — Le statut de `/health/ready` ne change pas.** Il reste celui du résumé : les sondes du Compose et la recette en dépendent. Le corps s'ajoute.
+- **D4 — Le statut de `/health/ready` ne change pas.** Il reste celui du résumé : le banc et la recette en dépendent. Le contrôle de santé du Compose lit `/health/live`, pas cette route. Le corps s'ajoute.
 - **D7 — Une issue par application et opération, sans l'usage.** Réponse à la première question ouverte. L'usage figure déjà au journal ; le compter multiplierait les clés et publierait des noms d'usage. À rouvrir si R-07 demande la charge d'un usage.
 - **D8 — Une somme et un nombre, sans histogramme.** Réponse à la seconde question ouverte. La moyenne suffit au relevé de charge ; aucune source ne donne de bornes de classes. Le banc et le journal donnent les centiles.
-- **D9 — État des vecteurs lu dans le moteur.** `vectors` est prêt si la politique existe et si le moteur tient son modèle, lu par `/api/tags` sans calcul. Un moteur injoignable n'est interrogé qu'une fois, pour borner la durée de la sonde.
+- **D9 — État des vecteurs lu dans le moteur.** `vectors` est prêt si la politique existe et si le moteur tient son modèle, lu par `/api/tags` sans calcul. Un moteur injoignable n'est interrogé qu'une fois.
+- **D11 — Un relevé du moteur à la fois, borné à 3 s.** Les sondes simultanées partagent le relevé en cours ; il n'est pas conservé, donc aucun état périmé. Le cloud désactivé se vérifie une fois par relevé, et les questions suivantes se partagent le temps restant. Écarté : un cache daté, qui rendrait un état périmé. Conséquence : un moteur qui met plus de 3 s à décrire son état rend la sonde 503.
+- **D12 — Alias `unknown` réservé.** Une application de ce nom se confondrait avec les jetons inconnus : elle arrête le démarrage.
 - **D10 — Lecture des mesures comptée.** Elle passe par `RequestIntake` comme toute demande, sous l'opération `metrics` ; elle apparaît à la lecture suivante.
 - **D6 — État de la génération limité au moteur.** `/health/ready` ne demande pas de jeton : elle ne peut nommer ni application ni usage. Pour la génération, elle dit si des usages sont déclarés et si le moteur est joignable, cloud désactivé ; le modèle d'un usage ne se charge qu'à sa première demande (R-16).
 - **D5 — Une issue d'abandon distincte.** Un client parti n'est ni un succès ni une échéance ; le compter ailleurs fausserait le taux d'erreur.
