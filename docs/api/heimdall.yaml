@@ -420,12 +420,14 @@ paths:
         ni identifiant de demande, ni nom d'usage n'y figure. La lecture ne prend ni place ni part de quota et n'appelle
         pas le moteur ; elle est elle-même comptée, sous l'opération metrics, à partir de la lecture suivante. Une
         demande que le serveur refuse avant de lire son jeton n'a ni ligne de journal ni compteur : type de média
-        inattendu, corps de plus de 262144 octets, corps reçu trop lentement.
+        inattendu, corps de plus de 262144 octets, corps reçu trop lentement. Une erreur imprévue (500) non plus.
       security:
         - clientToken: []
       responses:
         '200':
-          description: Compteurs à l'instant de la lecture, triés par application, opération et issue
+          description: >-
+            Compteurs triés par application, opération et issue, lus l'un après l'autre pendant que des demandes se
+            terminent : admitted peut devancer requests de quelques demandes.
           content:
             application/json:
               schema:
@@ -474,7 +476,8 @@ paths:
       operationId: ready
       description: >-
         Le statut porte sur le résumé seul : une sonde peut ne lire que lui. Le corps donne l'état de chaque opération,
-        sans jeton, sans nommer ni application, ni usage, ni modèle, et sans déclencher d'inférence (OBS-04).
+        sans jeton, sans nommer ni application, ni usage, ni modèle, et sans déclencher d'inférence (OBS-04). Le relevé du
+        moteur dure 3 s au plus ; une opération qu'il n'a pas décrite à temps est unavailable.
       responses:
         '200':
           description: Modèle approuvé chargé et échauffé, dans un moteur dont le cloud est désactivé
@@ -746,8 +749,9 @@ components:
             $ref: '#/components/schemas/RequestCount'
         admitted:
           description: >-
-            Demandes admises par la file, quelle que soit leur issue, avec la somme de leurs durées. Le quotient par
-            count donne une moyenne.
+            Demandes qui ont obtenu une place, quelle que soit ensuite leur issue, avec la somme de leurs durées. Une
+            demande partie de la file sans place, refusée, expirée ou abandonnée, n'y figure pas, son attente non plus :
+            le quotient de queuedMs par count exclut ces attentes, les plus longues.
           type: array
           items:
             $ref: '#/components/schemas/AdmittedLoad'
@@ -790,7 +794,7 @@ components:
           type: integer
           minimum: 1
         queuedMs:
-          description: Somme des attentes en file, en millisecondes.
+          description: Somme des attentes qui ont mené à une place, en millisecondes.
           type: integer
           minimum: 0
         engineMs:
