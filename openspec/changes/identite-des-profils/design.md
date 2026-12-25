@@ -213,7 +213,7 @@ Une route vers un modèle de base ne passe par aucun de ces contrôles : elle n'
 
 ## Decisions
 
-- **D1 — Trois champs de plus, par un ADR qui étend ARCH-006.** ARCH-006 (accepté) énumère les champs lus « et eux seuls ». Écarté : les lire sans le dire. L'ADR est à rédiger au statut proposé (tâche 1.1).
+- **D1 — Trois champs de plus, par un ADR qui étend ARCH-006.** ARCH-006 (accepté) énumère les champs lus « et eux seuls ». Écarté : les lire sans le dire. ARCH-011 (accepté) porte cette extension.
 - **D2 — Condensé comparé par préfixe déclaré.** Le manifeste d'Alfred ne déclare que douze caractères. La passerelle exige que le condensé lu commence par la valeur déclarée, `runtime.full_digest` d'abord, `runtime.digest_prefix` à défaut. Écarté : exiger le condensé complet, ce qui refuserait le seul profil qualifié ; le changement `contrat-de-service` de Watchtower propose de le rendre obligatoire.
 - **D3 — Statuts admis réglés par le serveur.** L'exploitant décide s'il sert un profil `experimental`. Écarté : une liste fixe dans le code, qui ne servirait aucun profil existant si elle se réduisait à `stable`.
 - **D4 — Copie du jeu de contrat, avec son commit d'origine.** Écarté : lire le dépôt de Watchtower pendant le build, qui est privé et hors du poste de CI. La copie vit sous `prototypes/quarkus-gateway/src/test/resources/contract/` avec un fichier qui nomme le commit.

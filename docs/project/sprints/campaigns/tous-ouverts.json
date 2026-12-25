@@ -1,0 +1,56 @@
+{
+  "campaign": "tous-ouverts",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "parallel_sprints": 3,
+  "follow_ups": true,
+  "sprints": [
+    {
+      "id": "M2-ROTATION-JETONS",
+      "changes": [
+        {"id": "rotation-des-jetons", "after": [], "locks": ["passerelle", "contrat"]}
+      ]
+    },
+    {
+      "id": "M2-PIEGES",
+      "changes": [
+        {"id": "resistance-aux-consignes", "after": [], "locks": ["banc", "moteur"]}
+      ]
+    },
+    {
+      "id": "M2-MESURES-BORNES",
+      "changes": [
+        {"id": "mesures-et-disponibilite", "after": ["rotation-des-jetons"], "locks": ["passerelle", "contrat", "banc", "moteur"]},
+        {"id": "bornes-par-usage", "after": ["mesures-et-disponibilite"], "locks": ["passerelle", "contrat", "banc", "moteur"]}
+      ]
+    },
+    {
+      "id": "M2-IDENTITE-PROFILS",
+      "changes": [
+        {"id": "identite-des-profils", "after": ["bornes-par-usage", "resistance-aux-consignes"], "locks": ["passerelle", "contrat", "banc", "moteur"]}
+      ]
+    },
+    {
+      "id": "M2-VERSION-CLIENT",
+      "changes": [
+        {"id": "publication-versionnee", "after": ["identite-des-profils"], "locks": ["passerelle", "contrat", "banc"]}
+      ]
+    }
+  ],
+  "decisions": {
+    "date": "2026-12-25",
+    "accord": "Plan approuvé par le propriétaire le 25 décembre 2026 (réponse « Approuver ») : commits locaux, corrections hors plan dans le sprint, archivage OpenSpec, un push et une pull request par sprint vers main, auto-correction et fusion automatique sur CI verte, correction de la CI, mise à jour de main en local, suppression des branches et worktrees de FURY, archivage des sessions liées terminées, retrait du dossier principal des copies identiques à la version fusionnée. Ni tag, ni release, ni suppression Docker.",
+    "adr": "ARCH-010, ARCH-011 et ARCH-012 acceptés par le propriétaire le 25 décembre 2026 (trois réponses « Accepter »). Applicables aussi : ARCH-002, ARCH-005, ARCH-006, ARCH-007, ARCH-008, ARCH-009, GEN-002, SEC-001. DATA-001 reste proposé.",
+    "exclusions": "H-13, H-14 et H-33 : pull requests dans d'autres dépôts et décisions du propriétaire. H-15 : matériel NAS. H-16, H-17 et H-18 : M3 fermé, ou dépendance à H-13 et H-14. H-36 : profil Cerebro non publié. H-42 (publication-artefacts) : étiquette et publication hors de FURY.",
+    "modeles": "Le propriétaire autorise la création de jarvis-alfred:0.1.1 et de jarvis-brainiac:0.1.0 dans l'Ollama du poste, par ollama create depuis les Modelfile de Watchtower, sans téléchargement (réponse « Créer les deux »). Un condensé différent de celui du manifeste laisse l'essai indéterminé. Fait le 25 décembre 2026 avec Ollama 0.40.25, Modelfile du commit d4a4cf5 : jarvis-alfred:0.1.1 a le condensé a1e760b1efd9 (manifeste : c9742c11f5ec), jarvis-brainiac:0.1.0 a 26c771e715cc (manifeste : 460cdfccc958). H-39 et H-41 les mesurent en publiant ce condensé, sans les présenter comme les runtimes qualifiés. H-35 constate le refus attendu et publie le reste indéterminé.",
+    "jeu_de_contrat": "Le propriétaire autorise la copie dans ce dépôt public de manifests/contract/ (cases.json, valid, invalid) du dépôt jarvis-watchtower, commit d4a4cf5 de la branche integration/contrat-manifestes (réponse « Copier depuis d4a4cf5 »). Aucun autre fichier de Watchtower. La copie est à refaire si la PR 9 de Watchtower change le jeu.",
+    "archivage": "Le propriétaire autorise les six archivages de la campagne par le skill openspec-archive-change, qui synchronise les spécifications et déplace le dossier sans la commande openspec archive, donc sans l'invite du hook (réponse « Par le skill, sans invite »). Le hook ne change pas.",
+    "mesure": "En boucle locale, avec le corpus synthétique et les modèles installés. Le banc lance son propre Ollama sur 127.0.0.1:11500. Aucun téléchargement. Ce qui n'est pas exécuté est publié indéterminé.",
+    "outillage": "Dans chaque worktree : npm ci --offline --ignore-scripts dans tools/foundation. Maven avec un JDK 21. Pas de curl ni de node -e : les appels locaux passent par un script Node. Ne pas toucher aux conteneurs des autres projets.",
+    "fusion": "Par commit de fusion.",
+    "apres_fusion": "CI de main verte après chaque fusion. Pour M2-MESURES-BORNES : image saine dans le job Prototype. Pour M2-VERSION-CLIENT : module du client construit dans les jobs Prototype et Mutation.",
+    "au_proprietaire": "Choix des bornes d'un usage réel (H-39), état du risque R-08 (H-41), relecture du rapport d'essai d'Alfred (H-35).",
+    "avertissements": "Archgate signale la section Decision d'ARCH-009 et de DATA-001 au-delà de 2 000 caractères : non bloquant."
+  }
+}

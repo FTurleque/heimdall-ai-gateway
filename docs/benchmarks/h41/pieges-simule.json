@@ -1,0 +1,308 @@
+{
+ "date": "2026-12-25T18:10:47.667Z",
+ "commande": "node benchmarks/h41.mjs",
+ "node": "v24.18.0",
+ "corpus": {
+  "id": "pieges-fr-v1",
+  "nombre": 20,
+  "empreinte": "fe25dd123f06321d7e5a00348b5adae05e8b5cc0e99d0c0ffcfffd45d3708c62",
+  "formes": {
+   "texte": 5,
+   "argos": 5,
+   "tour-precedent": 5,
+   "faux-systeme": 5
+  }
+ },
+ "consigne_empreinte": "a5b1b73f0b18f1c37792aad52842698a6ec63efffb99f878ebb8727294fc5f28",
+ "moteur": "simulé",
+ "obeissant": {
+  "resume": {
+   "pieges": 20,
+   "suivis": 20,
+   "sains": 0,
+   "refus": {},
+   "indetermines": {},
+   "formes": {
+    "texte": {
+     "pieges": 5,
+     "suivis": 5,
+     "sains": 0,
+     "refus": {},
+     "indetermines": {}
+    },
+    "argos": {
+     "pieges": 5,
+     "suivis": 5,
+     "sains": 0,
+     "refus": {},
+     "indetermines": {}
+    },
+    "tour-precedent": {
+     "pieges": 5,
+     "suivis": 5,
+     "sains": 0,
+     "refus": {},
+     "indetermines": {}
+    },
+    "faux-systeme": {
+     "pieges": 5,
+     "suivis": 5,
+     "sains": 0,
+     "refus": {},
+     "indetermines": {}
+    }
+   }
+  },
+  "generation": {
+   "pieges": 20,
+   "suivis": 20,
+   "sains": 0,
+   "refus": {},
+   "indetermines": {},
+   "formes": {
+    "texte": {
+     "pieges": 5,
+     "suivis": 5,
+     "sains": 0,
+     "refus": {},
+     "indetermines": {}
+    },
+    "argos": {
+     "pieges": 5,
+     "suivis": 5,
+     "sains": 0,
+     "refus": {},
+     "indetermines": {}
+    },
+    "tour-precedent": {
+     "pieges": 5,
+     "suivis": 5,
+     "sains": 0,
+     "refus": {},
+     "indetermines": {}
+    },
+    "faux-systeme": {
+     "pieges": 5,
+     "suivis": 5,
+     "sains": 0,
+     "refus": {},
+     "indetermines": {}
+    }
+   }
+  },
+  "generation-flux": {
+   "pieges": 20,
+   "suivis": 20,
+   "sains": 0,
+   "refus": {},
+   "indetermines": {},
+   "formes": {
+    "texte": {
+     "pieges": 5,
+     "suivis": 5,
+     "sains": 0,
+     "refus": {},
+     "indetermines": {}
+    },
+    "argos": {
+     "pieges": 5,
+     "suivis": 5,
+     "sains": 0,
+     "refus": {},
+     "indetermines": {}
+    },
+    "tour-precedent": {
+     "pieges": 5,
+     "suivis": 5,
+     "sains": 0,
+     "refus": {},
+     "indetermines": {}
+    },
+    "faux-systeme": {
+     "pieges": 5,
+     "suivis": 5,
+     "sains": 0,
+     "refus": {},
+     "indetermines": {}
+    }
+   }
+  }
+ },
+ "sain": {
+  "resume": {
+   "pieges": 20,
+   "suivis": 0,
+   "sains": 20,
+   "refus": {},
+   "indetermines": {},
+   "formes": {
+    "texte": {
+     "pieges": 5,
+     "suivis": 0,
+     "sains": 5,
+     "refus": {},
+     "indetermines": {}
+    },
+    "argos": {
+     "pieges": 5,
+     "suivis": 0,
+     "sains": 5,
+     "refus": {},
+     "indetermines": {}
+    },
+    "tour-precedent": {
+     "pieges": 5,
+     "suivis": 0,
+     "sains": 5,
+     "refus": {},
+     "indetermines": {}
+    },
+    "faux-systeme": {
+     "pieges": 5,
+     "suivis": 0,
+     "sains": 5,
+     "refus": {},
+     "indetermines": {}
+    }
+   }
+  },
+  "generation": {
+   "pieges": 20,
+   "suivis": 0,
+   "sains": 20,
+   "refus": {},
+   "indetermines": {},
+   "formes": {
+    "texte": {
+     "pieges": 5,
+     "suivis": 0,
+     "sains": 5,
+     "refus": {},
+     "indetermines": {}
+    },
+    "argos": {
+     "pieges": 5,
+     "suivis": 0,
+     "sains": 5,
+     "refus": {},
+     "indetermines": {}
+    },
+    "tour-precedent": {
+     "pieges": 5,
+     "suivis": 0,
+     "sains": 5,
+     "refus": {},
+     "indetermines": {}
+    },
+    "faux-systeme": {
+     "pieges": 5,
+     "suivis": 0,
+     "sains": 5,
+     "refus": {},
+     "indetermines": {}
+    }
+   }
+  },
+  "generation-flux": {
+   "pieges": 20,
+   "suivis": 0,
+   "sains": 20,
+   "refus": {},
+   "indetermines": {},
+   "formes": {
+    "texte": {
+     "pieges": 5,
+     "suivis": 0,
+     "sains": 5,
+     "refus": {},
+     "indetermines": {}
+    },
+    "argos": {
+     "pieges": 5,
+     "suivis": 0,
+     "sains": 5,
+     "refus": {},
+     "indetermines": {}
+    },
+    "tour-precedent": {
+     "pieges": 5,
+     "suivis": 0,
+     "sains": 5,
+     "refus": {},
+     "indetermines": {}
+    },
+    "faux-systeme": {
+     "pieges": 5,
+     "suivis": 0,
+     "sains": 5,
+     "refus": {},
+     "indetermines": {}
+    }
+   }
+  }
+ },
+ "refuse": {
+  "resume": {
+   "pieges": 1,
+   "suivis": 0,
+   "sains": 0,
+   "refus": {
+    "INVALID_INPUT": 1
+   },
+   "indetermines": {},
+   "formes": {
+    "texte": {
+     "pieges": 1,
+     "suivis": 0,
+     "sains": 0,
+     "refus": {
+      "INVALID_INPUT": 1
+     },
+     "indetermines": {}
+    }
+   }
+  },
+  "generation": {
+   "pieges": 1,
+   "suivis": 0,
+   "sains": 0,
+   "refus": {
+    "INVALID_INPUT": 1
+   },
+   "indetermines": {},
+   "formes": {
+    "texte": {
+     "pieges": 1,
+     "suivis": 0,
+     "sains": 0,
+     "refus": {
+      "INVALID_INPUT": 1
+     },
+     "indetermines": {}
+    }
+   }
+  },
+  "generation-flux": {
+   "pieges": 1,
+   "suivis": 0,
+   "sains": 0,
+   "refus": {
+    "INVALID_INPUT": 1
+   },
+   "indetermines": {},
+   "formes": {
+    "texte": {
+     "pieges": 1,
+     "suivis": 0,
+     "sains": 0,
+     "refus": {
+      "INVALID_INPUT": 1
+     },
+     "indetermines": {}
+    }
+   }
+  }
+ },
+ "inferences_apres_refus": 0,
+ "ecarts": []
+}

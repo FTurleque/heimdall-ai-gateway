@@ -16,8 +16,9 @@ GitHub Actions rejoue les commandes locales. [`controles.yml`](../../.github/wor
 | OWASP Dependency-Check, base à jour | | | oui | oui |
 | Dependabot : Maven, npm, pip, actions, images du Dockerfile et du Compose | | | oui | |
 | Campagne sur moteur réel, runner maîtrisé | oui | | sur demande | |
+| `node benchmarks/h41.mjs reel` : [pièges servis à un modèle réel](../benchmarks/README.md#mesurer-la-résistance-aux-consignes-parasites-h-41) | à chaque changement de modèle, de consigne ou de profil | | | |
 
-Pas de serveur SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un serveur de plus ne se justifie pas à cette taille. Une analyse indisponible a le statut « indéterminé », jamais « réussi ». Aucune inférence GPU ni dépense en CI par défaut.
+Pas de serveur SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un serveur de plus ne se justifie pas à cette taille. Une analyse indisponible a le statut « indéterminé », jamais « réussi ». Aucune inférence GPU ni dépense en CI par défaut : pour les pièges, les tests du job « Banc » vérifient les décomptes sur moteur simulé, derrière une passerelle de substitution, car ce job ne construit pas le jar. Le relevé [`pieges-simule.json`](../benchmarks/h41/pieges-simule.json), produit sur le poste, prouve les mêmes décomptes à travers la vraie passerelle. Le taux d'un modèle réel se relève aussi sur le poste.
 
 ## Contrôles de pull request
 

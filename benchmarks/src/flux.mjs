@@ -9,10 +9,10 @@ export const NO_FINAL_EVENT = 'SANS_ISSUE';
 /** Outcome of a stream its client left on purpose. */
 export const LEFT = 'PARTI';
 
-const EVENT_STREAM = 'text/event-stream';
+export const EVENT_STREAM = 'text/event-stream';
 
 /** Events of a `text/event-stream` body, as they arrive: the name and the JSON data of each. */
-async function* eventsOf(body) {
+export async function* eventsOf(body) {
   const decoder = new TextDecoder();
   let pending = '';
   for await (const chunk of body) {

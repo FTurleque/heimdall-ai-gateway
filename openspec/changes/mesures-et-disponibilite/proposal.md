@@ -10,7 +10,7 @@
 
 [Existant vérifié] Les valeurs de partage d'ARCH-008 (accepté), une file de 4 et un quota de 600 par heure, sont provisoires et attendent un relevé de charge (R-07). `qualification-minos`, `qualification-jarvis` et `moteur-unique` doivent relever cette charge, celle de trois applications sur un seul moteur ; sans mesure dans la passerelle, ils la relèvent à la main dans les journaux.
 
-[Décision] ARCH-009 (accepté) ouvre H-13, H-14, H-32, H-33 et H-34 ; il n'ouvre pas ce changement, qui attend un ADR accepté.
+[Décision] ARCH-010 (accepté) ouvre ce changement.
 
 ## What Changes
 
@@ -44,7 +44,7 @@ Aucune : « Disponibilité » de `local-summary` garde son sens, le statut de `/
 - **Application et opérations** : ARGOS, pour le délai d'un refus de quota ; MINOS et JARVIS, pour leur relevé de charge (H-13, H-14) ; les trois, pour la qualification commune de H-33. Les compteurs et l'en-tête valent pour les trois opérations, sans écart
 - **Effets coûteux à inverser** : contrat HTTP (route, droit, en-tête et corps de `/health/ready` ajoutés)
 - **Contrats et clients** : `docs/api/heimdall.yaml` ; un client qui ignore l'en-tête et le corps ajoutés n'est pas touché
-- **ADR** : ARCH-002, ARCH-008 et ARCH-009 (acceptés) sont respectés : une application ne lit rien d'une autre, usages compris. Aucun nouvel ADR si les compteurs sont écrits sans dépendance nouvelle ; une bibliothèque de mesures en exigerait un
+- **ADR** : ARCH-010 (accepté) ouvre ce travail et retient des compteurs sans bibliothèque de mesures. ARCH-002, ARCH-008 et ARCH-009 (acceptés) sont respectés : une application ne lit rien d'une autre, usages compris
 - **Dépendances et licences** : aucune dans la proposition
 - **Tâches du backlog** : H-37. Sert H-13, H-14 et H-33
 - **Documentation durable** : `docs/architecture/arc42/08-concepts-transverses.md`, `docs/architecture/diagrams/service-observability.md`, `docs/etude/exploitation.md`, `docs/etude/integration.md`
