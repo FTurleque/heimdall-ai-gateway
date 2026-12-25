@@ -8,6 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.OutputSchema;
 import java.math.BigInteger;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -57,6 +60,32 @@ class OutputSchemaTest {
         refused(Map.of("type", "object", "additionalProperties", TEXT));
         refused(Map.of("type", "object", "required", "a"));
         refused(Map.of("type", "object", "required", List.of("absent")));
+    }
+
+    @Test
+    void refusesARequiredNameThatIsNotAString() {
+        for (Object name : Arrays.asList(null, 1, true, List.of("a"), Map.of("a", "b"))) {
+            List<Object> required = Arrays.asList("a", name);
+            refused(Map.of("type", "object", "required", Collections.singletonList(name)));
+            refused(Map.of("type", "object", "properties", Map.of("a", TEXT), "required", required));
+            refused(Map.of("type", "object", "properties", new HashMap<>(Map.of("a", TEXT)), "required", required));
+            refused(object(Map.of("b", Map.of("type", "object", "required", Collections.singletonList(name)))));
+        }
+    }
+
+    @Test
+    void refusesAKeywordWithoutAValue() {
+        for (String keyword : List.of("type", "properties", "required", "items", "additionalProperties", "format")) {
+            Map<String, Object> schema = new HashMap<>(Map.of("type", "object"));
+            schema.put(keyword, null);
+            refused(schema);
+            Map<String, Object> nested = new HashMap<>(Map.of("type", "array"));
+            nested.put(keyword, null);
+            refused(object(Map.of("a", nested)));
+        }
+        Map<String, Object> unnamed = new HashMap<>(Map.of("type", "object"));
+        unnamed.put(null, TEXT);
+        refused(unnamed);
     }
 
     @Test

@@ -116,6 +116,10 @@ class GenerationContractTest {
             deep = "{\"type\":\"object\",\"properties\":{\"a\":" + deep + "}}";
         }
         for (String schema : List.of("null", "1", "[]", "{}", deep, "{\"type\":\"object\",\"properties\":{\"a\":{\"$ref\":\"#/x\"}}}",
+                "{\"type\":\"object\",\"required\":[null]}", "{\"type\":\"object\",\"required\":[1]}",
+                "{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"string\"}},\"required\":[\"a\",null]}",
+                "{\"type\":\"object\",\"properties\":null}", "{\"type\":\"object\",\"additionalProperties\":null}",
+                "{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"array\",\"items\":null}}}",
                 "{\"$ref\":\"http://example.invalid/s.json\"}",
                 "{\"type\":\"object\",\"properties\":{\"" + "a".repeat(4_096) + "\":{\"type\":\"string\"}}}")) {
             refused(post(ATLAS, raw("fiche", "\"a\"", "\"b\"", schema)), 400, "INVALID_INPUT");

@@ -42,7 +42,7 @@ public record OutputSchema(Map<?, ?> definition) {
     private static void check(Object node, int depth) {
         require(depth <= MAX_DEPTH && node instanceof Map<?, ?>);
         Map<?, ?> schema = (Map<?, ?>) node;
-        require(KEYWORDS.containsAll(schema.keySet()));
+        require(schema.keySet().stream().allMatch(keyword -> keyword instanceof String && KEYWORDS.contains(keyword)));
         require(schema.get("type") instanceof String type && TYPES.contains(type));
         boolean object = "object".equals(schema.get("type"));
         require(object || !schema.containsKey("properties") && !schema.containsKey("required")
@@ -54,7 +54,8 @@ public record OutputSchema(Map<?, ?> definition) {
         require(properties instanceof Map<?, ?>);
         ((Map<?, ?>) properties).values().forEach(property -> check(property, depth + 1));
         Object required = schema.containsKey("required") ? schema.get("required") : List.of();
-        require(required instanceof List<?> names && names.stream().allMatch(((Map<?, ?>) properties)::containsKey));
+        require(required instanceof List<?> names
+                && names.stream().allMatch(name -> name instanceof String && ((Map<?, ?>) properties).containsKey(name)));
         if (schema.containsKey("items")) {
             check(schema.get("items"), depth + 1);
         }
