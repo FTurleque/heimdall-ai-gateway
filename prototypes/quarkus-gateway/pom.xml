@@ -220,6 +220,7 @@
                 <param>io.heimdall.gateway.ModelKeeperTest</param>
                 <param>io.heimdall.gateway.PromptStrategyTest</param>
                 <param>io.heimdall.gateway.ManifestReaderTest</param>
+                <param>io.heimdall.gateway.ProfileIdentityTest</param>
                 <param>io.heimdall.gateway.EmbedUseCaseTest</param>
                 <param>io.heimdall.gateway.VectorBatchTest</param>
                 <param>io.heimdall.gateway.VectorSignatureTest</param>

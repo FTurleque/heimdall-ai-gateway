@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -259,6 +260,82 @@ class GenerationContractTest {
             System.clearProperty("fake-engine.show.modele-borealis");
         }
         assertEquals(0, FakeEngine.calls());
+    }
+
+    @Test
+    void PID_02_S1_PID_03_S1_servesTheQualifiedRuntimeOnTheOldestEngineItAccepts() {
+        FakeEngine.set("version", "0.31.2");
+        post(BOREALIS, body("integre", null, TEXT)).statusCode(200);
+        assertEquals(1, FakeEngine.calls());
+    }
+
+    @Test
+    void PID_02_S2_refusesAnotherRuntimeOfTheSameNameWithoutInferenceThenServesTheRestoredOne() {
+        try (LogCapture log = new LogCapture("io.heimdall.gateway.ollama.RuntimeCheck")) {
+            FakeEngine.set("runtime.digest", FakeEngine.OTHER_DIGEST);
+            for (int i = 0; i < 2; i++) {
+                refused(post(BOREALIS, body("integre", null, TEXT)), 503, "UNAVAILABLE").body("$", aMapWithSize(2))
+                        .header("Heimdall-Profile", nullValue());
+            }
+            assertEquals(0, FakeEngine.calls());
+            assertEquals(0, gate.active());
+            FakeEngine.set("runtime.digest", FakeEngine.DIGEST);
+            post(BOREALIS, body("integre", null, TEXT)).statusCode(200);
+            assertEquals(List.of("profile runtime refused: profile=essai-generation version=0.1.0 cause=ANOTHER_DIGEST",
+                    "profile runtime accepted again: profile=essai-generation version=0.1.0"), log.lines());
+        }
+    }
+
+    @Test
+    void PID_02_refusesAnUnreadableDigestAndARuntimeTheEngineDoesNotList() {
+        for (String digest : List.of("", "0a109f422b47", "illisible")) {
+            FakeEngine.set("runtime.digest", digest);
+            refused(post(BOREALIS, body("integre", null, TEXT)), 503, "UNAVAILABLE");
+        }
+        assertEquals(0, FakeEngine.calls());
+    }
+
+    @Test
+    void PID_03_S2_refusesAnOlderOrUnreadableEngineWithoutInference() {
+        for (String version : List.of("0.31.1", "0.9.0", "0.31.2-rc1", "", "illisible")) {
+            FakeEngine.set("version", version);
+            refused(post(BOREALIS, body("integre", null, TEXT)), 503, "UNAVAILABLE");
+        }
+        assertEquals(0, FakeEngine.calls());
+    }
+
+    /** A base model has no manifest: neither its digest nor the engine version is read. */
+    @Test
+    void PID_02_comparesNothingForABaseModel() {
+        FakeEngine.set("version", "0.0.1");
+        post(ATLAS, body("fiche", INSTRUCTION, TEXT)).statusCode(200);
+        assertEquals("0", FakeEngine.get("tags.calls"));
+        assertEquals("0", FakeEngine.get("version.calls"));
+    }
+
+    @Test
+    void PID_05_S1_namesTheProfileInTheAnswerAndInTheLog() {
+        List<String> lines = PromptStrategyContractTest.capture(() -> post(BOREALIS, body("integre", null, TEXT)).statusCode(200)
+                .header("Heimdall-Profile", equalTo("essai-generation@0.1.0")).body("$", aMapWithSize(2)));
+        assertEquals(1, lines.stream().filter(line -> line.matches("generation client=borealis token=current usage=integre "
+                + "profile=essai-generation version=0\\.1\\.0 outcome=OK queued_ms=\\d+ engine_ms=\\d+")).count(), lines.toString());
+        String log = String.join("\n", lines);
+        for (String hidden : List.of(FakeEngine.EMBEDDED_MODEL, "0a109f422b47", "Instruction synthétique")) {
+            assertFalse(log.contains(hidden), hidden);
+        }
+    }
+
+    @Test
+    void PID_05_S2_S3_namesNoProfileForABaseModelNorOnARefusal() {
+        post(ATLAS, body("fiche", INSTRUCTION, TEXT)).statusCode(200).header("Heimdall-Profile", nullValue());
+        refused(post(BOREALIS, body("integre", INSTRUCTION, TEXT)), 400, "INVALID_INPUT").header("Heimdall-Profile", nullValue());
+        refused(post("wrong", body("integre", null, TEXT)), 401, "UNAUTHENTICATED").header("Heimdall-Profile", nullValue());
+        refused(post(ATLAS, body("integre", null, TEXT)), 403, "FORBIDDEN").header("Heimdall-Profile", nullValue());
+        refused(post(BOREALIS, body("integre", null, "a".repeat(4_000))), 422, "CONTEXT_LIMIT").header("Heimdall-Profile", nullValue());
+        FakeEngine.set("answer", "{}");
+        refused(post(BOREALIS, body("integre", null, TEXT)), 502, "BAD_RESPONSE").header("Heimdall-Profile", nullValue());
+        FakeEngine.set("status", "500");
+        refused(post(BOREALIS, body("integre", null, TEXT)), 503, "UNAVAILABLE").header("Heimdall-Profile", nullValue());
     }
 
     @Test

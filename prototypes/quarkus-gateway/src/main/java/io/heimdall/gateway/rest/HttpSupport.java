@@ -77,6 +77,9 @@ final class HttpSupport {
         }
     }
 
+    /** Header of a 200 a published profile served, {@code id@version} (PID-05). */
+    static final String PROFILE_HEADER = "Heimdall-Profile";
+
     /** Value of the {@code Server-Timing} header for the two phases of a request. */
     static String serverTiming(Duration queued, Duration engine) {
         return "queue;dur=" + millis(queued) + ", engine;dur=" + millis(engine);

@@ -29,8 +29,12 @@ final class SseClient {
     record Event(String name, JsonNode data) {
     }
 
-    /** Whole answer to a request for events: the events of a stream, or the body of an ordinary answer. */
-    record Reply(int status, String contentType, String body) {
+    /**
+     * Whole answer to a request for events: the events of a stream, or the body of an ordinary answer.
+     *
+     * @param profile {@code Heimdall-Profile} header, empty without it
+     */
+    record Reply(int status, String contentType, String profile, String body) {
 
         List<Event> events() {
             List<Event> events = new ArrayList<>();
@@ -90,7 +94,8 @@ final class SseClient {
     static Reply post(URI endpoint, String token, String body) {
         try (HttpClient client = client()) {
             HttpResponse<String> response = await(client, request(endpoint, token, body), HttpResponse.BodyHandlers.ofString());
-            return new Reply(response.statusCode(), response.headers().firstValue("Content-Type").orElse(""), response.body());
+            return new Reply(response.statusCode(), response.headers().firstValue("Content-Type").orElse(""),
+                    response.headers().firstValue("Heimdall-Profile").orElse(""), response.body());
         }
     }
 

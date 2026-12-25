@@ -28,7 +28,7 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
     static final String LOADED = "{\"models\":[{\"name\":\"other\"},{\"name\":\"approved-model\"}]}";
     static final String CLOUD_DISABLED = "{\"cloud\":{\"disabled\":true,\"source\":\"env\"}}";
 
-    static final String DIGEST = "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f";
+    static final String DIGEST = TestProfiles.DIGEST;
     static final String OTHER_DIGEST = "790764642607e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f";
     static final String EMBED_MODEL = "approved-embed:latest";
     /** Model of a generation route whose runtime carries its own instruction. */
@@ -78,6 +78,9 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         set("tags.digest", DIGEST);
         set("tags.model", EMBED_MODEL);
         set("tags.calls", "0");
+        // Runtimes of the synthetic profiles: digest the engine lists for both of them.
+        set("runtime.digest", DIGEST);
+        set("version.calls", "0");
         set("version", "0.32.0");
         set("version.status", "200");
         set("version.answer", "");
@@ -157,10 +160,13 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         server.createContext("/api/tags", exchange -> {
             increment("tags.calls");
             answer(exchange, "200", "{\"models\":[{\"name\":\"other\",\"digest\":\"" + OTHER_DIGEST + "\"},{\"name\":\""
-                    + get("tags.model") + "\",\"model\":\"" + get("tags.model") + "\",\"digest\":\"" + get("tags.digest") + "\"}]}");
+                    + get("tags.model") + "\",\"model\":\"" + get("tags.model") + "\",\"digest\":\"" + get("tags.digest") + "\"}," + runtime("approved-model") + "," + runtime(EMBEDDED_MODEL) + "]}");
         });
-        server.createContext("/api/version", exchange -> answer(exchange, get("version.status"),
-                get("version.answer").isEmpty() ? "{\"version\":\"" + get("version") + "\"}" : get("version.answer")));
+        server.createContext("/api/version", exchange -> {
+            increment("version.calls");
+            answer(exchange, get("version.status"),
+                get("version.answer").isEmpty() ? "{\"version\":\"" + get("version") + "\"}" : get("version.answer"));
+        });
         server.createContext("/api/embed", exchange -> {
             String request = read(exchange);
             increment("embed.calls");
@@ -181,6 +187,10 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         });
         server.start();
         return Map.of("heimdall.engine.url", "http://127.0.0.1:" + server.getAddress().getPort());
+    }
+
+    private static String runtime(String model) {
+        return "{\"name\":\"" + model + ":latest\",\"model\":\"" + model + ":latest\",\"digest\":\"" + get("runtime.digest") + "\"}";
     }
 
     private record Reply(String status, String body) {

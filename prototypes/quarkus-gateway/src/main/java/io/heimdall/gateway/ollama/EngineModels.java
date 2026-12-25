@@ -1,0 +1,39 @@
+package io.heimdall.gateway.ollama;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.time.Duration;
+import java.util.Optional;
+
+/** What the engine states about itself and the models it holds, without any inference. */
+final class EngineModels {
+
+    private static final int MAX_BYTES = 1 << 20;
+    /** Tag the engine gives a model named without one. */
+    private static final String DEFAULT_TAG = ":latest";
+
+    private final EngineHttp http;
+
+    EngineModels(EngineHttp http) {
+        this.http = http;
+    }
+
+    /** Digest of the manifest of a model as the engine lists it, empty when the engine does not hold the model. */
+    Optional<String> digest(String model, Duration remaining) throws InterruptedException {
+        for (JsonNode entry : http.tree(http.get("/api/tags", remaining, MAX_BYTES)).path("models")) {
+            if (names(model, entry.path("name").asText()) || names(model, entry.path("model").asText())) {
+                return Optional.of(entry.path("digest").asText(""));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Version of the engine as it gives it, empty text when it gives none. */
+    String version(Duration remaining) throws InterruptedException {
+        return http.tree(http.get("/api/version", remaining, MAX_BYTES)).path("version").asText("");
+    }
+
+    /** Tells whether the engine lists the model under this name: a model named without a tag gets the default one. */
+    static boolean names(String model, String listed) {
+        return model.equals(listed) || model.indexOf(':', model.lastIndexOf('/') + 1) < 0 && listed.equals(model + DEFAULT_TAG);
+    }
+}

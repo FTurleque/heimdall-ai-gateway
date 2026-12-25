@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Model the server calls for one usage of one application, the owner of its system instruction and its bounds.
@@ -14,9 +15,10 @@ import java.util.List;
  * @param outputTokens tokens reserved for the answer
  * @param maxTotal time a request of the usage has, from its reception to its last output
  * @param maxOutputLength longest output the application receives, in code points, without the blanks at its edges
+ * @param profile published profile the route comes from, empty for a base model
  */
 public record GenerationRoute(String model, PromptStrategy strategy, int contextTokens, int outputTokens, Duration maxTotal,
-        int maxOutputLength) {
+        int maxOutputLength, Optional<ModelProfile> profile) {
 
     /** Longest output of a usage that declares none, in code points. */
     public static final int COMMON_OUTPUT_LENGTH = 4_000;
@@ -34,17 +36,21 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
         if (maxTotal == null || !maxTotal.isPositive() || maxOutputLength <= 0) {
             throw new IllegalArgumentException("A total time and an output length above zero are required");
         }
+        if (profile == null) {
+            throw new IllegalArgumentException("A profile, or its absence, is required");
+        }
     }
 
     /** A base model called directly runs the instruction of the application. */
     public static GenerationRoute base(String model, int contextTokens, int outputTokens, Duration maxTotal, int maxOutputLength) {
-        return new GenerationRoute(model, PromptStrategy.INJECTED, contextTokens, outputTokens, maxTotal, maxOutputLength);
+        return new GenerationRoute(model, PromptStrategy.INJECTED, contextTokens, outputTokens, maxTotal, maxOutputLength,
+                Optional.empty());
     }
 
     /** A published profile brings its model, its strategy and the token bounds it was qualified with. */
     public static GenerationRoute of(ModelProfile profile, Duration maxTotal, int maxOutputLength) {
         return new GenerationRoute(profile.model(), profile.strategy(), profile.contextTokens(), profile.outputTokens(), maxTotal,
-                maxOutputLength);
+                maxOutputLength, Optional.of(profile));
     }
 
     /**
@@ -57,7 +63,7 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
         if (!declared.isPositive() || declared.compareTo(ceiling) > 0) {
             throw new IllegalArgumentException(declared + " is not above zero and at most " + ceiling);
         }
-        return new GenerationRoute(model, strategy, contextTokens, outputTokens, declared, maxOutputLength);
+        return new GenerationRoute(model, strategy, contextTokens, outputTokens, declared, maxOutputLength, profile);
     }
 
     /**
@@ -70,7 +76,7 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
         if (declared <= 0 || declared > ceiling) {
             throw new IllegalArgumentException(declared + " is not above zero and at most " + ceiling);
         }
-        return new GenerationRoute(model, strategy, contextTokens, outputTokens, maxTotal, declared);
+        return new GenerationRoute(model, strategy, contextTokens, outputTokens, maxTotal, declared, profile);
     }
 
     /**

@@ -4,26 +4,33 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.heimdall.gateway.domain.EngineVersion;
 import io.heimdall.gateway.domain.ModelProfile;
+import io.heimdall.gateway.domain.ModelProfile.Qualification;
+import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.PromptStrategy;
 import io.heimdall.gateway.watchtower.ManifestReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** PRS-01: a profile manifest declares its prompt strategy, or the service refuses it at load time. */
+/** A profile manifest declares its prompt strategy (PRS-01) and its identity (PID-01 to PID-03), or the service refuses it at load time. */
 class ManifestReaderTest {
 
     private static final String VALID = """
             schema_version: 1
             id: essai-embedded
             version: 0.1.0
+            status: experimental
             runtime:
               provider: ollama
               model_name: essai-embedded:0.1.0
+              digest_prefix: 0a109f422b47
+              minimum_version: 0.31.2
             prompt_strategy: EMBEDDED
             generation:
               temperature: 0
@@ -47,8 +54,10 @@ class ManifestReaderTest {
     @Test
     void readsTheFieldsTheServiceNeeds() throws IOException {
         ModelProfile profile = ManifestReader.read(manifest(VALID));
-        assertEquals(new ModelProfile("essai-embedded", "0.1.0", "essai-embedded:0.1.0", PromptStrategy.EMBEDDED, 8192, 512),
+        assertEquals(new ModelProfile("essai-embedded", "0.1.0", "essai-embedded:0.1.0", PromptStrategy.EMBEDDED, 8192, 512,
+                Optional.of(new Qualification(ProfileStatus.EXPERIMENTAL, Optional.of("0a109f422b47"), EngineVersion.parse("0.31.2")))),
                 profile);
+        assertEquals(profile, ManifestReader.readServed(manifest(VALID)));
         assertEquals(PromptStrategy.INJECTED,
                 ManifestReader.read(manifest(VALID.replace("EMBEDDED\n", "INJECTED\n"))).strategy());
     }
@@ -71,12 +80,66 @@ class ManifestReaderTest {
         refused(VALID.replace("provider: ollama", "provider: remote"), "runtime.provider");
         refused(VALID.replace("  model_name: essai-embedded:0.1.0\n", ""), "runtime.model_name");
         refused(VALID.replace("id: essai-embedded", "id: \"essai\\nfaux\""), "id");
-        refused(VALID.replace("version: 0.1.0", "version:"), "version");
+        refused(VALID.replace("\nversion: 0.1.0", "\nversion:"), "version");
         refused(VALID.replace("num_ctx: 8192", "num_ctx: huit"), "generation.num_ctx");
         refused(VALID.replace("num_predict: 512", "num_predict: -1"), "generation.num_predict");
         refused(VALID.replace("num_predict: 512", "num_predict: 0"), "generation.num_predict");
         refused(VALID.replace("num_ctx: 8192", "num_ctx: 0"), "generation.num_ctx");
         refused(VALID.replace("num_predict: 512", "num_predict: 9000"), "generation");
+    }
+
+    @Test
+    void PID_01_refusesAMissingOrUnknownStatus() throws IOException {
+        refused(VALID.replace("status: experimental\n", ""), "status");
+        for (String value : new String[] {"inconnu", "Experimental", "", "[experimental]", "1"}) {
+            refused(VALID.replace("status: experimental", "status: " + value), "status");
+        }
+        for (ProfileStatus status : ProfileStatus.values()) {
+            assertEquals(status, read(VALID.replace("experimental", status.label())).status());
+        }
+    }
+
+    @Test
+    void PID_02_readsTheWholeDigestBeforeThePrefix() throws IOException {
+        String whole = "790764642607e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f";
+        assertEquals(Optional.of(whole), read(VALID.replace("  digest_prefix:", "  full_digest: " + whole + "\n  digest_prefix:")).runtimeDigest());
+        assertEquals(Optional.of(whole), read(VALID.replace("digest_prefix: 0a109f422b47", "full_digest: " + whole)).runtimeDigest());
+        assertEquals(Optional.of("0a109f422b47"), read(VALID.replace("  digest_prefix:", "  full_digest: null\n  digest_prefix:")).runtimeDigest());
+    }
+
+    @Test
+    void PID_02_refusesAMalformedDigestAndNamesIt() throws IOException {
+        for (String value : new String[] {"0a109f422b4", "\"\"", "0A109F422B47", "0a109f422b4g", "sha256:0a109f422b47", "[0a109f422b47]",
+            "123456789012", "0a109f422b47".repeat(6)}) {
+            refused(VALID.replace("digest_prefix: 0a109f422b47", "digest_prefix: " + value), "runtime.digest_prefix");
+        }
+        for (String value : new String[] {"0a109f422b47", "\"\"", "1"}) {
+            refused(VALID.replace("  digest_prefix:", "  full_digest: " + value + "\n  digest_prefix:"), "runtime.full_digest");
+        }
+    }
+
+    /** The common contract with Watchtower accepts such a manifest; a route does not serve it. */
+    @Test
+    void PID_02_S3_refusesToServeAManifestWithoutADigest() throws IOException {
+        for (String declared : new String[] {"", "  digest_prefix: null\n"}) {
+            Path file = manifest(VALID.replace("  digest_prefix: 0a109f422b47\n", declared));
+            assertEquals(Optional.empty(), ManifestReader.read(file).qualification().orElseThrow().runtimeDigest());
+            assertEquals(ManifestReader.MANIFEST_INVALID + ": runtime.digest_prefix",
+                    assertThrows(IllegalStateException.class, () -> ManifestReader.readServed(file)).getMessage());
+        }
+    }
+
+    @Test
+    void PID_03_refusesAMalformedMinimumVersionAndReadsAnAbsentOne() throws IOException {
+        for (String value : new String[] {"0.31", "31", "récente", "\"\"", "[0.31.2]", "0.31.2 beta"}) {
+            refused(VALID.replace("minimum_version: 0.31.2", "minimum_version: " + value), "runtime.minimum_version");
+        }
+        assertEquals(Optional.empty(), read(VALID.replace("  minimum_version: 0.31.2\n", "")).minimumEngineVersion());
+        assertEquals(Optional.empty(), read(VALID.replace("minimum_version: 0.31.2", "minimum_version: null")).minimumEngineVersion());
+    }
+
+    private Qualification read(String content) throws IOException {
+        return ManifestReader.read(manifest(content)).qualification().orElseThrow();
     }
 
     @Test
@@ -126,5 +189,7 @@ class ManifestReaderTest {
         assertEquals("jarvis-alfred:0.1.1", profile.model());
         assertEquals(PromptStrategy.EMBEDDED, profile.strategy());
         assertTrue(profile.contextTokens() > profile.outputTokens());
+        assertEquals(new Qualification(ProfileStatus.EXPERIMENTAL, Optional.of("c9742c11f5ec"), EngineVersion.parse("0.31.2")),
+                profile.qualification().orElseThrow());
     }
 }

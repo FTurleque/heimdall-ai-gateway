@@ -5,9 +5,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
 
 /** Keeps the lines that one logger category writes, until it is closed. */
 final class LogCapture extends Handler implements AutoCloseable {
+
+    private static final SimpleFormatter FORMAT = new SimpleFormatter();
 
     private final List<String> lines = new CopyOnWriteArrayList<>();
     private final Logger root = Logger.getLogger("");
@@ -25,7 +28,7 @@ final class LogCapture extends Handler implements AutoCloseable {
     @Override
     public void publish(LogRecord logRecord) {
         if (category.equals(logRecord.getLoggerName())) {
-            lines.add(logRecord.getMessage());
+            lines.add(FORMAT.formatMessage(logRecord));
         }
     }
 

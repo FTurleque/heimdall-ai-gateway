@@ -9,10 +9,12 @@ import io.heimdall.gateway.domain.GenerationPort;
 import io.heimdall.gateway.domain.GenerationRequest;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
+import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.Recognised;
 import io.heimdall.gateway.domain.StreamEnd;
 import java.time.Duration;
+import java.util.Optional;
 
 /**
  * Authorises one generation, checks it against the route of its usage, admits it and runs it, as a whole answer or piece
@@ -49,6 +51,11 @@ public final class GenerateUseCase {
     /** Tells whether the server declares the usage for the application: only then is its name a name of the server. */
     public boolean declares(Client client, String usage) {
         return routes.declares(client, usage);
+    }
+
+    /** Published profile that serves a usage of the application; empty for a base model and for an undeclared usage. */
+    public Optional<ModelProfile> profile(Client client, String usage) {
+        return declares(client, usage) ? routes.route(client, usage).profile() : Optional.empty();
     }
 
     /**

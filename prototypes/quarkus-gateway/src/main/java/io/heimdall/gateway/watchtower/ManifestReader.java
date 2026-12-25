@@ -5,12 +5,16 @@ import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import io.heimdall.gateway.domain.EngineVersion;
 import io.heimdall.gateway.domain.ModelProfile;
+import io.heimdall.gateway.domain.ModelProfile.Qualification;
+import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.PromptStrategy;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -21,8 +25,8 @@ import org.yaml.snakeyaml.events.NodeEvent;
 import org.yaml.snakeyaml.reader.UnicodeReader;
 
 /**
- * Reads the fields the service needs from a profile manifest published by JARVIS Watchtower (ARCH-005, ARCH-006). A
- * refusal names the field at fault, never a value of the file.
+ * Reads the fields the service needs from a profile manifest published by JARVIS Watchtower (ARCH-005, ARCH-006,
+ * ARCH-011). A refusal names the field at fault, never a value of the file.
  */
 public final class ManifestReader {
 
@@ -45,7 +49,24 @@ public final class ManifestReader {
     private ManifestReader() {
     }
 
-    /** @throws IllegalStateException {@value #MANIFEST_INVALID} and the name of the field at fault */
+    /**
+     * Reads the manifest of a profile a route serves: it declares the digest of its runtime (PID-02).
+     *
+     * @throws IllegalStateException {@value #MANIFEST_INVALID} and the name of the field at fault
+     */
+    public static ModelProfile readServed(Path manifest) {
+        ModelProfile profile = read(manifest);
+        if (profile.qualification().flatMap(Qualification::runtimeDigest).isEmpty()) {
+            throw invalid("runtime.digest_prefix");
+        }
+        return profile;
+    }
+
+    /**
+     * Reads a manifest by the rules shared with Watchtower, which do not require a digest.
+     *
+     * @throws IllegalStateException {@value #MANIFEST_INVALID} and the name of the field at fault
+     */
     public static ModelProfile read(Path manifest) {
         JsonNode root = parse(manifest);
         if (root.path("schema_version").asInt(-1) != SCHEMA_VERSION || !root.path("schema_version").isIntegralNumber()) {
@@ -56,12 +77,14 @@ public final class ManifestReader {
         }
         String id = name(root.path("id"), "id");
         String version = name(root.path("version"), "version");
+        ProfileStatus status = ProfileStatus.of(root.path("status").textValue()).orElseThrow(() -> invalid("status"));
         String model = name(root.path("runtime").path("model_name"), "runtime.model_name");
         PromptStrategy strategy = strategy(root.path("prompt_strategy"));
         int contextTokens = positive(root.path("generation").path("num_ctx"), "generation.num_ctx");
         int outputTokens = positive(root.path("generation").path("num_predict"), "generation.num_predict");
+        Qualification qualification = new Qualification(status, digest(root.path("runtime")), minimumVersion(root.path("runtime")));
         try {
-            return new ModelProfile(id, version, model, strategy, contextTokens, outputTokens);
+            return new ModelProfile(id, version, model, strategy, contextTokens, outputTokens, Optional.of(qualification));
         } catch (IllegalArgumentException e) {
             throw invalid("generation");
         }
@@ -109,6 +132,38 @@ public final class ManifestReader {
             }
         }
         throw invalid("prompt_strategy");
+    }
+
+    /** Whole digest first, then its first characters. A present value of another form is refused: it would never match. */
+    private static Optional<String> digest(JsonNode runtime) {
+        String whole = optional(runtime.path("full_digest"), "runtime.full_digest");
+        if (whole != null && !Qualification.isWholeDigest(whole)) {
+            throw invalid("runtime.full_digest");
+        }
+        String prefix = optional(runtime.path("digest_prefix"), "runtime.digest_prefix");
+        if (prefix != null && !Qualification.isDigest(prefix)) {
+            throw invalid("runtime.digest_prefix");
+        }
+        return Optional.ofNullable(whole == null ? prefix : whole);
+    }
+
+    private static Optional<EngineVersion> minimumVersion(JsonNode runtime) {
+        String declared = optional(runtime.path("minimum_version"), "runtime.minimum_version");
+        if (declared == null) {
+            return Optional.empty();
+        }
+        return Optional.of(EngineVersion.parse(declared).orElseThrow(() -> invalid("runtime.minimum_version")));
+    }
+
+    /** Text of an optional field, {@code null} when it is absent. A number is refused: YAML may have changed its digits. */
+    private static String optional(JsonNode node, String field) {
+        if (node.isMissingNode() || node.isNull()) {
+            return null;
+        }
+        if (!node.isTextual()) {
+            throw invalid(field);
+        }
+        return node.textValue();
     }
 
     private static String name(JsonNode node, String field) {

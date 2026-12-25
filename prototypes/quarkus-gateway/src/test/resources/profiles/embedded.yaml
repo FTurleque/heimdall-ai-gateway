@@ -2,9 +2,11 @@
 schema_version: 1
 id: essai-embedded
 version: 0.1.0
+status: experimental
 runtime:
   provider: ollama
   model_name: approved-model
+  digest_prefix: 0a109f422b47
 prompt_strategy: EMBEDDED
 generation:
   num_ctx: 4096

@@ -55,13 +55,15 @@ class PromptStrategyTest {
     private static final String INSTRUCTION = "Instruction synthétique de l'opération.";
     private static final String EMBEDDED_INSTRUCTION = "Instruction synthétique intégrée au runtime.";
     private static final ModelProfile EMBEDDED =
-            new ModelProfile("essai-embedded", "0.1.0", "essai-embedded:0.1.0", PromptStrategy.EMBEDDED, 4096, 256);
+            TestProfiles.published("essai-embedded", "essai-embedded:0.1.0", PromptStrategy.EMBEDDED, 4096, 256, "0.31.2");
     private static final ModelProfile BASE = ModelProfile.base("local:7b", 8192, 400);
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /** Engine whose state belongs to this test only, apart from the one of the Quarkus tests. */
     private HttpServer server;
     private final AtomicReference<String> show = new AtomicReference<>("{}");
+    private final AtomicReference<String> digest = new AtomicReference<>(TestProfiles.DIGEST);
+    private final AtomicReference<String> version = new AtomicReference<>("0.32.0");
     private final AtomicReference<String> chat = new AtomicReference<>();
     private final AtomicReference<String> load = new AtomicReference<>();
     private final AtomicInteger calls = new AtomicInteger();
@@ -70,6 +72,9 @@ class PromptStrategyTest {
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/api/status", exchange -> answer(exchange, FakeEngine.CLOUD_DISABLED));
+        server.createContext("/api/tags", exchange -> answer(exchange,
+                "{\"models\":[{\"name\":\"essai-embedded:0.1.0\",\"digest\":\"" + digest.get() + "\"}]}"));
+        server.createContext("/api/version", exchange -> answer(exchange, "{\"version\":\"" + version.get() + "\"}"));
         server.createContext("/api/ps", exchange -> answer(exchange,
                 "{\"models\":[{\"name\":\"local:7b\"},{\"name\":\"essai-embedded:0.1.0\"}]}"));
         server.createContext("/api/show", exchange -> answer(exchange, show.get()));
@@ -212,6 +217,53 @@ class PromptStrategyTest {
         assertFalse(Thread.currentThread().isInterrupted(), "the exception carries the interruption");
     }
 
+    /** PID-02-S4 and PID-03-S2: the runtime is compared at each request, not only when the keeper loads it. */
+    @Test
+    void comparesTheRuntimeOfAProfileBeforeEachSummary() throws Exception {
+        show.set("{\"system\":\"" + EMBEDDED_INSTRUCTION + "\"}");
+        OllamaAdapter adapter = adapter(EMBEDDED, null);
+        summarize(adapter, "Un texte synthétique.");
+        assertTrue(adapter.ready(Duration.ofSeconds(1)));
+        load.set(null);
+        digest.set(FakeEngine.OTHER_DIGEST);
+        assertRefusedWithoutInference(adapter);
+        digest.set(TestProfiles.DIGEST);
+        version.set("0.31.1");
+        assertRefusedWithoutInference(adapter);
+        version.set("0.31.2");
+        assertTrue(adapter.ready(Duration.ofSeconds(1)), "restored without a restart");
+        assertDoesNotThrow(() -> adapter.summarize("a", null, Duration.ofSeconds(5)));
+    }
+
+    private void assertRefusedWithoutInference(OllamaAdapter adapter) {
+        int before = calls.get();
+        assertEquals(GatewayFailure.Code.UNAVAILABLE,
+                assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5))).code());
+        assertFalse(adapter.ready(Duration.ofSeconds(1)));
+        assertThrows(GatewayFailure.class, adapter::load);
+        assertEquals(before, calls.get());
+        assertEquals(null, load.get(), "a refused runtime is not loaded either");
+    }
+
+    /** The version costs a call only when the manifest declares a minimum, and a base model costs none. */
+    @Test
+    void readsOnlyWhatTheProfileDeclares() throws Exception {
+        show.set("{\"system\":\"" + EMBEDDED_INSTRUCTION + "\"}");
+        assertEquals(List.of("/api/status", "/api/tags", "/api/version", "/api/chat"), pathsOfASummary(EMBEDDED, null));
+        assertEquals(List.of("/api/status", "/api/tags", "/api/chat"),
+                pathsOfASummary(TestProfiles.embedded("essai-embedded", "essai-embedded:0.1.0", 4096, 256), null));
+        show.set("{}");
+        assertEquals(List.of("/api/status", "/api/chat"), pathsOfASummary(BASE, INSTRUCTION));
+    }
+
+    private List<String> pathsOfASummary(ModelProfile profile, String instruction) throws Exception {
+        OllamaAdapter adapter = adapter(profile, instruction);
+        adapter.load();
+        SentCalls sent = SentCalls.observe(adapter);
+        adapter.summarize("a", null, Duration.ofSeconds(5));
+        return sent.paths;
+    }
+
     @Test
     void anUnreadableDescriptionOfTheRuntimeKeepsTheServiceNotReady() throws Exception {
         show.set("[]");
@@ -239,10 +291,10 @@ class PromptStrategyTest {
     @Test
     void aProfileNeedsCompleteBounds() {
         assertThrows(IllegalArgumentException.class,
-                () -> new ModelProfile("p", "1", "m", PromptStrategy.EMBEDDED, 512, 512));
-        assertThrows(IllegalArgumentException.class, () -> new ModelProfile("p", "1", "m", null, 512, 10));
-        assertThrows(IllegalArgumentException.class, () -> new ModelProfile(" ", "1", "m", PromptStrategy.INJECTED, 512, 10));
-        assertThrows(IllegalArgumentException.class, () -> new ModelProfile("p", "1", "m", PromptStrategy.INJECTED, 512, 0));
+                () -> new ModelProfile("p", "1", "m", PromptStrategy.EMBEDDED, 512, 512, Optional.empty()));
+        assertThrows(IllegalArgumentException.class, () -> new ModelProfile("p", "1", "m", null, 512, 10, Optional.empty()));
+        assertThrows(IllegalArgumentException.class, () -> new ModelProfile(" ", "1", "m", PromptStrategy.INJECTED, 512, 10, Optional.empty()));
+        assertThrows(IllegalArgumentException.class, () -> new ModelProfile("p", "1", "m", PromptStrategy.INJECTED, 512, 0, Optional.empty()));
     }
 
     /**

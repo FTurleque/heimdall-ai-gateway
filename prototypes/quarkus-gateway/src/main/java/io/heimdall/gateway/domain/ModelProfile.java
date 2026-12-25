@@ -1,6 +1,9 @@
 package io.heimdall.gateway.domain;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Model an operation calls, the owner of its system instruction and the bounds it was qualified with.
@@ -11,23 +14,80 @@ import java.util.List;
  * @param strategy owner of the system instruction
  * @param contextTokens context size of the runtime
  * @param outputTokens tokens reserved for the answer
+ * @param qualification what Watchtower published about the profile, empty for a base model
  */
 public record ModelProfile(String id, String version, String model, PromptStrategy strategy, int contextTokens,
-        int outputTokens) {
+        int outputTokens, Optional<Qualification> qualification) {
+
+    /**
+     * What a manifest publishes about the runtime its profile was qualified with (ARCH-011).
+     *
+     * @param runtimeDigest digest of the runtime, whole or by its first characters; empty when the manifest declares none
+     * @param minimumEngineVersion oldest engine that serves the profile, empty when the manifest declares none
+     */
+    public record Qualification(ProfileStatus status, Optional<String> runtimeDigest, Optional<EngineVersion> minimumEngineVersion) {
+
+        /** Twelve characters, the length of the short identifiers of the engine, tell apart the runtimes of a machine. */
+        private static final Pattern DIGEST = Pattern.compile("[0-9a-f]{12,64}");
+        private static final Pattern WHOLE_DIGEST = Pattern.compile("[0-9a-f]{64}");
+
+        public Qualification {
+            if (status == null || runtimeDigest.isPresent() && !isDigest(runtimeDigest.get())) {
+                throw new IllegalArgumentException("Incomplete qualification");
+            }
+        }
+
+        /** Tells whether a text can declare a digest: 12 to 64 lower-case hexadecimal characters. */
+        public static boolean isDigest(String text) {
+            return text != null && DIGEST.matcher(text).matches();
+        }
+
+        /** Tells whether a text is a whole digest: 64 lower-case hexadecimal characters. */
+        public static boolean isWholeDigest(String text) {
+            return text != null && WHOLE_DIGEST.matcher(text).matches();
+        }
+
+        /** Tells whether the whole digest of a runtime starts with the declared one. No declared digest accepts none (PID-02). */
+        public boolean runsDigest(String digest) {
+            return isWholeDigest(digest) && runtimeDigest.filter(digest::startsWith).isPresent();
+        }
+
+        /** Tells whether an engine is recent enough. An unreadable version is not, once a minimum is declared (PID-03). */
+        public boolean runsEngine(String version) {
+            return minimumEngineVersion.isEmpty()
+                    || EngineVersion.parse(version).filter(engine -> engine.atLeast(minimumEngineVersion.get())).isPresent();
+        }
+    }
 
     /** Version of a model called directly, outside any profile. */
     public static final String BASE_VERSION = "base";
 
     public ModelProfile {
         if (blank(id) || blank(version) || blank(model) || strategy == null || outputTokens <= 0
-                || outputTokens >= contextTokens) {
+                || outputTokens >= contextTokens || qualification == null) {
             throw new IllegalArgumentException("Incomplete model profile");
         }
     }
 
     /** A base model called directly runs the instruction of the operation. */
     public static ModelProfile base(String model, int contextTokens, int outputTokens) {
-        return new ModelProfile(model, BASE_VERSION, model, PromptStrategy.INJECTED, contextTokens, outputTokens);
+        return new ModelProfile(model, BASE_VERSION, model, PromptStrategy.INJECTED, contextTokens, outputTokens, Optional.empty());
+    }
+
+    /** Name of a published profile, {@code id@version}: it holds neither the runtime nor its digest (PID-05). */
+    public Optional<String> label() {
+        return qualification.map(published -> id + "@" + version);
+    }
+
+    /**
+     * Refuses a profile whose status the server does not admit (PID-01). A base model has no status.
+     *
+     * @throws IllegalStateException naming the profile and its status
+     */
+    public void requireAdmitted(Set<ProfileStatus> admitted) {
+        qualification.map(Qualification::status).filter(status -> !admitted.contains(status)).ifPresent(status -> {
+            throw new IllegalStateException("The status " + status.label() + " of the profile " + id + " " + version + " is not admitted");
+        });
     }
 
     /**

@@ -1,5 +1,7 @@
 package io.heimdall.gateway.ollama;
 
+import static io.heimdall.gateway.ollama.Deadlines.until;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.domain.Answer;
@@ -70,6 +72,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     private final ModelProfile profile;
     private final ObjectMapper json;
     private final EngineHttp http;
+    private final RuntimeCheck runtimes;
     /** UTF-8 length of the instruction the runtime carries, read at load and readiness time only (design D3). */
     private volatile int runtimeInstructionBytes = UNKNOWN;
 
@@ -85,11 +88,12 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
         this.profile = settings.profile();
         this.json = json;
         this.http = new EngineHttp(settings.engine(), json);
+        this.runtimes = new RuntimeCheck(new EngineModels(http));
     }
 
     @Override
     public Answer summarize(String text, OutputSchema schema, Duration remaining) throws InterruptedException {
-        long deadline = System.nanoTime() + remaining.toNanos();
+        long deadline = Deadlines.in(remaining);
         String message = settings.messageTemplate().replace(TEXT_PLACEHOLDER, DELIMITER.matcher(text).replaceAll("‹$1›"));
         int instructionBytes = requireMatchingRuntime();
         // A token covers at least one UTF-8 byte: the byte count is a proven upper bound.
@@ -115,16 +119,17 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
             body.put("format", schema.definition());
         }
         requireCloudDisabled(until(deadline));
+        runtimes.require(profile, deadline);
         return read(post("/api/chat", body, until(deadline)), schema, MAX_SUMMARY_LENGTH);
     }
 
     /**
-     * Calls the model of the route once. The runtime is described again for each request: a route has no keeper, and
-     * its model can be absent or replaced.
+     * Calls the model of the route once. The runtime is compared and described again for each request: a route has no
+     * keeper, and its model can be absent or replaced.
      */
     @Override
     public Answer generate(GenerationRoute route, GenerationRequest request, Duration remaining) throws InterruptedException {
-        long deadline = System.nanoTime() + remaining.toNanos();
+        long deadline = Deadlines.in(remaining);
         Map<String, Object> body = chatOf(route, request, false, deadline);
         return read(post("/api/chat", body, until(deadline), engineBytes(route.maxOutputLength())), request.schema(),
                 route.maxOutputLength());
@@ -137,7 +142,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     @Override
     public StreamEnd stream(GenerationRoute route, GenerationRequest request, Duration remaining, FragmentSink sink)
             throws InterruptedException {
-        long deadline = System.nanoTime() + remaining.toNanos();
+        long deadline = Deadlines.in(remaining);
         Map<String, Object> body = chatOf(route, request, true, deadline);
         try (EngineLines lines = http.postForLines("/api/chat", body, until(deadline), engineBytes(route.maxOutputLength()))) {
             return relay(lines, deadline, route.maxOutputLength(), sink);
@@ -147,12 +152,15 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     /**
      * Checks the engine and the runtime of the route, then builds the call of one request.
      *
-     * @throws GatewayFailure UNAVAILABLE for a cloud that is not disabled, a model the engine does not hold or a runtime
-     *         that contradicts the route, CONTEXT_LIMIT, BAD_RESPONSE or TIMEOUT
+     * @throws GatewayFailure UNAVAILABLE for a cloud that is not disabled, a model the engine does not hold, a runtime
+     *         that is not the one of the profile or that contradicts the route, CONTEXT_LIMIT, BAD_RESPONSE or TIMEOUT
      */
     private Map<String, Object> chatOf(GenerationRoute route, GenerationRequest request, boolean stream, long deadline)
             throws InterruptedException {
         requireCloudDisabled(until(deadline));
+        if (route.profile().isPresent()) {
+            runtimes.require(route.profile().get(), deadline);
+        }
         int carried = instructionBytesOf(route.model(), until(deadline));
         if (!route.acceptsRuntime(carried > 0)) {
             throw new GatewayFailure(Code.UNAVAILABLE);
@@ -245,14 +253,14 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
 
     @Override
     public boolean ready(Duration remaining) {
-        long deadline = System.nanoTime() + remaining.toNanos();
+        long deadline = Deadlines.in(remaining);
         try {
-            inspectRuntime(until(deadline));
+            inspectRuntime(deadline);
             if (!profile.acceptsRuntime(runtimeInstructionBytes > 0)) {
                 return false;
             }
             for (JsonNode model : tree(get("/api/ps", until(deadline))).path("models")) {
-                if (profile.model().equals(model.path("name").asText())) {
+                if (EngineModels.names(profile.model(), model.path("name").asText())) {
                     return true;
                 }
             }
@@ -268,7 +276,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     @Override
     public void load() throws InterruptedException {
         requireCloudDisabled(CONNECT_TIMEOUT);
-        inspectRuntime(settings.loadTimeout());
+        inspectRuntime(Deadlines.in(settings.loadTimeout()));
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", profile.model());
         body.put("stream", false);
@@ -281,9 +289,13 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
         post("/api/generate", body, settings.loadTimeout());
     }
 
-    /** Reads whether the runtime carries an instruction. Its text is measured, never kept nor logged. */
-    private void inspectRuntime(Duration remaining) throws InterruptedException {
-        runtimeInstructionBytes = describedInstructionBytes(profile.model(), remaining);
+    /**
+     * Compares the runtime with the profile, then reads whether it carries an instruction. Its text is measured, never
+     * kept nor logged. The length kept is the one of the qualified runtime: another one is refused before its description.
+     */
+    private void inspectRuntime(long deadline) throws InterruptedException {
+        runtimes.require(profile, deadline);
+        runtimeInstructionBytes = describedInstructionBytes(profile.model(), until(deadline));
         if (runtimeInstructionBytes == UNKNOWN) {
             throw new GatewayFailure(Code.BAD_RESPONSE);
         }
@@ -386,14 +398,6 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
 
     private JsonNode tree(byte[] body) {
         return http.tree(body);
-    }
-
-    private static Duration until(long deadline) {
-        long left = deadline - System.nanoTime();
-        if (left <= 0) {
-            throw new GatewayFailure(Code.TIMEOUT);
-        }
-        return Duration.ofNanos(left);
     }
 
     private static int utf8Length(String value) {

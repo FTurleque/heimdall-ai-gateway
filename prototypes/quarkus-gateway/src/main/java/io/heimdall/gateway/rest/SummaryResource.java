@@ -41,11 +41,13 @@ public class SummaryResource {
     private final ObjectMapper json;
     /** Model, version and prompt strategy of every request (PRS-05); identifiers only, never an instruction. */
     private final String model;
+    private final ModelProfile profile;
     private final RequestIntake intake;
 
     public SummaryResource(SummarizeUseCase useCase, ObjectMapper json, ModelProfile profile, RequestMetrics metrics) {
         this.useCase = useCase;
         this.json = json;
+        this.profile = profile;
         this.model = "profile=" + profile.id() + " version=" + profile.version() + " strategy=" + profile.strategy();
         this.intake = new RequestIntake(LOG, metrics, SummarizeUseCase.OPERATION, model);
     }
@@ -62,9 +64,10 @@ public class SummaryResource {
         Input input = input(body);
         SummarizeUseCase.Summary summary = useCase.execute(request.client(), input.text(), input.schema(), request.receivedAtNanos());
         intake.ended(request.recognised(), model, RequestMetrics.OK, RequestIntake.durations(summary.queued(), summary.engine()));
-        return Response.ok(result(request.id(), summary.answer()))
-                .header("Server-Timing", HttpSupport.serverTiming(summary.queued(), summary.engine()))
-                .build();
+        Response.ResponseBuilder response = Response.ok(result(request.id(), summary.answer()))
+                .header("Server-Timing", HttpSupport.serverTiming(summary.queued(), summary.engine()));
+        profile.label().ifPresent(label -> response.header(HttpSupport.PROFILE_HEADER, label));
+        return response.build();
     }
 
     /** Accepted body: {@code text} and, optionally, {@code responseSchema}. Any other property refuses the request. */
