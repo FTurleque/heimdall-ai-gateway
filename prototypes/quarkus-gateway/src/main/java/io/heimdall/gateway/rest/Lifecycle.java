@@ -1,6 +1,7 @@
 package io.heimdall.gateway.rest;
 
 import io.heimdall.gateway.application.EmbedUseCase;
+import io.heimdall.gateway.application.GenerateUseCase;
 import io.heimdall.gateway.application.ModelKeeper;
 import io.heimdall.gateway.application.SummarizeUseCase;
 import io.quarkus.runtime.ShutdownEvent;
@@ -20,6 +21,7 @@ public class Lifecycle {
     private ModelKeeper keeper;
 
     void start(@Observes StartupEvent ignored, ModelKeeper modelKeeper, SummarizeUseCase summaries, EmbedUseCase vectors,
+            GenerateUseCase generations,
             GatewayConfig config, @ConfigProperty(name = "quarkus.http.idle-timeout") Duration idleTimeout,
             @ConfigProperty(name = "quarkus.http.read-timeout") Duration readTimeout) {
         // The idle delay also runs while the engine computes: it would cut requests still allowed to run.

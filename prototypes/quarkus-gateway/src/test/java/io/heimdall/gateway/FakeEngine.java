@@ -28,6 +28,10 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
     static final String DIGEST = "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f";
     static final String OTHER_DIGEST = "790764642607e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f";
     static final String EMBED_MODEL = "approved-embed:latest";
+    /** Model of a generation route whose runtime carries its own instruction. */
+    static final String EMBEDDED_MODEL = "modele-integre";
+    /** Model of a generation route that the engine does not hold. */
+    static final String MISSING_MODEL = "modele-absent";
     static final String OVERFLOW = "{\"error\":\"the input length exceeds the context length\"}";
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -45,6 +49,9 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         set("body", "");
         set("load", "");
         set("show", "{}");
+        // Description of one model, apart from the others: a generation route names its own model.
+        set("show." + EMBEDDED_MODEL, "{\"system\":\"Instruction synthétique intégrée.\"}");
+        set("show.missing", MISSING_MODEL);
         set("embed.calls", "0");
         set("embed.status", "200");
         set("embed.answer", "");
@@ -100,7 +107,15 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.createContext("/api/status", exchange -> answer(exchange, "200", get("cloud")));
         server.createContext("/api/ps", exchange -> answer(exchange, "200", get("loaded")));
-        server.createContext("/api/show", exchange -> answer(exchange, "200", get("show")));
+        server.createContext("/api/show", exchange -> {
+            String model = JSON.readTree(read(exchange)).path("model").asText();
+            if (model.equals(get("show.missing"))) {
+                answer(exchange, "404", "{\"error\":\"model not found\"}");
+                return;
+            }
+            String own = get("show." + model);
+            answer(exchange, "200", own == null ? get("show") : own);
+        });
         server.createContext("/api/generate", exchange -> {
             set("load", read(exchange));
             increment("loads");

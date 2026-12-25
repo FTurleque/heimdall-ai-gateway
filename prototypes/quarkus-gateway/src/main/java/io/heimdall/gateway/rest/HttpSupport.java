@@ -1,13 +1,16 @@
 package io.heimdall.gateway.rest;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
+import io.heimdall.gateway.domain.OutputSchema;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Map;
 import org.jboss.logging.Logger;
 
 /** Reading of the shared parts of a request and of its timing header. */
@@ -46,6 +49,32 @@ final class HttpSupport {
             LOG.debug("Unreadable JSON body");
         }
         throw new GatewayFailure(Code.INVALID_INPUT);
+    }
+
+    /**
+     * Reads the response schema of a request, absent when the node is {@code null}.
+     *
+     * @param maxBytes bound of the schema once serialised
+     * @throws GatewayFailure INVALID_INPUT for a schema above the bound or outside the accepted subset
+     */
+    static OutputSchema responseSchema(ObjectMapper json, JsonNode node, int maxBytes) {
+        if (node == null) {
+            return null;
+        }
+        if (!node.isObject() || serializedSize(json, node) > maxBytes) {
+            throw new GatewayFailure(Code.INVALID_INPUT);
+        }
+        return OutputSchema.of(json.convertValue(node, Map.class));
+    }
+
+    private static int serializedSize(ObjectMapper json, JsonNode node) {
+        try {
+            return json.writeValueAsBytes(node).length;
+        } catch (JsonProcessingException e) {
+            // The cause is left out: its message can quote the schema.
+            LOG.debug("Unreadable response schema");
+            throw new GatewayFailure(Code.INVALID_INPUT);
+        }
     }
 
     /** Value of the {@code Server-Timing} header for the two phases of a request. */

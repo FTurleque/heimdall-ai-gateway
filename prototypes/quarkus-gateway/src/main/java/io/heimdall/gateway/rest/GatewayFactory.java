@@ -3,6 +3,7 @@ package io.heimdall.gateway.rest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.Admitter;
 import io.heimdall.gateway.application.EmbedUseCase;
+import io.heimdall.gateway.application.GenerateUseCase;
 import io.heimdall.gateway.application.ModelKeeper;
 import io.heimdall.gateway.application.SummarizeUseCase;
 import io.heimdall.gateway.domain.AdmissionGate;
@@ -10,6 +11,9 @@ import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientLimits;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.ClientQuota;
+import io.heimdall.gateway.domain.GenerationPort;
+import io.heimdall.gateway.domain.GenerationRoute;
+import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.VectorPolicy;
@@ -51,9 +55,10 @@ public class GatewayFactory {
         return profile;
     }
 
+    /** One adapter for the summary and the generation: both reach the same engine. */
     @Produces
     @Singleton
-    InferencePort inference(GatewayConfig config, ModelProfile profile, ObjectMapper json) {
+    OllamaAdapter ollama(GatewayConfig config, ModelProfile profile, ObjectMapper json) {
         GatewayConfig.Engine engine = config.engine();
         return new OllamaAdapter(new OllamaAdapter.Settings(engine.url(), engine.allowedHosts().orElse(Set.of()), profile,
                 engine.instruction(), engine.messageTemplate(), engine.seed(), engine.keepAlive(), engine.loadTimeout()), json);
@@ -94,6 +99,55 @@ public class GatewayFactory {
     @Singleton
     SummarizeUseCase summarize(ClientPolicy clients, Admitter admitter, InferencePort inference) {
         return new SummarizeUseCase(clients, admitter, inference);
+    }
+
+    /**
+     * Reads the usages of each application. Refuses at start-up a route that names neither a model nor a manifest, or
+     * both, a manifest whose bounds the configuration repeats, a cloud model and a usage outside the form of the contract.
+     */
+    @Produces
+    @Singleton
+    GenerationRoutes generationRoutes(GatewayConfig config, OllamaAdapter ollama) {
+        Map<String, Map<String, GenerationRoute>> routes = new HashMap<>();
+        config.clients().forEach((alias, application) -> {
+            Map<String, GenerationRoute> own = new HashMap<>();
+            application.generation().forEach((usage, settings) -> {
+                String prefix = "heimdall.clients." + alias + ".generation." + usage;
+                try {
+                    GenerationRoute route = route(settings, config.engine());
+                    ollama.requireLocal(route);
+                    own.put(usage, route);
+                } catch (IllegalArgumentException | IllegalStateException refused) {
+                    throw new IllegalStateException(prefix + ": " + refused.getMessage(), refused);
+                }
+            });
+            routes.put(alias, own);
+        });
+        try {
+            return new GenerationRoutes(routes);
+        } catch (IllegalArgumentException refused) {
+            throw new IllegalStateException("heimdall.clients.<alias>.generation.<usage>: " + refused.getMessage(), refused);
+        }
+    }
+
+    /** A manifest brings its own bounds; a base model takes those of the engine unless the usage sets its own. */
+    private static GenerationRoute route(GatewayConfig.Usage usage, GatewayConfig.Engine engine) {
+        boolean ownBounds = usage.contextTokens().isPresent() || usage.outputTokens().isPresent();
+        if (usage.model().isPresent() == usage.profileManifest().isPresent()) {
+            throw new IllegalStateException("exactly one of .model and .profile-manifest is required");
+        }
+        if (usage.profileManifest().isPresent() && ownBounds) {
+            throw new IllegalStateException(".context-tokens and .output-tokens come from the manifest and cannot be set with it");
+        }
+        return usage.profileManifest().map(manifest -> GenerationRoute.of(ManifestReader.read(Path.of(manifest))))
+                .orElseGet(() -> GenerationRoute.base(usage.model().orElseThrow(),
+                        usage.contextTokens().orElse(engine.contextTokens()), usage.outputTokens().orElse(engine.outputTokens())));
+    }
+
+    @Produces
+    @Singleton
+    GenerateUseCase generate(ClientPolicy clients, GenerationRoutes routes, Admitter admitter, GenerationPort port) {
+        return new GenerateUseCase(clients, routes, admitter, port);
     }
 
     /** Refuses at start-up an unreadable vector policy or engine address; an absent policy refuses every vector request. */

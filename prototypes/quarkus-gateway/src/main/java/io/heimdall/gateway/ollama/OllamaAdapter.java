@@ -7,6 +7,9 @@ import io.heimdall.gateway.domain.Blank;
 import io.heimdall.gateway.domain.ChatMessage;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
+import io.heimdall.gateway.domain.GenerationPort;
+import io.heimdall.gateway.domain.GenerationRequest;
+import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.Operations;
@@ -22,7 +25,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /** Calls the non-streaming Ollama API. Never follows redirects, uses a proxy or retries. */
-public final class OllamaAdapter implements InferencePort {
+public final class OllamaAdapter implements InferencePort, GenerationPort {
 
     /** Place of the client text in the message template. */
     public static final String TEXT_PLACEHOLDER = "{text}";
@@ -110,6 +113,47 @@ public final class OllamaAdapter implements InferencePort {
         return read(post("/api/chat", body, until(deadline)), schema);
     }
 
+    /**
+     * Calls the model of the route once. The runtime is described again for each request: a route has no keeper, and
+     * its model can be absent or replaced.
+     */
+    @Override
+    public Answer generate(GenerationRoute route, GenerationRequest request, Duration remaining) throws InterruptedException {
+        long deadline = System.nanoTime() + remaining.toNanos();
+        requireCloudDisabled(until(deadline));
+        int carried = instructionBytesOf(route.model(), until(deadline));
+        if (!route.acceptsRuntime(carried > 0)) {
+            throw new GatewayFailure(Code.UNAVAILABLE);
+        }
+        route.requireRoom(request, carried);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", route.model());
+        body.put("stream", false);
+        body.put("keep_alive", settings.keepAlive().toSeconds());
+        body.put("messages", route.messages(request).stream().map(OllamaAdapter::message).toList());
+        if (route.sendsOptions()) {
+            Map<String, Object> options = new LinkedHashMap<>();
+            options.put("temperature", 0);
+            options.put("seed", settings.seed());
+            options.put("num_ctx", route.contextTokens());
+            options.put("num_predict", route.outputTokens());
+            body.put("options", options);
+        }
+        if (request.schema() != null) {
+            body.put("format", request.schema().definition());
+        }
+        return read(post("/api/chat", body, until(deadline)), request.schema());
+    }
+
+    /**
+     * Refuses at start-up a route that would send content away.
+     *
+     * @throws IllegalStateException for a cloud model
+     */
+    public void requireLocal(GenerationRoute route) {
+        EngineAddress.check(settings.engine(), route.model(), settings.allowedHosts());
+    }
+
     @Override
     public boolean ready() {
         try {
@@ -150,13 +194,33 @@ public final class OllamaAdapter implements InferencePort {
 
     /** Reads whether the runtime carries an instruction. Its text is measured, never kept nor logged. */
     private void inspectRuntime(Duration remaining) throws InterruptedException {
-        JsonNode root = tree(post("/api/show", Map.of("model", profile.model()), remaining));
-        JsonNode system = root.path("system");
-        if (!root.isObject() || !(system.isMissingNode() || system.isNull() || system.isTextual())) {
-            runtimeInstructionBytes = UNKNOWN;
+        runtimeInstructionBytes = describedInstructionBytes(profile.model(), remaining);
+        if (runtimeInstructionBytes == UNKNOWN) {
             throw new GatewayFailure(Code.BAD_RESPONSE);
         }
-        runtimeInstructionBytes = system.isTextual() ? utf8Length(system.textValue().strip()) : 0;
+    }
+
+    /**
+     * UTF-8 length of the instruction the runtime of a model carries, 0 when it carries none.
+     *
+     * @throws GatewayFailure UNAVAILABLE for a model the engine does not hold, BAD_RESPONSE for an unreadable description
+     */
+    private int instructionBytesOf(String model, Duration remaining) throws InterruptedException {
+        int described = describedInstructionBytes(model, remaining);
+        if (described == UNKNOWN) {
+            throw new GatewayFailure(Code.BAD_RESPONSE);
+        }
+        return described;
+    }
+
+    /** Length the engine describes for the instruction of a model, or {@link #UNKNOWN} when its description has another shape. */
+    private int describedInstructionBytes(String model, Duration remaining) throws InterruptedException {
+        JsonNode root = tree(post("/api/show", Map.of("model", model), remaining));
+        JsonNode system = root.path("system");
+        if (!root.isObject() || !(system.isMissingNode() || system.isNull() || system.isTextual())) {
+            return UNKNOWN;
+        }
+        return system.isTextual() ? utf8Length(system.textValue().strip()) : 0;
     }
 
     /**

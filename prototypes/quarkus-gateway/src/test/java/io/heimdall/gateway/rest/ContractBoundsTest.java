@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
+import io.heimdall.gateway.domain.GenerationRoutes;
+import io.heimdall.gateway.domain.InputText;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
@@ -53,8 +55,31 @@ class ContractBoundsTest {
     }
 
     @Test
+    void boundsTheBodyOfAGenerationAsPublished() {
+        assertEquals(published("/paths/~1v1~1generations/post"), GenerationResource.MAX_BODY_BYTES);
+        assertEquals(published("/paths/~1v1~1generations/post/responses/413"), GenerationResource.MAX_BODY_BYTES);
+    }
+
+    @Test
+    void GNR_01_boundsTheInstructionAndTheTextAsPublished() {
+        JsonNode input = contract.at("/components/schemas/GenerationInput/properties");
+        assertEquals(InputText.MAX_LENGTH, input.at("/instruction/maxLength").asInt());
+        assertEquals(InputText.MAX_LENGTH, input.at("/text/maxLength").asInt());
+    }
+
+    @Test
+    void GNR_03_namesAUsageAsPublished() {
+        JsonNode usage = contract.at("/components/schemas/GenerationInput/properties/usage");
+        assertEquals(GenerationRoutes.MAX_USAGE_LENGTH, usage.path("maxLength").asInt());
+        Pattern published = Pattern.compile(usage.path("pattern").asText());
+        for (String name : new String[] {"a", "fiche-reglementaire", "a-1", "", "A", "a-", "-a", "a--b", "a b", "a:b", "é"}) {
+            assertEquals(published.matcher(name).find(), GenerationRoutes.names(name), name);
+        }
+    }
+
+    @Test
     void boundsTheServerByTheLargestBodyOfTheContract() throws IOException {
-        int largest = Math.max(SummaryResource.MAX_BODY_BYTES, VectorResource.MAX_BODY_BYTES);
+        int largest = Math.max(GenerationResource.MAX_BODY_BYTES, Math.max(SummaryResource.MAX_BODY_BYTES, VectorResource.MAX_BODY_BYTES));
         assertEquals(String.valueOf(largest), shipped().getProperty("quarkus.http.limits.max-body-size"));
     }
 

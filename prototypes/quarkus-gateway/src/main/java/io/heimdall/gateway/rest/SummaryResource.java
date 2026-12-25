@@ -1,6 +1,5 @@
 package io.heimdall.gateway.rest;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.SummarizeUseCase;
@@ -74,27 +73,8 @@ public class SummaryResource {
         if (!root.path("text").isTextual() || root.size() != (root.has("responseSchema") ? 2 : 1)) {
             throw new GatewayFailure(Code.INVALID_INPUT);
         }
-        return new Input(root.get("text").textValue(), schema(root.get("responseSchema")));
-    }
-
-    private OutputSchema schema(JsonNode node) {
-        if (node == null) {
-            return null;
-        }
-        if (!node.isObject() || serializedSize(node) > MAX_SCHEMA_BYTES) {
-            throw new GatewayFailure(Code.INVALID_INPUT);
-        }
-        return OutputSchema.of(json.convertValue(node, Map.class));
-    }
-
-    private int serializedSize(JsonNode node) {
-        try {
-            return json.writeValueAsBytes(node).length;
-        } catch (JsonProcessingException e) {
-            // The cause is left out: its message can quote the schema.
-            LOG.debug("Unreadable response schema");
-            throw new GatewayFailure(Code.INVALID_INPUT);
-        }
+        return new Input(root.get("text").textValue(),
+                HttpSupport.responseSchema(json, root.get("responseSchema"), MAX_SCHEMA_BYTES));
     }
 
     private static Map<String, Object> result(UUID requestId, Answer answer) {
