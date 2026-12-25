@@ -15,7 +15,7 @@
 - Admettre, pour une application, un second jeton valide en même temps que le premier.
 - Refuser un jeton que deux applications partageraient, quel que soit son rang.
 - Décrire la procédure de remplacement en trois temps : ajouter, basculer, retirer.
-- La configuration reste lue au démarrage : chaque temps demande un redémarrage, mais aucun ne coupe l'application.
+- La configuration reste lue au démarrage : l'ajout et le retrait demandent chacun un redémarrage de la passerelle, pendant lequel elle est absente, mais aucun ne produit de 401.
 - Le contrat HTTP ne change pas.
 
 ## Capabilities

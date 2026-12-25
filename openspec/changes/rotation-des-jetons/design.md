@@ -166,7 +166,7 @@ L'abandon ramène à l'état de départ : un remplacement commencé se défait s
 
 - **D1 — Deux jetons, pas une liste.** Un remplacement n'a besoin que de l'ancien et du nouveau. Écarté : une liste libre, qui inviterait à garder des jetons oubliés.
 - **D2 — Configuration lue au démarrage.** Écarté pour ce changement : un rechargement sans arrêt, qui demanderait de définir le sort des demandes en cours et d'une politique invalide. Deux redémarrages courts de la passerelle suffisent, et aucun ne produit de 401.
-- **D3 — Même `Client` pour les deux jetons.** Deux entrées distinctes doubleraient le quota de l'application (ARCH-008, accepté).
+- **D3 — Même `Client` pour les deux jetons.** Le quota et la file se comptent par alias (`ClientQuota`, `AdmissionGate` ; ARCH-008, accepté) : les deux jetons les partagent. Écarté : une entrée par jeton, dont les droits et les limites pourraient diverger pour une même application.
 - **D4 — Rang dans le journal.** Sans lui, l'exploitant ne sait pas quand retirer l'ancien jeton.
 
 ## Sécurité et confidentialité
@@ -185,10 +185,10 @@ Une ligne par demande porte `token=current` ou `token=next` à côté de l'alias
 
 | Exigence | Preuve |
 | --- | --- |
-| JET-01, JET-03 | `ClientPolicyTest` sans moteur, puis `ClientSettingsTest` pour les refus de démarrage |
+| JET-01, JET-03 | `ClientPolicyTest` sans moteur, `ClientSettingsTest` pour les refus de démarrage, `NextTokenStartupTest` pour le refus par une application lancée |
 | JET-01-S2 | `ClientIsolationContractTest` : quota épuisé avec un jeton, refus avec l'autre |
 | JET-02 | Test de contrat sur deux configurations successives |
-| JET-04 | `RequestLogTest`, sentinelles comprises |
+| JET-04 | `RequestLogTest` pour le rang, `TokenRotationContractTest` pour les sentinelles |
 
 ## Migration Plan
 
