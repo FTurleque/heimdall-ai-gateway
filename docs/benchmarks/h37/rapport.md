@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-25  
 > **But** : Vérifier, sous une charge de plusieurs applications, que les compteurs publiés disent ce que les applications ont reçu et ce que le journal écrit.
 
-Changement [`mesures-et-disponibilite`](../../../openspec/changes/mesures-et-disponibilite/proposal.md), décision [ARCH-010](../../architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Lecture des compteurs : [exploitation](../../etude/exploitation.md#lire-les-compteurs). Données : [`mesures-simule.json`](mesures-simule.json) et [`mesures-reel.json`](mesures-reel.json) (issues, compteurs et durées seulement).
+Changement [`mesures-et-disponibilite`](../../../openspec/changes/archive/2026-12-25-mesures-et-disponibilite/proposal.md), décision [ARCH-010](../../architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Lecture des compteurs : [exploitation](../../etude/exploitation.md#lire-les-compteurs). Données : [`mesures-simule.json`](mesures-simule.json) et [`mesures-reel.json`](mesures-reel.json) (issues, compteurs et durées seulement).
 
 **Conclusion** : sur moteur simulé (959 demandes, trois opérations) et sur un Ollama lancé par le banc (198 demandes, résumés et générations), aucun écart d'issue avec les applications ni avec le journal, et chaque somme de durées à 0,6 ms par demande au plus de ses références. Vecteurs d'un moteur réel : **indéterminé**.
 

@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-25  
 > **But** : Vérifier qu'une échéance et une longueur réglées pour un usage servent des sorties que les bornes communes refusent, et ce que cela coûte aux autres applications.
 
-Changement [`bornes-par-usage`](../../../openspec/changes/bornes-par-usage/proposal.md), décision [ARCH-010](../../architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Réglage : [exploitation](../../etude/exploitation.md#bornes-dun-usage). Données : [`bornes-simule.json`](bornes-simule.json) et [`bornes-reel.json`](bornes-reel.json) (codes, durées et longueurs seulement).
+Changement [`bornes-par-usage`](../../../openspec/changes/archive/2026-12-25-bornes-par-usage/proposal.md), décision [ARCH-010](../../architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Réglage : [exploitation](../../etude/exploitation.md#bornes-dun-usage). Données : [`bornes-simule.json`](bornes-simule.json) et [`bornes-reel.json`](bornes-reel.json) (codes, durées et longueurs seulement).
 
 **Conclusion**
 
