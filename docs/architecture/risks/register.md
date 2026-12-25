@@ -1,10 +1,10 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.16.1  
+> **Version** : 1.17.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
-Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 et R-14 à R-17 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
+Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 et R-14 à R-18 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
 
 Trois états, chacun avec sa preuve ou sa raison :
 
@@ -105,10 +105,10 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Attente maximale trop courte |
-| **État** | Ouvert : la charge de deux applications réelles n'est pas mesurée |
+| **État** | Ouvert : la charge de deux applications réelles n'est pas mesurée. Un usage de génération dont l'échéance est relevée occupe la place au-delà de 10 s : les demandes des autres reçoivent alors `BUSY` ([essai sur moteur simulé](../../benchmarks/h39/rapport.md#coût-pour-une-application-voisine)). Le plafond livré égale l'échéance commune |
 | **Probabilité · impact · exposition** | Faible · Moyen · Faible |
 | **Signal précoce** | Pire file mesurée : 8,5 s d'attente pour 10 s ([mesures M1](../../benchmarks/m1/mesures-passerelle.md#attente-et-charge)) |
-| **Mitigation** | Suivre, pour chaque application, les compteurs `BUSY`, `TIMEOUT` et `CANCELLED` avec l'attente moyenne (`queuedMs` sur `count`) de `GET /v1/metrics` : cette moyenne exclut les attentes finies sans place, les plus longues, et ne se lit pas seule ([lecture](../../etude/exploitation.md#lire-les-compteurs), [essai sur moteur simulé](../../benchmarks/h37/rapport.md)) ; les centiles viennent du journal. Le total en attente croît avec le nombre d'applications, l'attente reste bornée à 10 s. À trois applications ou plus, deux traitements longs peuvent épuiser cette attente avant le tour d'une demande, qui reste comptée dans le quota ; réduire la file ou allonger l'attente dans le total de 30 s |
+| **Mitigation** | Suivre, pour chaque application, les compteurs `BUSY`, `TIMEOUT` et `CANCELLED` avec l'attente moyenne (`queuedMs` sur `count`) de `GET /v1/metrics` : cette moyenne exclut les attentes finies sans place, les plus longues, et ne se lit pas seule ([lecture](../../etude/exploitation.md#lire-les-compteurs), [essai sur moteur simulé](../../benchmarks/h37/rapport.md)) ; les centiles viennent du journal. Le total en attente croît avec le nombre d'applications, l'attente reste bornée à 10 s. À trois applications ou plus, deux traitements longs peuvent épuiser cette attente avant le tour d'une demande, qui reste comptée dans le quota ; réduire la file ou allonger l'attente dans le total de 30 s ; tenir le plafond d'échéance des usages au plus bas utile |
 | **Propriétaire** | Développeur |
 | **Échéance** | Relevé de charge de MINOS ou de JARVIS, H-13 ou H-14 |
 
@@ -213,7 +213,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Chargement à froid du modèle d'un usage de génération plus long que l'échéance d'une demande |
-| **État** | Ouvert : la passerelle ne précharge que le modèle des résumés. Le modèle d'un usage se charge à sa première demande, dans l'échéance de 30 s ; au-delà, la demande rend 504 `TIMEOUT` et l'appel au moteur est coupé (`ollama/OllamaAdapter.java`, `application/GenerateUseCase.java`). Non mesuré : la [série réelle de H-32](../../benchmarks/h32/rapport.md#limites) n'emploie que le modèle des résumés, déjà chargé |
+| **État** | Ouvert : la passerelle ne précharge que le modèle des résumés. Le modèle d'un usage se charge à sa première demande, dans l'échéance de l'usage, 30 s à défaut ; au-delà, la demande rend 504 `TIMEOUT` et l'appel au moteur est coupé (`ollama/OllamaAdapter.java`, `application/GenerateUseCase.java`). Non mesuré : la [série réelle de H-32](../../benchmarks/h32/rapport.md#limites) n'emploie que le modèle des résumés, déjà chargé |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | `TIMEOUT` (504) sur les premières demandes d'un usage dont le modèle n'est pas en mémoire, dans le journal `generation client=… usage=… outcome=TIMEOUT` |
 | **Mitigation** | Aucune dans la passerelle. `Hypothèse à valider` : le moteur poursuit le chargement après la coupure de l'appel, et une demande suivante est servie. Preuve nécessaire : durée de chargement à froid de chaque modèle d'usage sur le poste cible, et issue de la demande qui suit un 504, mesurées par H-33 |
@@ -231,6 +231,18 @@ stateDiagram-v2
 | **Mitigation** | Déclarer pour les usages le modèle des résumés, avec le même `context-tokens`, tant que la mémoire n'est pas mesurée. `Hypothèse à valider` : faute de mémoire, Ollama décharge un modèle pour en charger un autre, et un même modèle demandé avec deux contextes est rechargé à chaque alternance. Preuve nécessaire : contenu de `/api/ps` et statut de `/health/ready` après l'alternance de deux modèles, puis de deux contextes, sur le poste cible, mesurés par H-33. Lié à [R-02](#r-02) et à [R-10](#r-10) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Qualification du moteur unique, H-33 |
+
+## R-18
+
+| Attribut | Valeur |
+| --- | --- |
+| **Risque** | Profil `EMBEDDED` à longue instruction refusé en entier par `CONTEXT_LIMIT` |
+| **État** | Ouvert : constaté avec Brainiac `0.1.0`. La passerelle compte un jeton par octet d'instruction, borne haute sûre (`domain/GenerationRoute.java`, `ollama/OllamaAdapter.java`) ; avec les 1 536 jetons de sortie réservés, l'instruction de ce runtime dépasse à elle seule les 8 192 jetons de son contexte. Toute demande reçoit 422 avant inférence, et la passerelle ne devient jamais prête si ce profil sert les résumés. Le moteur compte plus de quatre fois moins de jetons que d'octets ([mesure](../../benchmarks/h39/rapport.md#manifeste-publié--aucune-demande-servie)) |
+| **Probabilité · impact · exposition** | Élevée · Moyen · Moyenne |
+| **Signal précoce** | `CONTEXT_LIMIT` sur chaque demande d'un usage ; ligne `model not warmed up: CONTEXT_LIMIT` |
+| **Mitigation** | Aucune dans la passerelle : GNR-06 et PRS-07 refusent ce qui *peut* dépasser le contexte. À trancher : compter les jetons de l'instruction autrement, ou demander à Watchtower un contexte plus grand ou une instruction plus courte |
+| **Propriétaire** | Propriétaire |
+| **Échéance** | Avant de déclarer un usage sur Brainiac, H-14 |
 
 ## D-01
 
