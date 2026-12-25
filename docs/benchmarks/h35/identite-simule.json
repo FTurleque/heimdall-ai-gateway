@@ -1,0 +1,94 @@
+{
+ "date": "2026-12-25T23:23:30.803Z",
+ "commande": "node benchmarks/h35.mjs",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "f884074e4dba9e8843564f5c23645f90fae49e99bfacf0a7e463e19ccedb5431",
+ "moteur": "simulé",
+ "etats": {
+  "conforme": {
+   "resume": {
+    "statut": 200,
+    "issue": "OK",
+    "profil": "essai@0",
+    "ms": 60
+   },
+   "generation": {
+    "statut": 200,
+    "issue": "OK",
+    "profil": "essai@0",
+    "ms": 44
+   },
+   "generation_flux": {
+    "statut": 200,
+    "issue": "OK",
+    "profil": "essai@0",
+    "ms": 256
+   },
+   "inferences": 3
+  },
+  "runtime_remplace": {
+   "resume": {
+    "statut": 503,
+    "issue": "UNAVAILABLE",
+    "profil": null,
+    "ms": 20
+   },
+   "generation": {
+    "statut": 503,
+    "issue": "UNAVAILABLE",
+    "profil": null,
+    "ms": 25
+   },
+   "generation_flux": {
+    "statut": 503,
+    "issue": "UNAVAILABLE",
+    "profil": null,
+    "ms": 17
+   },
+   "inferences": 0
+  },
+  "runtime_retabli": {
+   "resume": {
+    "statut": 200,
+    "issue": "OK",
+    "profil": "essai@0",
+    "ms": 26
+   },
+   "generation": {
+    "statut": 200,
+    "issue": "OK",
+    "profil": "essai@0",
+    "ms": 36
+   },
+   "generation_flux": {
+    "statut": 200,
+    "issue": "OK",
+    "profil": "essai@0",
+    "ms": 249
+   },
+   "inferences": 3
+  },
+  "moteur_trop_ancien": {
+   "resume": {
+    "statut": 503,
+    "issue": "UNAVAILABLE",
+    "profil": null,
+    "ms": 24
+   },
+   "generation": {
+    "statut": 503,
+    "issue": "UNAVAILABLE",
+    "profil": null,
+    "ms": 23
+   },
+   "generation_flux": {
+    "statut": 503,
+    "issue": "UNAVAILABLE",
+    "profil": null,
+    "ms": 32
+   },
+   "inferences": 0
+  }
+ },
+ "ecarts": []
+}
