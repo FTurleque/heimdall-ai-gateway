@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.17.0  
+> **Version** : 1.17.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -237,7 +237,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Profil `EMBEDDED` à longue instruction refusé en entier par `CONTEXT_LIMIT` |
-| **État** | Ouvert : constaté avec Brainiac `0.1.0`. La passerelle compte un jeton par octet d'instruction, borne haute sûre (`domain/GenerationRoute.java`, `ollama/OllamaAdapter.java`) ; avec les 1 536 jetons de sortie réservés, l'instruction de ce runtime dépasse à elle seule les 8 192 jetons de son contexte. Toute demande reçoit 422 avant inférence, et la passerelle ne devient jamais prête si ce profil sert les résumés. Le moteur compte plus de quatre fois moins de jetons que d'octets ([mesure](../../benchmarks/h39/rapport.md#manifeste-publié--aucune-demande-servie)) |
+| **État** | Ouvert : constaté avec Brainiac `0.1.0`. La passerelle compte un jeton par octet d'instruction, borne haute sûre (`domain/GenerationRoute.java`, `ollama/OllamaAdapter.java`) ; avec les 1 536 jetons de sortie réservés, l'instruction de ce runtime dépasse à elle seule les 8 192 jetons de son contexte. Toute demande de l'usage reçoit 422 avant inférence. Déduit du code, non mesuré : si ce profil sert les résumés, le préchauffage (`application/ModelKeeper.java`) reçoit le même refus à chaque reprise et la passerelle ne devient pas prête. Le moteur compte plus de quatre fois moins de jetons que d'octets ([mesure](../../benchmarks/h39/rapport.md#manifeste-publié--aucune-demande-servie)) |
 | **Probabilité · impact · exposition** | Élevée · Moyen · Moyenne |
 | **Signal précoce** | `CONTEXT_LIMIT` sur chaque demande d'un usage ; ligne `model not warmed up: CONTEXT_LIMIT` |
 | **Mitigation** | Aucune dans la passerelle : GNR-06 et PRS-07 refusent ce qui *peut* dépasser le contexte. À trancher : compter les jetons de l'instruction autrement, ou demander à Watchtower un contexte plus grand ou une instruction plus courte |

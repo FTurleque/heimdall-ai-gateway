@@ -1,6 +1,6 @@
 # Bornes d'un usage de raisonnement (H-39)
 
-> **Version** : 1.0.0  
+> **Version** : 1.0.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Vérifier qu'une échéance et une longueur réglées pour un usage servent des sorties que les bornes communes refusent, et ce que cela coûte aux autres applications.
 
@@ -27,7 +27,7 @@ node benchmarks/h39.mjs reel <manifeste>
 - **Cause d'un refus** : chaque demande est d'abord posée au moteur seul. Sa longueur et son motif d'arrêt départagent la longueur et la borne de jetons, que la passerelle rend par le même code.
 - **Poste** : Windows, Node 24.18.0, GeForce RTX 3060 de 12 Gio, modèle entièrement en mémoire graphique.
 
-**Carte graphique partagée** : une autre application graphique du poste l'occupait, à 57 % au lancement (`nvidia-smi`). Le débit du moteur seul varie de 5,5 à 25,8 jetons par seconde. Les durées montrent ce que les bornes laissent passer ; elles ne qualifient pas la vitesse du modèle.
+**Carte graphique partagée** : une autre application graphique du poste l'occupait, à 57 % au lancement. C'est une observation manuelle (`nvidia-smi`), absente des fichiers de données. Le débit du moteur seul varie de 5,5 à 25,8 jetons par seconde. Les durées montrent ce que les bornes laissent passer ; elles ne qualifient pas la vitesse du modèle.
 
 ## Runtime mesuré
 
@@ -84,7 +84,7 @@ Les quatre demandes développées ou exhaustives dépassent 4 000 points de code
 | R05 | `TIMEOUT` / `TIMEOUT` | `BAD_RESPONSE` / `BAD_RESPONSE` | — |
 | R06 | `TIMEOUT` / `TIMEOUT` | 47,7 s / 41,4 s | 6 460 / 5 569 |
 
-- **R02** : son `TIMEOUT` aux bornes communes tient à la charge de la carte. Sans charge, elle tiendrait peut-être dans 30 s : `Non déterminé`.
+- **R02** : elle dépasse 30 s aux bornes communes et tient en 26,0 s et 17,7 s dans la série suivante. `Hypothèse à valider` : la charge de la carte explique cet écart. Preuve nécessaire : la même série, carte libre.
 - **R05** : le moteur coupe la sortie à 1 536 jetons (`num_predict` du profil). Ni l'échéance ni la longueur n'y peuvent rien ; il faudrait une demande moins large ou un autre profil.
 - **Écart entre deux réponses** : R03 dure 179 s puis 49 s. Une échéance réelle demande des mesures sur la machine cible, dans sa charge habituelle.
 
