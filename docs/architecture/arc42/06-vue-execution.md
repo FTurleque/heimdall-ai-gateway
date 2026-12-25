@@ -1,6 +1,6 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.11.1  
+> **Version** : 1.12.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
@@ -78,7 +78,7 @@ sequenceDiagram
     else Quota de l'application épuisé
         summarizeUseCase->>clientQuota: Réserve une demande
         clientQuota-->>summarizeUseCase: Refus
-        summaryResource-->>argos: 429 QUOTA_EXHAUSTED
+        summaryResource-->>argos: 429 QUOTA_EXHAUSTED, Retry-After
     else File de l'application pleine ou attente maximale dépassée
         summarizeUseCase->>admissionGate: Demande une place
         admissionGate-->>summarizeUseCase: Refus
@@ -91,7 +91,7 @@ sequenceDiagram
     argos->>argos: Poursuit la collecte sans résumé
 ```
 
-`SummarizeUseCase` atteint `ClientQuota` et `AdmissionGate` par `Admitter`. `RequestIntake` traduit chaque refus et écrit sa ligne de journal. Un corps annoncé à plus de 262 144 octets est refusé avant ces étapes ([6.7](#67-borner-la-lecture-dune-demande)), un type de média inattendu y donne 415. Après l'obtention d'une place, un texte qui dépasse le contexte du modèle donne 422 et un moteur dont le cloud n'est pas déclaré désactivé donne 503.
+`SummarizeUseCase` atteint `ClientQuota` et `AdmissionGate` par `Admitter`. `RequestIntake` traduit chaque refus, écrit sa ligne de journal et le compte. Un corps annoncé à plus de 262 144 octets est refusé avant ces étapes ([6.7](#67-borner-la-lecture-dune-demande)), un type de média inattendu y donne 415. Après l'obtention d'une place, un texte qui dépasse le contexte du modèle donne 422 et un moteur dont le cloud n'est pas déclaré désactivé donne 503.
 
 ## 6.3 Scénario d'erreur — moteur en panne
 
@@ -137,6 +137,7 @@ sequenceDiagram
     participant exploitant as Exploitant
     participant modelKeeper as ModelKeeper
     participant healthResource as HealthResource
+    participant availability as Availability
     participant ollamaAdapter as «adapter» OllamaAdapter
     participant ollama as Ollama
 
@@ -153,16 +154,19 @@ sequenceDiagram
     exploitant->>healthResource: GET /health/live
     healthResource-->>exploitant: 200, processus actif
     exploitant->>healthResource: GET /health/ready
-    healthResource->>modelKeeper: Demande la disponibilité
+    healthResource->>availability: Demande l'état des opérations
+    availability->>modelKeeper: Demande la disponibilité du résumé
     modelKeeper->>ollamaAdapter: Vérifie le modèle
     ollamaAdapter->>ollama: GET /api/status puis GET /api/ps
     alt Échauffement réussi, modèle chargé et cloud désactivé
         ollama-->>ollamaAdapter: Liste contenant le modèle
-        healthResource-->>exploitant: 200
+        healthResource-->>exploitant: 200, état des opérations
     else Échauffement non réussi, modèle non chargé, cloud actif ou moteur arrêté
-        healthResource-->>exploitant: 503
+        healthResource-->>exploitant: 503, état des opérations
     end
 ```
+
+Le statut ne porte que sur le résumé. `Availability` lit aussi l'état des vecteurs et de la génération, sans inférence ([activité](../diagrams/service-observability.md#activité--état-des-opérations)).
 
 Une panne du chargement ou de l'échauffement est journalisée quand l'état change, sans contenu. L'échauffement occupe la place active : une demande arrivée pendant ce temps attend dans la file de son application. Il ne compte dans aucun quota.
 

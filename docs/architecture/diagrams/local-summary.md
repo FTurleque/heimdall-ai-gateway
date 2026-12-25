@@ -1,6 +1,6 @@
 # Vues — résumé local
 
-> **Version** : 1.1.0  
+> **Version** : 1.1.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, en UML, la validation, l'admission, le moteur et la réponse d'un résumé.
 
@@ -145,7 +145,7 @@ stateDiagram-v2
     pret --> [*]: arrêt, 2 s au plus
 ```
 
-La sonde répond 503 pendant le chargement et l'échauffement. L'échauffement réussi reste acquis pour la vie du processus ; la présence du modèle se relit à chaque sonde.
+La sonde répond 503 pendant le chargement et l'échauffement. L'échauffement réussi reste acquis pour la vie du processus ; la présence du modèle se relit à chaque sonde. Le corps de la réponse donne aussi l'état des vecteurs et de la génération ([activité](service-observability.md#activité--état-des-opérations)).
 
 ## Preuves
 

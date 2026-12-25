@@ -1,12 +1,12 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.13.1  
+> **Version** : 1.14.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
 Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), avec l'opération vectorielle de M2 (H-12) réalisée et [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
 
-Le détail UML de chaque capacité (cas d'utilisation, activité, états, classes) est dans les pages [réception](../diagrams/request-intake.md), [résumé](../diagrams/local-summary.md), [vecteurs](../diagrams/local-embeddings.md), [stratégie de prompt](../diagrams/prompt-strategy.md).
+Le détail UML de chaque capacité (cas d'utilisation, activité, états, classes) est dans les pages [réception](../diagrams/request-intake.md), [résumé](../diagrams/local-summary.md), [vecteurs](../diagrams/local-embeddings.md), [stratégie de prompt](../diagrams/prompt-strategy.md), [mesures](../diagrams/service-observability.md).
 
 ## 5.1 Niveau 1 — Conteneurs
 
@@ -41,7 +41,7 @@ C4Container
 | | |
 | --- | --- |
 | **Responsabilité** | Décider si une application peut utiliser le moteur, et quand |
-| **Interfaces exposées** | `POST /v1/summaries`, `POST /v1/vectors` ([essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; 503 sans politique vectorielle configurée), `GET /health/live`, `GET /health/ready` |
+| **Interfaces exposées** | `POST /v1/summaries`, `POST /v1/vectors` ([essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; 503 sans politique vectorielle configurée), `GET /v1/metrics` pour le droit `metrics`, `GET /health/live`, `GET /health/ready` avec l'état de chaque opération |
 | **Interfaces consommées** | Ollama : `POST /api/chat`, `POST /api/generate`, `GET /api/ps`, `GET /api/status` ; pour les vecteurs, `POST /api/embed`, `GET /api/tags`, `GET /api/version` |
 | **Dépendances** | Configuration locale ; aucune base |
 | **Code source** | `prototypes/quarkus-gateway/` |
@@ -96,7 +96,8 @@ C4Component
     Container_Boundary(passerelle, "Passerelle") {
         Component(summaryResource, "SummaryResource", "Jakarta REST", "Lit la demande et traduit la réponse")
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
-        Component(healthResource, "HealthResource", "Jakarta REST", "Expose vivacité et disponibilité")
+        Component(healthResource, "HealthResource", "Jakarta REST", "Expose la vivacité, la disponibilité et l'état de chaque opération")
+        Component(availability, "Availability", "Java", "Établit l'état de chaque opération, sans inférence")
         Component(ollamaAdapter, "«adapter» OllamaAdapter", "Client HTTP du JDK", "Traduit vers le protocole Ollama")
         Component(clientQuota, "ClientQuota", "Java", "Compte les demandes admises par application et par heure")
         Component(admissionGate, "AdmissionGate", "Java", "Sert à tour de rôle une file bornée par application")
@@ -123,7 +124,9 @@ C4Component
     Rel(admitter, clientQuota, "Réserve ou rend une demande")
     Rel(admitter, admissionGate, "Prend une place")
     Rel(summarizeUseCase, inferencePort, "Demande un résumé")
-    Rel(healthResource, modelKeeper, "Demande la disponibilité")
+    Rel(healthResource, availability, "Demande les états")
+    Rel(availability, modelKeeper, "Demande la disponibilité du résumé")
+    Rel(availability, inferencePort, "Demande si le moteur est joignable")
     Rel(summaryResource, outputSchema, "Construit le schéma")
     Rel(ollamaAdapter, outputSchema, "Vérifie la sortie")
     Rel(modelKeeper, inferencePort, "Charge, échauffe et vérifie")
@@ -242,22 +245,60 @@ C4Component
 
 La génération partage la réception, l'identité, l'admission et le transport des autres opérations. Une réponse au fil de l'eau suit les mêmes contrôles : le domaine pousse ses fragments vers `FragmentSink`, que `GenerationStream` réalise dans `rest` ; ni `domain` ni `application` ne connaissent le format des événements ([ARCH-007](../adr/ARCH-007-passerelle-a-deux-operations.md)). Types, ordre des refus et acteurs : [vues de la génération](../diagrams/local-generation.md).
 
+### Mesures
+
+**Type** : `C4Component` · **Portée** : conteneur Passerelle, compteurs d'usage de toutes les opérations. GenerationResource suit le même chemin que SummaryResource et VectorResource.
+
+```mermaid
+C4Component
+    title Diagramme de composants — Passerelle, mesures
+
+    Person(exploitant, "Exploitant", "Configure les clients et surveille l'état")
+
+    Container_Boundary(passerelle, "Passerelle") {
+        Component(metricsResource, "MetricsResource", "Jakarta REST", "Rend les compteurs à une application qui porte le droit metrics")
+        Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus, journal et compteur")
+        Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client par son jeton, courant ou suivant, et son droit")
+        Component(requestMetrics, "RequestMetrics", "Java", "Compte les issues et cumule les durées, en mémoire")
+        Component(generationStream, "GenerationStream", "Jakarta REST, Mutiny", "Ouvre le flux au premier fragment, écrit les événements et l'issue finale")
+        Component(admission, "Admission", "Java", "Tient la place d'une demande admise et mesure son attente et son temps de moteur")
+        Component(admitter, "Admitter", "Java", "Applique quota, attente et échéance à une application, pour toute opération")
+    }
+
+    Rel(exploitant, metricsResource, "Lit les compteurs", "HTTP/JSON")
+    Rel(metricsResource, requestIntake, "Confie la réception")
+    Rel(metricsResource, clientPolicy, "Vérifie le droit metrics")
+    Rel(metricsResource, requestMetrics, "Copie les compteurs")
+    Rel(requestIntake, requestMetrics, "Compte l'issue avec sa ligne de journal")
+    Rel(generationStream, requestIntake, "Signale l'issue à la fin du flux")
+    Rel(admitter, admission, "Délivre")
+    Rel(admission, requestMetrics, "Cumule les durées à la fermeture")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
+
+Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de journal. Les compteurs s'écrivent avec le JDK, sans bibliothèque de mesures ([ARCH-010](../adr/ARCH-010-exploitation-de-la-passerelle-partagee.md)), et repartent de zéro au redémarrage. Séquence, ordre et classes : [vues des mesures](../diagrams/service-observability.md).
+
 ### Correspondance avec le code
 
 | Composant | Dépendances | Code source (`prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
 | --- | --- | --- |
 | BodyDeadline | Configuration `heimdall.admission.body-timeout` | `rest/BodyDeadline.java`, fermeture journalisée dans `rest/RequestCut.java` |
 | OversizedBody | Configuration `quarkus.http.limits.max-body-size` | `rest/OversizedBody.java`, fermeture partagée avec BodyDeadline |
-| RequestIntake | Cas d'usage de l'opération, pour le droit | `rest/RequestIntake.java`, erreurs dans `rest/FailureResponses.java`, abandon du client dans `rest/Cancellation.java`, lecture du jeton, d'un objet JSON borné et des durées dans `rest/HttpSupport.java` |
+| RequestIntake | Cas d'usage de l'opération, pour le droit ; RequestMetrics | `rest/RequestIntake.java`, erreurs dans `rest/FailureResponses.java`, abandon du client dans `rest/Cancellation.java`, lecture du jeton, d'un objet JSON borné et des durées dans `rest/HttpSupport.java` |
 | SummaryResource | RequestIntake, SummarizeUseCase, OutputSchema | `rest/SummaryResource.java` |
 | VectorResource | RequestIntake, EmbedUseCase | `rest/VectorResource.java` |
 | GenerationResource | RequestIntake, GenerateUseCase, OutputSchema, GenerationStream | `rest/GenerationResource.java` |
 | GenerationStream | GenerateUseCase, FragmentSink, Mutiny | `rest/GenerationStream.java`, départ du client dans `rest/Cancellation.java` |
-| HealthResource | ModelKeeper | `rest/HealthResource.java` |
+| HealthResource | Availability | `rest/HealthResource.java` |
+| MetricsResource | RequestIntake, ClientPolicy, RequestMetrics | `rest/MetricsResource.java` |
 | SummarizeUseCase | ClientPolicy, InputText, Admitter, InferencePort | `application/SummarizeUseCase.java` |
 | EmbedUseCase | ClientPolicy, InputText, Admitter, EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
 | GenerateUseCase | ClientPolicy, GenerationRoutes, GenerationRoute, Admitter, GenerationPort | `application/GenerateUseCase.java` |
-| Admitter | ClientQuota, AdmissionGate | `application/Admitter.java` |
+| Admitter | ClientQuota, AdmissionGate, Admission | `application/Admitter.java` |
+| Admission | AdmissionGate, RequestMetrics | `application/Admission.java` |
+| RequestMetrics | JDK | `application/RequestMetrics.java` |
+| Availability | ModelKeeper, EmbedUseCase, GenerationRoutes, InferencePort | `application/Availability.java` |
 | ClientPolicy | JDK | `domain/ClientPolicy.java`, client et part dans `domain/Client.java` et `domain/ClientLimits.java`, jeton déclaré, rang et client reconnu dans `domain/DeclaredToken.java`, `domain/TokenRank.java` et `domain/Recognised.java` ; refus communs aux opérations dans `domain/GatewayFailure.java` |
 | InputText | Blank | `domain/InputText.java`, bornes d'un texte communes aux opérations |
 | Blank | JDK | `domain/Blank.java`, ce que le contrat tient pour blanc, en demande comme en réponse |
@@ -281,8 +322,6 @@ La génération partage la réception, l'identité, l'admission et le transport 
 | ManifestReader | ModelProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
 `rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale qui atteint le délai d'inactivité, et lance `ModelKeeper`.
-
-Aucun compteur par client, opération et issue n'est publié ; le journal par demande, qui porte l'alias, le rang du jeton et l'issue, en tient lieu.
 
 ## 5.3 Niveau 3 — Code
 
@@ -325,8 +364,18 @@ classDiagram
         +matches(text) boolean
     }
     class Admitter {
-        +admit(client, receivedAtNanos) Permit
+        +admit(client, operation, receivedAtNanos) Admission
         +remaining(receivedAtNanos) Duration
+    }
+    class Admission {
+        +queued() Duration
+        +engine() Duration
+        +close() void
+    }
+    class RequestMetrics {
+        +record(client, operation, outcome) void
+        +recordAdmitted(client, operation, queued, engine) void
+        +snapshot() Snapshot
     }
     class Client {
         <<record>>
@@ -360,6 +409,7 @@ classDiagram
         <<interface>>
         +summarize(text, schema, remaining) Answer
         +ready() boolean
+        +reachable() boolean
         +load() void
     }
     class Answer {
@@ -418,6 +468,9 @@ classDiagram
     EmbedUseCase --> VectorSignature : calcule la signature
     Admitter --> ClientQuota : réserve avant l'attente
     Admitter --> AdmissionGate : prend une place
+    Admitter --> Admission : délivre
+    Admission --> Permit : tient puis rend
+    Admission --> RequestMetrics : cumule ses durées
     ClientPolicy ..> DeclaredToken : garde son empreinte
     ClientPolicy --> Recognised : rend
     DeclaredToken --> Client : désigne
@@ -485,4 +538,4 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Composants de génération | [`GenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationContractTest.java), [`GenerateUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateUseCaseTest.java), [`GenerationRouteTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationRouteTest.java), [`GenerationSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationSettingsTest.java), [`ConversationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ConversationTest.java), [`GenerateStreamUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateStreamUseCaseTest.java), [`InteractiveGenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InteractiveGenerationContractTest.java), [`StreamDepartureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/StreamDepartureTest.java), [`GenerationStreamTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationStreamTest.java), moteur simulé, puis mesures sur Ollama : [réponse entière](../../benchmarks/h32/rapport.md), [flux](../../benchmarks/h34/rapport.md) | Qualité des sorties, second modèle chargé : `Non déterminé` |
 | Isolation des applications | [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [`ClientIsolationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationTest.java), [`ClientSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/ClientSettingsTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java) | — |
 | Remplacement d'un jeton | [`ClientPolicyTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientPolicyTest.java), [`ClientSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/ClientSettingsTest.java), [`TokenRotationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/TokenRotationContractTest.java), [procédure rejouée](../../benchmarks/h40/rapport.md), moteur simulé | — |
-| Compteurs publiés | Aucun code | — |
+| Compteurs publiés, état par opération | [`RequestMetricsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestMetricsTest.java), [`MetricsContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/MetricsContractTest.java), [`RequestIntakeTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/RequestIntakeTest.java), [`AvailabilityTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AvailabilityTest.java), [charge mixte](../../benchmarks/h37/rapport.md) | Mesures sous Compose : `Non déterminé` |

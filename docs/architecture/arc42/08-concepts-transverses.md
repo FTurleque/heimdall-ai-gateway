@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.14.1  
+> **Version** : 1.15.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -12,6 +12,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 - **Réalisé** : un jeton porteur par application, et un second pendant son remplacement. `domain/ClientPolicy.java` compare l'empreinte SHA-256 du jeton reçu à chacune des empreintes déclarées, en temps constant, et vérifie l'opération permise. Les deux jetons désignent la même application : mêmes droits, même file, même quota. Un jeton ne désigne jamais deux applications : répété, vide ou irrésolu, il arrête le démarrage. Procédure : [remplacer un jeton](../../etude/exploitation.md#remplacer-le-jeton-dune-application).
 - **Réalisé** : le droit `generation` s'accorde comme `summary` et `vectors`. Un client qui le porte déclare ses usages ; `domain/GenerationRoutes.java` refuse par 403 un usage qu'il n'a pas, sans dire s'il existe pour un autre.
+- **Réalisé** : le droit `metrics` ouvre la seule lecture des compteurs. Il s'accorde comme un droit d'opération et n'en donne aucun autre ; une application sans lui reçoit 403.
 - **Limite** : les jetons se lisent au démarrage. Ajouter ou retirer un jeton demande un redémarrage ; ni expiration, ni révocation à chaud.
 - **Décision** : [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), [ARCH-010](../adr/ARCH-010-exploitation-de-la-passerelle-partagee.md).
 
@@ -39,11 +40,13 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : contrat [OpenAPI](../../api/heimdall.yaml), version dans le chemin `/v1`. La réponse porte `summary`, ou `output` quand la demande porte `responseSchema`.
 - **Réalisé** : `POST /v1/vectors`, décrite dans le même contrat et exposée par `rest/VectorResource.java`. Ses schémas portent le préfixe `Vector` ; les codes d'erreur sont communs à toutes les opérations. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`) ni client portant l'opération `vectors`, elle répond 503 `UNAVAILABLE` ; Compose et le déploiement ne les configurent pas.
 - **Réalisé** : `POST /v1/generations`, décrite dans le même contrat et exposée par `rest/GenerationResource.java`. La demande porte `usage`, `instruction`, `text` ou `messages`, et `responseSchema`, sans autre propriété : ni modèle, ni réglage, ni fournisseur. `messages` porte une conversation entière, de rôles `user` et `assistant`, que la passerelle ne conserve pas. La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. Avec l'en-tête `Accept: text/event-stream`, la réponse est un flux d'événements `fragment`, clos par un seul événement `done` ou `error` (`rest/GenerationStream.java`) ; le format du flux se choisit par cet en-tête, jamais par une propriété de la demande. Un nom d'usage suit `^[a-z0-9]+(-[a-z0-9]+)*$`, sur 64 caractères au plus. Pour un client sans le droit `generation` ou sans l'usage nommé, elle répond 403 ; Compose et le déploiement n'en configurent pas.
+- **Réalisé** : `GET /v1/metrics` rend les compteurs, dans un schéma fermé. `GET /health/ready` garde ses deux statuts, qui ne portent que sur le résumé, et son corps donne l'état de chaque opération.
 - **Limite** : règle de dépréciation `Non déterminé`.
 
 ## 8.5 Erreurs
 
 - **Réalisé** : corps `{requestId, code}`, onze codes publiés, portés par `domain/GatewayFailure.java` pour toute opération, statuts traduits dans `rest/FailureResponses.java`. Le statut 429 porte `QUOTA_EXHAUSTED` quand l'application a épuisé son quota, `BUSY` quand sa file est pleine ou son attente dépassée. Aucun refus ne dit l'état d'une autre application. Aucun message brut du moteur.
+- **Réalisé** : un refus `QUOTA_EXHAUSTED` porte `Retry-After`, les secondes qui restent dans l'heure ouverte de l'application, arrondies au supérieur (`domain/ClientQuota.java`, `rest/FailureResponses.java`). Un refus `BUSY` ne le porte pas : la durée d'une saturation n'est pas connue.
 - **Réalisé** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long, cherchée en soumettant les textes un à un après l'erreur du lot (`application/EmbedUseCase.java`). Une échéance atteinte pendant cette recherche donne 504 sans `textIndex` (VEC-06). Un modèle imposé par le client donne 400 sans appel au moteur.
 - **Réalisé sur moteur simulé** : un résultat vectoriel incomplet donne 502 `BAD_RESPONSE` ; non provoqué à l'essai sur Ollama réel : `Non déterminé` ([essai](../../benchmarks/m2/essai-reel-vecteurs.md)).
 - **Réalisé** : mêmes codes pour les générations. Une sortie coupée à la borne de jetons, vide, de plus de 4 000 points de code ou non conforme au schéma donne 502 `BAD_RESPONSE`, jamais une sortie partielle ; un modèle absent du moteur donne 503 `UNAVAILABLE`. Sur Ollama, une génération structurée sur douze reçoit ce 502 ([mesure](../../benchmarks/h32/rapport.md#ollama-lancé-par-le-banc)).
@@ -66,7 +69,11 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : une ligne de journal par demande, avec alias, rang du jeton (`token=current` ou `token=next`), issue et durées ; un jeton inconnu y laisse `client=unknown` sans rang ; en-tête `Server-Timing` ; une ligne quand le chargement du modèle change d'état ; une ligne `connection closed reason=…` quand une borne de lecture ferme une connexion, sans rien de ce que le client a envoyé (`rest/RequestCut.java`).
 - **Réalisé** : un refus de quota ou de file se compte dans le journal, par alias et par issue.
 - **Réalisé** : la ligne d'une génération porte l'usage, quand le serveur le déclare pour l'application, et `usage=-` sinon : un nom choisi par le client n'atteint pas le journal. La ligne d'un flux ajoute la durée jusqu'au premier fragment et le nombre de fragments, et l'issue `CANCELLED` quand le client part ; ni message ni fragment n'y figurent.
-- **Cible** : compteurs publiés par client, opération, issue et modèle approuvé. Ni texte ni identifiant de demande comme étiquette.
+- **Réalisé** : compteurs par application, opération et issue, et sommes des attentes et des temps de moteur par application et opération, lus par `GET /v1/metrics` (`application/RequestMetrics.java`, `rest/MetricsResource.java`). `rest/RequestIntake.java` écrit la ligne et le compteur ensemble : ils concordent pour un succès, un refus, un départ et la fin d'un flux. Une demande refusée par 403 compte sous son application ; un jeton inconnu compte sous `unknown`. Les durées se cumulent quand la place est rendue (`application/Admission.java`), quelle que soit l'issue. Ni texte, ni jeton, ni identifiant de demande, ni nom d'usage. Vues : [mesures](../diagrams/service-observability.md).
+- **Réalisé** : état de chaque opération dans `/health/ready`, sans inférence (`application/Availability.java`). `vectors` lit la présence du modèle dans le moteur, `generation` la présence d'un usage et un moteur joignable : ni l'un ni l'autre ne dit que le modèle est en mémoire.
+- **Limite** : une demande refusée avant `RequestIntake` n'a ni ligne ni compteur : type de média inattendu (415), longueur annoncée au-delà de 262 144 octets (413). Un corps trop lent n'a que la ligne de fermeture de sa connexion. Une erreur imprévue (500) n'a pas de compteur.
+- **Limite** : compteurs et durées vivent en mémoire et repartent de zéro au redémarrage ; `since` date leur début. Ils ne donnent que des moyennes : ni centile, ni usage, ni modèle.
+- **Décision** : [ARCH-010](../adr/ARCH-010-exploitation-de-la-passerelle-partagee.md).
 
 ## 8.9 Persistance
 
@@ -74,7 +81,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.10 Messagerie
 
-`Non applicable` : les échanges sont synchrones. Les files d'attente et les compteurs de quota vivent en mémoire et disparaissent avec le processus.
+`Non applicable` : les échanges sont synchrones. Les files d'attente, les compteurs de quota et les mesures vivent en mémoire et disparaissent avec le processus.
 
 ## 8.11 Performance
 
@@ -87,6 +94,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : `domain/AdmissionGate.java` admet une demande active pour le moteur et une file par application, de quatre demandes au plus, servie dans l'ordre d'arrivée. La place libre va à la file non vide dont l'application est servie depuis le plus longtemps : ce tour de rôle n'a pas de poids. Le total en attente est borné par la somme des files.
 - **Réalisé** : `domain/ClientQuota.java` compte 600 demandes admises par heure et par application, résumés et lots de vecteurs confondus. L'heure s'ouvre à la première demande admise. Le quota se réserve avant l'attente et se rend si la file est pleine ; une demande admise puis abandonnée ou expirée reste comptée. Le compteur repart de zéro au redémarrage.
 - **Réalisé** : `application/Admitter.java` enchaîne échéance, quota, file et attente, communs aux résumés et aux lots de vecteurs. Chaque demande occupe un thread virtuel, interrompu si le client part, ou dès le début du traitement s'il est déjà parti (`rest/Cancellation.java`). `application/ModelKeeper.java` tient un thread virtuel distinct ; son échauffement prend la place active à son tour, hors des files des applications et de tout quota.
+- **Réalisé** : `application/RequestMetrics.java` compte sans verrou commun aux demandes ; une lecture copie les compteurs et n'arrête aucune demande.
 - **Limite** : une demande simultanée peut recevoir `QUOTA_EXHAUSTED` pendant que la dernière demande du quota est réservée, puis rendue pour file pleine.
 - **Limite** : les valeurs 4 et 600 sont provisoires ; la charge de MINOS et de JARVIS est `Non déterminé` ([relevé](../../benchmarks/m2/releve-partage.md)).
 - **Décision** : [ARCH-008](../adr/ARCH-008-isolation-des-applications.md).
@@ -126,6 +134,7 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 | Limites et délais | `prototypes/quarkus-gateway/src/main/resources/application.properties`, `domain/InputText.java`, `BodyLimitTest`, `SlowClientTest`, `ContractBoundsTest`, [rapport H-25](../../benchmarks/h25/rapport.md) |
 | Isolation des applications | `ClientIsolationContractTest`, `ClientIsolationTest`, `ClientQuotaTest`, `AdmissionGateTest`, `ClientSettingsTest`, `ModelKeeperTest`, sur moteur simulé ; [rapport H-11](../../benchmarks/h11/rapport.md) ; moteur réel : `Non déterminé` |
 | Remplacement d'un jeton | `ClientPolicyTest`, `ClientSettingsTest`, `ClientIsolationContractTest`, `TokenRotationContractTest`, `RequestLogTest`, sur moteur simulé ; [procédure rejouée](../../benchmarks/h40/rapport.md) |
+| Mesures et état par opération | `RequestMetricsTest`, `RequestIntakeTest`, `RequestLogTest`, `MetricsContractTest`, `AvailabilityTest`, `SummaryContractTest`, `ClientQuotaTest`, `benchmarks/tests/mesures.test.mjs`, sur moteur simulé ; [rapport H-37](../../benchmarks/h37/rapport.md) |
 | Destination et schéma | `EnginePolicyTest`, `OutputSchemaTest`, `SummaryContractTest` |
 | Vecteurs | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs`, sur moteur simulé ; [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
 | Générations | `GenerationContractTest`, `GenerateUseCaseTest`, `GenerationRouteTest`, `GenerationSettingsTest`, `ContractBoundsTest`, `ConversationTest`, `GenerateStreamUseCaseTest`, `InteractiveGenerationContractTest`, `StreamDepartureTest`, `benchmarks/tests/generation.test.mjs`, `benchmarks/tests/flux.test.mjs`, sur moteur simulé ; [rapport H-32](../../benchmarks/h32/rapport.md) et [rapport H-34](../../benchmarks/h34/rapport.md) sur moteur simulé et sur Ollama ; qualité des sorties : `Non déterminé` |

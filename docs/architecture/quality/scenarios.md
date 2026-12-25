@@ -1,6 +1,6 @@
 # Scénarios qualité
 
-> **Version** : 1.6.2  
+> **Version** : 1.6.3  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler chaque scénario qualité avec ses sept attributs et son propriétaire.
 
@@ -49,7 +49,7 @@
 | **Seuil** | 0 |
 | **Méthode de vérification** | T06 |
 | **Propriétaire** | Propriétaire du projet |
-| **État** | Vérifié par `SummaryContractTest` et sur moteur réel ; métriques et traces n'existent pas |
+| **État** | Vérifié par `SummaryContractTest` et sur moteur réel ; compteurs publiés vérifiés par `MetricsContractTest` ; les traces n'existent pas |
 | **Décision** | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) |
 
 ## QS-04

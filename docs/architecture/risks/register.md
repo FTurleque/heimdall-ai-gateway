@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.15.0  
+> **Version** : 1.16.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -108,7 +108,7 @@ stateDiagram-v2
 | **État** | Ouvert : la charge de deux applications réelles n'est pas mesurée |
 | **Probabilité · impact · exposition** | Faible · Moyen · Faible |
 | **Signal précoce** | Pire file mesurée : 8,5 s d'attente pour 10 s ([mesures M1](../../benchmarks/m1/mesures-passerelle.md#attente-et-charge)) |
-| **Mitigation** | Suivre les 429 `BUSY` : le total en attente croît avec le nombre d'applications, l'attente reste bornée à 10 s. À trois applications ou plus, deux traitements longs peuvent épuiser cette attente avant le tour d'une demande, qui reste comptée dans le quota ; réduire la file ou allonger l'attente dans le total de 30 s |
+| **Mitigation** | Suivre les 429 `BUSY` et l'attente moyenne (`queuedMs` sur `count`) de chaque application par `GET /v1/metrics` ([lecture](../../etude/exploitation.md#lire-les-compteurs), [essai sur moteur simulé](../../benchmarks/h37/rapport.md)) ; les centiles viennent du journal. Le total en attente croît avec le nombre d'applications, l'attente reste bornée à 10 s. À trois applications ou plus, deux traitements longs peuvent épuiser cette attente avant le tour d'une demande, qui reste comptée dans le quota ; réduire la file ou allonger l'attente dans le total de 30 s |
 | **Propriétaire** | Développeur |
 | **Échéance** | Relevé de charge de MINOS ou de JARVIS, H-13 ou H-14 |
 
@@ -201,7 +201,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Premier chargement du modèle vectoriel plus long que l'échéance d'une demande |
-| **État** | Ouvert : la passerelle ne précharge pas ce modèle, qui se charge à la première demande. `/health/ready` ne porte que sur le modèle des résumés |
+| **État** | Ouvert : la passerelle ne précharge pas ce modèle, qui se charge à la première demande. Le statut de `/health/ready` ne porte que sur le modèle des résumés ; son corps dit `vectors` prêt quand le moteur tient le modèle, chargé ou non |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | `TIMEOUT` (504) sur les premières demandes de `/v1/vectors` d'un moteur neuf : sur un conteneur GPU neuf, une demande d'un texte refusée après 30,06 s et une autre servie en 24,7 s, parmi les cinq premières à froid ([essai, E3](../../benchmarks/m2/essai-reel-vecteurs.md)) |
 | **Mitigation** | Après un démarrage du moteur, envoyer une demande d'un seul texte synthétique, à renouveler si elle finit en 504, avant d'ouvrir le service aux clients : procédure non essayée. Le moteur décide seul de garder ce modèle : la passerelle ne lui demande aucune durée de maintien. Un déchargement ordinaire coûte moins : au plus 6,6 s pour un lot maximal à froid sur GPU. Précharger ce modèle dans la passerelle n'est pas décidé |

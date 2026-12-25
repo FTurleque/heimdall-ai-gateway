@@ -1,6 +1,6 @@
 # Vues — réception d'une demande
 
-> **Version** : 1.1.1  
+> **Version** : 1.2.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, en UML, la réception commune à toute opération.
 
@@ -113,13 +113,21 @@ classDiagram
     class GenerationResource {
         <<resource>>
     }
-    class RequestIntake
+    class MetricsResource {
+        <<resource>>
+    }
+    class RequestIntake {
+        +receive(header, routing, authorization, operation) Response
+        +ended(recognised, written, outcome, figures) void
+    }
+    class RequestMetrics
     class Cancellation
     class HttpSupport
     class FailureResponses
     class GatewayFailure {
         +code() Code
         +textIndex() OptionalInt
+        +retryAfterSeconds() OptionalLong
         +recognised() Optional~Recognised~
     }
     class BodyDeadline {
@@ -133,6 +141,8 @@ classDiagram
     SummaryResource --> RequestIntake : confie la réception
     VectorResource --> RequestIntake : confie la réception
     GenerationResource --> RequestIntake : confie la réception
+    MetricsResource --> RequestIntake : confie la réception
+    RequestIntake --> RequestMetrics : compte l'issue
     RequestIntake --> Cancellation : suit le départ du client
     RequestIntake --> HttpSupport : lit le jeton
     SummaryResource --> HttpSupport : lit le corps
@@ -146,7 +156,7 @@ classDiagram
     Lifecycle ..> BodyDeadline : refuse des délais contradictoires
 ```
 
-Une ressource ne porte que la lecture et la réponse propres à son opération. `Lifecycle` compare des réglages : la flèche pointillée désigne le délai qu'il contrôle, pas un appel.
+`ended` écrit la ligne de journal et le compteur d'une demande : les deux concordent ([mesures](service-observability.md)). Une ressource ne porte que la lecture et la réponse propres à son opération. `Lifecycle` compare des réglages : la flèche pointillée désigne le délai qu'il contrôle, pas un appel.
 
 ## Preuves
 
