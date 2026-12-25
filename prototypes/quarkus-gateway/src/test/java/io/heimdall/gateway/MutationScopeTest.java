@@ -18,7 +18,7 @@ class MutationScopeTest {
 
     private static final Path TESTS = Path.of("src/test/java");
     private static final Pattern PLAIN_TEST = Pattern.compile("^\\s*@(?:Parameterized)?Test\\b", Pattern.MULTILINE);
-    private static final Pattern QUARKUS_TEST = Pattern.compile("^@QuarkusTest\\b", Pattern.MULTILINE);
+    private static final Pattern QUARKUS_TEST = Pattern.compile("^@Quarkus(?:Main)?Test\\b", Pattern.MULTILINE);
 
     /** Checks of the build and of the package structure: they exercise no code that a mutant can change. */
     private static final Set<String> STRUCTURAL =
