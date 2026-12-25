@@ -24,7 +24,7 @@ class ModelKeeperTest {
     private static final Duration PERIOD = Duration.ofMillis(5);
     private static final Duration WARM_UP = Duration.ofSeconds(5);
 
-    private final AdmissionGate gate = new AdmissionGate(1, 4);
+    private final AdmissionGate gate = new AdmissionGate(1);
 
     private class StubEngine implements InferencePort {
 

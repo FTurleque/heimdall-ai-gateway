@@ -18,7 +18,6 @@ import io.heimdall.gateway.domain.OutputSchema;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -52,15 +51,17 @@ class SummarizeUseCaseTest {
         }
     }
 
+    private static final Client ARGOS = TestClients.client("argos", TestClients.COMMON, SummarizeUseCase.OPERATION);
+
     private final RecordingEngine engine = new RecordingEngine();
-    private final AdmissionGate gate = new AdmissionGate(1, 1);
-    private final ClientPolicy policy = new ClientPolicy(Map.of("token", new Client("argos", Set.of(SummarizeUseCase.OPERATION))));
+    private final AdmissionGate gate = new AdmissionGate(1);
+    private final ClientPolicy policy = new ClientPolicy(Map.of("token", ARGOS));
     private final SummarizeUseCase useCase =
-            new SummarizeUseCase(policy, gate, engine, Duration.ofMillis(50), Duration.ofSeconds(5));
+            new SummarizeUseCase(policy, TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5)), engine);
 
     @Test
     void returnsTheSummaryWithItsTimings() throws InterruptedException {
-        SummarizeUseCase.Summary summary = useCase.execute("texte", null, System.nanoTime());
+        SummarizeUseCase.Summary summary = useCase.execute(ARGOS, "texte", null, System.nanoTime());
         assertEquals(new Answer.Text("résumé"), summary.answer());
         assertTrue(summary.engine().toMillis() >= 4);
         assertTrue(summary.queued().toMillis() < 50);
@@ -81,7 +82,7 @@ class SummarizeUseCaseTest {
             assertEquals(Code.INVALID_INPUT, refusal(text, System.nanoTime()));
         }
         assertEquals(0, engine.calls);
-        useCase.execute("a".repeat(InputText.MAX_LENGTH), null, System.nanoTime());
+        useCase.execute(ARGOS, "a".repeat(InputText.MAX_LENGTH), null, System.nanoTime());
         assertEquals(1, engine.calls);
     }
 
@@ -90,7 +91,7 @@ class SummarizeUseCaseTest {
         String emoji = Character.toString(0x1F600);
         assertEquals(Code.INVALID_INPUT, refusal(emoji.repeat(12_001), System.nanoTime()));
         assertEquals(0, engine.calls);
-        useCase.execute(emoji.repeat(12_000), null, System.nanoTime());
+        useCase.execute(ARGOS, emoji.repeat(12_000), null, System.nanoTime());
         assertEquals(1, engine.calls);
     }
 
@@ -102,7 +103,7 @@ class SummarizeUseCaseTest {
         assertEquals(0, engine.calls);
         // Not blank for the pattern, whatever other definitions of a space say.
         for (String text : List.of("\u001C", "\u0085", "\u200B", "a\u00A0")) {
-            assertEquals(new Answer.Text("résumé"), useCase.execute(text, null, System.nanoTime()).answer(), text);
+            assertEquals(new Answer.Text("résumé"), useCase.execute(ARGOS, text, null, System.nanoTime()).answer(), text);
         }
     }
 
@@ -138,6 +139,6 @@ class SummarizeUseCaseTest {
     }
 
     private Code refusal(String text, long receivedAt) {
-        return assertThrows(GatewayFailure.class, () -> useCase.execute(text, null, receivedAt)).code();
+        return assertThrows(GatewayFailure.class, () -> useCase.execute(ARGOS, text, null, receivedAt)).code();
     }
 }

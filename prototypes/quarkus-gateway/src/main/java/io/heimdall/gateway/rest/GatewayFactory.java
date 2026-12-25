@@ -1,12 +1,15 @@
 package io.heimdall.gateway.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.heimdall.gateway.application.Admitter;
 import io.heimdall.gateway.application.EmbedUseCase;
 import io.heimdall.gateway.application.ModelKeeper;
 import io.heimdall.gateway.application.SummarizeUseCase;
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Client;
+import io.heimdall.gateway.domain.ClientLimits;
 import io.heimdall.gateway.domain.ClientPolicy;
+import io.heimdall.gateway.domain.ClientQuota;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.VectorPolicy;
@@ -27,7 +30,14 @@ public class GatewayFactory {
     @Produces
     @Singleton
     AdmissionGate admissionGate(GatewayConfig config) {
-        return new AdmissionGate(config.admission().active(), config.admission().queued());
+        return new AdmissionGate(config.admission().active());
+    }
+
+    /** One instance for every operation: they share the queue and the quota of an application. */
+    @Produces
+    @Singleton
+    Admitter admitter(GatewayConfig config, AdmissionGate gate) {
+        return new Admitter(gate, new ClientQuota(System::nanoTime), config.admission().maxWait(), config.admission().maxTotal());
     }
 
     /** Refuses at start-up an invalid manifest (PRS-01) and a second owner of the instruction (PRS-04). */
@@ -55,28 +65,41 @@ public class GatewayFactory {
         return new ModelKeeper(inference, gate, config.engine().refreshPeriod(), config.engine().loadTimeout());
     }
 
+    /** Refuses at start-up meaningless limits, common ones included, and a token shared by two clients. */
     @Produces
     @Singleton
     ClientPolicy clientPolicy(GatewayConfig config) {
+        ClientLimits common = limits("heimdall.admission", config.admission().queued(), config.admission().hourlyQuota());
         Map<String, Client> clients = new HashMap<>();
         config.clients().forEach((alias, application) -> {
-            if (clients.put(application.token(), new Client(alias, application.operations())) != null) {
+            ClientLimits own = limits("heimdall.clients." + alias, application.queued().orElse(common.queued()),
+                    application.hourlyQuota().orElse(common.hourlyQuota()));
+            if (clients.put(application.token(), new Client(alias, application.operations(), own)) != null) {
                 throw new IllegalStateException("Client " + alias + " shares its token with another client");
             }
         });
         return new ClientPolicy(clients);
     }
 
+    /** Names the configuration keys at fault. */
+    private static ClientLimits limits(String prefix, int queued, int hourlyQuota) {
+        try {
+            return new ClientLimits(queued, hourlyQuota);
+        } catch (IllegalArgumentException refused) {
+            throw new IllegalStateException(prefix + ".queued or " + prefix + ".hourly-quota: " + refused.getMessage(), refused);
+        }
+    }
+
     @Produces
     @Singleton
-    SummarizeUseCase summarize(GatewayConfig config, ClientPolicy clients, AdmissionGate gate, InferencePort inference) {
-        return new SummarizeUseCase(clients, gate, inference, config.admission().maxWait(), config.admission().maxTotal());
+    SummarizeUseCase summarize(ClientPolicy clients, Admitter admitter, InferencePort inference) {
+        return new SummarizeUseCase(clients, admitter, inference);
     }
 
     /** Refuses at start-up an unreadable vector policy or engine address; an absent policy refuses every vector request. */
     @Produces
     @Singleton
-    EmbedUseCase embed(GatewayConfig config, ClientPolicy clients, AdmissionGate gate, ObjectMapper json) {
+    EmbedUseCase embed(GatewayConfig config, ClientPolicy clients, Admitter admitter, ObjectMapper json) {
         GatewayConfig.Engine engine = config.engine();
         Optional<EmbedUseCase.Engine> approved = config.vectors().map(vectors -> {
             VectorPolicy policy = new VectorPolicy(vectors.model(), vectors.referenceVersion(),
@@ -84,6 +107,6 @@ public class GatewayFactory {
             Set<String> hosts = engine.allowedHosts().orElse(Set.of());
             return new EmbedUseCase.Engine(policy, new OllamaEmbeddings(new OllamaEmbeddings.Settings(engine.url(), hosts, policy.model()), json));
         });
-        return new EmbedUseCase(clients, gate, approved, config.admission().maxWait(), config.admission().maxTotal());
+        return new EmbedUseCase(clients, admitter, approved);
     }
 }

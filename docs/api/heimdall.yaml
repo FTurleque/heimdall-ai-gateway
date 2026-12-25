@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HEIMDALL — pilote local proposé
-  version: 0.3.0
+  version: 0.4.0
 servers:
   - url: http://127.0.0.1:8085
 paths:
@@ -80,7 +80,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Failure'
         '429':
-          description: File pleine ou attente maximale dépassée
+          description: >-
+            QUOTA_EXHAUSTED : l'application a épuisé son quota de demandes admises par heure, 600 par défaut, toutes
+            opérations confondues ; l'heure s'ouvre à sa première demande admise. BUSY : la file de l'application est
+            pleine, 4 demandes en attente par défaut, ou l'attente maximale est dépassée. Aucune inférence. Le refus ne
+            dit rien des autres applications.
           content:
             application/json:
               schema:
@@ -202,7 +206,11 @@ paths:
                 code: CONTEXT_LIMIT
                 textIndex: 1
         '429':
-          description: 'BUSY : file pleine, attente maximale dépassée ou quota saturé.'
+          description: >-
+            QUOTA_EXHAUSTED : l'application a épuisé son quota de demandes admises par heure, 600 par défaut, toutes
+            opérations confondues ; l'heure s'ouvre à sa première demande admise. BUSY : la file de l'application est
+            pleine, 4 demandes en attente par défaut, ou l'attente maximale est dépassée. Aucune inférence. Le refus ne
+            dit rien des autres applications.
           content:
             application/json:
               schema:
@@ -351,7 +359,7 @@ components:
     ErrorCode:
       description: Codes d'erreur stables, communs aux deux opérations.
       type: string
-      enum: [INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, TOO_LARGE, UNSUPPORTED_MEDIA, CONTEXT_LIMIT, BUSY, BAD_RESPONSE, UNAVAILABLE, TIMEOUT]
+      enum: [INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, TOO_LARGE, UNSUPPORTED_MEDIA, CONTEXT_LIMIT, QUOTA_EXHAUSTED, BUSY, BAD_RESPONSE, UNAVAILABLE, TIMEOUT]
     Failure:
       type: object
       additionalProperties: false

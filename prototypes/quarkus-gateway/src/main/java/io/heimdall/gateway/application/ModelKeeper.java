@@ -79,7 +79,7 @@ public final class ModelKeeper implements AutoCloseable {
         }
     }
 
-    /** Takes the active slot, so that the engine never runs this inference beside the one of a request. */
+    /** Takes the active slot, outside any quota, so that the engine never runs this inference beside the one of a request. */
     private void warmUp() throws InterruptedException {
         try (AdmissionGate.Permit permit = gate.acquire(warmUpTimeout)) {
             inference.summarize(WARM_UP_TEXT, null, warmUpTimeout);
