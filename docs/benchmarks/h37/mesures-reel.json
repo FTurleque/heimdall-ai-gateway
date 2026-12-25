@@ -1,18 +1,18 @@
 {
- "date": "2026-12-25T19:32:13.430Z",
+ "date": "2026-12-25T19:56:52.595Z",
  "commande": "node benchmarks/h37.mjs reel",
  "node": "v24.18.0",
- "passerelle_empreinte": "adca0e2829ed78f1312d97418d4defc12d2ca40563c4ea86b07ea04d8d41e660",
+ "passerelle_empreinte": "47e7b3345282a56994f1104a22bf7ae6cf0c4868878225a6d4b950bd33e59019",
  "moteur": "réel",
  "version": "0.40.25",
  "modele": "granite4:7b-a1b-h",
  "modele_empreinte": "566b725534ea0e9824f844abe6a78e1ab6f7357f1efb549be94908cb681513bb",
- "since": "2026-12-25T19:32:41.842904Z",
+ "since": "2026-12-25T19:57:09.056213600Z",
  "connexions_saturantes": 8,
- "demandes": 177,
+ "demandes": 198,
  "publiees": {
   "argos metrics FORBIDDEN": 1,
-  "argos summary BUSY": 143,
+  "argos summary BUSY": 164,
   "argos summary OK": 10,
   "argos vectors FORBIDDEN": 2,
   "essai summary OK": 3,
@@ -26,52 +26,52 @@
  "charges": {
   "argos summary": {
    "demandes": 10,
-   "attente_ms": 12736,
-   "moteur_ms": 2291
+   "attente_ms": 14704,
+   "moteur_ms": 2423
   },
   "essai summary": {
    "demandes": 3,
    "attente_ms": 0,
-   "moteur_ms": 545
+   "moteur_ms": 604
   },
   "jarvis generation": {
    "demandes": 5,
-   "attente_ms": 1010,
-   "moteur_ms": 1340
+   "attente_ms": 1134,
+   "moteur_ms": 1722
   },
   "partant generation": {
    "demandes": 1,
    "attente_ms": 0,
-   "moteur_ms": 162
+   "moteur_ms": 173
   }
  },
  "charges_des_reponses": {
   "argos summary": {
    "demandes": 10,
-   "attente_ms": 12737,
-   "moteur_ms": 2292
+   "attente_ms": 14704,
+   "moteur_ms": 2423
   },
   "essai summary": {
    "demandes": 3,
    "attente_ms": 0,
-   "moteur_ms": 545
+   "moteur_ms": 605
   }
  },
  "charges_du_journal": {
   "argos summary": {
    "demandes": 10,
-   "attente_ms": 12731,
-   "moteur_ms": 2287
+   "attente_ms": 14701,
+   "moteur_ms": 2417
   },
   "essai summary": {
    "demandes": 3,
    "attente_ms": 0,
-   "moteur_ms": 544
+   "moteur_ms": 603
   },
   "jarvis generation": {
    "demandes": 5,
-   "attente_ms": 1008,
-   "moteur_ms": 1337
+   "attente_ms": 1133,
+   "moteur_ms": 1720
   }
  },
  "tolerance_ms_par_demande": 2,
@@ -88,7 +88,7 @@
   3600
  ],
  "occupes": {
-  "refus": 143,
+  "refus": 164,
   "avec_delai": 0
  },
  "lecture_comptee_a_la_suivante": 1,

@@ -1,12 +1,12 @@
 # Compteurs de la passerelle comparés au banc (H-37)
 
-> **Version** : 1.0.0  
+> **Version** : 1.0.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Vérifier, sous une charge de plusieurs applications, que les compteurs publiés disent ce que les applications ont reçu et ce que le journal écrit.
 
 Changement [`mesures-et-disponibilite`](../../../openspec/changes/mesures-et-disponibilite/proposal.md), décision [ARCH-010](../../architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Lecture des compteurs : [exploitation](../../etude/exploitation.md#lire-les-compteurs). Données : [`mesures-simule.json`](mesures-simule.json) et [`mesures-reel.json`](mesures-reel.json) (issues, compteurs et durées seulement).
 
-**Conclusion** : sur moteur simulé (897 demandes, trois opérations) et sur un Ollama lancé par le banc (177 demandes, résumés et générations), aucun écart d'issue avec les applications ni avec le journal, et chaque somme de durées à 0,6 ms par demande au plus de ses références. Vecteurs d'un moteur réel : **indéterminé**.
+**Conclusion** : sur moteur simulé (959 demandes, trois opérations) et sur un Ollama lancé par le banc (198 demandes, résumés et générations), aucun écart d'issue avec les applications ni avec le journal, et chaque somme de durées à 0,6 ms par demande au plus de ses références. Vecteurs d'un moteur réel : **indéterminé**.
 
 ## Méthode
 
@@ -31,7 +31,7 @@ Le script échoue au premier écart. Jetons et textes sont fictifs. Poste Window
 | Application, opération, issue | Simulé | Réel |
 | --- | --- | --- |
 | `argos` résumé `OK` | 25 | 10 |
-| `argos` résumé `BUSY` | 828 | 143 |
+| `argos` résumé `BUSY` | 890 | 164 |
 | `minos` vecteurs `OK` | 20 | — |
 | `minos` vecteurs `UNAVAILABLE` | — | 5 |
 | `minos` vecteurs `INVALID_INPUT` | 2 | 2 |
@@ -48,22 +48,22 @@ Ces nombres sont ceux des compteurs ; ceux des applications et du journal sont l
 
 Sommes en millisecondes : attente / moteur.
 
-| Application, opération | Admises | Compteurs | `Server-Timing` | Journal |
+| Application, opération | Places obtenues | Compteurs | `Server-Timing` | Journal |
 | --- | --- | --- | --- | --- |
-| Simulé, `argos` résumé | 25 | 63 672 / 5 385 | 63 673 / 5 386 | 63 660 / 5 374 |
-| Simulé, `minos` vecteurs | 20 | 9 399 / 4 841 | 9 400 / 4 841 | 9 389 / 4 832 |
-| Simulé, `essai` résumé | 3 | 0 / 645 | 0 / 646 | 0 / 644 |
-| Simulé, `jarvis` génération | 10 | 4 045 / 6 433 | — | 4 041 / 6 429 |
-| Réel, `argos` résumé | 10 | 12 736 / 2 291 | 12 737 / 2 292 | 12 731 / 2 287 |
-| Réel, `essai` résumé | 3 | 0 / 545 | 0 / 545 | 0 / 544 |
-| Réel, `jarvis` génération | 5 | 1 010 / 1 340 | — | 1 008 / 1 337 |
+| Simulé, `argos` résumé | 25 | 70 224 / 5 748 | 70 224 / 5 748 | 70 210 / 5 738 |
+| Simulé, `minos` vecteurs | 20 | 9 853 / 5 927 | 9 853 / 5 928 | 9 843 / 5 917 |
+| Simulé, `essai` résumé | 3 | 0 / 648 | 0 / 649 | 0 / 647 |
+| Simulé, `jarvis` génération | 10 | 4 536 / 6 523 | — | 4 531 / 6 519 |
+| Réel, `argos` résumé | 10 | 14 704 / 2 423 | 14 704 / 2 423 | 14 701 / 2 417 |
+| Réel, `essai` résumé | 3 | 0 / 604 | 0 / 605 | 0 / 603 |
+| Réel, `jarvis` génération | 5 | 1 134 / 1 722 | — | 1 133 / 1 720 |
 
-Un flux n'a pas d'en-tête de durée : seul le journal sert de référence. Le flux abandonné par `partant` compte une admission (221 ms de moteur sur simulé, 162 ms sur réel) ; le journal n'écrit pas ses durées, elles ne sont donc pas comparées.
+Un flux n'a pas d'en-tête de durée : seul le journal sert de référence. Le flux abandonné par `partant` compte une admission (248 ms de moteur sur simulé, 173 ms sur réel) ; le journal n'écrit pas ses durées, elles ne sont donc pas comparées.
 
 ## Refus et état
 
 - **Quota** : les refus de `essai` portent `Retry-After: 3600`, son heure venant de s'ouvrir. La décroissance de ce délai est vérifiée sur horloge simulée par [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java).
-- **Saturation** : aucun des 828 et 143 refus `BUSY` ne porte ce délai.
+- **Saturation** : aucun des 890 et 164 refus `BUSY` ne porte ce délai.
 - **État** : trois opérations `ready` sur moteur simulé ; sur moteur réel, `vectors` est `unavailable`, faute de politique déclarée.
 
 ## Limites
@@ -71,5 +71,6 @@ Un flux n'a pas d'en-tête de durée : seul le journal sert de référence. Le f
 - **Vecteurs d'un moteur réel** : indéterminé.
 - **Compose** : non essayé.
 - **Pannes du moteur** : non jouées ici ; leur comptage est vérifié sur moteur simulé par [`MetricsContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/MetricsContractTest.java) et [`RequestMetricsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestMetricsTest.java).
-- **Demandes non comptées** : type de média inattendu, corps annoncé au-delà de 262 144 octets, corps trop lent. Le serveur les refuse avant de lire leur jeton.
+- **Demandes non comptées** : type de média inattendu, corps annoncé au-delà de 262 144 octets, corps trop lent, que le serveur refuse avant de lire leur jeton, et erreur imprévue (500). OBS-01 ne porte pas sur elles.
+- **Attentes finies sans place** : leur durée n'est dans aucune somme. L'attente moyenne d'`argos` ne dit rien des refus `BUSY` ; elle se lit avec leur nombre.
 - **Charge réelle des applications** : `Non déterminé`, relevé à faire avec H-13 et H-14 ([R-07](../../architecture/risks/register.md#r-07)).
