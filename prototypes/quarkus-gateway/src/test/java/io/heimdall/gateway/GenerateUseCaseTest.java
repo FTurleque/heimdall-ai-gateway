@@ -14,6 +14,7 @@ import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientLimits;
 import io.heimdall.gateway.domain.ClientPolicy;
+import io.heimdall.gateway.domain.FragmentSink;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.GenerationPort;
@@ -21,6 +22,7 @@ import io.heimdall.gateway.domain.GenerationRequest;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.StreamEnd;
 import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -48,6 +50,11 @@ class GenerateUseCaseTest {
             }
             Thread.sleep(5);
             return new Answer.Text("sortie");
+        }
+
+        @Override
+        public StreamEnd stream(GenerationRoute chosen, GenerationRequest received, Duration left, FragmentSink sink) {
+            throw new AssertionError("a whole generation asks for no stream");
         }
     }
 

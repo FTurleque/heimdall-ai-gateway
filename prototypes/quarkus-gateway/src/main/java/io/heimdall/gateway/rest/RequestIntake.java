@@ -25,10 +25,14 @@ final class RequestIntake {
     record Accepted(UUID id, Client client, long receivedAtNanos) {
     }
 
-    /** Part of a request that belongs to one operation. */
+    /**
+     * Part of a request that belongs to one operation.
+     *
+     * @param <T> what the resource method returns
+     */
     @FunctionalInterface
-    interface Operation {
-        Response run(Accepted request) throws InterruptedException;
+    interface Operation<T> {
+        T run(Accepted request) throws InterruptedException;
     }
 
     private final Logger log;
@@ -47,7 +51,7 @@ final class RequestIntake {
     }
 
     /** @param authorization finds the client a token designates, or fails */
-    Response receive(String header, RoutingContext routing, Function<String, Client> authorization, Operation operation) {
+    Response receive(String header, RoutingContext routing, Function<String, Client> authorization, Operation<Response> operation) {
         return receive(header, routing, authorization, operation, () -> details);
     }
 
@@ -55,8 +59,19 @@ final class RequestIntake {
      * @param authorization finds the client a token designates, or fails
      * @param requestDetails identifiers of this request written after the client on a refusal, read once it is refused
      */
-    Response receive(String header, RoutingContext routing, Function<String, Client> authorization, Operation operation,
+    Response receive(String header, RoutingContext routing, Function<String, Client> authorization, Operation<Response> operation,
             Supplier<String> requestDetails) {
+        return receive(header, routing, authorization, operation, requestDetails, Function.identity());
+    }
+
+    /**
+     * @param authorization finds the client a token designates, or fails
+     * @param requestDetails identifiers of this request written after the client on a refusal, read once it is refused
+     * @param refusal gives a refusal the form the resource method returns
+     * @param <T> what the resource method returns
+     */
+    <T> T receive(String header, RoutingContext routing, Function<String, Client> authorization, Operation<T> operation,
+            Supplier<String> requestDetails, Function<Response, T> refusal) {
         long receivedAt = System.nanoTime();
         UUID requestId = UUID.randomUUID();
         Client client = null;
@@ -65,10 +80,10 @@ final class RequestIntake {
             return operation.run(new Accepted(requestId, client, receivedAt));
         } catch (GatewayFailure failure) {
             logOutcome(client, requestDetails.get(), failure.code().name());
-            return FailureResponses.of(failure.code(), requestId, failure.textIndex());
+            return refusal.apply(FailureResponses.of(failure.code(), requestId, failure.textIndex()));
         } catch (InterruptedException e) {
             logOutcome(client, requestDetails.get(), "CANCELLED");
-            return Response.status(HttpSupport.CLIENT_CLOSED_REQUEST).build();
+            return refusal.apply(Response.status(HttpSupport.CLIENT_CLOSED_REQUEST).build());
         }
     }
 

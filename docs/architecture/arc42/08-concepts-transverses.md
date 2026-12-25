@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.12.0  
+> **Version** : 1.13.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -38,7 +38,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 - **Réalisé** : contrat [OpenAPI](../../api/heimdall.yaml), version dans le chemin `/v1`. La réponse porte `summary`, ou `output` quand la demande porte `responseSchema`.
 - **Réalisé** : `POST /v1/vectors`, décrite dans le même contrat et exposée par `rest/VectorResource.java`. Ses schémas portent le préfixe `Vector` ; les codes d'erreur sont communs à toutes les opérations. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`) ni client portant l'opération `vectors`, elle répond 503 `UNAVAILABLE` ; Compose et le déploiement ne les configurent pas.
-- **Réalisé** : `POST /v1/generations`, décrite dans le même contrat et exposée par `rest/GenerationResource.java`. La demande porte `usage`, `instruction`, `text` et `responseSchema`, sans autre propriété : ni modèle, ni réglage, ni fournisseur. La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. Un nom d'usage suit `^[a-z0-9]+(-[a-z0-9]+)*$`, sur 64 caractères au plus. Pour un client sans le droit `generation` ou sans l'usage nommé, elle répond 403 ; Compose et le déploiement n'en configurent pas.
+- **Réalisé** : `POST /v1/generations`, décrite dans le même contrat et exposée par `rest/GenerationResource.java`. La demande porte `usage`, `instruction`, `text` ou `messages`, et `responseSchema`, sans autre propriété : ni modèle, ni réglage, ni fournisseur. `messages` porte une conversation entière, de rôles `user` et `assistant`, que la passerelle ne conserve pas. La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. Avec l'en-tête `Accept: text/event-stream`, la réponse est un flux d'événements `fragment`, clos par un seul événement `done` ou `error` (`rest/GenerationStream.java`) ; le format du flux se choisit par cet en-tête, jamais par une propriété de la demande. Un nom d'usage suit `^[a-z0-9]+(-[a-z0-9]+)*$`, sur 64 caractères au plus. Pour un client sans le droit `generation` ou sans l'usage nommé, elle répond 403 ; Compose et le déploiement n'en configurent pas.
 - **Limite** : règle de dépréciation `Non déterminé`.
 
 ## 8.5 Erreurs
@@ -47,6 +47,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long, cherchée en soumettant les textes un à un après l'erreur du lot (`application/EmbedUseCase.java`). Une échéance atteinte pendant cette recherche donne 504 sans `textIndex` (VEC-06). Un modèle imposé par le client donne 400 sans appel au moteur.
 - **Réalisé sur moteur simulé** : un résultat vectoriel incomplet donne 502 `BAD_RESPONSE` ; non provoqué à l'essai sur Ollama réel : `Non déterminé` ([essai](../../benchmarks/m2/essai-reel-vecteurs.md)).
 - **Réalisé** : mêmes codes pour les générations. Une sortie coupée à la borne de jetons, vide, de plus de 4 000 points de code ou non conforme au schéma donne 502 `BAD_RESPONSE`, jamais une sortie partielle ; un modèle absent du moteur donne 503 `UNAVAILABLE`. Sur Ollama, une génération structurée sur douze reçoit ce 502 ([mesure](../../benchmarks/h32/rapport.md#ollama-lancé-par-le-banc)).
+- **Réalisé** : un flux de génération garde ces codes. Avant le premier fragment, un refus ou une panne est la réponse JSON ordinaire, avec son statut. Après, le statut 200 est parti : l'événement `error` porte `requestId` et le code, `BAD_RESPONSE` pour une sortie coupée, `UNAVAILABLE` ou `TIMEOUT` pour une panne ou l'échéance, et aucun fragment. Un flux clos sans événement final est une sortie incomplète.
 - **Limite** : un envoi fragmenté de plus de 262 144 octets reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
 
 ## 8.6 Résilience
@@ -64,7 +65,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 - **Réalisé** : une ligne de journal par demande, avec alias, issue et durées ; en-tête `Server-Timing` ; une ligne quand le chargement du modèle change d'état ; une ligne `connection closed reason=…` quand une borne de lecture ferme une connexion, sans rien de ce que le client a envoyé (`rest/RequestCut.java`).
 - **Réalisé** : un refus de quota ou de file se compte dans le journal, par alias et par issue.
-- **Réalisé** : la ligne d'une génération porte l'usage, quand le serveur le déclare pour l'application, et `usage=-` sinon : un nom choisi par le client n'atteint pas le journal.
+- **Réalisé** : la ligne d'une génération porte l'usage, quand le serveur le déclare pour l'application, et `usage=-` sinon : un nom choisi par le client n'atteint pas le journal. La ligne d'un flux ajoute la durée jusqu'au premier fragment et le nombre de fragments, et l'issue `CANCELLED` quand le client part ; ni message ni fragment n'y figurent.
 - **Cible** : compteurs publiés par client, opération, issue et modèle approuvé. Ni texte ni identifiant de demande comme étiquette.
 
 ## 8.9 Persistance
@@ -126,5 +127,5 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 | Isolation des applications | `ClientIsolationContractTest`, `ClientIsolationTest`, `ClientQuotaTest`, `AdmissionGateTest`, `ClientSettingsTest`, `ModelKeeperTest`, sur moteur simulé ; [rapport H-11](../../benchmarks/h11/rapport.md) ; moteur réel : `Non déterminé` |
 | Destination et schéma | `EnginePolicyTest`, `OutputSchemaTest`, `SummaryContractTest` |
 | Vecteurs | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs`, sur moteur simulé ; [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
-| Générations | `GenerationContractTest`, `GenerateUseCaseTest`, `GenerationRouteTest`, `GenerationSettingsTest`, `ContractBoundsTest`, `benchmarks/tests/generation.test.mjs`, sur moteur simulé ; [rapport H-32](../../benchmarks/h32/rapport.md) sur moteur simulé et sur Ollama ; qualité des sorties : `Non déterminé` |
+| Générations | `GenerationContractTest`, `GenerateUseCaseTest`, `GenerationRouteTest`, `GenerationSettingsTest`, `ContractBoundsTest`, `ConversationTest`, `GenerateStreamUseCaseTest`, `InteractiveGenerationContractTest`, `StreamDepartureTest`, `benchmarks/tests/generation.test.mjs`, `benchmarks/tests/flux.test.mjs`, sur moteur simulé ; [rapport H-32](../../benchmarks/h32/rapport.md) et [rapport H-34](../../benchmarks/h34/rapport.md) sur moteur simulé et sur Ollama ; qualité des sorties : `Non déterminé` |
 | Absence de contenu journalisé | `SummaryContractTest`, `GenerationContractTest`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [contrôles M0](../../benchmarks/m0/controls.json) |

@@ -1,6 +1,6 @@
 # 3. Contexte et périmètre
 
-> **Version** : 1.7.0  
+> **Version** : 1.8.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Fixer la frontière du système et décrire ses échanges avec les acteurs et systèmes externes.
 
@@ -63,7 +63,7 @@ NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se déci
 | --- | --- | --- | --- | --- |
 | `POST /v1/summaries` | HTTP, boucle locale | JSON, 64 Kio au plus | Jeton porteur par application | `Non déterminé` ; le client supporte l'absence |
 | `POST /v1/vectors` (M2, [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md), profil GPU qualifié) | HTTP, boucle locale | JSON, 256 Kio au plus | Jeton porteur par application, opération `vectors` | `Non déterminé` ; 503 `UNAVAILABLE` sans politique vectorielle configurée |
-| `POST /v1/generations` (M2, [mesurée sur moteur simulé et sur Ollama](../../benchmarks/h32/rapport.md)) | HTTP, boucle locale | JSON, 64 Kio au plus | Jeton porteur par application, opération `generation` et usage déclaré pour l'application | `Non déterminé` ; aucune application ne l'appelle |
+| `POST /v1/generations` (M2, [mesurée sur moteur simulé et sur Ollama](../../benchmarks/h32/rapport.md) ; [flux mesuré à part](../../benchmarks/h34/rapport.md)) | HTTP, boucle locale | Demande JSON, 64 Kio au plus ; réponse JSON, ou événements `text/event-stream` quand la demande les accepte | Jeton porteur par application, opération `generation` et usage déclaré pour l'application | `Non déterminé` ; aucune application ne l'appelle |
 | `GET /health/live`, `GET /health/ready` | HTTP, boucle locale | Code de statut | Aucune | Celle du processus |
 | Ollama `POST /api/chat`, `POST /api/generate`, `POST /api/show`, `GET /api/ps`, `GET /api/status` | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON, réponse bornée à 1 Mio | Aucune | Celle du poste |
 | Ollama `POST /api/embed`, `GET /api/tags`, `GET /api/version` (M2, [essayés sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md)) | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON | Aucune | Celle du poste |

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HEIMDALL — pilote local proposé
-  version: 0.5.0
+  version: 0.6.0
 servers:
   - url: http://127.0.0.1:8085
 paths:
@@ -247,14 +247,19 @@ paths:
     post:
       operationId: generate
       description: >-
-        Sortie produite localement à partir de la consigne de l'application et d'un texte, pour un usage qu'elle nomme
-        (GNR-01). Le serveur déduit le modèle, son contexte, sa borne de sortie et sa stratégie de prompt de
-        l'application authentifiée et de l'usage (GNR-03). Corps JSON UTF-8 limité à 65536 octets ; instruction et text
-        comptent ensemble 12 000 points de code au plus. Sans responseSchema, la réponse porte text ; avec
-        responseSchema, elle porte output, objet conforme au schéma (GNR-02). Une seule instruction système atteint le
-        moteur : instruction est exigée quand le modèle de l'usage n'en porte pas, et refusée quand il porte la sienne
-        (GNR-05). Aucun flux, aucun repli, aucune reprise. Un corps qui n'est pas reçu en entier dans le délai de
-        lecture du serveur, 10 s par défaut, ferme la connexion sans réponse.
+        Sortie produite localement à partir de la consigne de l'application et d'un texte, ou d'une conversation, pour
+        un usage qu'elle nomme (GNR-01, DLG-01). Le serveur déduit le modèle, son contexte, sa borne de sortie et sa
+        stratégie de prompt de l'application authentifiée et de l'usage (GNR-03). Corps JSON UTF-8 limité à 65536
+        octets ; il porte text ou messages, jamais les deux ; instruction et text, ou instruction et tous les messages,
+        comptent ensemble 12 000 points de code au plus. Le serveur ne garde aucune conversation : l'application renvoie
+        tous les tours à chaque demande (DLG-03). Sans responseSchema, la réponse porte text ; avec responseSchema, elle
+        porte output, objet conforme au schéma (GNR-02). Une seule instruction système atteint le moteur : instruction
+        est exigée quand le modèle de l'usage n'en porte pas, et refusée quand il porte la sienne (GNR-05, DLG-02).
+        Avec l'en-tête Accept text/event-stream, la sortie arrive au fil de l'eau (DLG-04) : la réponse 200 ne part
+        qu'avec le premier fragment, et tout refus ou toute panne qui le précède garde la réponse JSON ordinaire, avec
+        son statut et son code (DLG-05). Sans cet en-tête, la réponse est entière. Aucun repli, aucune reprise. Un
+        corps qui n'est pas reçu en entier dans le délai de lecture du serveur, 10 s par défaut, ferme la connexion
+        sans réponse.
       security:
         - clientToken: []
       requestBody:
@@ -278,7 +283,14 @@ paths:
                 required: [resume, dateEffet]
       responses:
         '200':
-          description: Sortie complète, que le moteur a terminée par un arrêt normal (GNR-07)
+          description: >-
+            En JSON, sortie complète, que le moteur a terminée par un arrêt normal (GNR-07). En text/event-stream, flux
+            ouvert : le statut 200 dit qu'un premier fragment est parti, pas que la sortie est entière. Le flux porte
+            des événements fragment, puis un seul événement final, done ou error ; un flux qui se ferme sans événement
+            final est une sortie incomplète (DLG-04). L'événement error porte BAD_RESPONSE pour une sortie coupée à la
+            borne de jetons, blanche, illisible ou de plus de 4 000 points de code, UNAVAILABLE pour une panne du
+            moteur, TIMEOUT à l'échéance de la demande ; les fragments déjà reçus ne forment alors pas une sortie. La
+            place d'admission est tenue jusqu'à la fin du flux, et rendue dès que le client part (DLG-07).
           content:
             application/json:
               schema:
@@ -288,12 +300,31 @@ paths:
                 output:
                   resume: La bibliothèque ouvre avec inscription gratuite.
                   dateEffet: '2027-01-03'
+            text/event-stream:
+              schema:
+                description: >-
+                  Suite d'événements au format text/event-stream. Le champ event nomme l'événement, le champ data
+                  porte un objet JSON sur une ligne : GenerationFragment pour fragment, GenerationDone pour done,
+                  Failure pour error.
+                type: string
+              example: |
+                event: fragment
+                data: {"text":"La bibliothèque ouvre "}
+
+                event: fragment
+                data: {"text":"samedi."}
+
+                event: done
+                data: {"requestId":"7c1d36d9-089b-469d-836c-443cb22a8cdc"}
+
         '400':
           description: >-
-            INVALID_INPUT : corps illisible, usage absent ou mal formé, texte blanc, instruction et texte de plus de
-            12 000 points de code ensemble, propriété inconnue dont model, options, system, stream, images ou
-            keep_alive, schéma hors du sous-ensemble accepté, instruction absente alors que l'usage l'exige ou présente
-            alors qu'il la refuse. Aucune inférence.
+            INVALID_INPUT : corps illisible, usage absent ou mal formé, texte blanc, text et messages présents ou
+            absents tous les deux, conversation vide, terminée par un message assistant, ou qui porte un message blanc,
+            un rôle autre que user ou assistant ou une propriété inconnue (DLG-01, DLG-02), instruction et texte ou
+            messages de plus de 12 000 points de code ensemble, propriété inconnue dont model, options, system, stream,
+            images ou keep_alive, schéma hors du sous-ensemble accepté, responseSchema dans une demande de flux
+            (DLG-06), instruction absente alors que l'usage l'exige ou présente alors qu'il la refuse. Aucune inférence.
           content:
             application/json:
               schema:
@@ -330,8 +361,8 @@ paths:
                 $ref: '#/components/schemas/Failure'
         '422':
           description: >-
-            CONTEXT_LIMIT : l'instruction et le texte peuvent dépasser le contexte du modèle de l'usage. Rien n'est
-            tronqué ; la réponse ne porte aucun extrait (GNR-06).
+            CONTEXT_LIMIT : l'instruction et le texte, ou l'instruction et la conversation, peuvent dépasser le contexte
+            du modèle de l'usage. Rien n'est tronqué ; la réponse ne porte aucun extrait (GNR-06).
           content:
             application/json:
               schema:
@@ -483,11 +514,15 @@ components:
           type: object
     GenerationInput:
       description: >-
-        Demande de génération. instruction et text comptent ensemble 12 000 points de code au plus : la borne de chaque
-        champ ne suffit pas à le garantir.
+        Demande de génération, à partir d'un texte ou d'une conversation. instruction et text, ou instruction et tous
+        les messages, comptent ensemble 12 000 points de code au plus : la borne de chaque champ ne suffit pas à le
+        garantir.
       type: object
       additionalProperties: false
-      required: [usage, text]
+      required: [usage]
+      oneOf:
+        - required: [text]
+        - required: [messages]
       properties:
         usage:
           description: >-
@@ -508,8 +543,51 @@ components:
           minLength: 1
           maxLength: 12000
           pattern: '\S'
+        messages:
+          description: >-
+            Conversation entière, dans l'ordre des tours, à la place de text. Le dernier message porte le rôle user.
+            Le serveur n'en garde rien : l'application la renvoie à chaque demande.
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/GenerationMessage'
         responseSchema:
           $ref: '#/components/schemas/ResponseSchema'
+    GenerationMessage:
+      description: >-
+        Tour d'une conversation. Le rôle system n'existe pas : la seule instruction système est instruction. Un message
+        assistant vient de l'application ; le serveur ne vérifie pas qu'il reprend une sortie réelle.
+      type: object
+      additionalProperties: false
+      required: [role, content]
+      properties:
+        role:
+          enum: [user, assistant]
+        content:
+          type: string
+          minLength: 1
+          maxLength: 12000
+          pattern: '\S'
+    GenerationFragment:
+      description: Donnée d'un événement fragment, morceau suivant de la sortie. Les morceaux se lisent bout à bout.
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+    GenerationDone:
+      description: >-
+        Donnée de l'événement done : le moteur a terminé la sortie par un arrêt normal, et les fragments reçus la
+        forment en entier.
+      type: object
+      additionalProperties: false
+      required: [requestId]
+      properties:
+        requestId:
+          type: string
+          format: uuid
     GenerationResult:
       type: object
       additionalProperties: false
