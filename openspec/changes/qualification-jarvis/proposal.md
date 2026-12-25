@@ -12,6 +12,7 @@
 - Faire échouer un lot incomplet au lieu de l'ignorer.
 - Comparer la signature à celle de la collection avant toute lecture ou écriture.
 - Laisser la génération de texte inchangée.
+- Relever la charge de JARVIS à travers HEIMDALL, qu'ARCH-008 (accepté) attend pour réviser la file de 4 demandes et le quota de 600 par heure.
 
 ## Capabilities
 
@@ -39,4 +40,4 @@ Aucune : l'opération de `local-embeddings` (VEC-01 à VEC-09) sert telle quelle
 - **ADR** : DATA-001 (proposé), à trancher avant la bascule ; un nouvel ADR, accepté par le propriétaire, doit ouvrir ce travail
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-14. Dépend de H-11 (`isolation-clients`) et H-12 (`contrat-vectoriel`)
-- **Documentation durable** : `docs/etude/integration.md`
+- **Documentation durable** : `docs/etude/integration.md`, `docs/benchmarks/m2/releve-partage.md` pour la charge

@@ -15,7 +15,8 @@
 ## 3. Qualification
 
 - [ ] 3.1 H-13 — Comparer les dix premiers résultats sur copie. Fin : chaque écart est expliqué. Preuve : rapport dans `docs/benchmarks/`
-- [ ] 3.2 H-13 — Restaurer la configuration initiale (MIN-04). Fin : T10 réussi. Preuve : même rapport
+- [ ] 3.2 H-13 — Relever la charge de MINOS pendant la réindexation et des recherches sur copie : textes par lot, longueur des textes, lots par heure, attente en file, refus `BUSY` et `QUOTA_EXHAUSTED`. Compteurs et durées seulement, aucun texte. Dépend de : 3.1. Fin : la ligne MINOS de `docs/benchmarks/m2/releve-partage.md`, section 5, est renseignée ou reste « Non déterminé » avec sa raison ; la révision des valeurs 4 et 600 d'ARCH-008 et l'échéance de R-01 sont soumises au propriétaire. Preuve : relevé et rapport dans `docs/benchmarks/`
+- [ ] 3.3 H-13 — Restaurer la configuration initiale (MIN-04). Fin : T10 réussi. Preuve : même rapport
 
 ## 4. Clôture
 
