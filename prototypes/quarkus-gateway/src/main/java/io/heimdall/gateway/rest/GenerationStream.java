@@ -23,8 +23,8 @@ import org.jboss.logging.Logger;
  * One generation sent as events. It runs on its own thread, which holds the admission slot until the output ends; the
  * request thread leaves with the events once the first fragment came, or with the refusal that preceded it.
  *
- * <p>A client that leaves stops the generation through the end of its request, as for a whole answer: the handler the
- * request thread sets on the response for its own cancellation takes the place of the one that would cancel the events.
+ * <p>A client that leaves stops the generation through the end of its request, as for a whole answer. The cancellation
+ * of the events is no signal of a departure: with the handlers of the end of the request in place, it does not come.
  *
  * <p>Events: {@value #FRAGMENT} with a {@code text}, then one of {@value #DONE} with the {@code requestId}, or
  * {@value #ERROR} with the {@code requestId} and a {@code code}. Logs outcomes, counters and durations, never a fragment.
@@ -65,8 +65,9 @@ final class GenerationStream implements FragmentSink {
     /**
      * Starts the generation and waits for its first fragment.
      *
-     * @return the events; the generation stops and frees its slot when they are cancelled or when the client leaves
+     * @return the events; the generation stops and frees its slot when the client leaves
      * @throws GatewayFailure when the generation is refused or fails before any fragment
+     * @throws IllegalStateException when the generation ends before any fragment without an outcome
      * @throws InterruptedException when the client leaves before any fragment; the generation is stopped
      */
     Multi<OutboundSseEvent> open() throws InterruptedException {
@@ -83,7 +84,7 @@ final class GenerationStream implements FragmentSink {
         } catch (ExecutionException ended) {
             throw refusal(ended.getCause());
         }
-        return events.onCancellation().invoke(worker::interrupt);
+        return events;
     }
 
     @Override
@@ -115,9 +116,16 @@ final class GenerationStream implements FragmentSink {
             }
         } catch (RuntimeException unexpected) {
             if (handedOver(unexpected)) {
-                // No final event: the client reads a stream closed without one as a failure.
-                events.onError(unexpected);
+                // The class only: the message of an exception may hold content.
+                log.errorf("generation stream failed: %s", unexpected.getClass().getName());
+                logInterrupted(Code.UNAVAILABLE.name());
+                end(ERROR, Code.UNAVAILABLE);
             }
+        } finally {
+            // Both are ignored once the generation gave its outcome. Otherwise the request thread stops waiting, and
+            // an open stream closes without a final event: its client reads the output as incomplete.
+            opened.completeExceptionally(new IllegalStateException("The generation ended without an outcome"));
+            events.onComplete();
         }
     }
 
