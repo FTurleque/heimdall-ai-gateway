@@ -3,7 +3,7 @@
 **[Étude de conception](etude/README.md)** · [Architecture](architecture/README.md) · [Backlog](etude/backlog.md) · [Recette](etude/validation.md)
 
 
-**[État des jalons](project/STATUS.md)** — M1 : H-04 à H-08 et H-10 sont terminés, les quatre preuves du jalon sont réunies, avec des points indéterminés listés. M2 : seul H-12 est terminé ; H-11 et H-13 à H-15 ne sont pas lancés.
+**[État des jalons](project/STATUS.md)** — M1 : H-04 à H-08 et H-10 sont terminés, les quatre preuves du jalon sont réunies, avec des points indéterminés listés. M2 : H-12 est terminé ; H-11 est réalisé et qualifié sur moteur simulé ; H-13 à H-15 ne sont pas lancés.
 
 [ARCH-003](architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) reprend le projet jusqu'à M1. M3 n'est pas lancé.
 
@@ -24,7 +24,7 @@ Les jalons sont proposés dans leur ordre de dépendance. Chaque case correspond
 
 ## M2 — Partager le service
 
-- [ ] Authentifier chaque application et déduire ses droits de son identité vérifiée. Tester l’isolation des quotas entre deux clients.
+- [x] Authentifier chaque application et déduire ses droits de son identité vérifiée. Tester l’isolation des quotas entre deux clients. Preuve : [`ClientPolicyTest`](../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientPolicyTest.java), [`ClientIsolationContractTest`](../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java) et [charge mixte](benchmarks/h11/rapport.md) sur moteur simulé ; charge sur moteur réel indéterminée.
 - [ ] Ajouter les embeddings. Vérifier le modèle, sa révision, la dimension et la compatibilité des index avant toute bascule de MINOS ou JARVIS.
 - [ ] Mesurer délais, erreurs et consommation sans enregistrer le contenu des requêtes. Tester les journaux avec des secrets factices.
 

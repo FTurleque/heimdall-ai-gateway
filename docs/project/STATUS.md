@@ -1,8 +1,8 @@
 # État du projet
 
-Au 24 décembre 2026.
+Au 25 décembre 2026.
 
-**État des jalons** — M1 : H-04 à H-08 et H-10 sont terminés, les [quatre preuves du jalon](../ROADMAP.md#m1--résumer-un-article-avec-ollama) sont réunies, avec des [points indéterminés listés](../benchmarks/m1/qualification.md#indéterminé). M2 : seul H-12 est terminé ; H-11 et H-13 à H-15 ne sont pas lancés.
+**État des jalons** — M1 : H-04 à H-08 et H-10 sont terminés, les [quatre preuves du jalon](../ROADMAP.md#m1--résumer-un-article-avec-ollama) sont réunies, avec des [points indéterminés listés](../benchmarks/m1/qualification.md#indéterminé). M2 : H-12 est terminé ; H-11 est réalisé et qualifié sur moteur simulé ; H-13 à H-15 ne sont pas lancés.
 
 M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/pull/1)) et les tâches H-04 à H-07 de M1 ([PR 15](https://github.com/FTurleque/heimdall-ai-gateway/pull/15)) sont fusionnés dans `main`. H-08 est fusionnée dans `main` d'ARGOS ([PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324)). H-20 est fusionnée dans `main` ([PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32)).
 
@@ -17,6 +17,7 @@ M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/p
 | M1 — H-08 | Terminé | [PR 324 d'ARGOS](https://github.com/FTurleque/argos-tech-platform/pull/324) |
 | M1 — H-10 | Terminé, avec des points indéterminés listés | [Synthèse](../benchmarks/m1/qualification.md), [recette avec ARGOS](../benchmarks/m1/recette-argos.md) |
 | M2 — H-12 | Terminé le 23 décembre 2026 : opération réalisée ([PR 38](https://github.com/FTurleque/heimdall-ai-gateway/pull/38)), [essayée sur Ollama réel](../benchmarks/m2/essai-reel-vecteurs.md), [relevé de partage](../benchmarks/m2/releve-partage.md#7-clôture) validé par le propriétaire. VEC-02, VEC-03 et VEC-04 restent partiels | [Tâches de contrat-vectoriel](../../openspec/changes/archive/2026-12-23-contrat-vectoriel/tasks.md), [matrice](TRACEABILITY.md) |
+| M2 — H-11 | Réalisé le 25 décembre 2026 : une file et un quota par application, servis à tour de rôle ([ARCH-008](../architecture/adr/ARCH-008-isolation-des-applications.md)). Charge mixte mesurée sur moteur simulé ; sur moteur réel, indéterminée | [Rapport H-11](../benchmarks/h11/rapport.md), [tâches](../../openspec/changes/isolation-clients/tasks.md), [matrice](TRACEABILITY.md) |
 | Étude — H-19 | Terminé : arrêt retenu par le propriétaire le 17 décembre 2026 | [Rapport H-19](../benchmarks/h19/rapport.md) |
 | M1+ — H-20 | Terminé, fusionné le 18 décembre 2026 ([PR 32](https://github.com/FTurleque/heimdall-ai-gateway/pull/32)) ; lecture du manifeste fixée par ARCH-006, accepté le 17 décembre 2026 ; runtime réel d'Alfred indéterminé | [Rapport H-20](../benchmarks/h20/rapport.md) |
 | Audit — H-21 | Terminé et archivé, fusionné le 22 décembre 2026 ([PR 54](https://github.com/FTurleque/heimdall-ai-gateway/pull/54)) ; versions figées prouvées pour `controles.yml` et pour `planifie.yml` : l'[exécution à la demande du 22 décembre 2026](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/51127167966), sur `ed98e44`, réussit ses trois travaux ; elle suit l'[échec planifié du 21 décembre 2026](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/50720667159), dû à la mutation, sur `67ab1d2` | [Tâches de fiabiliser-controles](../../openspec/changes/archive/2026-12-22-fiabiliser-controles/tasks.md) |
@@ -69,7 +70,8 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 - Relecture humaine des résumés de la passerelle : faite le 15 décembre 2026, aucune invention critique, la forme ARGOS atteint deux faits sur trois partout, la forme texte seul échoue sur 3 articles sur 12 ([relecture](../benchmarks/m1/relecture.md)).
 - Le propriétaire prévoit une deuxième application, MINOS ou JARVIS, pour les vecteurs (réponse du 17 décembre 2026) : le critère de remise en cause d'[ARCH-003](../architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) à H-10 n'est pas atteint.
 - [ARCH-002](../architecture/adr/ARCH-002-frontiere-entre-metier-et-inference.md) et [SEC-001](../architecture/adr/SEC-001-traitement-local-et-acces-distant.md) sont acceptés le 17 décembre 2026 ; l'engagement de SEC-001 pour M3 et DATA-001 restent proposés.
-- H-11, H-13 à H-18 ne sont pas lancés ([suivi](../etude/backlog.md#suivi-openspec)).
+- H-11 : la file de 4 demandes et le quota de 600 par heure sont provisoires ; la charge de MINOS et de JARVIS reste indéterminée ([relevé](../benchmarks/m2/releve-partage.md)).
+- H-13 à H-18 ne sont pas lancés ([suivi](../etude/backlog.md#suivi-openspec)).
 - H-10 : la non-sortie réseau du conteneur, la mémoire de 24 Go et l'installation d'ARGOS du porteur restent indéterminées ([synthèse](../benchmarks/m1/qualification.md#indéterminé)).
 - Heures de maintenance et tarif d'électricité : absents.
 - ARGOS : retour arrière (T10) prouvé par tests côté ARGOS et rejoué côté passerelle sur Windows et Compose ; recette avec un modèle réel et passerelle arrêtée prouvée sur une ARGOS d'essai ([rapport](../benchmarks/m1/recette-argos.md)). Un ARGOS en conteneur face à la passerelle n'est pas essayé.
