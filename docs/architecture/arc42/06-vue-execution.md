@@ -1,6 +1,6 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.11.0  
+> **Version** : 1.11.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
@@ -363,47 +363,63 @@ sequenceDiagram
     participant ollama as Ollama
 
     application->>resource: POST /v1/generations, Accept text/event-stream
-    resource->>stream: Ouvre un flux
-    stream->>useCase: Exécute en flux
-    alt Demande refusée, schéma joint, place refusée
-        useCase-->>stream: Refus
-        resource-->>application: 400, 403, 422 ou 429 en JSON, aucun flux
-    else Place obtenue
-        useCase->>admitter: Demande une place
-        useCase->>adapter: Demande la sortie par fragments
-        adapter->>ollama: POST /api/chat, stream=true
-        alt Panne ou échéance avant le premier fragment
-            ollama--xadapter: Échec
-            useCase->>admitter: Rend la place
-            resource-->>application: 502, 503 ou 504 en JSON, aucun flux
-        else Premier fragment reçu
-            ollama-->>adapter: Ligne de sortie
-            adapter->>stream: Pousse le fragment
-            stream-->>application: 200, événement fragment
-            loop Fragments suivants
-                ollama-->>adapter: Ligne de sortie
-                adapter->>stream: Pousse le fragment
-                stream-->>application: Événement fragment
-            end
-            alt Arrêt normal
-                ollama-->>adapter: Fin, motif stop
-                useCase->>admitter: Rend la place
-                stream-->>application: Événement done
-            else Sortie coupée à la borne, panne ou échéance
-                ollama--xadapter: Fin à la longueur ou échec
-                useCase->>admitter: Rend la place
-                stream-->>application: Événement error, code stable
-            else Départ du client
-                application--xstream: Ferme la connexion
-                stream->>useCase: Interrompt
-                adapter--xollama: Ferme l'appel
-                useCase->>admitter: Rend la place
+    alt Corps trop grand, jeton inconnu ou droit absent
+        resource-->>application: 413, 401 ou 403 en JSON, aucun flux
+    else Application autorisée
+        resource->>stream: Ouvre un flux
+        stream->>useCase: Exécute en flux
+        alt Usage non déclaré, demande invalide, schéma joint ou contexte dépassé
+            useCase-->>stream: Refus
+            resource-->>application: 403, 400 ou 422 en JSON, aucun flux
+        else Demande recevable
+            useCase->>admitter: Demande une place
+            alt Quota épuisé, file pleine ou attente expirée
+                admitter-->>useCase: Refus
+                resource-->>application: 429 en JSON, aucun flux
+            else Place obtenue
+                useCase->>adapter: Demande la sortie par fragments
+                adapter->>ollama: GET /api/status, POST /api/show
+                alt Cloud non désactivé, modèle absent ou runtime contraire à la route
+                    ollama-->>adapter: État refusé
+                    useCase->>admitter: Rend la place
+                    resource-->>application: 503 en JSON, aucun flux
+                else Moteur et modèle admis
+                    adapter->>ollama: POST /api/chat, stream=true
+                    alt Panne, sortie coupée ou échéance avant le premier fragment
+                        ollama--xadapter: Échec
+                        useCase->>admitter: Rend la place
+                        resource-->>application: 502, 503 ou 504 en JSON, aucun flux
+                    else Premier fragment reçu
+                        ollama-->>adapter: Ligne de sortie
+                        adapter->>stream: Pousse le fragment
+                        stream-->>application: 200, événement fragment
+                        loop Fragments suivants
+                            ollama-->>adapter: Ligne de sortie
+                            adapter->>stream: Pousse le fragment
+                            stream-->>application: Événement fragment
+                        end
+                        alt Arrêt normal
+                            ollama-->>adapter: Fin, motif stop
+                            useCase->>admitter: Rend la place
+                            stream-->>application: Événement done
+                        else Sortie coupée à la borne, panne ou échéance
+                            ollama--xadapter: Fin à la longueur ou échec
+                            useCase->>admitter: Rend la place
+                            stream-->>application: Événement error, code stable
+                        else Départ du client
+                            application--xstream: Ferme la connexion
+                            stream->>useCase: Interrompt
+                            adapter--xollama: Ferme l'appel
+                            useCase->>admitter: Rend la place
+                        end
+                    end
+                end
             end
         end
     end
 ```
 
-Le statut 200 part avec le premier fragment : jusque-là, chaque refus et chaque panne gardent la réponse JSON du scénario 6.9, avec son statut et son code. Une fois le flux ouvert, le statut ne peut pas changer : l'issue est l'événement final, `done` avec `requestId`, ou `error` avec `requestId` et `code`. Une sortie coupée à la borne de jetons donne `BAD_RESPONSE` après ses fragments, jamais `done`. Une demande de flux qui porte `responseSchema` est refusée par 400 : un objet ne se valide qu'entier. La place d'admission est tenue jusqu'à la fin du flux, dans l'échéance de la demande ([ARCH-008](../adr/ARCH-008-isolation-des-applications.md)) ; le départ du client interrompt la génération, ferme l'appel au moteur et rend la place, avec une ligne `CANCELLED` au journal. Le journal d'un flux porte l'alias, l'usage, l'issue, les durées et le nombre de fragments ; jamais un message ni un fragment.
+Le statut 200 part avec le premier fragment : jusque-là, chaque refus et chaque panne gardent la réponse JSON du scénario 6.9, avec son statut et son code. Une fois le flux ouvert, le statut ne peut pas changer : l'issue est l'événement final, `done` avec `requestId`, ou `error` avec `requestId` et `code`. Une sortie coupée à la borne de jetons donne `BAD_RESPONSE` après ses fragments, jamais `done`. Une demande de flux qui porte `responseSchema` est refusée par 400 : un objet ne se valide qu'entier. La place d'admission est tenue jusqu'à la fin du flux, dans l'échéance de la demande ([ARCH-008](../adr/ARCH-008-isolation-des-applications.md)) ; le départ du client interrompt la génération, ferme l'appel au moteur et rend la place, avec une ligne `CANCELLED` au journal. Le journal d'un flux porte l'alias, l'usage, l'issue, les durées et le nombre de fragments ; jamais un message ni un fragment. Le départ du client se lit à la fin de sa demande, comme pour une réponse entière : l'annulation du flux d'événements n'en est pas le signal. Une génération qui échoue hors des codes du contrat après le premier fragment clôt le flux par `error` et `UNAVAILABLE`. Les 4 000 points de code d'une sortie se comptent sans ses blancs de bord, en flux comme en réponse entière. Un corps de plus de 64 Kio, un jeton inconnu et un droit absent sont refusés avant `GenerationStream`, par la réception commune.
 
 ### Traçabilité
 
@@ -415,7 +431,7 @@ Le statut 200 part avec le premier fragment : jusque-là, chaque refus et chaque
 | Générations : ordre des contrôles | `GenerationResource.java`, `GenerateUseCase.java`, `GenerationRoutes.java`, `GenerationRoute.java`, `OllamaAdapter.java` (dans `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
 | Générations : refus, route, instruction unique, pannes | [`GenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationContractTest.java), [`GenerateUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateUseCaseTest.java), [`GenerationRouteTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationRouteTest.java), moteur simulé ; [rapport H-32](../../benchmarks/h32/rapport.md) sur moteur simulé et sur Ollama |
 | Générations : conversation | `GenerationRequest.java`, `GenerationRoute.java`, [`ConversationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ConversationTest.java), [`InteractiveGenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InteractiveGenerationContractTest.java) |
-| Générations : flux, issue finale, place tenue, départ du client | `GenerationStream.java`, `EngineLines.java`, `Cancellation.java`, [`GenerateStreamUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateStreamUseCaseTest.java), [`InteractiveGenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InteractiveGenerationContractTest.java), [`StreamDepartureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/StreamDepartureTest.java), moteur simulé ; [rapport H-34](../../benchmarks/h34/rapport.md) sur moteur simulé et sur Ollama |
+| Générations : flux, issue finale, place tenue, départ du client | `GenerationStream.java`, `EngineLines.java`, `StrippedLength.java`, `Cancellation.java`, [`GenerationStreamTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationStreamTest.java), [`GenerateStreamUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateStreamUseCaseTest.java), [`InteractiveGenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InteractiveGenerationContractTest.java), [`StreamDepartureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/StreamDepartureTest.java), moteur simulé ; [rapport H-34](../../benchmarks/h34/rapport.md) sur moteur simulé et sur Ollama |
 | Lecture bornée | `BodyDeadline.java`, `OversizedBody.java`, [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [rapport H-25](../../benchmarks/h25/rapport.md) |
 | Isolation des applications | [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java), [`ClientIsolationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationTest.java), [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [rapport H-11](../../benchmarks/h11/rapport.md) |
 | Refus et pannes | `SummaryContractTest`, `EnginePolicyTest`, [contrôles M0](../../benchmarks/m0/controls.json), [mesures M1](../../benchmarks/m1/mesures-passerelle.md) |
