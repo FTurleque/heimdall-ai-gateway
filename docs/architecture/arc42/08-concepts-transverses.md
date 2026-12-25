@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.14.0  
+> **Version** : 1.14.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -10,7 +10,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.1 Identité et accès
 
-- **Réalisé** : un jeton porteur par application, et un second pendant son remplacement. `domain/ClientPolicy.java` compare l'empreinte SHA-256 du jeton reçu à chacune des empreintes déclarées, en temps constant, et vérifie l'opération permise. Les deux jetons désignent la même application : mêmes droits, même file, même quota. Un jeton ne désigne jamais deux applications : répété ou vide, il arrête le démarrage. Procédure : [remplacer un jeton](../../etude/exploitation.md#remplacer-le-jeton-dune-application).
+- **Réalisé** : un jeton porteur par application, et un second pendant son remplacement. `domain/ClientPolicy.java` compare l'empreinte SHA-256 du jeton reçu à chacune des empreintes déclarées, en temps constant, et vérifie l'opération permise. Les deux jetons désignent la même application : mêmes droits, même file, même quota. Un jeton ne désigne jamais deux applications : répété, vide ou irrésolu, il arrête le démarrage. Procédure : [remplacer un jeton](../../etude/exploitation.md#remplacer-le-jeton-dune-application).
 - **Réalisé** : le droit `generation` s'accorde comme `summary` et `vectors`. Un client qui le porte déclare ses usages ; `domain/GenerationRoutes.java` refuse par 403 un usage qu'il n'a pas, sans dire s'il existe pour un autre.
 - **Limite** : les jetons se lisent au démarrage. Ajouter ou retirer un jeton demande un redémarrage ; ni expiration, ni révocation à chaud.
 - **Décision** : [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), [ARCH-010](../adr/ARCH-010-exploitation-de-la-passerelle-partagee.md).
@@ -86,7 +86,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 - **Réalisé** : `domain/AdmissionGate.java` admet une demande active pour le moteur et une file par application, de quatre demandes au plus, servie dans l'ordre d'arrivée. La place libre va à la file non vide dont l'application est servie depuis le plus longtemps : ce tour de rôle n'a pas de poids. Le total en attente est borné par la somme des files.
 - **Réalisé** : `domain/ClientQuota.java` compte 600 demandes admises par heure et par application, résumés et lots de vecteurs confondus. L'heure s'ouvre à la première demande admise. Le quota se réserve avant l'attente et se rend si la file est pleine ; une demande admise puis abandonnée ou expirée reste comptée. Le compteur repart de zéro au redémarrage.
-- **Réalisé** : `application/Admitter.java` enchaîne échéance, quota, file et attente, communs aux résumés et aux lots de vecteurs. Chaque demande occupe un thread virtuel, interrompu si le client part. `application/ModelKeeper.java` tient un thread virtuel distinct ; son échauffement prend la place active à son tour, hors des files des applications et de tout quota.
+- **Réalisé** : `application/Admitter.java` enchaîne échéance, quota, file et attente, communs aux résumés et aux lots de vecteurs. Chaque demande occupe un thread virtuel, interrompu si le client part, ou dès le début du traitement s'il est déjà parti (`rest/Cancellation.java`). `application/ModelKeeper.java` tient un thread virtuel distinct ; son échauffement prend la place active à son tour, hors des files des applications et de tout quota.
 - **Limite** : une demande simultanée peut recevoir `QUOTA_EXHAUSTED` pendant que la dernière demande du quota est réservée, puis rendue pour file pleine.
 - **Limite** : les valeurs 4 et 600 sont provisoires ; la charge de MINOS et de JARVIS est `Non déterminé` ([relevé](../../benchmarks/m2/releve-partage.md)).
 - **Décision** : [ARCH-008](../adr/ARCH-008-isolation-des-applications.md).
