@@ -85,13 +85,16 @@ public class GatewayFactory {
         return new ModelKeeper(inference, gate, config.engine().refreshPeriod(), config.engine().loadTimeout());
     }
 
-    /** Refuses at start-up meaningless limits, common ones included, and a token blank, unresolved or declared twice (JET-03). */
+    /** Refuses at start-up the reserved alias, meaningless limits, common ones included, and a token blank, unresolved or declared twice (JET-03). */
     @Produces
     @Singleton
     ClientPolicy clientPolicy(GatewayConfig config) {
         ClientLimits common = limits("heimdall.admission", config.admission().queued(), config.admission().hourlyQuota());
         List<DeclaredToken> tokens = new ArrayList<>();
         config.clients().forEach((alias, application) -> {
+            if (RequestMetrics.ANONYMOUS.equals(alias)) {
+                throw new IllegalStateException("heimdall.clients." + alias + ": this name stands for the requests of no application");
+            }
             ClientLimits own = limits("heimdall.clients." + alias, application.queued().orElse(common.queued()),
                     application.hourlyQuota().orElse(common.hourlyQuota()));
             // The same client for both tokens: one queue and one quota.
