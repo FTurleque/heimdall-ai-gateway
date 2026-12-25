@@ -12,7 +12,7 @@
 
 `moteur-unique` (H-33) installe chaque profil une fois pour plusieurs applications (MOT-06) : une erreur sur le runtime toucherait alors ARGOS et JARVIS ensemble.
 
-[Décision] ARCH-009 (accepté) ouvre H-13, H-14, H-32, H-33 et H-34 ; il n'ouvre pas ce changement, qui attend un ADR accepté.
+[Décision] ARCH-010 (accepté) ouvre ce changement ; ARCH-011 (accepté) étend les champs lus d'ARCH-006.
 
 ## What Changes
 
@@ -47,7 +47,7 @@ Aucune : `prompt-strategy` (PRS-01 à PRS-07) garde ses règles de lecture, et `
 - **Application et opérations** : JARVIS, par une route `EMBEDDED` vers Alfred ; ARGOS, si un de ses usages nomme un profil. `POST /v1/summaries` et `POST /v1/generations`, sans écart entre elles. Les vecteurs n'ont pas de manifeste aujourd'hui
 - **Effets coûteux à inverser** : un en-tête ajouté au contrat HTTP ; une clé de configuration ajoutée
 - **Contrats et clients** : `docs/api/heimdall.yaml` gagne l'en-tête `Heimdall-Profile` ; un client qui l'ignore n'est pas touché
-- **ADR** : ARCH-006 (accepté) fixe « Champs lus, et eux seuls » : en lire trois de plus demande un ADR qui l'étend, au statut proposé. ARCH-005 et ARCH-009 (acceptés) sont respectés
+- **ADR** : ARCH-011 (accepté) étend ARCH-006 (accepté) au statut, au condensé et à la version minimale. ARCH-005 et ARCH-009 (acceptés) sont respectés
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-35. Dépend de H-20 et H-32 (livrés) ; sert H-33
 - **Documentation durable** : `docs/architecture/diagrams/prompt-strategy.md`, `docs/architecture/arc42/08-concepts-transverses.md`, `docs/etude/exploitation.md`

@@ -10,41 +10,41 @@
 
 Le propriétaire veut réutiliser la passerelle dans ses prochaines applications : il leur faut une version à désigner et un client qui porte ces règles.
 
-[Décision] ARCH-009 (accepté) ouvre H-13, H-14, H-32, H-33 et H-34 ; il n'ouvre pas ce changement, qui attend un ADR accepté.
+[Décision] ARCH-010 (accepté) ouvre ce changement ; ARCH-012 (accepté) fixe la règle de version et le module du client.
 
 ## What Changes
 
 - Donner au service la version de son contrat, et faire échouer le contrôle quand elles diffèrent.
-- Publier, pour chaque étiquette de version, le jar et l'image avec leurs empreintes, depuis un commit dont les contrôles obligatoires sont verts.
 - Fournir un client Java de référence, tiré du contrat, que les applications peuvent reprendre.
-- Publier le moteur simulé du banc comme outil d'essai pour les applications.
+- Documenter le moteur simulé du banc comme outil d'essai pour les applications.
 - Aucun comportement du service ne change.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `gateway-release` : désigner, publier et consommer une version de la passerelle — préfixe d'exigence `REL`
+- `gateway-release` : désigner et consommer une version de la passerelle — préfixe d'exigence `REL`
 
 ### Modified Capabilities
 
-Aucune : `gateway-deployment` (DPL-01 à DPL-03) garde ses règles ; l'image publiée les respecte déjà, puisqu'elle sort du même `Dockerfile`.
+Aucune.
 
 ## Hors périmètre
 
 - Le déplacement du code hors de `prototypes/` : il casserait les chemins de la documentation et des contrôles ; à décider à part.
-- Un dépôt public d'artefacts : le dépôt reste privé, tous droits réservés (`LICENSE`).
+- La publication du jar, de l'image et de leurs empreintes, et la première étiquette : `publication-artefacts` (H-42).
+- Les droits accordés aux tiers sur le client : le dépôt est consultable publiquement, tous droits réservés (`LICENSE`).
 - Des clients dans d'autres langages que Java : les applications connues sont en Java.
 - La compatibilité ascendante entre versions majeures du contrat.
 
 ## Impact
 
 - **Type et jalon** : outillage, M2
-- **Parties touchées** : Contrôles et CI, Déploiement, Banc de mesure ; une partie nouvelle, « Client de référence », à ajouter à la carte des parties d'`openspec/config.yaml`
+- **Parties touchées** : Contrôles et CI, Banc de mesure ; une partie nouvelle, « Client de référence », à ajouter à la carte des parties d'`openspec/config.yaml`
 - **Application et opérations** : MINOS et JARVIS pour H-13 et H-14, puis les applications à venir ; les trois opérations existantes, sans écart entre elles
-- **Effets coûteux à inverser** : un numéro de version publié ne se réutilise pas ; un second module Maven
+- **Effets coûteux à inverser** : un second module Maven
 - **Contrats et clients** : `docs/api/heimdall.yaml` inchangé dans son contenu ; sa version devient la version du service
-- **ADR** : ARCH-007 (accepté) fixe « un module Maven et cinq paquets » : un client dans un second module exige de le réévaluer, par un ADR proposé. La règle de version est une décision structurante, à porter par le même ADR ou un second
+- **ADR** : ARCH-012 (accepté) fixe la règle de version et place le client hors du découpage d'ARCH-007 (accepté)
 - **Dépendances et licences** : aucune dans le service. Le client n'utilise que le JDK et Jackson, déjà déclaré ; à confirmer par le design
 - **Tâches du backlog** : H-38. Sert H-13, H-14 et H-33
-- **Documentation durable** : `docs/developer/controles.md`, `docs/developer/versions.md`, `docs/etude/exploitation.md`, `docs/etude/integration.md`
+- **Documentation durable** : `docs/developer/controles.md`, `docs/developer/versions.md`, `docs/etude/integration.md`

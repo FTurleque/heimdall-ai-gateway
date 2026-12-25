@@ -8,7 +8,7 @@
 
 [Décision] ARCH-009 (accepté) place trois applications derrière une seule passerelle. Un arrêt pour changer le jeton de l'une interrompt les deux autres, et l'occasion de le faire se multiplie par trois.
 
-[Décision] ARCH-009 n'ouvre pas ce changement, qui attend un ADR accepté.
+[Décision] ARCH-010 (accepté) ouvre ce changement.
 
 ## What Changes
 
@@ -41,7 +41,7 @@ Aucune : « Autorisation » de `local-summary` garde ses codes 401 et 403 ; `tok
 - **Application et opérations** : ARGOS, MINOS et JARVIS ; les trois opérations, sans écart, puisque l'autorisation précède chacune
 - **Effets coûteux à inverser** : aucun ; une clé facultative s'ajoute
 - **Contrats et clients** : `docs/api/heimdall.yaml` inchangé
-- **ADR** : SEC-001 (accepté pour M1) et ARCH-008 (accepté) sont respectés : un jeton désigne toujours une seule application. Aucun nouvel ADR hors celui qui ouvre le travail
+- **ADR** : ARCH-010 (accepté) ouvre ce travail. SEC-001 (accepté pour M1) et ARCH-008 (accepté) sont respectés : un jeton désigne toujours une seule application
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-40. Dépend de H-05 (livré) ; utile avant la mise en service du moteur unique (H-33)
 - **Documentation durable** : `docs/etude/exploitation.md`, `docs/architecture/arc42/08-concepts-transverses.md`

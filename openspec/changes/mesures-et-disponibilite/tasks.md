@@ -2,7 +2,7 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-37 — **(manuelle, propriétaire)** Statuer sur l'ADR qui ouvre ce travail, et confirmer que les compteurs s'écrivent sans dépendance nouvelle (design, D1). Preuve : décision datée dans `docs/architecture/adr/`
+- [x] 1.1 H-37 — **(manuelle, propriétaire)** Statuer sur l'ADR qui ouvre ce travail, et confirmer que les compteurs s'écrivent sans dépendance nouvelle (design, D1). Preuve : [ARCH-010](../../../docs/architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md), accepté par le propriétaire le 25 décembre 2026
 - [ ] 1.2 H-37 — Ajouter la partie « Mesures » à la carte des parties d'`openspec/config.yaml`. Preuve : `verify --only=schema,changes`
 
 ## 2. Contrat
@@ -17,7 +17,7 @@
 
 ## 4. État et délai
 
-- [ ] 4.1 H-37 — Ajouter le corps d'état par opération à `HealthResource` (OBS-04). Parties : Moteur et disponibilité. Fin : OBS-04-S1 à S4 passent ; la recette Compose garde ses statuts. Preuve : `SummaryContractTest`, `node benchmarks/h10.mjs compose` rejoué par le propriétaire
+- [ ] 4.1 H-37 — Ajouter le corps d'état par opération à `HealthResource` (OBS-04). Parties : Moteur et disponibilité. Fin : OBS-04-S1 à S4 passent ; un test prouve que `/health/ready` garde les statuts que lisent la sonde du Compose et la recette. Preuve : `SummaryContractTest`
 - [ ] 4.2 H-37 — Porter les secondes restantes dans le refus de quota et écrire `Retry-After` (OBS-05). Parties : Identité et admission. Fin : OBS-05-S1 à S3 passent sur horloge injectée ; la mutation qui supprime l'en-tête est détectée. Preuve : `ClientQuotaTest`, `ClientIsolationContractTest`
 - [ ] 4.3 H-37 — Faire lire les compteurs par le banc de charge mixte et les comparer à ses propres mesures. Parties : Banc de mesure. Preuve : `node --test "benchmarks/tests/*.test.mjs"`, rapport dans `docs/benchmarks/`
 

@@ -40,10 +40,11 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 | H-35 | M2 | N'appeler qu'un profil de Watchtower admis, dans le runtime qualifié | 20,32 | PID-01 à PID-05 prouvées, essai avec le runtime réel d'Alfred |
 | H-36 | M2 | Tirer la politique vectorielle d'un profil d'embeddings publié | 12 | VEC-10 et VEC-11 prouvées, même signature par la clé et par le manifeste |
 | H-37 | M2 | Mesurer l'usage, publier l'état par opération et le délai d'un refus de quota | 11,32 | OBS-01 à OBS-05 prouvées, relevé de charge lu dans les compteurs |
-| H-38 | M2 | Publier des versions et un client de référence | 09,32 | REL-01 à REL-04 prouvées, première version publiée avec ses empreintes |
+| H-38 | M2 | Donner une version unique au service et fournir un client de référence | 09,32 | REL-01, REL-03 et REL-04 prouvées |
 | H-39 | M2 | Borner le délai et la longueur de sortie par usage | 32,34 | BRN-01 à BRN-04 prouvées, plafonds du serveur refusés au démarrage quand ils sont dépassés |
 | H-40 | M2 | Remplacer le jeton d'une application sans la couper | 05 | JET-01 à JET-04 prouvées, procédure rejouée sans aucun 401 |
 | H-41 | M2 | Mesurer la résistance aux consignes parasites par route | 32,34 | INJ-01 à INJ-04 prouvées, taux relevé pour le résumé et un usage de génération |
+| H-42 | M2 | Publier les artefacts d'une version avec leurs empreintes | 38 | REL-02 prouvée, première version publiée avec ses empreintes |
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
@@ -82,14 +83,15 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-32 | [generation-locale, archivé](../../openspec/changes/archive/2026-12-25-generation-locale/tasks.md) | Réalisé le 25 décembre 2026, GNR-01 à GNR-10 prouvées sur moteur simulé et générations mesurées sur Ollama ([rapport](../benchmarks/h32/rapport.md)) ; fusionné le 25 décembre 2026 ([PR 91](https://github.com/FTurleque/heimdall-ai-gateway/pull/91)) et archivé |
 | H-33 | [moteur-unique](../../openspec/changes/moteur-unique/tasks.md) | Après H-32 ; sa qualification commune attend H-13 et H-14 |
 | H-34 | [generation-interactive, archivé](../../openspec/changes/archive/2026-12-25-generation-interactive/tasks.md) | Réalisé le 25 décembre 2026, DLG-01 à DLG-08 prouvées sur moteur simulé et flux mesurés sur Ollama ([rapport](../benchmarks/h34/rapport.md)) ; premier usage : « approfondir » de JARVIS ; livraison et archivage par la campagne `mutualiser-ollama` |
-| H-35 | [identite-des-profils](../../openspec/changes/identite-des-profils/tasks.md) | Après un nouvel ADR accepté ; H-20 et H-32 sont livrés |
+| H-35 | [identite-des-profils](../../openspec/changes/identite-des-profils/tasks.md) | Ouvert par ARCH-010 et ARCH-011 ; H-20 et H-32 sont livrés |
 | H-36 | [vecteurs-par-profil](../../openspec/changes/vecteurs-par-profil/tasks.md) | Après un nouvel ADR accepté et le manifeste de Cerebro chez Watchtower |
-| H-37 | [mesures-et-disponibilite](../../openspec/changes/mesures-et-disponibilite/tasks.md) | Après un nouvel ADR accepté ; utile avant la qualification commune de H-33 |
-| H-38 | [publication-versionnee](../../openspec/changes/publication-versionnee/tasks.md) | Après un nouvel ADR accepté ; utile avant les adaptateurs de H-13 et H-14 |
-| H-39 | [bornes-par-usage](../../openspec/changes/bornes-par-usage/tasks.md) | Après un nouvel ADR accepté ; utile avant H-13 et H-14 |
-| H-40 | [rotation-des-jetons](../../openspec/changes/rotation-des-jetons/tasks.md) | Après un nouvel ADR accepté ; utile avant la mise en service de H-33 |
-| H-41 | [resistance-aux-consignes](../../openspec/changes/resistance-aux-consignes/tasks.md) | Après un nouvel ADR accepté ; à rejouer à chaque changement de modèle ou de consigne |
+| H-37 | [mesures-et-disponibilite](../../openspec/changes/mesures-et-disponibilite/tasks.md) | Ouvert par ARCH-010 ; utile avant la qualification commune de H-33 |
+| H-38 | [publication-versionnee](../../openspec/changes/publication-versionnee/tasks.md) | Ouvert par ARCH-010 et ARCH-012 ; utile avant les adaptateurs de H-13 et H-14 |
+| H-39 | [bornes-par-usage](../../openspec/changes/bornes-par-usage/tasks.md) | Ouvert par ARCH-010 ; utile avant H-13 et H-14 |
+| H-40 | [rotation-des-jetons](../../openspec/changes/rotation-des-jetons/tasks.md) | Ouvert par ARCH-010 ; utile avant la mise en service de H-33 |
+| H-41 | [resistance-aux-consignes](../../openspec/changes/resistance-aux-consignes/tasks.md) | Ouvert par ARCH-010 ; à rejouer à chaque changement de modèle ou de consigne |
+| H-42 | [publication-artefacts](../../openspec/changes/publication-artefacts/tasks.md) | Après H-38 et un nouvel ADR accepté sur la visibilité des artefacts |
 
-H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`. H-30 traite cinq constats de la campagne `audit-s6`, numérotés dans sa proposition. H-31 traite trois constats de la vérification du 24 décembre 2026. H-35 à H-38 cadrent, le 25 décembre 2026, ce qui manque pour servir les profils de Watchtower tels qu'ils ont été qualifiés et pour brancher une application de plus ; aucun n'est lancé, et ARCH-009 ne les ouvre pas.
+H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`. H-30 traite cinq constats de la campagne `audit-s6`, numérotés dans sa proposition. H-31 traite trois constats de la vérification du 24 décembre 2026. H-35 à H-38 et H-42 cadrent, le 25 décembre 2026, ce qui manque pour servir les profils de Watchtower tels qu'ils ont été qualifiés et pour brancher une application de plus . ARCH-010 ouvre H-35 et H-37 à H-41 ; H-36 et H-42 attendent un ADR accepté.
 
 **Ordre de départ** — H-01, H-02 puis H-03. Après arbitrage, H-09 peut progresser en parallèle de H-04. Reporter tout engagement de délai jusqu’à l’inventaire des dépendances et des intervenants.
