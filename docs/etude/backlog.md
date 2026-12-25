@@ -72,7 +72,7 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-29 | [requalifier-compose](../../openspec/changes/archive/2026-12-23-requalifier-compose/tasks.md) | Terminé et archivé le 23 décembre 2026 ; [rapport](../benchmarks/h29/rapport.md) |
 | H-30 | [corriger-etats-publies](../../openspec/changes/archive/2026-12-24-corriger-etats-publies/tasks.md) | Terminé et archivé le 24 décembre 2026 |
 | H-31 | [solder-constats-audit](../../openspec/changes/archive/2026-12-25-solder-constats-audit/tasks.md) | Terminé et archivé le 25 décembre 2026 |
-| H-32 | [generation-locale](../../openspec/changes/generation-locale/tasks.md) | Réalisé le 25 décembre 2026, GNR-01 à GNR-10 prouvées sur moteur simulé et générations mesurées sur Ollama ([rapport](../benchmarks/h32/rapport.md)) ; livraison et archivage par la campagne `mutualiser-ollama` |
+| H-32 | [generation-locale, archivé](../../openspec/changes/archive/2026-12-25-generation-locale/tasks.md) | Réalisé le 25 décembre 2026, GNR-01 à GNR-10 prouvées sur moteur simulé et générations mesurées sur Ollama ([rapport](../benchmarks/h32/rapport.md)) ; livraison et archivage par la campagne `mutualiser-ollama` |
 | H-33 | [moteur-unique](../../openspec/changes/moteur-unique/tasks.md) | Après H-32 ; sa qualification commune attend H-13 et H-14 |
 | H-34 | [generation-interactive](../../openspec/changes/generation-interactive/tasks.md) | Après H-32 ; premier usage : « approfondir » de JARVIS ; campagne `mutualiser-ollama` |
 

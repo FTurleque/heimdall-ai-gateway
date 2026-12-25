@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-25  
 > **But** : Mesurer ce que la passerelle rend à une demande de génération, servie, refusée ou en panne, sur moteur simulé puis sur Ollama.
 
-Changement [`generation-locale`](../../../openspec/changes/generation-locale/proposal.md), décision [ARCH-009](../../architecture/adr/ARCH-009-moteur-mutualise-et-generation.md). Données : [`generations-simule.json`](generations-simule.json) et [`generations-reel.json`](generations-reel.json) (issues, compteurs et durées seulement).
+Changement [`generation-locale`](../../../openspec/changes/archive/2026-12-25-generation-locale/proposal.md), décision [ARCH-009](../../architecture/adr/ARCH-009-moteur-mutualise-et-generation.md). Données : [`generations-simule.json`](generations-simule.json) et [`generations-reel.json`](generations-reel.json) (issues, compteurs et durées seulement).
 
 **Conclusion** : sur moteur simulé, chaque usage atteint le modèle et la borne de sortie que le serveur lui a fixés, et aucun des huit refus ne déclenche d'inférence. L'Ollama du poste, tel qu'il tourne, est refusé par 503 : son cloud n'est pas désactivé. Sur un Ollama lancé par le banc, cloud désactivé, avec les poids déjà présents, 12 générations de texte sur 12 et 11 générations structurées sur 12 sont servies. La qualité des sorties, un second modèle chargé et la charge de plusieurs applications sont **indéterminés**.
 

@@ -2,8 +2,8 @@
 
 ## 1. Préalable
 
-- [x] 1.1 H-32 — **(manuelle, propriétaire)** Statuer sur ARCH-009. Fin : statut et date dans `docs/architecture/adr/ARCH-009-moteur-mutualise-et-generation.md` et dans `docs/architecture/arc42/09-decisions.md`. Preuve : ARCH-009 accepté le 25 décembre 2026, [index des décisions](../../../docs/architecture/arc42/09-decisions.md), `verify --only=registry`
-- [x] 1.2 H-32 — Relever dans ARGOS et JARVIS la plus longue consigne et le plus long texte envoyés au moteur, en points de code, sans en copier le contenu. Dépend de : 1.1. Fin : chaque usage tient dans la borne de GNR-01, ou l'écart est nommé et soumis au propriétaire. Preuve : tableau de compteurs dans `docs/etude/integration.md`. Fait : [compteurs](../../../docs/etude/integration.md#consignes-et-textes-des-usages-de-génération) ; plus longue consigne 1 067 points de code, borne du plus long texte `Non déterminée`, écart nommé, à soumettre au propriétaire par le pilote de la campagne
+- [x] 1.1 H-32 — **(manuelle, propriétaire)** Statuer sur ARCH-009. Fin : statut et date dans `docs/architecture/adr/ARCH-009-moteur-mutualise-et-generation.md` et dans `docs/architecture/arc42/09-decisions.md`. Preuve : ARCH-009 accepté le 25 décembre 2026, [index des décisions](../../../../docs/architecture/arc42/09-decisions.md), `verify --only=registry`
+- [x] 1.2 H-32 — Relever dans ARGOS et JARVIS la plus longue consigne et le plus long texte envoyés au moteur, en points de code, sans en copier le contenu. Dépend de : 1.1. Fin : chaque usage tient dans la borne de GNR-01, ou l'écart est nommé et soumis au propriétaire. Preuve : tableau de compteurs dans `docs/etude/integration.md`. Fait : [compteurs](../../../../docs/etude/integration.md#consignes-et-textes-des-usages-de-génération) ; plus longue consigne 1 067 points de code, borne du plus long texte `Non déterminée`, écart nommé, à soumettre au propriétaire par le pilote de la campagne
 
 ## 2. Contrat
 
@@ -19,18 +19,18 @@
 
 ## 4. Mesure
 
-- [x] 4.1 H-32 — Ajouter au banc une série de générations sur moteur simulé, puis sur l'Ollama natif du poste avec le corpus synthétique et les modèles déjà installés, sans téléchargement. Parties : Banc de mesure. Fin : durées et issues publiées, sans consigne ni sortie ; ce qui n'est pas exécuté est publié indéterminé. Preuve : `node --test "benchmarks/tests/*.test.mjs"` et rapport dans `docs/benchmarks/h32/`. Fait : `node --test "benchmarks/tests/*.test.mjs"` 124 tests sur 124 ; [rapport H-32](../../../docs/benchmarks/h32/rapport.md). L'Ollama natif du poste refuse par 503, cloud non désactivé : la série réelle tourne sur un Ollama lancé par le banc avec les mêmes poids. Qualité des sorties, second modèle et profil `EMBEDDED` réel : indéterminés
+- [x] 4.1 H-32 — Ajouter au banc une série de générations sur moteur simulé, puis sur l'Ollama natif du poste avec le corpus synthétique et les modèles déjà installés, sans téléchargement. Parties : Banc de mesure. Fin : durées et issues publiées, sans consigne ni sortie ; ce qui n'est pas exécuté est publié indéterminé. Preuve : `node --test "benchmarks/tests/*.test.mjs"` et rapport dans `docs/benchmarks/h32/`. Fait : `node --test "benchmarks/tests/*.test.mjs"` 124 tests sur 124 ; [rapport H-32](../../../../docs/benchmarks/h32/rapport.md). L'Ollama natif du poste refuse par 503, cloud non désactivé : la série réelle tourne sur un Ollama lancé par le banc avec les mêmes poids. Qualité des sorties, second modèle et profil `EMBEDDED` réel : indéterminés
 
 ## 5. Documentation
 
 - [x] 5.1 H-32 — Reporter les vues Composants et Séquence dans `docs/architecture/arc42/05-vue-blocs.md` et `docs/architecture/arc42/06-vue-execution.md`, et le concept de consigne du client dans `docs/architecture/arc42/08-concepts-transverses.md`. Fin : version et date de chaque en-tête incrémentées. Preuve : `verify --only=mermaid,links`. Fait : `docs/architecture/arc42/05-vue-blocs.md` 1.11.0, `06-vue-execution.md` 1.10.0, `08-concepts-transverses.md` 1.12.0, `03-contexte-perimetre.md` 1.7.0 ; `verify --only=mermaid,links` : 139 diagrammes, 1 408 liens
-- [x] 5.2 H-32 — Créer `docs/architecture/diagrams/local-generation.md` avec les vues Classes, Activité et Cas d'utilisation. Preuve : `verify --only=mermaid,links`. Fait : [vues](../../../docs/architecture/diagrams/local-generation.md) ; `verify --only=mermaid,links`
-- [x] 5.3 H-32 — Décrire l'opération et la route d'un client dans `docs/etude/integration.md` et dans la référence de configuration de `docs/etude/exploitation.md`. Preuve : `verify --only=links`. Fait : [intégration](../../../docs/etude/integration.md#génération-sur-consigne), [exploitation](../../../docs/etude/exploitation.md#usages-de-génération) ; `verify --only=links`
+- [x] 5.2 H-32 — Créer `docs/architecture/diagrams/local-generation.md` avec les vues Classes, Activité et Cas d'utilisation. Preuve : `verify --only=mermaid,links`. Fait : [vues](../../../../docs/architecture/diagrams/local-generation.md) ; `verify --only=mermaid,links`
+- [x] 5.3 H-32 — Décrire l'opération et la route d'un client dans `docs/etude/integration.md` et dans la référence de configuration de `docs/etude/exploitation.md`. Preuve : `verify --only=links`. Fait : [intégration](../../../../docs/etude/integration.md#génération-sur-consigne), [exploitation](../../../../docs/etude/exploitation.md#usages-de-génération) ; `verify --only=links`
 
 ## 6. Clôture
 
-- [x] 6.1 H-32 — Mettre à jour `docs/project/TRACEABILITY.md`. Fin : chaque exigence GNR a sa preuve ou la nomme manquante. Preuve : `verify --only=traceability`. Fait : [matrice](../../../docs/project/TRACEABILITY.md), GNR-01 à GNR-10 prouvées sur moteur simulé ; `verify --only=traceability` : 103 exigences
-- [x] 6.2 H-32 — Mettre à jour `docs/project/STATUS.md` et `docs/etude/backlog.md`. Preuve : liens vers les rapports. Fait : [état](../../../docs/project/STATUS.md), [backlog](../../../docs/etude/backlog.md), liés au [rapport H-32](../../../docs/benchmarks/h32/rapport.md)
+- [x] 6.1 H-32 — Mettre à jour `docs/project/TRACEABILITY.md`. Fin : chaque exigence GNR a sa preuve ou la nomme manquante. Preuve : `verify --only=traceability`. Fait : [matrice](../../../../docs/project/TRACEABILITY.md), GNR-01 à GNR-10 prouvées sur moteur simulé ; `verify --only=traceability` : 103 exigences
+- [x] 6.2 H-32 — Mettre à jour `docs/project/STATUS.md` et `docs/etude/backlog.md`. Preuve : liens vers les rapports. Fait : [état](../../../../docs/project/STATUS.md), [backlog](../../../../docs/etude/backlog.md), liés au [rapport H-32](../../../../docs/benchmarks/h32/rapport.md)
 - [x] 6.3 H-32 — Exécuter `scripts/foundation/verify`. Fin : sortie 0. Fait le 25 décembre 2026 : `node scripts/foundation/verify.mjs`, sortie 0, « Fondations conformes ». L'exécution par la CI reste à constater sur la pull request
 
 ## Workflow follow-up

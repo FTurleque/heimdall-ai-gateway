@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, en UML, la route d'un usage, la règle d'instruction et l'ordre des refus d'une génération.
 
-Capacité : `local-generation` (GNR-01 à GNR-10), décrite par le changement [`generation-locale`](../../../openspec/changes/generation-locale/specs/local-generation/spec.md). Parties : Génération, Profils et instruction. Décision : [ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md). Sources : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`.
+Capacité : `local-generation` (GNR-01 à GNR-10), décrite par sa [spécification](../../../openspec/specs/local-generation/spec.md). Parties : Génération, Profils et instruction. Décision : [ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md). Sources : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`.
 
 | Vue | Où |
 | --- | --- |
