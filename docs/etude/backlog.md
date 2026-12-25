@@ -16,8 +16,8 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 | H-10 | M1 | Qualifier Windows puis Compose | 08,09 | T01–T06 et T10, rapport par profil, ARCH-002 et SEC-001 revus |
 | H-11 | M2 | Isoler quotas et ordonnancement par client | 10 | T07, absence de famine sur charge mixte |
 | H-12 | M2 | Spécifier le contrat vectoriel et la signature d’index | 10 | T08 sur corpus synthétique, DATA-001 revu |
-| H-13 | M2 | Qualifier un fournisseur MINOS sur copie pgvector | 11,12 | T08 et T10, destinations approuvées seulement |
-| H-14 | M2 | Qualifier JARVIS sur collection Qdrant parallèle | 11,12 | T08 et T10, génération de texte inchangée |
+| H-13 | M2 | Qualifier un fournisseur MINOS sur copie pgvector | 11,12 | T05, T08 et T10, destinations approuvées seulement |
+| H-14 | M2 | Qualifier JARVIS sur collection Qdrant parallèle, puis sa génération par la passerelle | 11,12,32 | T05, T08 et T10, vecteurs et génération basculés séparément |
 | H-15 | M2 | Mesurer le profil NAS facultatif | 10 | Test PC éteint et impact sur les services NAS consigné |
 | H-16 | M3 | Définir politique distante et réservation transactionnelle | 11 | T06 et T09 avec fournisseur simulé |
 | H-17 | M3 | Qualifier un adaptateur distant explicitement autorisé | 16 | Tarif versionné, plafond et rapprochement vérifiés |
@@ -34,6 +34,9 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 | H-28 | Audit | Suivre les échecs des contrôles planifiés | — | Exécution avec les versions figées citée, destinataire et suite d’un échec écrits |
 | H-29 | Audit | Requalifier les images du profil Compose et les construire à chaque PR | 23 | Recette Compose rejouée sur les images de `main`, image construite en CI, fichier non normalisé refusé |
 | H-30 | Audit | Corriger les passages que leurs sources contredisent | 26,27 | Cinq constats clos, chacun face à sa source |
+| H-32 | M2 | Ajouter l'opération de génération sur consigne du client | 11 | GNR-01 à GNR-10 prouvées, contrat sans choix de route |
+| H-33 | M2 | Servir ARGOS, MINOS et JARVIS par un seul Ollama | 13,14,32 | MOT-01 à MOT-06, T05 et T10 par application, un seul moteur relevé sur le poste |
+| H-34 | M2 | Ajouter la conversation à plusieurs tours et la réponse au fil de l'eau | 32 | DLG-01 à DLG-08 prouvées |
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
@@ -50,8 +53,8 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-09 | [controles-ci](../../openspec/changes/archive/2026-12-15-controles-ci/tasks.md) | Réalisé, archivé le 15 décembre 2026 |
 | H-11 | [isolation-clients](../../openspec/changes/archive/2026-12-25-isolation-clients/tasks.md) | Terminé et archivé le 25 décembre 2026, qualifié sur moteur simulé ([rapport](../benchmarks/h11/rapport.md)) |
 | H-12 | [contrat-vectoriel](../../openspec/changes/archive/2026-12-23-contrat-vectoriel/tasks.md) | Terminé : opération réalisée et essayée sur Ollama réel, relevé de partage validé par le propriétaire le 23 décembre 2026 |
-| H-13 | [qualification-minos](../../openspec/changes/qualification-minos/tasks.md) | Après H-11 et H-12 |
-| H-14 | [qualification-jarvis](../../openspec/changes/qualification-jarvis/tasks.md) | Après H-11 et H-12 |
+| H-13 | [qualification-minos](../../openspec/changes/qualification-minos/tasks.md) | Ouvert par [ARCH-009](../architecture/adr/ARCH-009-moteur-mutualise-et-generation.md) ; H-11 et H-12 sont terminés |
+| H-14 | [qualification-jarvis](../../openspec/changes/qualification-jarvis/tasks.md) | Ouvert par [ARCH-009](../architecture/adr/ARCH-009-moteur-mutualise-et-generation.md) ; sa génération attend H-32 |
 | H-15 | [profil-nas](../../openspec/changes/profil-nas/tasks.md) | Après H-10, facultatif |
 | H-16 | [acces-distant](../../openspec/changes/acces-distant/tasks.md) | Après H-11 et SEC-001 accepté |
 | H-17 | [adaptateur-distant](../../openspec/changes/adaptateur-distant/tasks.md) | Après H-16 |
@@ -69,6 +72,9 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-29 | [requalifier-compose](../../openspec/changes/archive/2026-12-23-requalifier-compose/tasks.md) | Terminé et archivé le 23 décembre 2026 ; [rapport](../benchmarks/h29/rapport.md) |
 | H-30 | [corriger-etats-publies](../../openspec/changes/archive/2026-12-24-corriger-etats-publies/tasks.md) | Terminé et archivé le 24 décembre 2026 |
 | H-31 | [solder-constats-audit](../../openspec/changes/archive/2026-12-25-solder-constats-audit/tasks.md) | Terminé et archivé le 25 décembre 2026 |
+| H-32 | [generation-locale, archivé](../../openspec/changes/archive/2026-12-25-generation-locale/tasks.md) | Réalisé le 25 décembre 2026, GNR-01 à GNR-10 prouvées sur moteur simulé et générations mesurées sur Ollama ([rapport](../benchmarks/h32/rapport.md)) ; livraison et archivage par la campagne `mutualiser-ollama` |
+| H-33 | [moteur-unique](../../openspec/changes/moteur-unique/tasks.md) | Après H-32 ; sa qualification commune attend H-13 et H-14 |
+| H-34 | [generation-interactive](../../openspec/changes/generation-interactive/tasks.md) | Après H-32 ; premier usage : « approfondir » de JARVIS ; campagne `mutualiser-ollama` |
 
 H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`. H-30 traite cinq constats de la campagne `audit-s6`, numérotés dans sa proposition. H-31 traite trois constats de la vérification du 24 décembre 2026.
 

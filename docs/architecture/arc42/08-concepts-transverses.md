@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.11.0  
+> **Version** : 1.12.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -11,6 +11,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 ## 8.1 Identité et accès
 
 - **Réalisé** : un jeton porteur par application. `domain/ClientPolicy.java` compare son empreinte SHA-256 et vérifie l'opération permise.
+- **Réalisé** : le droit `generation` s'accorde comme `summary` et `vectors`. Un client qui le porte déclare ses usages ; `domain/GenerationRoutes.java` refuse par 403 un usage qu'il n'a pas, sans dire s'il existe pour un autre.
 - **Limite** : aucune rotation ni révocation à chaud.
 - **Décision** : [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md).
 
@@ -18,9 +19,10 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 - **Réalisé** : écoute sur la boucle locale, noms d'hôte acceptés limités à la boucle locale et à `host.docker.internal` hors conteneur ([détail](../../benchmarks/h24/rapport.md#hôtes-acceptés)), client HTTP sans proxy ni redirection, propriétés inconnues refusées. `ollama/EngineAddress.java` n'accepte qu'une destination en boucle locale ou un hôte nommé par l'exploitant, et aucun modèle cloud. Aucun texte ne part vers un moteur qui ne déclare pas son cloud désactivé.
 - **Réalisé** : ce qu'un processus fait lire avant d'être reconnu est borné. Une longueur annoncée au-delà de 262 144 octets, la plus grande borne du contrat, reçoit 413 sans lecture du jeton, et au plus 4 Mio de ce corps sont lus, sans être conservés, avant la fermeture de la connexion (`rest/OversizedBody.java`) ; un corps incomplet après 10 s ferme la connexion (`rest/BodyDeadline.java`). La borne propre à chaque opération est une constante de `rest`, comparée au contrat par `ContractBoundsTest`.
-- **Réalisé** : le schéma de réponse est une entrée non fiable, limitée à une liste fermée de mots-clés, 4 096 octets et 5 niveaux (`domain/OutputSchema.java`, taille en octets dans `rest/SummaryResource.java`). Le texte est balisé, ses balises sont neutralisées, et le modèle n'a accès à aucun outil.
+- **Réalisé** : le schéma de réponse est une entrée non fiable, limitée à une liste fermée de mots-clés, 4 096 octets et 5 niveaux (`domain/OutputSchema.java`, taille en octets dans `rest/HttpSupport.java`, pour les résumés et les générations). Le texte est balisé, ses balises sont neutralisées, et le modèle n'a accès à aucun outil.
 - **Cible** : une route associe client, tâche, catégorie de données, modèle et budget. Une politique absente ou illisible refuse.
 - **Réalisé** : chaque appel porte une seule instruction système, dont le propriétaire est déclaré ([ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md)). Sans manifeste, le résumé appelle un modèle de base (`INJECTED`) : son instruction part dans un message `system`, et un runtime qui porte déjà une instruction rend le service non prêt. Avec un manifeste de JARVIS Watchtower (`heimdall.engine.profile-manifest`, [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md)), un profil `EMBEDDED` reçoit le seul texte, sans option de génération, borné par `num_ctx` et `num_predict` du manifeste et par la longueur de l'instruction intégrée, mesurée par `/api/show` sans être conservée. Une stratégie absente ou inconnue, ou une instruction configurée pour un profil `EMBEDDED`, arrête le démarrage. Code : `domain/ModelProfile.java`, `watchtower/ManifestReader.java`, `ollama/OllamaAdapter.java`.
+- **Réalisé** : une génération porte la consigne de l'application, pas celle de la passerelle ([ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md)). La consigne est un contenu métier : elle ne choisit ni modèle ni réglage, n'est ni conservée ni journalisée, et reste soumise à la règle d'une seule instruction système. Sur une route `INJECTED`, elle est obligatoire et part dans l'unique message `system` ; sur une route `EMBEDDED`, le runtime porte l'instruction et une consigne reçue est refusée par 400. Consigne et texte tiennent ensemble dans 12 000 points de code et dans le contexte de la route. Le texte part tel quel dans le message `user`, sans balisage : la séparation entre consigne et données est celle des rôles. Code : `domain/GenerationRoute.java`, `ollama/OllamaAdapter.java`. Preuve : `GenerationRouteTest`, `GenerationContractTest`.
 - **Réalisé** : sur `/api/chat` d'Ollama 0.40.22, un message `system` de l'appelant remplace le `SYSTEM` intégré au runtime ; il ne s'y ajoute pas ([essai sur moteur réel](../../benchmarks/h20/rapport.md)). Une instruction envoyée à un profil `EMBEDDED` effacerait donc le comportement qualifié : la passerelle n'en envoie pas, et refuse un runtime `INJECTED` qui porte une instruction.
 - **Limites** : ni le débit des demandes ni les échecs d'authentification ne sont limités ([R-14](../risks/register.md#r-14)). Le modèle peut suivre une consigne parasite ([R-08](../risks/register.md#r-08)). Le cloud désactivé est la déclaration du moteur, pas une barrière réseau.
 - **Décision** : [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) ; son engagement pour M3 reste proposé.
@@ -35,7 +37,8 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 ## 8.4 Interfaces et versionnement
 
 - **Réalisé** : contrat [OpenAPI](../../api/heimdall.yaml), version dans le chemin `/v1`. La réponse porte `summary`, ou `output` quand la demande porte `responseSchema`.
-- **Réalisé** : `POST /v1/vectors`, décrite dans le même contrat et exposée par `rest/VectorResource.java`. Ses schémas portent le préfixe `Vector` ; les codes d'erreur sont communs aux deux opérations. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`) ni client portant l'opération `vectors`, elle répond 503 `UNAVAILABLE` ; Compose et le déploiement ne les configurent pas.
+- **Réalisé** : `POST /v1/vectors`, décrite dans le même contrat et exposée par `rest/VectorResource.java`. Ses schémas portent le préfixe `Vector` ; les codes d'erreur sont communs à toutes les opérations. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`) ni client portant l'opération `vectors`, elle répond 503 `UNAVAILABLE` ; Compose et le déploiement ne les configurent pas.
+- **Réalisé** : `POST /v1/generations`, décrite dans le même contrat et exposée par `rest/GenerationResource.java`. La demande porte `usage`, `instruction`, `text` et `responseSchema`, sans autre propriété : ni modèle, ni réglage, ni fournisseur. La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. Un nom d'usage suit `^[a-z0-9]+(-[a-z0-9]+)*$`, sur 64 caractères au plus. Pour un client sans le droit `generation` ou sans l'usage nommé, elle répond 403 ; Compose et le déploiement n'en configurent pas.
 - **Limite** : règle de dépréciation `Non déterminé`.
 
 ## 8.5 Erreurs
@@ -43,6 +46,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : corps `{requestId, code}`, onze codes publiés, portés par `domain/GatewayFailure.java` pour toute opération, statuts traduits dans `rest/FailureResponses.java`. Le statut 429 porte `QUOTA_EXHAUSTED` quand l'application a épuisé son quota, `BUSY` quand sa file est pleine ou son attente dépassée. Aucun refus ne dit l'état d'une autre application. Aucun message brut du moteur.
 - **Réalisé** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long, cherchée en soumettant les textes un à un après l'erreur du lot (`application/EmbedUseCase.java`). Une échéance atteinte pendant cette recherche donne 504 sans `textIndex` (VEC-06). Un modèle imposé par le client donne 400 sans appel au moteur.
 - **Réalisé sur moteur simulé** : un résultat vectoriel incomplet donne 502 `BAD_RESPONSE` ; non provoqué à l'essai sur Ollama réel : `Non déterminé` ([essai](../../benchmarks/m2/essai-reel-vecteurs.md)).
+- **Réalisé** : mêmes codes pour les générations. Une sortie coupée à la borne de jetons, vide, de plus de 4 000 points de code ou non conforme au schéma donne 502 `BAD_RESPONSE`, jamais une sortie partielle ; un modèle absent du moteur donne 503 `UNAVAILABLE`. Sur Ollama, une génération structurée sur douze reçoit ce 502 ([mesure](../../benchmarks/h32/rapport.md#ollama-lancé-par-le-banc)).
 - **Limite** : un envoi fragmenté de plus de 262 144 octets reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
 
 ## 8.6 Résilience
@@ -53,12 +57,14 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 ## 8.7 Configuration
 
 - **Réalisé** : `application.properties`, surchargé par des variables `HEIMDALL_*`, lues au démarrage : moteur, hôtes permis, modèle, instruction, gabarit du message, contexte, maintien, attentes. Les clients et leurs jetons viennent d'une source protégée hors du dépôt, fichier ou environnement, jamais de Git. La file et le quota ont une valeur commune (`heimdall.admission.queued`, `heimdall.admission.hourly-quota`), qu'une application remplace par `heimdall.clients.<alias>.queued` et `heimdall.clients.<alias>.hourly-quota` ; une valeur sans sens arrête le démarrage.
+- **Réalisé** : une application déclare ses usages de génération sous `heimdall.clients.<alias>.generation.<usage>` : `model` pour un modèle de base, ou `profile-manifest` pour un profil de JARVIS Watchtower, l'un ou l'autre ; `context-tokens` et `output-tokens` bornent un modèle de base, et valent à défaut ceux du moteur. Un manifeste porte ses propres bornes. Une route incomplète ou contradictoire arrête le démarrage (`rest/GatewayFactory.java`). Référence : [exploitation](../../etude/exploitation.md#usages-de-génération).
 - **Limite** : aucun rechargement à chaud.
 
 ## 8.8 Observabilité
 
 - **Réalisé** : une ligne de journal par demande, avec alias, issue et durées ; en-tête `Server-Timing` ; une ligne quand le chargement du modèle change d'état ; une ligne `connection closed reason=…` quand une borne de lecture ferme une connexion, sans rien de ce que le client a envoyé (`rest/RequestCut.java`).
 - **Réalisé** : un refus de quota ou de file se compte dans le journal, par alias et par issue.
+- **Réalisé** : la ligne d'une génération porte l'usage, quand le serveur le déclare pour l'application, et `usage=-` sinon : un nom choisi par le client n'atteint pas le journal.
 - **Cible** : compteurs publiés par client, opération, issue et modèle approuvé. Ni texte ni identifiant de demande comme étiquette.
 
 ## 8.9 Persistance
@@ -120,4 +126,5 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 | Isolation des applications | `ClientIsolationContractTest`, `ClientIsolationTest`, `ClientQuotaTest`, `AdmissionGateTest`, `ClientSettingsTest`, `ModelKeeperTest`, sur moteur simulé ; [rapport H-11](../../benchmarks/h11/rapport.md) ; moteur réel : `Non déterminé` |
 | Destination et schéma | `EnginePolicyTest`, `OutputSchemaTest`, `SummaryContractTest` |
 | Vecteurs | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs`, sur moteur simulé ; [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
-| Absence de contenu journalisé | `SummaryContractTest`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [contrôles M0](../../benchmarks/m0/controls.json) |
+| Générations | `GenerationContractTest`, `GenerateUseCaseTest`, `GenerationRouteTest`, `GenerationSettingsTest`, `ContractBoundsTest`, `benchmarks/tests/generation.test.mjs`, sur moteur simulé ; [rapport H-32](../../benchmarks/h32/rapport.md) sur moteur simulé et sur Ollama ; qualité des sorties : `Non déterminé` |
+| Absence de contenu journalisé | `SummaryContractTest`, `GenerationContractTest`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [contrôles M0](../../benchmarks/m0/controls.json) |

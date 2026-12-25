@@ -102,5 +102,24 @@ public interface GatewayConfig {
 
         /** Replaces {@link Admission#hourlyQuota()} for this application. */
         OptionalInt hourlyQuota();
+
+        /** Routes of the generation, by usage. Without any, every generation of the application is refused. */
+        Map<String, Usage> generation();
+    }
+
+    /** Route of one usage of an application: a base model with its bounds, or a profile manifest, never both. */
+    interface Usage {
+
+        /** Base model, called with the instruction of the application. */
+        Optional<String> model();
+
+        /** Manifest of a profile published by JARVIS Watchtower: it brings its model, its prompt strategy and its bounds. */
+        Optional<String> profileManifest();
+
+        /** Context of a base model, {@link Engine#contextTokens()} when absent. */
+        OptionalInt contextTokens();
+
+        /** Output bound of a base model, {@link Engine#outputTokens()} when absent. */
+        OptionalInt outputTokens();
     }
 }

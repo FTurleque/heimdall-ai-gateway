@@ -1,10 +1,10 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.13.1  
+> **Version** : 1.14.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
-Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11, R-14 et R-15 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
+Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 et R-14 à R-17 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
 
 Trois états, chacun avec sa preuve ou sa raison :
 
@@ -207,6 +207,30 @@ stateDiagram-v2
 | **Mitigation** | Après un démarrage du moteur, envoyer une demande d'un seul texte synthétique, à renouveler si elle finit en 504, avant d'ouvrir le service aux clients : procédure non essayée. Le moteur décide seul de garder ce modèle : la passerelle ne lui demande aucune durée de maintien. Un déchargement ordinaire coûte moins : au plus 6,6 s pour un lot maximal à froid sur GPU. Précharger ce modèle dans la passerelle n'est pas décidé |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Première mise en service des vecteurs, H-13 ou H-14 |
+
+## R-16
+
+| Attribut | Valeur |
+| --- | --- |
+| **Risque** | Chargement à froid du modèle d'un usage de génération plus long que l'échéance d'une demande |
+| **État** | Ouvert : la passerelle ne précharge que le modèle des résumés. Le modèle d'un usage se charge à sa première demande, dans l'échéance de 30 s ; au-delà, la demande rend 504 `TIMEOUT` et l'appel au moteur est coupé (`ollama/OllamaAdapter.java`, `application/GenerateUseCase.java`). Non mesuré : la [série réelle de H-32](../../benchmarks/h32/rapport.md#limites) n'emploie que le modèle des résumés, déjà chargé |
+| **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
+| **Signal précoce** | `TIMEOUT` (504) sur les premières demandes d'un usage dont le modèle n'est pas en mémoire, dans le journal `generation client=… usage=… outcome=TIMEOUT` |
+| **Mitigation** | Aucune dans la passerelle. `Hypothèse à valider` : le moteur poursuit le chargement après la coupure de l'appel, et une demande suivante est servie. Preuve nécessaire : durée de chargement à froid de chaque modèle d'usage sur le poste cible, et issue de la demande qui suit un 504, mesurées par H-33 |
+| **Propriétaire** | Exploitant |
+| **Échéance** | Qualification du moteur unique, H-33 |
+
+## R-17
+
+| Attribut | Valeur |
+| --- | --- |
+| **Risque** | Modèle des résumés évincé de la mémoire par le modèle d'un usage de génération |
+| **État** | Ouvert : chaque usage peut nommer un modèle différent, et le moteur décide seul des modèles qu'il garde. `/health/ready` cherche le modèle des résumés dans `/api/ps` (`ollama/OllamaAdapter.java`) : sans lui, la sonde rend 503 jusqu'au rechargement par `application/ModelKeeper.java`, qui se répète toutes les 30 s. Non mesuré : aucun second modèle n'est chargé par la [série réelle de H-32](../../benchmarks/h32/rapport.md#limites) |
+| **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
+| **Signal précoce** | `/health/ready` qui passe à 503 après une génération ; ligne de journal du changement d'état du chargement ; modèle des résumés absent de `/api/ps` |
+| **Mitigation** | Déclarer pour les usages le modèle des résumés, avec le même `context-tokens`, tant que la mémoire n'est pas mesurée. `Hypothèse à valider` : faute de mémoire, Ollama décharge un modèle pour en charger un autre, et un même modèle demandé avec deux contextes est rechargé à chaque alternance. Preuve nécessaire : contenu de `/api/ps` et statut de `/health/ready` après l'alternance de deux modèles, puis de deux contextes, sur le poste cible, mesurés par H-33. Lié à [R-02](#r-02) et à [R-10](#r-10) |
+| **Propriétaire** | Exploitant |
+| **Échéance** | Qualification du moteur unique, H-33 |
 
 ## D-01
 

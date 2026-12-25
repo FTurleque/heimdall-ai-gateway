@@ -12,6 +12,75 @@ Lecture du code des clients aux [révisions relevées](../project/pratiques-de-r
 | [ARIANE — LangChain4jAnswerGenerator](https://github.com/FTurleque/ariane-chatbot/blob/9b632142aeb1bd630bad588a5b23c47a7342e7df/src/main/java/fr/ariane/chatbot/ai/LangChain4jAnswerGenerator.java) | Conversation et vecteurs par Quarkus LangChain4j, `qwen3:1.7b` et `bge-m3` en 1 024 dimensions ; tous deux facultatifs | 60 s | Aucun jeton vers Ollama | Réponse produite par le générateur local |
 | [MORPHEUS](https://github.com/FTurleque/morpheus-engine/tree/f7e34812bf81bcd80b4a0999e6052e668be8c3de) | Aucun : la règle `no-llm-client-dependency` l'interdit | Sans objet | Sans objet | Fonctionnement normal |
 
+## Usages du moteur par application
+
+Lecture du code du 25 décembre 2026, sans modification ni exécution : ARGOS à la révision `011e4700`, MINOS sur sa branche de travail du jour, JARVIS et Watchtower sur leur branche courante. Les valeurs réellement configurées sur le poste ne sont pas lues : **Non déterminé**.
+
+| Application | Usage | Appel au moteur | Actif par défaut | Opération de HEIMDALL | Changement |
+| --- | --- | --- | --- | --- | --- |
+| ARGOS | `resume-alerte`, `resume-actualite`, `resume-avis` | `POST /api/chat`, schéma de sortie | Non : IA désactivée | `POST /v1/summaries`, adaptateur livré, désactivé par défaut | — |
+| ARGOS | `analyse-correlation`, `fiche-reglementaire`, `domaine-reglementaire`, `suggestion-standard` | `POST /api/chat`, consigne propre et schéma de sortie | Non | `POST /v1/generations`, sans adaptateur dans ARGOS | `moteur-unique`, `generation-locale` |
+| MINOS | Vecteurs d'indexation et de requête | `POST /api/embed`, un texte par appel, `truncate=true` | Non : fournisseur désactivé | `POST /v1/vectors` | `qualification-minos` |
+| JARVIS | Vecteurs d'indexation | `POST /api/embed`, une page entière par appel | Oui | `POST /v1/vectors` | `qualification-jarvis` |
+| JARVIS | Vecteur de requête de la recherche hybride | `POST /api/embed`, un texte par appel | Avec « Approfondir » ou le mode hybride | `POST /v1/vectors` | `qualification-jarvis` |
+| JARVIS | Génération « Approfondir » | `POST /api/generate`, texte libre, précédée de `GET /api/tags` | Oui | `POST /v1/generations`, sans adaptateur dans JARVIS | `qualification-jarvis`, `generation-locale` |
+
+Aucun appel avec flux continu, conversation à plusieurs tours, image ou outil n'est relevé dans les trois applications. ARGOS règle un modèle et une borne de sortie par tâche ; JARVIS choisit entre un profil par défaut et un profil de raisonnement, ce dernier sans modèle dans le catalogue de Watchtower. L'OCR de JARVIS emploie Tesseract, sans modèle de langage. Les scripts de Watchtower créent, évaluent et déchargent des modèles par un accès direct au moteur : c'est de l'administration, hors des opérations de HEIMDALL.
+
+Ce que chaque application embarque comme moteur :
+
+| Application | Service | Publication | Ce qui en dépend |
+| --- | --- | --- | --- |
+| ARGOS | `ollama`, profil Compose `ia`, réseau interne ; un service ponctuel de téléchargement de modèles lance un second processus | Aucun port | Les sept tâches, selon l'option de l'adaptateur |
+| MINOS | `minos-ollama`, profil Compose `ollama`, réseau interne | Aucun port | Les vecteurs ; le fournisseur refuse tout autre hôte que la boucle locale et ce conteneur |
+| JARVIS | `ollama`, dans son Compose | Port 11434 de l'hôte | Vecteurs et génération ; ses services en dépendent au démarrage |
+
+[ARCH-009](../architecture/adr/ARCH-009-moteur-mutualise-et-generation.md) (accepté) vise un seul moteur pour ces trois applications. Trois faits pèsent sur la bascule :
+
+- **Volume de MINOS** : une indexation complète compte de l'ordre de 25 000 documents, un appel par document. En lots de 32, elle dépasse le quota de 600 demandes par heure ; le quota se règle par application.
+- **Refus passagers** : MINOS et JARVIS traitent tout échec de vecteur comme une erreur, sans distinguer `BUSY` ou `QUOTA_EXHAUSTED`. JARVIS met alors le document en erreur ; MINOS perd les vecteurs de la passe en cours.
+- **Port de l'hôte** : le Compose de JARVIS publie le port 11434, celui qu'un Ollama natif écoute.
+
+## Consignes et textes des usages de génération
+
+Compteurs relevés le 25 décembre 2026 dans le code d'ARGOS (révision `9fbeadb0`) et de JARVIS (révision `1bf2612`), sans exécution ni modification. Le contenu d'une consigne n'est pas reproduit. `POST /v1/generations` accepte 12 000 points de code pour la consigne et le texte réunis (GNR-01).
+
+| Application | Usage | Consigne, en points de code | Entrées du texte | Borne du texte dans le code | Tient dans GNR-01 |
+| --- | --- | --- | --- | --- | --- |
+| ARGOS | `analyse-correlation` | 976 | 3 | 8 000 caractères par entrée, message non borné | Non prouvé |
+| ARGOS | `fiche-reglementaire` | 774 | 5, dont un extrait de 6 000 caractères au plus et une date | 8 000 caractères par entrée, message non borné | Non prouvé |
+| ARGOS | `domaine-reglementaire` | 1 067 | 6, dont le même extrait et la même date | 8 000 caractères par entrée, message non borné | Non prouvé |
+| ARGOS | `suggestion-standard` | 1 028 | 4, dont une date | 8 000 caractères par entrée, message non borné | Non prouvé |
+| JARVIS | « Approfondir » | 547, placés dans le texte : JARVIS n'envoie aucun message système | Question, contexte additionnel et 5 extraits au plus | Question : 2 000 caractères sur l'API REST ; extrait : 300 caractères ; titre de document et contexte additionnel : aucune borne | Non prouvé |
+
+La plus longue consigne compte 1 067 points de code : aucune consigne ne dépasse seule la borne. La borne du plus long texte est **Non déterminée** : ARGOS borne chaque entrée (`argos.ia.taille-max-entree`), jamais le message entier, et JARVIS ne borne ni le titre d'un document ni le contexte additionnel. Preuve nécessaire : une borne du message dans le code de chaque application, ou un relevé des longueurs sur ses données réelles.
+
+**Écart à soumettre au propriétaire** : avec trois entrées à leur borne, un message d'ARGOS atteint 24 000 caractères, le double de ce que GNR-01 accepte. Une demande au-delà de la borne reçoit 400 `INVALID_INPUT`, sans inférence ni troncature. L'adaptateur de chaque application borne donc son message à 12 000 points de code, consigne comprise, ou traite ce refus comme une absence.
+
+## Génération sur consigne
+
+`POST /v1/generations` sert la consigne d'une application sur un modèle local ([contrat](../api/heimdall.yaml), schémas `GenerationInput` et `GenerationResult`). La passerelle l'expose ; aucune application ne l'appelle à ce jour. Mesure : [rapport H-32](../benchmarks/h32/rapport.md).
+
+| Propriété | Règle |
+| --- | --- |
+| `usage` | Obligatoire. Nom d'un usage que l'exploitant a déclaré pour cette application : minuscules, chiffres et tirets, 64 caractères au plus |
+| `instruction` | Consigne de l'application. Obligatoire quand l'usage mène à un modèle de base ; refusée quand il mène à un profil qui porte déjà son instruction |
+| `text` | Obligatoire, non blanc. Consigne et texte tiennent ensemble dans 12 000 points de code |
+| `responseSchema` | Facultatif. Mêmes limites que pour un résumé : 4 096 octets, 5 niveaux, mots-clés du contrat |
+
+La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. La demande ne nomme ni modèle, ni réglage, ni fournisseur : toute autre propriété est refusée par 400. Le serveur déduit le modèle, le contexte et la sortie maximale de l'application authentifiée et de l'usage ([déclaration d'un usage](exploitation.md#usages-de-génération)).
+
+| Réponse | Sens pour l'application |
+| --- | --- |
+| 400 `INVALID_INPUT` | Demande mal formée, hors borne, ou consigne contraire à l'usage : corriger la demande, ne pas la renvoyer telle quelle |
+| 403 `FORBIDDEN` | L'application n'a pas le droit `generation` ou n'a pas cet usage ; la réponse ne dit pas si l'usage existe pour une autre |
+| 422 `CONTEXT_LIMIT` | Consigne, texte et sortie maximale dépassent le contexte de l'usage |
+| 429 `BUSY` ou `QUOTA_EXHAUSTED` | File de l'application pleine, attente dépassée ou quota horaire épuisé : traiter comme une absence |
+| 502 `BAD_RESPONSE` | Sortie coupée, vide, de plus de 4 000 points de code ou non conforme au schéma ; aucune sortie partielle n'est rendue |
+| 503 `UNAVAILABLE`, 504 `TIMEOUT` | Moteur ou modèle absent, échéance atteinte ; la passerelle ne répète pas l'appel |
+
+Le texte part au modèle tel quel, sans balisage : séparer la consigne des données dans `instruction` et `text` est à la charge de l'application. Une application qui place sa consigne dans `text`, comme l'« Approfondir » de JARVIS, envoie quand même une `instruction` sur un modèle de base.
+
 ## Adaptations minimales
 
 | Client | Changement | Risques | Tests | Retour arrière |
@@ -19,7 +88,7 @@ Lecture du code des clients aux [révisions relevées](../project/pratiques-de-r
 | ARGOS | Nouveau fournisseur derrière son interface, choisi par configuration. Garder sa passerelle et ses quotas par espace | Le **schéma JSON** de la tâche passe dans `responseSchema`. 12 000 caractères acceptés contre 8 000 envoyés. 429 (`BUSY` ou `QUOTA_EXHAUSTED`) à traiter comme une absence, sans consommer le quota d'ARGOS | T01 à T06 et T10 ; collecte complète avec HEIMDALL arrêté | Rétablir le fournisseur Ollama dans la configuration |
 | MINOS | Fournisseur dédié avec destination approuvée et jeton. Ne pas élargir `OllamaEmbeddingProvider` | Contournement de la liste de destinations ; troncature différente | T08, T10 ; nombre, ordre, dimension et finitude des vecteurs | Configuration et index initiaux |
 | JARVIS, vecteurs | Option propre à `/api/embed`, vers une collection Qdrant parallèle | Un vecteur ignoré peut décaler textes et métadonnées ; `embedding_version` est constante et ne distingue pas les modèles | T08, T10 ; un vecteur manquant fait échouer le lot | Ancienne collection, jamais réécrite |
-| JARVIS, texte | Option séparée pour `/api/generate` | Une conversation ne produit pas la même réponse ; sources documentaires perdues | T10 ; mêmes sources citées | Option désactivée |
+| JARVIS, texte | Option séparée, second adaptateur de son port `LanguageModelClient` vers `POST /v1/generations` | Une conversation ne produit pas la même réponse ; sources documentaires perdues ; format de citation du profil Alfred différent de celui de JARVIS | T05, T10 ; mêmes sources citées | Option désactivée |
 | NEXUS | Compression facultative, après H-18 | Références perdues | Références avant et après | Contexte non compressé |
 | ARIANE | Aucun jalon : à arbitrer après M2 | Espace vectoriel incompatible si le modèle change | Sans objet | Générateur local et vecteurs `hash`, déjà par défaut |
 | MORPHEUS | Aucun pour M1 et M2 ; aide facultative à la rédaction à arbitrer en M3 (H-18) | Dépendance IA dans un contrôle déterministe | Sa règle existante reste verte | Sans objet |

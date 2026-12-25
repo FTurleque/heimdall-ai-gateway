@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Permet à JARVIS d'obtenir ses vecteurs par HEIMDALL sans toucher à sa collection actuelle ni à sa génération de texte. Documentation durable : docs/etude/integration.md
+Permet à JARVIS d'obtenir par HEIMDALL ses vecteurs et sa génération de texte, chacun sous sa propre option, sans toucher à sa collection actuelle. Documentation durable : docs/etude/integration.md
 
 ## ADDED Requirements
 
@@ -29,14 +29,19 @@ L'intégration JARVIS SHALL faire échouer un lot entier quand un vecteur manque
 - **WHEN** JARVIS traite la réponse
 - **THEN** tous les points du lot sont écrits, chacun avec les métadonnées de son texte
 
-### Requirement: JAR-03 — Génération de texte inchangée
-L'activation des vecteurs HEIMDALL SHALL NOT changer le chemin ni les sources de la génération de texte.
+### Requirement: JAR-03 — Bascules indépendantes
+L'intégration JARVIS SHALL porter une option pour les vecteurs et une autre pour la génération, et l'activation de l'une SHALL NOT changer le chemin de l'autre.
 
-#### Scenario: JAR-03-S1 — réponse documentaire
-- **GIVEN** l'option des vecteurs activée
+#### Scenario: JAR-03-S1 — vecteurs seuls
+- **GIVEN** l'option des vecteurs activée et celle de la génération désactivée
 - **WHEN** une question de référence est posée
 - **THEN** la génération appelle le même moteur qu'avant
 - **AND** la réponse cite ses sources documentaires
+
+#### Scenario: JAR-03-S2 — génération seule
+- **GIVEN** l'option de la génération activée et celle des vecteurs désactivée
+- **WHEN** un document est indexé
+- **THEN** ses vecteurs viennent du fournisseur initial et vont dans la collection initiale
 
 ### Requirement: JAR-04 — Retour à la collection initiale
 L'intégration JARVIS SHALL permettre de revenir à la collection et au fournisseur initiaux par configuration seule.
@@ -59,3 +64,46 @@ L'intégration JARVIS SHALL refuser toute lecture et toute écriture quand la si
 - **GIVEN** une collection qui porte la signature reçue
 - **WHEN** JARVIS cherche un document
 - **THEN** la recherche rend ses résultats
+
+### Requirement: JAR-06 — Génération par la passerelle
+L'intégration JARVIS SHALL envoyer la génération « Approfondir » à `POST /v1/generations` quand son option est active, avec l'usage qui correspond à son profil logique et sans modèle dans la demande, et rendre son message de repli quand HEIMDALL est arrêté ou refuse.
+
+#### Scenario: JAR-06-S1 — réponse documentaire
+- **GIVEN** l'option de la génération activée
+- **WHEN** une question de référence est posée
+- **THEN** HEIMDALL reçoit une génération qui porte l'usage, le contexte et la question
+- **AND** la réponse cite les mêmes sources documentaires qu'avec le moteur direct
+
+#### Scenario: T05 — passerelle arrêtée
+- **GIVEN** l'option de la génération activée et HEIMDALL arrêté
+- **WHEN** une question est posée
+- **THEN** JARVIS rend son message de repli et les extraits trouvés
+- **AND** aucun autre moteur n'est appelé
+
+### Requirement: JAR-07 — Lots réels et bornés
+L'intégration JARVIS SHALL envoyer ses textes à HEIMDALL par lots de 32 textes et de 262 144 octets au plus, et faire échouer explicitement un texte de plus de 12 000 points de code, sans le tronquer.
+
+#### Scenario: JAR-07-S1 — document de plusieurs pages
+- **GIVEN** un document synthétique de 40 pages
+- **WHEN** JARVIS l'indexe par HEIMDALL
+- **THEN** la passerelle reçoit deux lots, dont aucun ne dépasse 32 textes ni 262 144 octets
+
+#### Scenario: JAR-07-S2 — page trop longue
+- **GIVEN** une page de 12 001 points de code
+- **WHEN** JARVIS indexe son document
+- **THEN** l'échec nomme la page et sa longueur, sans envoi tronqué
+- **AND** aucun point du document n'est écrit
+
+### Requirement: JAR-08 — Refus passager sans mise en erreur
+L'intégration JARVIS SHALL laisser en attente, pour un passage ultérieur, un document dont le lot reçoit 429 ou 503, et SHALL NOT le marquer en erreur.
+
+#### Scenario: JAR-08-S1 — passerelle saturée
+- **GIVEN** une passerelle qui répond 429 `BUSY` à un lot
+- **WHEN** JARVIS traite la réponse
+- **THEN** le document reste en attente et aucun point n'est écrit
+- **AND** le suivi de l'indexation porte le code reçu
+
+#### Scenario: JAR-08-S2 — refus définitif
+- **GIVEN** une passerelle qui répond 400 ou 422 à un lot
+- **WHEN** JARVIS traite la réponse
+- **THEN** le document passe en erreur avec le code reçu

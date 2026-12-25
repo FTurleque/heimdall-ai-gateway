@@ -97,6 +97,10 @@ class SummaryContractTest {
             deep = "{\"type\":\"object\",\"properties\":{\"a\":" + deep + "}}";
         }
         for (String schema : List.of("null", "1", "[]", "{}", deep, "{\"$ref\":\"http://example.invalid/s.json\"}",
+                "{\"type\":\"object\",\"required\":[null]}", "{\"type\":\"object\",\"required\":[1]}",
+                "{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"string\"}},\"required\":[\"a\",null]}",
+                "{\"type\":\"object\",\"properties\":null}", "{\"type\":\"object\",\"additionalProperties\":null}",
+                "{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"array\",\"items\":null}}}",
                 "{\"type\":\"object\",\"properties\":{\"a\":{\"$ref\":\"#/x\"}}}",
                 "{\"type\":\"object\",\"properties\":{\"" + "a".repeat(4_096) + "\":{\"type\":\"string\"}}}")) {
             refused(raw(withSchema(schema)), 400, "INVALID_INPUT");

@@ -7,6 +7,8 @@ public final class Operations {
     public static final String SUMMARY = "summary";
     /** Local vectors of a batch of texts. */
     public static final String VECTORS = "vectors";
+    /** Local generation from the instruction and the text of an application. */
+    public static final String GENERATION = "generation";
 
     private Operations() {
     }

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HEIMDALL — pilote local proposé
-  version: 0.4.0
+  version: 0.5.0
 servers:
   - url: http://127.0.0.1:8085
 paths:
@@ -243,6 +243,131 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VectorFailure'
+  /v1/generations:
+    post:
+      operationId: generate
+      description: >-
+        Sortie produite localement à partir de la consigne de l'application et d'un texte, pour un usage qu'elle nomme
+        (GNR-01). Le serveur déduit le modèle, son contexte, sa borne de sortie et sa stratégie de prompt de
+        l'application authentifiée et de l'usage (GNR-03). Corps JSON UTF-8 limité à 65536 octets ; instruction et text
+        comptent ensemble 12 000 points de code au plus. Sans responseSchema, la réponse porte text ; avec
+        responseSchema, elle porte output, objet conforme au schéma (GNR-02). Une seule instruction système atteint le
+        moteur : instruction est exigée quand le modèle de l'usage n'en porte pas, et refusée quand il porte la sienne
+        (GNR-05). Aucun flux, aucun repli, aucune reprise. Un corps qui n'est pas reçu en entier dans le délai de
+        lecture du serveur, 10 s par défaut, ferme la connexion sans réponse.
+      security:
+        - clientToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerationInput'
+            example:
+              usage: fiche-synthetique
+              instruction: Réponds par un objet JSON qui porte un résumé d'une phrase et la date citée.
+              text: Une bibliothèque municipale ouvre le 3 janvier 2027. Les inscriptions sont gratuites.
+              responseSchema:
+                type: object
+                properties:
+                  resume:
+                    type: string
+                  dateEffet:
+                    type: string
+                    format: date
+                required: [resume, dateEffet]
+      responses:
+        '200':
+          description: Sortie complète, que le moteur a terminée par un arrêt normal (GNR-07)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationResult'
+              example:
+                requestId: 7c1d36d9-089b-469d-836c-443cb22a8cdc
+                output:
+                  resume: La bibliothèque ouvre avec inscription gratuite.
+                  dateEffet: '2027-01-03'
+        '400':
+          description: >-
+            INVALID_INPUT : corps illisible, usage absent ou mal formé, texte blanc, instruction et texte de plus de
+            12 000 points de code ensemble, propriété inconnue dont model, options, system, stream, images ou
+            keep_alive, schéma hors du sous-ensemble accepté, instruction absente alors que l'usage l'exige ou présente
+            alors qu'il la refuse. Aucune inférence.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '401':
+          description: 'UNAUTHENTICATED : jeton absent ou invalide.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '403':
+          description: >-
+            FORBIDDEN : application sans droit sur la génération, ou usage qui n'est pas déclaré pour elle. La réponse
+            est la même que l'usage existe ou non pour une autre application (GNR-04).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '413':
+          description: >-
+            TOO_LARGE : corps de plus de 65536 octets. Au-delà de 262144 octets annoncés, le refus précède la lecture du
+            jeton, et la connexion est fermée si le client envoie plus de 4 Mio. Un corps envoyé par morceaux au-delà de
+            262144 octets est coupé par le serveur, qui répond 413 sans corps ; la coupure peut faire perdre cette
+            réponse.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '415':
+          description: 'UNSUPPORTED_MEDIA : type de média autre que JSON.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '422':
+          description: >-
+            CONTEXT_LIMIT : l'instruction et le texte peuvent dépasser le contexte du modèle de l'usage. Rien n'est
+            tronqué ; la réponse ne porte aucun extrait (GNR-06).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '429':
+          description: >-
+            QUOTA_EXHAUSTED : l'application a épuisé son quota de demandes admises par heure, 600 par défaut, toutes
+            opérations confondues ; l'heure s'ouvre à sa première demande admise. BUSY : la file de l'application est
+            pleine, 4 demandes en attente par défaut, ou l'attente maximale est dépassée. Aucune inférence. Le refus ne
+            dit rien des autres applications (GNR-08).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '502':
+          description: >-
+            BAD_RESPONSE : sortie interrompue à la borne de jetons de l'usage, blanche, illisible, de plus de 4 000
+            points de code ou non conforme au schéma. Aucune sortie rendue, aucune nouvelle tentative (GNR-02, GNR-07).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '503':
+          description: >-
+            UNAVAILABLE : moteur indisponible, modèle de l'usage absent du moteur, modèle dont l'instruction contredit
+            la stratégie déclarée, ou cloud du moteur non désactivé (GNR-04, GNR-09).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '504':
+          description: 'TIMEOUT : échéance dépassée, après un seul appel au moteur (GNR-09).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
   /health/live:
     get:
       operationId: live
@@ -356,8 +481,55 @@ components:
           pattern: '\S'
         output:
           type: object
+    GenerationInput:
+      description: >-
+        Demande de génération. instruction et text comptent ensemble 12 000 points de code au plus : la borne de chaque
+        champ ne suffit pas à le garantir.
+      type: object
+      additionalProperties: false
+      required: [usage, text]
+      properties:
+        usage:
+          description: >-
+            Nom de l'usage, déclaré par le serveur pour l'application. Il désigne ce que l'application fait, jamais un
+            modèle.
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+        instruction:
+          description: Consigne de l'application, seule instruction système de l'appel quand l'usage l'exige.
+          type: string
+          minLength: 1
+          maxLength: 12000
+          pattern: '\S'
+        text:
+          type: string
+          minLength: 1
+          maxLength: 12000
+          pattern: '\S'
+        responseSchema:
+          $ref: '#/components/schemas/ResponseSchema'
+    GenerationResult:
+      type: object
+      additionalProperties: false
+      required: [requestId]
+      oneOf:
+        - required: [text]
+        - required: [output]
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: '\S'
+        output:
+          type: object
     ErrorCode:
-      description: Codes d'erreur stables, communs aux deux opérations.
+      description: Codes d'erreur stables, communs à toutes les opérations.
       type: string
       enum: [INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, TOO_LARGE, UNSUPPORTED_MEDIA, CONTEXT_LIMIT, QUOTA_EXHAUSTED, BUSY, BAD_RESPONSE, UNAVAILABLE, TIMEOUT]
     Failure:

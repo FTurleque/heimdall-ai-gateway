@@ -6,6 +6,7 @@ import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.core.Response;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import org.jboss.logging.Logger;
 
 /**
@@ -37,16 +38,25 @@ final class RequestIntake {
     /**
      * @param log category of the resource, which keeps its own lines
      * @param name first word of a line
-     * @param details identifiers written after the client on every line, empty for none
+     * @param details identifiers written after the client on every refusal, empty for none
      */
     RequestIntake(Logger log, String name, String details) {
         this.log = log;
         this.name = name;
-        this.details = details.isEmpty() ? "" : " " + details;
+        this.details = details;
     }
 
     /** @param authorization finds the client a token designates, or fails */
     Response receive(String header, RoutingContext routing, Function<String, Client> authorization, Operation operation) {
+        return receive(header, routing, authorization, operation, () -> details);
+    }
+
+    /**
+     * @param authorization finds the client a token designates, or fails
+     * @param requestDetails identifiers of this request written after the client on a refusal, read once it is refused
+     */
+    Response receive(String header, RoutingContext routing, Function<String, Client> authorization, Operation operation,
+            Supplier<String> requestDetails) {
         long receivedAt = System.nanoTime();
         UUID requestId = UUID.randomUUID();
         Client client = null;
@@ -54,15 +64,16 @@ final class RequestIntake {
             client = authorization.apply(HttpSupport.bearer(header));
             return operation.run(new Accepted(requestId, client, receivedAt));
         } catch (GatewayFailure failure) {
-            logOutcome(client, failure.code().name());
+            logOutcome(client, requestDetails.get(), failure.code().name());
             return FailureResponses.of(failure.code(), requestId, failure.textIndex());
         } catch (InterruptedException e) {
-            logOutcome(client, "CANCELLED");
+            logOutcome(client, requestDetails.get(), "CANCELLED");
             return Response.status(HttpSupport.CLIENT_CLOSED_REQUEST).build();
         }
     }
 
-    private void logOutcome(Client client, String outcome) {
-        log.infof("%s client=%s%s outcome=%s", name, client == null ? "unknown" : client.alias(), details, outcome);
+    private void logOutcome(Client client, String written, String outcome) {
+        log.infof("%s client=%s%s outcome=%s", name, client == null ? "unknown" : client.alias(),
+                written.isEmpty() ? "" : " " + written, outcome);
     }
 }

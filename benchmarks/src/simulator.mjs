@@ -16,7 +16,19 @@ const fingerprint = (body) => ({
   sortie_max: body.options?.num_predict ?? body.max_tokens ?? body.max_completion_tokens ?? null,
   contexte: body.options?.num_ctx ?? body.num_ctx ?? null,
   flux: body.stream ?? null,
+  instructions: (body.messages ?? []).filter(({ role }) => role === 'system').length,
+  schema: body.format !== undefined,
 });
+
+/** Smallest value that follows a schema of the subset the gateway accepts. */
+export const instanceOf = (schema) => ({
+  object: () => Object.fromEntries(Object.entries(schema.properties ?? {}).map(([name, property]) => [name, instanceOf(property)])),
+  array: () => (schema.items ? [instanceOf(schema.items)] : []),
+  string: () => (schema.format === 'date' ? '2026-01-01' : 'texte simulé'),
+  integer: () => 1,
+  number: () => 1,
+  boolean: () => true,
+})[schema.type]();
 
 const embedFingerprint = (body) => ({
   modele: body.model ?? null,
@@ -36,10 +48,11 @@ const inputsOf = (body) => (typeof body?.input === 'string' ? [body.input] : bod
 
 /**
  * Local engine with a fixed delay that answers the Ollama and OpenAI chat APIs and the Ollama vector API, one request
- * at a time. It keeps counters and message digests, never the contents.
+ * at a time. It keeps counters and message digests, never the contents. The `arret` option sets the stop reason of an
+ * Ollama chat answer: `length` simulates an output cut at the token bound.
  */
 export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateur', dimension = 8, version = '0.32.0' } = {}) {
-  const state = { delayMs, mode, dimension, version, defaut: 'aucun', contexte: 4000, contexteStatut: 400, digest: null };
+  const state = { delayMs, mode, dimension, version, defaut: 'aucun', contexte: 4000, contexteStatut: 400, digest: null, arret: 'stop' };
   const digestOf = () => state.digest ?? sha256(model);
   let stats;
   const reset = () => { stats = { recus: 0, termines: 0, annules: 0, en_cours: 0, en_cours_max: 0, empreintes: [] }; };
@@ -88,9 +101,12 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
     return reply(response, status, value);
   };
 
+  /** A request with a schema gets an object that follows it; any other gets the constant text. */
+  const chatContent = (body) => (body.format !== null && typeof body.format === 'object' ? JSON.stringify(instanceOf(body.format)) : SIMULATED_SUMMARY);
+
   const chatAnswer = (body, openai) => (duration) => [200, openai
     ? { id: 'simulation', object: 'chat.completion', created: 0, model: body.model, choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: SIMULATED_SUMMARY } }], usage: { prompt_tokens: 1, completion_tokens: 12, total_tokens: 13 } }
-    : { model: body.model, created_at: '2026-01-01T00:00:00Z', message: { role: 'assistant', content: SIMULATED_SUMMARY }, done: true, done_reason: 'stop', total_duration: duration, load_duration: 0, prompt_eval_count: 1, prompt_eval_duration: 0, eval_count: 12, eval_duration: duration }];
+    : { model: body.model, created_at: '2026-01-01T00:00:00Z', message: { role: 'assistant', content: chatContent(body) }, done: true, done_reason: state.arret, total_duration: duration, load_duration: 0, prompt_eval_count: 1, prompt_eval_duration: 0, eval_count: 12, eval_duration: duration }];
 
   /** Answers a vector batch the way the engine does: refusal above the context unless truncation is asked, then the defect set by `defaut`. */
   const embedAnswer = (body) => (duration) => {

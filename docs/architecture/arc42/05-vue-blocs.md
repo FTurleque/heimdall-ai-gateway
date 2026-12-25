@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.10.0  
+> **Version** : 1.11.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -187,6 +187,50 @@ C4Component
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
+### Générations
+
+**Type** : `C4Component` · **Portée** : conteneur Passerelle, opération de génération, [mesurée sur moteur simulé et sur Ollama](../../benchmarks/h32/rapport.md). ARGOS et JARVIS figurent comme clients visés ; aucune application n'est adaptée à ce jour.
+
+```mermaid
+C4Component
+    title Diagramme de composants — Passerelle, générations
+
+    System_Ext(application, "Application cliente", "ARGOS ou JARVIS")
+
+    Container_Boundary(passerelle, "Passerelle") {
+        Component(generationResource, "GenerationResource", "Jakarta REST", "Lit l'usage, la consigne, le texte et le schéma")
+        Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
+        Component(generateUseCase, "GenerateUseCase", "Java", "Enchaîne droit, route de l'usage, contrôle de la demande, admission et génération")
+        Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
+        Component(generationRoutes, "GenerationRoutes", "Java", "Associe un usage d'une application à sa route")
+        Component(generationRoute, "GenerationRoute", "Java", "Porte modèle, stratégie et bornes ; refuse la demande qui les contredit")
+        Component(admitter, "Admitter", "Java", "Applique quota, attente et échéance à une application, pour toute opération")
+        Component(generationPort, "«interface» GenerationPort", "Java", "Contrat de génération du domaine : une sortie pour une route")
+        Component(ollamaAdapter, "«adapter» OllamaAdapter", "Client HTTP du JDK", "Traduit vers /api/chat et /api/show")
+        Component(engineHttp, "EngineHttp", "Client HTTP du JDK", "Appelle le moteur sans proxy, redirection ni répétition")
+    }
+
+    System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
+
+    Rel(application, generationResource, "Demande une génération", "HTTP/JSON")
+    Rel(generationResource, requestIntake, "Confie la réception")
+    Rel(requestIntake, generateUseCase, "Autorise")
+    Rel(generationResource, generateUseCase, "Exécute")
+    Rel(generateUseCase, clientPolicy, "Vérifie le droit")
+    Rel(generateUseCase, generationRoutes, "Lit la route de l'usage")
+    Rel(generateUseCase, generationRoute, "Fait contrôler la demande")
+    Rel(generateUseCase, admitter, "Demande une place")
+    Rel(generateUseCase, generationPort, "Demande la sortie")
+    Rel(ollamaAdapter, generationPort, "Implémente")
+    Rel(ollamaAdapter, engineHttp, "Transmet les appels")
+    Rel(engineHttp, ollama, "Appelle", "HTTP/JSON")
+
+    UpdateRelStyle(engineHttp, ollama, $offsetY="-20")
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
+
+La génération partage la réception, l'identité, l'admission et le transport des autres opérations. Types, ordre des refus et acteurs : [vues de la génération](../diagrams/local-generation.md).
+
 ### Correspondance avec le code
 
 | Composant | Dépendances | Code source (`prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
@@ -196,9 +240,11 @@ C4Component
 | RequestIntake | Cas d'usage de l'opération, pour le droit | `rest/RequestIntake.java`, erreurs dans `rest/FailureResponses.java`, abandon du client dans `rest/Cancellation.java`, lecture du jeton, d'un objet JSON borné et des durées dans `rest/HttpSupport.java` |
 | SummaryResource | RequestIntake, SummarizeUseCase, OutputSchema | `rest/SummaryResource.java` |
 | VectorResource | RequestIntake, EmbedUseCase | `rest/VectorResource.java` |
+| GenerationResource | RequestIntake, GenerateUseCase, OutputSchema | `rest/GenerationResource.java` |
 | HealthResource | ModelKeeper | `rest/HealthResource.java` |
 | SummarizeUseCase | ClientPolicy, InputText, Admitter, InferencePort | `application/SummarizeUseCase.java` |
 | EmbedUseCase | ClientPolicy, InputText, Admitter, EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
+| GenerateUseCase | ClientPolicy, GenerationRoutes, GenerationRoute, Admitter, GenerationPort | `application/GenerateUseCase.java` |
 | Admitter | ClientQuota, AdmissionGate | `application/Admitter.java` |
 | ClientPolicy | JDK | `domain/ClientPolicy.java`, client et part dans `domain/Client.java` et `domain/ClientLimits.java` ; refus communs aux opérations dans `domain/GatewayFailure.java` |
 | InputText | Blank | `domain/InputText.java`, bornes d'un texte communes aux opérations |
@@ -206,19 +252,22 @@ C4Component
 | ClientQuota | Client | `domain/ClientQuota.java` |
 | AdmissionGate | Client | `domain/AdmissionGate.java` |
 | InferencePort | JDK | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
+| GenerationRoutes | Client, GenerationRoute | `domain/GenerationRoutes.java`, forme d'un nom d'usage |
+| GenerationRoute | PromptStrategy, ModelProfile, ChatMessage | `domain/GenerationRoute.java`, demande dans `domain/GenerationRequest.java` |
+| GenerationPort | JDK | `domain/GenerationPort.java`, réponse typée dans `domain/Answer.java` |
 | EmbeddingPort | JDK | `domain/EmbeddingPort.java`, identité lue dans `domain/EngineIdentity.java` |
 | VectorPolicy | EngineIdentity | `domain/VectorPolicy.java` |
 | VectorBatch | JDK | `domain/VectorBatch.java` |
 | VectorSignature | JDK | `domain/VectorSignature.java` |
 | OutputSchema | JDK | `domain/OutputSchema.java` |
 | ModelKeeper | InferencePort, AdmissionGate | `application/ModelKeeper.java` |
-| OllamaAdapter | InferencePort, ModelProfile, Blank, EngineHttp | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java` |
+| OllamaAdapter | InferencePort, GenerationPort, ModelProfile, Blank, EngineHttp | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java` |
 | OllamaEmbeddings | EmbeddingPort, EngineHttp | `ollama/OllamaEmbeddings.java` |
 | EngineHttp | Ollama | `ollama/EngineHttp.java` |
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java` |
 | ManifestReader | ModelProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE` ; `rest/Lifecycle.java` les demande au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale qui atteint le délai d'inactivité, et lance `ModelKeeper`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale qui atteint le délai d'inactivité, et lance `ModelKeeper`.
 
 Aucun compteur par client, opération et issue n'est publié ; le journal par demande, qui porte l'alias et l'issue, en tient lieu.
 
@@ -397,5 +446,6 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Composants | Fichiers cités ci-dessus | — |
 | Réception d'une demande | [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [`RequestLogTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestLogTest.java) | — |
 | Composants vectoriels | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé, puis [essai sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) | Refus d'une réponse incomplète d'un moteur réel : `Non déterminé` |
+| Composants de génération | [`GenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationContractTest.java), [`GenerateUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateUseCaseTest.java), [`GenerationRouteTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationRouteTest.java), [`GenerationSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationSettingsTest.java), moteur simulé, puis [mesure sur Ollama](../../benchmarks/h32/rapport.md) | Qualité des sorties, second modèle chargé : `Non déterminé` |
 | Isolation des applications | [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [`ClientIsolationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationTest.java), [`ClientSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/ClientSettingsTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java) | — |
 | Compteurs publiés | Aucun code | — |

@@ -1,0 +1,25 @@
+package io.heimdall.gateway;
+
+import io.heimdall.gateway.domain.Answer;
+import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.OutputSchema;
+import java.time.Duration;
+
+/** Summary engine that always answers, for tests that only need its admission. */
+final class AnsweringEngine implements InferencePort {
+
+    @Override
+    public Answer summarize(String text, OutputSchema schema, Duration remaining) {
+        return new Answer.Text("résumé");
+    }
+
+    @Override
+    public boolean ready() {
+        return true;
+    }
+
+    @Override
+    public void load() {
+        // Nothing to load.
+    }
+}

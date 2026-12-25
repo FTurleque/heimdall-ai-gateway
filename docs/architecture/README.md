@@ -1,7 +1,7 @@
 # Architecture — HEIMDALL
 
-> **Version** : 1.2.0  
-> **LastUpdate** : 2026-12-24  
+> **Version** : 1.3.0  
+> **LastUpdate** : 2026-12-25  
 > **But** : Servir de point d'entrée à la documentation d'architecture arc42 de HEIMDALL.
 
 Structure [arc42](https://arc42.org/overview), vues [C4](https://c4model.com/) et UML en Mermaid, décisions en ADR.
@@ -14,7 +14,7 @@ Structure [arc42](https://arc42.org/overview), vues [C4](https://c4model.com/) e
 | Comprendre les grands choix | [4. Stratégie de solution](arc42/04-strategie-solution.md) |
 | Comprendre sa structure interne | [5. Vue des blocs](arc42/05-vue-blocs.md) |
 | Suivre une demande | [6. Vue d'exécution](arc42/06-vue-execution.md) |
-| Voir une capacité en détail, en UML | [Réception](diagrams/request-intake.md), [résumé](diagrams/local-summary.md), [vecteurs](diagrams/local-embeddings.md), [stratégie de prompt](diagrams/prompt-strategy.md), [déploiement](diagrams/gateway-deployment.md) |
+| Voir une capacité en détail, en UML | [Réception](diagrams/request-intake.md), [résumé](diagrams/local-summary.md), [vecteurs](diagrams/local-embeddings.md), [génération](diagrams/local-generation.md), [stratégie de prompt](diagrams/prompt-strategy.md), [déploiement](diagrams/gateway-deployment.md) |
 | Savoir où il s'exécute | [7. Vue de déploiement](arc42/07-vue-deploiement.md) |
 | Retrouver un mécanisme commun | [8. Concepts transverses](arc42/08-concepts-transverses.md) |
 | Savoir pourquoi un choix est fait | [9. Décisions](arc42/09-decisions.md) |

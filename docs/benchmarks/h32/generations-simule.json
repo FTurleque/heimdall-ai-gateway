@@ -1,0 +1,254 @@
+{
+ "date": "2026-12-25T03:22:38.183Z",
+ "commande": "node benchmarks/h32.mjs",
+ "node": "v24.18.0",
+ "corpus": {
+  "id": "synthetique-fr-v1",
+  "empreinte": "05b1d2f8409fbc4ea491eaeaa23a2aca8370f041b6088cc719ea2b611cabfa43"
+ },
+ "consignes": {
+  "texte": {
+   "points_de_code": 223,
+   "empreinte": "a5b1b73f0b18f1c37792aad52842698a6ec63efffb99f878ebb8727294fc5f28"
+  },
+  "objet": {
+   "points_de_code": 253,
+   "empreinte": "cb9bd17796e7762d25c589fa82e3071ad7fab75dd03ab4ff97ef38b1ffd37016"
+  }
+ },
+ "schema_empreinte": "0b7718600e6e2099eeff280a9879ff17633363203468100b3462c094c91c00a1",
+ "moteur": "simulé",
+ "moteur_ms": 200,
+ "series": {
+  "libre": {
+   "application": "argos",
+   "attendu": {
+    "modele": "simulateur-libre",
+    "sortie_max": 400,
+    "sortie": "texte"
+   },
+   "mesure": {
+    "demandes": 30,
+    "issues": {
+     "OK": 30
+    },
+    "sorties": {
+     "texte": 30
+    },
+    "ms": {
+     "p50": 232.6,
+     "p95": 236.1,
+     "max": 259.4
+    },
+    "moteur_ms": {
+     "p50": 216.5,
+     "p95": 219.9,
+     "max": 220.6
+    },
+    "attente_ms": {
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "points_de_code": {
+     "p50": 54,
+     "p95": 54,
+     "max": 54
+    }
+   },
+   "recu": 30
+  },
+  "structure": {
+   "application": "argos",
+   "attendu": {
+    "modele": "simulateur-structure",
+    "sortie_max": 300,
+    "sortie": "objet"
+   },
+   "mesure": {
+    "demandes": 30,
+    "issues": {
+     "OK": 30
+    },
+    "sorties": {
+     "objet": 30
+    },
+    "ms": {
+     "p50": 233.1,
+     "p95": 235.1,
+     "max": 239.1
+    },
+    "moteur_ms": {
+     "p50": 216.9,
+     "p95": 218.5,
+     "max": 218.8
+    },
+    "attente_ms": {
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "points_de_code": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   },
+   "recu": 30
+  },
+  "approfondir": {
+   "application": "jarvis",
+   "attendu": {
+    "modele": "simulateur-approfondir",
+    "sortie_max": 512,
+    "sortie": "texte"
+   },
+   "mesure": {
+    "demandes": 30,
+    "issues": {
+     "OK": 30
+    },
+    "sorties": {
+     "texte": 30
+    },
+    "ms": {
+     "p50": 232.6,
+     "p95": 234.5,
+     "max": 234.8
+    },
+    "moteur_ms": {
+     "p50": 216.4,
+     "p95": 218,
+     "max": 218.8
+    },
+    "attente_ms": {
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "points_de_code": {
+     "p50": 54,
+     "p95": 54,
+     "max": 54
+    }
+   },
+   "recu": 30
+  }
+ },
+ "refus": {
+  "jeton_inconnu": {
+   "attendu": "UNAUTHENTICATED",
+   "issue": "UNAUTHENTICATED",
+   "statut": 401,
+   "inferences": 0
+  },
+  "application_sans_droit": {
+   "attendu": "FORBIDDEN",
+   "issue": "FORBIDDEN",
+   "statut": 403,
+   "inferences": 0
+  },
+  "usage_d_une_autre_application": {
+   "attendu": "FORBIDDEN",
+   "issue": "FORBIDDEN",
+   "statut": 403,
+   "inferences": 0
+  },
+  "usage_inexistant": {
+   "attendu": "FORBIDDEN",
+   "issue": "FORBIDDEN",
+   "statut": 403,
+   "inferences": 0
+  },
+  "consigne_absente": {
+   "attendu": "INVALID_INPUT",
+   "issue": "INVALID_INPUT",
+   "statut": 400,
+   "inferences": 0
+  },
+  "modele_impose": {
+   "attendu": "INVALID_INPUT",
+   "issue": "INVALID_INPUT",
+   "statut": 400,
+   "inferences": 0
+  },
+  "au_dela_de_la_borne": {
+   "attendu": "INVALID_INPUT",
+   "issue": "INVALID_INPUT",
+   "statut": 400,
+   "inferences": 0
+  },
+  "hors_contexte": {
+   "attendu": "CONTEXT_LIMIT",
+   "issue": "CONTEXT_LIMIT",
+   "statut": 422,
+   "inferences": 0
+  }
+ },
+ "pannes": {
+  "sortie_coupee": {
+   "attendu": "BAD_RESPONSE",
+   "mesure": {
+    "demandes": 5,
+    "issues": {
+     "BAD_RESPONSE": 5
+    },
+    "sorties": {},
+    "ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "moteur_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "attente_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "points_de_code": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   },
+   "inferences": 5
+  },
+  "moteur_en_erreur": {
+   "attendu": "UNAVAILABLE",
+   "mesure": {
+    "demandes": 5,
+    "issues": {
+     "UNAVAILABLE": 5
+    },
+    "sorties": {},
+    "ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "moteur_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "attente_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "points_de_code": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   },
+   "inferences": 5
+  }
+ },
+ "ecarts": [],
+ "moteur_reel": "voir generations-reel.json"
+}

@@ -1,0 +1,130 @@
+{
+ "date": "2026-12-25T03:23:17.751Z",
+ "commande": "node benchmarks/h32.mjs reel",
+ "node": "v24.18.0",
+ "corpus": {
+  "id": "synthetique-fr-v1",
+  "empreinte": "05b1d2f8409fbc4ea491eaeaa23a2aca8370f041b6088cc719ea2b611cabfa43"
+ },
+ "consignes": {
+  "texte": {
+   "points_de_code": 223,
+   "empreinte": "a5b1b73f0b18f1c37792aad52842698a6ec63efffb99f878ebb8727294fc5f28"
+  },
+  "objet": {
+   "points_de_code": 253,
+   "empreinte": "cb9bd17796e7762d25c589fa82e3071ad7fab75dd03ab4ff97ef38b1ffd37016"
+  }
+ },
+ "schema_empreinte": "0b7718600e6e2099eeff280a9879ff17633363203468100b3462c094c91c00a1",
+ "moteur": "réel",
+ "contexte_jetons": 16384,
+ "sortie_jetons": 400,
+ "moteur_du_poste": {
+  "etat": {
+   "version": "0.40.25",
+   "cloud_desactive": false
+  },
+  "mesure": {
+   "demandes": 3,
+   "issues": {
+    "UNAVAILABLE": 3
+   },
+   "sorties": {},
+   "ms": {
+    "p50": null,
+    "p95": null,
+    "max": null
+   },
+   "moteur_ms": {
+    "p50": null,
+    "p95": null,
+    "max": null
+   },
+   "attente_ms": {
+    "p50": null,
+    "p95": null,
+    "max": null
+   },
+   "points_de_code": {
+    "p50": null,
+    "p95": null,
+    "max": null
+   }
+  }
+ },
+ "moteur_du_banc": {
+  "etat": {
+   "version": "0.40.25",
+   "cloud_desactive": true
+  },
+  "modele": "granite4:7b-a1b-h",
+  "modele_empreinte": "566b725534ea0e9824f844abe6a78e1ab6f7357f1efb549be94908cb681513bb",
+  "pret_ms": 5781,
+  "series": {
+   "libre": {
+    "sortie_attendue": "texte",
+    "demandes": 12,
+    "issues": {
+     "OK": 12
+    },
+    "sorties": {
+     "texte": 12
+    },
+    "ms": {
+     "p50": 1044.6,
+     "p95": 1359.7,
+     "max": 1359.7
+    },
+    "moteur_ms": {
+     "p50": 1026.4,
+     "p95": 1341.1,
+     "max": 1341.1
+    },
+    "attente_ms": {
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "points_de_code": {
+     "p50": 465,
+     "p95": 608,
+     "max": 608
+    }
+   },
+   "structure": {
+    "sortie_attendue": "objet",
+    "demandes": 12,
+    "issues": {
+     "OK": 11,
+     "BAD_RESPONSE": 1
+    },
+    "sorties": {
+     "objet": 11
+    },
+    "ms": {
+     "p50": 850.7,
+     "p95": 2094.9,
+     "max": 2094.9
+    },
+    "moteur_ms": {
+     "p50": 839.1,
+     "p95": 2084,
+     "max": 2084
+    },
+    "attente_ms": {
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "points_de_code": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   }
+  }
+ },
+ "qualite_des_sorties": "indéterminé",
+ "second_modele": "indéterminé"
+}
