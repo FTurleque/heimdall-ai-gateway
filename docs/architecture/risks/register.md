@@ -1,7 +1,7 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.17.1  
-> **LastUpdate** : 2026-12-25  
+> **Version** : 1.18.0  
+> **LastUpdate** : 2026-12-26  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
 Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 et R-14 à R-18 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
@@ -165,12 +165,12 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Profil `EMBEDDED` jamais prêt : son `num_predict` coupe la réponse de préchauffage |
-| **État** | Ouvert : la cause reste une hypothèse |
+| **État** | Ouvert : écarté pour Alfred `0.1.1`, dont l'échauffement finit par `stop` après 48 jetons, pour 512 permis ([rapport H-35](../../benchmarks/h35/rapport.md)) ; la cause du cas de H-20 reste une hypothèse |
 | **Probabilité · impact · exposition** | Faible · Moyen · Faible |
 | **Signal précoce** | Sonde de disponibilité en 503 et journal `model not warmed up: BAD_RESPONSE` avec un manifeste valide ; constaté avec un `num_predict` de 16 lors de l'[essai H-20](../../benchmarks/h20/rapport.md) |
-| **Mitigation** | Hypothèse à valider : la réponse est coupée par le moteur ; preuve nécessaire, le `done_reason` du préchauffage. Watchtower qualifie un `num_predict` qui laisse sa place à la réponse ([ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md)) |
+| **Mitigation** | Hypothèse à valider : la réponse est coupée par le moteur ; preuve nécessaire, le `done_reason` du préchauffage avec un `num_predict` trop court, que `benchmarks/h35.mjs` relève pour un profil publié. Watchtower qualifie un `num_predict` qui laisse sa place à la réponse ([ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md)) |
 | **Propriétaire** | Exploitant |
-| **Échéance** | Premier profil `EMBEDDED` mis en service |
+| **Échéance** | Prochain profil `EMBEDDED` mis en service |
 
 ## R-13
 
@@ -237,7 +237,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Profil `EMBEDDED` à longue instruction refusé en entier par `CONTEXT_LIMIT` |
-| **État** | Ouvert : constaté avec Brainiac `0.1.0`. La passerelle compte un jeton par octet d'instruction, borne haute sûre (`domain/GenerationRoute.java`, `ollama/OllamaAdapter.java`) ; avec les 1 536 jetons de sortie réservés, l'instruction de ce runtime dépasse à elle seule les 8 192 jetons de son contexte. Toute demande de l'usage reçoit 422 avant inférence. Déduit du code, non mesuré : si ce profil sert les résumés, le préchauffage (`application/ModelKeeper.java`) reçoit le même refus à chaque reprise et la passerelle ne devient pas prête. Le moteur compte plus de quatre fois moins de jetons que d'octets ([mesure](../../benchmarks/h39/rapport.md#manifeste-publié--aucune-demande-servie)) |
+| **État** | Ouvert : constaté avec Brainiac `0.1.0`, dont le statut `design` arrête aussi le démarrage (PID-01) : ce refus par le contexte n'apparaît qu'avec un statut admis. La passerelle compte un jeton par octet d'instruction, borne haute sûre (`domain/GenerationRoute.java`, `ollama/OllamaAdapter.java`) ; avec les 1 536 jetons de sortie réservés, l'instruction de ce runtime dépasse à elle seule les 8 192 jetons de son contexte. Toute demande de l'usage reçoit 422 avant inférence. Alfred `0.1.1` n'est pas touché : avec 2 749 octets d'instruction, il accepte 4 867 octets de message. Déduit du code, non mesuré : si ce profil sert les résumés, le préchauffage (`application/ModelKeeper.java`) reçoit le même refus à chaque reprise et la passerelle ne devient pas prête. Le moteur compte plus de quatre fois moins de jetons que d'octets ([mesure](../../benchmarks/h39/rapport.md#manifeste-publié--aucune-demande-servie)) |
 | **Probabilité · impact · exposition** | Élevée · Moyen · Moyenne |
 | **Signal précoce** | `CONTEXT_LIMIT` sur chaque demande d'un usage ; ligne `model not warmed up: CONTEXT_LIMIT` |
 | **Mitigation** | Aucune dans la passerelle : GNR-06 et PRS-07 refusent ce qui *peut* dépasser le contexte. À trancher : compter les jetons de l'instruction autrement, ou demander à Watchtower un contexte plus grand ou une instruction plus courte |

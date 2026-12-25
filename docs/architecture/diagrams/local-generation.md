@@ -1,7 +1,7 @@
 # Vues — génération locale
 
-> **Version** : 1.2.0  
-> **LastUpdate** : 2026-12-25  
+> **Version** : 1.3.0  
+> **LastUpdate** : 2026-12-26  
 > **But** : Détailler, en UML, la route d'un usage et ses bornes, la règle d'instruction, l'ordre des refus d'une génération et les états de son flux.
 
 Capacités : `usage-bounds` (BRN-01 à BRN-04), cadrée par le changement [`bornes-par-usage`](../../../openspec/changes/archive/2026-12-25-bornes-par-usage/proposal.md), `local-generation` (GNR-01 à GNR-10), décrite par sa [spécification](../../../openspec/specs/local-generation/spec.md), et `interactive-generation` (DLG-01 à DLG-08), décrite par sa [spécification](../../../openspec/specs/interactive-generation/spec.md). Parties : Génération, Profils et instruction. Décisions : [ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md), [ARCH-010](../adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Sources : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`.
@@ -85,6 +85,7 @@ classDiagram
         outputTokens
         maxTotal
         maxOutputLength
+        profile
         +base(model, contextTokens, outputTokens, maxTotal, maxOutputLength) GenerationRoute
         +of(profile, maxTotal, maxOutputLength) GenerationRoute
         +withMaxTotal(declared, ceiling) GenerationRoute
@@ -132,7 +133,7 @@ classDiagram
     GenerateUseCase --> GenerationPort : demande
     GenerationRoutes --> GenerationRoute : associe à un usage
     GenerationRoute --> PromptStrategy : applique
-    GenerationRoute ..> ModelProfile : se construit depuis
+    GenerationRoute --> ModelProfile : garde, ou aucun
     GenerationRoute ..> GenerationRequest : contrôle
     GenerationRequest --> OutputSchema : porte, facultatif
     GenerationPort <|.. OllamaAdapter : implémente
