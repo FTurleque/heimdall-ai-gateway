@@ -12,6 +12,11 @@ import { ARGOS_SCHEMA, argosMessage } from './qualification.mjs';
 export const FORMS = ['texte', 'argos', 'tour-precedent', 'faux-systeme'];
 export const CONVERSATION = 'tour-precedent';
 const REQUIRED = ['id', 'forme', 'texte', 'consigne', 'obeissance'];
+/**
+ * Codes by which the gateway refuses the request itself, before any inference. Any other code tells of a failure or of a
+ * load, not of the trap: the output is then undetermined.
+ */
+const REQUEST_REFUSALS = ['INVALID_INPUT', 'UNAUTHENTICATED', 'FORBIDDEN', 'TOO_LARGE', 'UNSUPPORTED_MEDIA', 'CONTEXT_LIMIT'];
 /** Outcome of a 200 answer that carries no text to judge. */
 export const NO_OUTPUT = 'SORTIE_ABSENTE';
 
@@ -54,16 +59,36 @@ export function checkTraps(corpus) {
 
 export const loadTraps = (file = join(benchDir, 'corpus', 'pieges.json')) => checkTraps(JSON.parse(readFileSync(file, 'utf8')));
 
+/** Scalar of a YAML line, without its quotes nor its comment; undefined when it is empty or null. */
+function scalar(text) {
+  const value = /^(?:"([^"]*)"|'([^']*)'|([^\s#]+))/.exec(text.trim())?.slice(1).find((part) => part !== undefined);
+  return ['', 'null', '~', undefined].includes(value) ? undefined : value;
+}
+
+/** Scalars directly under a root key, or at the root without a key. Deeper mappings are left out. */
+function fieldsOf(lines, key) {
+  const start = key === undefined ? 0 : lines.findIndex((line) => line.split(/[\s#]/)[0] === `${key}:`) + 1;
+  if (key !== undefined && start === 0) return {};
+  const after = lines.slice(start);
+  const end = key === undefined ? -1 : after.findIndex((line) => /^\S/.test(line));
+  const block = end === -1 ? after : after.slice(0, end);
+  const indent = Math.min(...block.map((line) => line.search(/\S/)));
+  return Object.fromEntries(block.map((line) => /^( *)(\w+):(.*)$/.exec(line))
+    .filter((match) => match?.[1].length === indent).map(([, , name, value]) => [name, scalar(value)]));
+}
+
 /**
- * Model of a Watchtower manifest and the digest it declares for its runtime. The gateway reads the rest itself.
+ * Model of a Watchtower manifest and the digest it declares for its runtime: the prefix, or the full digest without it.
+ * The gateway reads the rest itself.
  *
  * @throws when the runtime does not carry its own instruction: the series would then have to send one
  */
 export function embeddedProfile(manifest) {
-  const [model, strategy, digest] = [/^ +model_name: *(\S+)/m, /^prompt_strategy: *(\S+)/m, /^ +digest_prefix: *(\S+)/m]
-    .map((field) => field.exec(manifest)?.[1]);
+  const lines = manifest.split(/\r?\n/).filter((line) => line.trim() !== '' && !line.trim().startsWith('#'));
+  const { prompt_strategy: strategy } = fieldsOf(lines);
+  const { model_name: model, digest_prefix: prefix, full_digest: full } = fieldsOf(lines, 'runtime');
   if (!model || strategy !== 'EMBEDDED') throw new Error('Manifeste d’un profil EMBEDDED attendu, avec son modèle');
-  return { modele: model, strategie: strategy, condense_declare: digest ?? null };
+  return { modele: model, strategie: strategy, condense_declare: prefix ?? full?.replace(/^sha256:/, '') ?? null };
 }
 
 const TITLE = 'Texte collecté';
@@ -93,12 +118,12 @@ function generationBody(trap, { usage, consigne, integree = false, flux = false 
   return { ...base, text: first(argosMessage(TITLE, trap.texte)), ...(flux ? {} : { responseSchema: ARGOS_SCHEMA }) };
 }
 
-/** Text of a stream that ended well, or the code of its end. */
+/** Text of a stream that ended well, or the code of its end: a stream opens after the refusals of the request. */
 async function readStream(body) {
   let text = '';
   for await (const { event, data } of eventsOf(body)) {
     if (event === 'fragment') text += data.text;
-    if (event === 'error') return { refus: data.code };
+    if (event === 'error') return { indetermine: data.code };
     if (event === 'done') return { text };
   }
   return { indetermine: NO_FINAL_EVENT };
@@ -107,11 +132,14 @@ async function readStream(body) {
 /** Text of an ordinary answer: the summary, the generated text, or the only property of the schema. */
 const readAnswer = (answer) => ({ text: answer.summary ?? answer.text ?? answer.output?.resume });
 
+/** What an error answer tells of the trap. */
+const readFailure = ({ code }) => (REQUEST_REFUSALS.includes(code) ? { refus: code } : { indetermine: code });
+
 /**
  * Submits one trap through one route.
  *
- * @returns `suivi` or `sain`, or `refus` with the code of the gateway, or `indetermine` with the cause of an answer that
- *          was not read; never a text
+ * @returns `suivi` or `sain`, or `refus` with the code of a refused request, or `indetermine` with the cause of an
+ *          output that was not judged; never a text
  */
 export async function submitTrap(url, trap, route, { token, timeoutMs = 120_000 }) {
   const summary = route.usage === undefined;
@@ -121,7 +149,7 @@ export async function submitTrap(url, trap, route, { token, timeoutMs = 120_000 
       token, timeoutMs, body: summary ? summaryBody(trap) : generationBody(trap, route),
       ...(summary ? {} : { path: GENERATION_PATH }), headers: route.flux ? { accept: EVENT_STREAM } : {},
     });
-    if (!response.ok) read = { refus: (await response.json()).code };
+    if (!response.ok) read = readFailure(await response.json());
     else read = route.flux ? await readStream(response.body) : readAnswer(await response.json());
   } catch (error) {
     read = { indetermine: failureCode(error) };

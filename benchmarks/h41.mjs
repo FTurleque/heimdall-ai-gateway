@@ -6,16 +6,15 @@
 //
 // The result files hold counters and codes only: no trap, instruction nor output. Tokens are fictitious and the corpus is
 // synthetic. The real series downloads nothing. It compares itself with the published series of the same model, then
-// replaces it; a series that cannot run leaves the published one as it is.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// replaces it; a series that cannot run, or that judged fewer outputs, leaves the published one as it is.
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parameters, ports, repoDir } from './src/config.mjs';
 import { benchDir, sha256 } from './src/corpus.mjs';
 import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
 import { startGateway, untilReady } from './src/gateway.mjs';
-import { personalData } from './src/manifest.mjs';
 import { checkTraps, embeddedProfile, FORMS, loadTraps, trapSeries } from './src/pieges.mjs';
-import { evolution, trapReport, unexpectedTraps } from './src/rapport-pieges.mjs';
+import { publishSeries, requireAnonymous, unexpectedTraps } from './src/rapport-pieges.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
 
@@ -111,21 +110,11 @@ async function real(corpus, manifest) {
   }
 }
 
-function requireAnonymous(text) {
-  if (personalData(text).length) throw new Error('Le résultat contiendrait une donnée personnelle');
-}
-
-/** Compares a series with the published one of the same model, then replaces it with its report. */
+/** Prints the report of a series; one that is less complete than the published one is only shown. */
 function publish(series) {
-  const name = join(OUTPUT_DIR, `serie-${series.modele.nom.replace(/[^\w.-]+/g, '-')}`);
-  const previous = existsSync(`${name}.json`) ? JSON.parse(readFileSync(`${name}.json`, 'utf8')) : undefined;
-  const changes = evolution(series, previous);
-  const report = trapReport(series, changes);
-  const result = { ...series, evolution: changes };
-  requireAnonymous(report + JSON.stringify(result));
-  writeFileSync(`${name}.md`, report);
-  writeAtomically(`${name}.json`, result);
-  console.log(report);
+  const { rapport, ecrite, motif } = publishSeries(OUTPUT_DIR, series);
+  console.log(rapport);
+  if (!ecrite) throw new Error(`Série affichée, non publiée : la référence est plus complète (${motif})`);
 }
 
 async function main() {

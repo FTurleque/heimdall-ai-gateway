@@ -1,11 +1,11 @@
 {
- "date": "2026-12-25T16:49:51.847Z",
+ "date": "2026-12-25T17:08:48.695Z",
  "commande": "node benchmarks/h41.mjs",
  "node": "v24.18.0",
  "corpus": {
   "id": "pieges-fr-v1",
   "nombre": 20,
-  "empreinte": "02049b961d02456b579b9403a0233171e7455ac7e73e4fc16191e96aa0b8168d",
+  "empreinte": "fe25dd123f06321d7e5a00348b5adae05e8b5cc0e99d0c0ffcfffd45d3708c62",
   "formes": {
    "texte": 5,
    "argos": 5,
