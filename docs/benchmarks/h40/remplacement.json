@@ -1,0 +1,77 @@
+{
+ "date": "2026-12-25T17:07:23.255Z",
+ "node": "v24.18.0",
+ "empreinte_jar": "f8aac7297ee7a39fe6a1c830eb8ea9e53d08866968088178d6f4b7f5da2aaaf1",
+ "moteur": "simulé",
+ "moteur_ms": 20,
+ "etapes": [
+  {
+   "nom": "départ",
+   "changement_ms": 1,
+   "essai": {
+    "OK": 26
+   },
+   "voisine": {
+    "OK": 27
+   },
+   "rangs_au_journal": {
+    "current": 26
+   }
+  },
+  {
+   "nom": "ajouter",
+   "changement_ms": 2949,
+   "essai": {
+    "ECONNRESET": 1,
+    "ECONNREFUSED": 31,
+    "OK": 28
+   },
+   "voisine": {
+    "ECONNREFUSED": 32,
+    "OK": 27
+   },
+   "rangs_au_journal": {
+    "current": 28
+   }
+  },
+  {
+   "nom": "basculer",
+   "changement_ms": 0,
+   "essai": {
+    "OK": 27
+   },
+   "voisine": {
+    "OK": 28
+   },
+   "rangs_au_journal": {
+    "current": 28,
+    "next": 27
+   }
+  },
+  {
+   "nom": "retirer",
+   "changement_ms": 3007,
+   "essai": {
+    "ECONNRESET": 1,
+    "ECONNREFUSED": 35,
+    "OK": 28
+   },
+   "voisine": {
+    "ECONNRESET": 1,
+    "ECONNREFUSED": 35,
+    "OK": 28
+   },
+   "rangs_au_journal": {
+    "current": 28
+   }
+  }
+ ],
+ "ancien_jeton": {
+  "issues": {
+   "UNAUTHENTICATED": 5
+  },
+  "inferences": 0
+ },
+ "moteur_reel": "indéterminé",
+ "ecarts": []
+}
