@@ -110,8 +110,15 @@ Pendant un redémarrage, l'application traite l'absence de la passerelle comme t
 ```mermaid
 classDiagram
     class ClientPolicy {
-        +ClientPolicy(tokensByClient)
+        +ClientPolicy(tokens)
         +authorize(token, operation) Recognised
+    }
+    class DeclaredToken {
+        <<record>>
+        key
+        value
+        client
+        rank
     }
     class Recognised {
         <<record>>
@@ -129,12 +136,15 @@ classDiagram
         operations
         limits
     }
+    ClientPolicy ..> DeclaredToken : garde son condensé
     ClientPolicy ..> Recognised : rend
+    DeclaredToken --> Client
+    DeclaredToken --> TokenRank
     Recognised --> Client
     Recognised --> TokenRank
 ```
 
-Le rang ne sert qu'au journal : les droits, la file et le quota viennent du `Client`, identique pour les deux jetons.
+Le rang ne sert qu'au journal : les droits, la file et le quota viennent du `Client`, identique pour les deux jetons. `DeclaredToken` porte la clé de configuration que nomme un refus ; sa valeur n'est jamais imprimée. Un refus 403 garde le `Recognised` dans `GatewayFailure`, pour le journal seulement.
 
 ### Par quels états passe le jeton d'une application ?
 
@@ -155,7 +165,7 @@ L'abandon ramène à l'état de départ : un remplacement commencé se défait s
 ## Decisions
 
 - **D1 — Deux jetons, pas une liste.** Un remplacement n'a besoin que de l'ancien et du nouveau. Écarté : une liste libre, qui inviterait à garder des jetons oubliés.
-- **D2 — Configuration lue au démarrage.** Écarté pour ce changement : un rechargement sans arrêt, qui demanderait de définir le sort des demandes en cours et d'une politique invalide. Trois redémarrages courts suffisent, et aucun ne produit de 401.
+- **D2 — Configuration lue au démarrage.** Écarté pour ce changement : un rechargement sans arrêt, qui demanderait de définir le sort des demandes en cours et d'une politique invalide. Deux redémarrages courts de la passerelle suffisent, et aucun ne produit de 401.
 - **D3 — Même `Client` pour les deux jetons.** Deux entrées distinctes doubleraient le quota de l'application (ARCH-008, accepté).
 - **D4 — Rang dans le journal.** Sans lui, l'exploitant ne sait pas quand retirer l'ancien jeton.
 
@@ -169,7 +179,7 @@ Sans objet : la file, le quota et l'ordre de service se lisent sur l'alias, que 
 
 ## Observabilité
 
-Une ligne par demande porte `token=current` ou `token=next` à côté de l'alias. Rien pour un jeton inconnu.
+Une ligne par demande porte `token=current` ou `token=next` à côté de l'alias, refus 403 compris : le jeton y est reconnu. Rien pour un jeton inconnu.
 
 ## Vérification
 
@@ -187,7 +197,7 @@ Aucune action pour une configuration existante. Retour : retirer la clé du jeto
 ## Risks / Trade-offs
 
 - [Ancien jeton laissé en place] → le rang dans les journaux le rend visible ; aucune expiration ne le retire à la place de l'exploitant.
-- [Trois redémarrages par remplacement] → chacun interrompt les trois applications quelques secondes ; D2 l'accepte.
+- [Deux redémarrages de la passerelle par remplacement] → chacun interrompt les trois applications quelques secondes ; D2 l'accepte.
 
 ## Open Questions
 

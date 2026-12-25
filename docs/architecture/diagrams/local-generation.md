@@ -1,6 +1,6 @@
 # Vues — génération locale
 
-> **Version** : 1.1.0  
+> **Version** : 1.1.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, en UML, la route d'un usage, la règle d'instruction, l'ordre des refus d'une génération et les états de son flux.
 
@@ -58,7 +58,7 @@ MINOS n'a aucun usage de génération : son client ne porte pas ce droit. Une ap
 ```mermaid
 classDiagram
     class GenerateUseCase {
-        +authorize(token) Client
+        +authorize(token) Recognised
         +declares(client, usage) boolean
         +execute(client, request, receivedAtNanos) Generation
         +stream(client, request, receivedAtNanos, sink) Streamed

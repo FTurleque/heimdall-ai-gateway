@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.12.1  
+> **Version** : 1.13.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -64,7 +64,8 @@ C4Component
         Component(summaryResource, "SummaryResource", "Jakarta REST", "Lit la demande et traduit la réponse")
         Component(vectorResource, "VectorResource", "Jakarta REST", "Lit le lot et publie la signature")
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
-        Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
+        Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client par son jeton, courant ou suivant, et son droit")
+        Component(gatewayFactory, "GatewayFactory", "Quarkus CDI", "Lit les jetons de chaque application et refuse au démarrage un jeton répété ou vide")
     }
 
     Rel(argos, bodyDeadline, "Envoie une demande", "HTTP/JSON")
@@ -74,9 +75,12 @@ C4Component
     Rel(summaryResource, requestIntake, "Confie la réception")
     Rel(vectorResource, requestIntake, "Confie la réception")
     Rel(requestIntake, clientPolicy, "Vérifie le droit par le cas d'usage")
+    Rel(gatewayFactory, clientPolicy, "Construit au démarrage")
 
     UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
 ```
+
+Trois blocs connaissent le second jeton d'une application (JET-01 à JET-04) : `GatewayFactory` le lit, `ClientPolicy` le reconnaît, `RequestIntake` écrit son rang au journal. Les cas d'usage n'en savent rien : il vaut pour toutes les opérations.
 
 ### Résumés, disponibilité et transport
 
@@ -100,7 +104,7 @@ C4Component
         Component(engineHttp, "EngineHttp", "Client HTTP du JDK", "Appelle le moteur sans proxy, redirection ni répétition")
         Component(summarizeUseCase, "SummarizeUseCase", "Java", "Enchaîne droit, validation, admission et appel")
         Component(inferencePort, "«interface» InferencePort", "Java", "Contrat d'inférence du domaine")
-        Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
+        Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client par son jeton, courant ou suivant, et son droit")
         Component(outputSchema, "OutputSchema", "Java", "Borne le schéma de réponse et vérifie la sortie")
         Component(modelKeeper, "ModelKeeper", "Java", "Charge, échauffe et garde le modèle")
         Component(modelProfile, "ModelProfile", "Java", "Désigne le modèle appelé et le propriétaire de son instruction")
@@ -152,7 +156,7 @@ C4Component
         Component(vectorResource, "VectorResource", "Jakarta REST", "Lit le lot et publie la signature")
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
         Component(embedUseCase, "EmbedUseCase", "Java", "Enchaîne droit, validation, admission, calcul, contrôle et signature")
-        Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
+        Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client par son jeton, courant ou suivant, et son droit")
         Component(admitter, "Admitter", "Java", "Applique quota, attente et échéance à une application, pour toute opération")
         Component(clientQuota, "ClientQuota", "Java", "Compte les demandes admises par application et par heure")
         Component(admissionGate, "AdmissionGate", "Java", "Sert à tour de rôle une file bornée par application")
@@ -202,7 +206,7 @@ C4Component
         Component(generationStream, "GenerationStream", "Jakarta REST, Mutiny", "Ouvre le flux au premier fragment, écrit les événements et l'issue finale")
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
         Component(generateUseCase, "GenerateUseCase", "Java", "Enchaîne droit, route de l'usage, contrôle de la demande, admission et génération, entière ou par fragments")
-        Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client et son droit")
+        Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client par son jeton, courant ou suivant, et son droit")
         Component(generationRoutes, "GenerationRoutes", "Java", "Associe un usage d'une application à sa route")
         Component(generationRoute, "GenerationRoute", "Java", "Porte modèle, stratégie et bornes ; refuse la demande qui les contredit")
         Component(admitter, "Admitter", "Java", "Applique quota, attente et échéance à une application, pour toute opération")
@@ -254,7 +258,7 @@ La génération partage la réception, l'identité, l'admission et le transport 
 | EmbedUseCase | ClientPolicy, InputText, Admitter, EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
 | GenerateUseCase | ClientPolicy, GenerationRoutes, GenerationRoute, Admitter, GenerationPort | `application/GenerateUseCase.java` |
 | Admitter | ClientQuota, AdmissionGate | `application/Admitter.java` |
-| ClientPolicy | JDK | `domain/ClientPolicy.java`, client et part dans `domain/Client.java` et `domain/ClientLimits.java` ; refus communs aux opérations dans `domain/GatewayFailure.java` |
+| ClientPolicy | JDK | `domain/ClientPolicy.java`, client et part dans `domain/Client.java` et `domain/ClientLimits.java`, jeton déclaré, rang et client reconnu dans `domain/DeclaredToken.java`, `domain/TokenRank.java` et `domain/Recognised.java` ; refus communs aux opérations dans `domain/GatewayFailure.java` |
 | InputText | Blank | `domain/InputText.java`, bornes d'un texte communes aux opérations |
 | Blank | JDK | `domain/Blank.java`, ce que le contrat tient pour blanc, en demande comme en réponse |
 | ClientQuota | Client | `domain/ClientQuota.java` |
@@ -276,9 +280,9 @@ La génération partage la réception, l'identité, l'admission et le transport 
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java` |
 | ManifestReader | ModelProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale qui atteint le délai d'inactivité, et lance `ModelKeeper`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété ou vide arrête le démarrage en nommant ses clés. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale qui atteint le délai d'inactivité, et lance `ModelKeeper`.
 
-Aucun compteur par client, opération et issue n'est publié ; le journal par demande, qui porte l'alias et l'issue, en tient lieu.
+Aucun compteur par client, opération et issue n'est publié ; le journal par demande, qui porte l'alias, le rang du jeton et l'issue, en tient lieu.
 
 ## 5.3 Niveau 3 — Code
 
@@ -287,15 +291,32 @@ Aucun compteur par client, opération et issue n'est publié ; le journal par de
 ```mermaid
 classDiagram
     class SummarizeUseCase {
-        +authorize(token) Client
+        +authorize(token) Recognised
         +execute(client, text, schema, receivedAtNanos) Summary
     }
     class EmbedUseCase {
-        +authorize(token) Client
+        +authorize(token) Recognised
         +execute(client, texts, receivedAtNanos) Embedding
     }
     class ClientPolicy {
-        +authorize(token, operation) Client
+        +authorize(token, operation) Recognised
+    }
+    class DeclaredToken {
+        <<record>>
+        key
+        value
+        client
+        rank
+    }
+    class Recognised {
+        <<record>>
+        client
+        rank
+    }
+    class TokenRank {
+        <<enumeration>>
+        CURRENT
+        NEXT
     }
     class InputText {
         +accepts(text) boolean
@@ -397,7 +418,11 @@ classDiagram
     EmbedUseCase --> VectorSignature : calcule la signature
     Admitter --> ClientQuota : réserve avant l'attente
     Admitter --> AdmissionGate : prend une place
-    ClientPolicy --> Client : reconnaît
+    ClientPolicy ..> DeclaredToken : garde son empreinte
+    ClientPolicy --> Recognised : rend
+    DeclaredToken --> Client : désigne
+    Recognised --> Client : porte
+    Recognised --> TokenRank : porte
     Client --> ClientLimits : porte sa part
     ClientQuota ..> Client : compte par alias
     ClientQuota --> Reservation : délivre
@@ -415,6 +440,8 @@ classDiagram
     OllamaAdapter --> Blank : refuse une réponse blanche
     ModelProfile --> PromptStrategy : déclare
 ```
+
+Le rang d'un jeton ne sert qu'au journal : droits, file et quota viennent du `Client`, le même pour les deux jetons. `ClientPolicy` ne garde que les empreintes, et `DeclaredToken` n'imprime jamais sa valeur.
 
 **Type** : `flowchart`, adaptation du diagramme de paquets UML · **Portée** : paquets de `io.heimdall.gateway`, existant
 
@@ -457,4 +484,5 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Composants vectoriels | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé, puis [essai sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) | Refus d'une réponse incomplète d'un moteur réel : `Non déterminé` |
 | Composants de génération | [`GenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationContractTest.java), [`GenerateUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateUseCaseTest.java), [`GenerationRouteTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationRouteTest.java), [`GenerationSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationSettingsTest.java), [`ConversationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ConversationTest.java), [`GenerateStreamUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateStreamUseCaseTest.java), [`InteractiveGenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InteractiveGenerationContractTest.java), [`StreamDepartureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/StreamDepartureTest.java), [`GenerationStreamTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationStreamTest.java), moteur simulé, puis mesures sur Ollama : [réponse entière](../../benchmarks/h32/rapport.md), [flux](../../benchmarks/h34/rapport.md) | Qualité des sorties, second modèle chargé : `Non déterminé` |
 | Isolation des applications | [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [`ClientIsolationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationTest.java), [`ClientSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/ClientSettingsTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java) | — |
+| Remplacement d'un jeton | [`ClientPolicyTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientPolicyTest.java), [`ClientSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/ClientSettingsTest.java), [`TokenRotationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/TokenRotationContractTest.java), [procédure rejouée](../../benchmarks/h40/rapport.md), moteur simulé | — |
 | Compteurs publiés | Aucun code | — |

@@ -1,7 +1,7 @@
 # Vues — vecteurs locaux
 
-> **Version** : 1.0.1  
-> **LastUpdate** : 2026-12-24  
+> **Version** : 1.0.2  
+> **LastUpdate** : 2026-12-25  
 > **But** : Détailler, en UML, le calcul d'un lot de vecteurs et la signature de son espace.
 
 Capacité : [`local-embeddings`](../../../openspec/specs/local-embeddings/spec.md) (VEC-01 à VEC-09). Partie : Vecteurs. Composition de la signature : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
@@ -77,7 +77,7 @@ L'identité du moteur se lit avant et après le calcul : un modèle remplacé so
 ```mermaid
 classDiagram
     class EmbedUseCase {
-        +authorize(token) Client
+        +authorize(token) Recognised
         +execute(texts, receivedAtNanos) Embedding
     }
     class Embedding {

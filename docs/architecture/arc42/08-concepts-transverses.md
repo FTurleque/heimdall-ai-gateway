@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.13.0  
+> **Version** : 1.14.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -10,10 +10,10 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.1 Identité et accès
 
-- **Réalisé** : un jeton porteur par application. `domain/ClientPolicy.java` compare son empreinte SHA-256 et vérifie l'opération permise.
+- **Réalisé** : un jeton porteur par application, et un second pendant son remplacement. `domain/ClientPolicy.java` compare l'empreinte SHA-256 du jeton reçu à chacune des empreintes déclarées, en temps constant, et vérifie l'opération permise. Les deux jetons désignent la même application : mêmes droits, même file, même quota. Un jeton ne désigne jamais deux applications : répété ou vide, il arrête le démarrage. Procédure : [remplacer un jeton](../../etude/exploitation.md#remplacer-le-jeton-dune-application).
 - **Réalisé** : le droit `generation` s'accorde comme `summary` et `vectors`. Un client qui le porte déclare ses usages ; `domain/GenerationRoutes.java` refuse par 403 un usage qu'il n'a pas, sans dire s'il existe pour un autre.
-- **Limite** : aucune rotation ni révocation à chaud.
-- **Décision** : [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md).
+- **Limite** : les jetons se lisent au démarrage. Ajouter ou retirer un jeton demande un redémarrage ; ni expiration, ni révocation à chaud.
+- **Décision** : [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), [ARCH-010](../adr/ARCH-010-exploitation-de-la-passerelle-partagee.md).
 
 ## 8.2 Sécurité
 
@@ -63,7 +63,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.8 Observabilité
 
-- **Réalisé** : une ligne de journal par demande, avec alias, issue et durées ; en-tête `Server-Timing` ; une ligne quand le chargement du modèle change d'état ; une ligne `connection closed reason=…` quand une borne de lecture ferme une connexion, sans rien de ce que le client a envoyé (`rest/RequestCut.java`).
+- **Réalisé** : une ligne de journal par demande, avec alias, rang du jeton (`token=current` ou `token=next`), issue et durées ; un jeton inconnu y laisse `client=unknown` sans rang ; en-tête `Server-Timing` ; une ligne quand le chargement du modèle change d'état ; une ligne `connection closed reason=…` quand une borne de lecture ferme une connexion, sans rien de ce que le client a envoyé (`rest/RequestCut.java`).
 - **Réalisé** : un refus de quota ou de file se compte dans le journal, par alias et par issue.
 - **Réalisé** : la ligne d'une génération porte l'usage, quand le serveur le déclare pour l'application, et `usage=-` sinon : un nom choisi par le client n'atteint pas le journal. La ligne d'un flux ajoute la durée jusqu'au premier fragment et le nombre de fragments, et l'issue `CANCELLED` quand le client part ; ni message ni fragment n'y figurent.
 - **Cible** : compteurs publiés par client, opération, issue et modèle approuvé. Ni texte ni identifiant de demande comme étiquette.
@@ -125,6 +125,7 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 | --- | --- |
 | Limites et délais | `prototypes/quarkus-gateway/src/main/resources/application.properties`, `domain/InputText.java`, `BodyLimitTest`, `SlowClientTest`, `ContractBoundsTest`, [rapport H-25](../../benchmarks/h25/rapport.md) |
 | Isolation des applications | `ClientIsolationContractTest`, `ClientIsolationTest`, `ClientQuotaTest`, `AdmissionGateTest`, `ClientSettingsTest`, `ModelKeeperTest`, sur moteur simulé ; [rapport H-11](../../benchmarks/h11/rapport.md) ; moteur réel : `Non déterminé` |
+| Remplacement d'un jeton | `ClientPolicyTest`, `ClientSettingsTest`, `ClientIsolationContractTest`, `TokenRotationContractTest`, `RequestLogTest`, sur moteur simulé ; [procédure rejouée](../../benchmarks/h40/rapport.md) |
 | Destination et schéma | `EnginePolicyTest`, `OutputSchemaTest`, `SummaryContractTest` |
 | Vecteurs | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs`, sur moteur simulé ; [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
 | Générations | `GenerationContractTest`, `GenerateUseCaseTest`, `GenerationRouteTest`, `GenerationSettingsTest`, `ContractBoundsTest`, `ConversationTest`, `GenerateStreamUseCaseTest`, `InteractiveGenerationContractTest`, `StreamDepartureTest`, `benchmarks/tests/generation.test.mjs`, `benchmarks/tests/flux.test.mjs`, sur moteur simulé ; [rapport H-32](../../benchmarks/h32/rapport.md) et [rapport H-34](../../benchmarks/h34/rapport.md) sur moteur simulé et sur Ollama ; qualité des sorties : `Non déterminé` |

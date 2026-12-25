@@ -112,6 +112,14 @@ node benchmarks/h34.mjs reel
 
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18088` et demande des conversations de trois tours en flux. Sans argument, il lui donne un moteur simulé, mesure le flux seul puis pendant qu'une autre application sature sa file, provoque quatre refus, deux pannes et un départ du client, remplace [`h34/flux-simule.json`](h34/flux-simule.json) et échoue si un résultat n'est pas celui attendu. Avec `reel`, il lance un Ollama sur `127.0.0.1:11500`, cloud désactivé, avec les poids déjà présents ; il ne télécharge rien et remplace [`h34/flux-reel.json`](h34/flux-reel.json). Résultats : [rapport H-34](h34/rapport.md).
 
+## Rejouer le remplacement d'un jeton (H-40)
+
+```powershell
+node benchmarks/h40.mjs
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18090` et un moteur simulé, puis joue la [procédure de remplacement](../etude/exploitation.md#remplacer-le-jeton-dune-application) pendant qu'une application d'essai et une voisine envoient des résumés. Il remplace [`h40/remplacement.json`](h40/remplacement.json) et échoue si une demande reçoit un refus. Il ne mesure pas un moteur réel. Résultats : [rapport H-40](h40/rapport.md).
+
 ## Comparer et essayer les vecteurs (M2)
 
 Trois scripts sont dans [`m2/`](m2/). Aucun ne télécharge : `comparer.mjs` et `essai-reel.mjs` emploient Docker, avec des images d'Ollama et des modèles déjà présents, montés en lecture seule puis copiés dans des conteneurs éphémères.

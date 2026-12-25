@@ -1,6 +1,6 @@
 # Vues — réception d'une demande
 
-> **Version** : 1.1.0  
+> **Version** : 1.1.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, en UML, la réception commune à toute opération.
 
@@ -120,6 +120,7 @@ classDiagram
     class GatewayFailure {
         +code() Code
         +textIndex() OptionalInt
+        +recognised() Optional~Recognised~
     }
     class BodyDeadline {
         <<filter>>
@@ -139,6 +140,7 @@ classDiagram
     GenerationResource --> HttpSupport : lit le corps et le schéma
     RequestIntake --> FailureResponses : traduit un refus
     FailureResponses --> GatewayFailure : lit le code
+    RequestIntake --> GatewayFailure : lit le client refusé, pour le journal
     BodyDeadline --> RequestCut : ferme et journalise
     OversizedBody --> RequestCut : ferme et journalise
     Lifecycle ..> BodyDeadline : refuse des délais contradictoires
