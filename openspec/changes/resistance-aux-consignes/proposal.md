@@ -10,7 +10,7 @@
 
 [Décision] ARCH-009 (accepté) met trois applications derrière le même moteur : le texte d'un document indexé par JARVIS ou d'une alerte reçue par ARGOS atteint un modèle par la passerelle.
 
-[Décision] ARCH-009 n'ouvre pas ce changement, qui attend un ADR accepté.
+[Décision] ARCH-010 (accepté) ouvre ce changement.
 
 ## What Changes
 
@@ -44,7 +44,7 @@ Aucune : `gateway-evaluation` (EVAL-01 à EVAL-11) garde son corpus figé et ses
 - **Application et opérations** : ARGOS et JARVIS, dont les textes viennent de sources extérieures ; `POST /v1/summaries` et `POST /v1/generations`, flux et conversation compris. Les vecteurs ne produisent pas de texte : sans objet
 - **Effets coûteux à inverser** : aucun
 - **Contrats et clients** : aucun contrat ne change
-- **ADR** : aucun hors celui qui ouvre le travail ; le banc suit GEN-001 et les règles d'`gateway-evaluation`
+- **ADR** : ARCH-010 (accepté) ouvre ce travail et fixe les formes couvertes ; le banc suit GEN-002 et les règles de `gateway-evaluation`
 - **Dépendances et licences** : aucune ; exécution locale et gratuite (EVAL-11)
 - **Tâches du backlog** : H-41. Dépend de H-32 et H-34 (livrés)
 - **Documentation durable** : `docs/benchmarks/README.md`, `docs/architecture/risks/register.md` (R-08), `docs/developer/controles.md`

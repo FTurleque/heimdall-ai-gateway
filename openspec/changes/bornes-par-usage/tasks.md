@@ -2,8 +2,8 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-39 — **(manuelle, propriétaire)** Statuer sur l'ADR qui ouvre ce travail et sur l'attente qu'un usage long peut imposer aux autres (design, D2). Preuve : décision datée dans `docs/architecture/adr/`
-- [ ] 1.2 H-39 — Mesurer sur Ollama réel la durée et la longueur des sorties de `jarvis-brainiac:0.1.0` par un usage de génération, aux bornes actuelles. Fin : nombre de refus `TIMEOUT` et `BAD_RESPONSE` relevé, sans texte. Preuve : rapport dans `docs/benchmarks/`
+- [x] 1.1 H-39 — **(manuelle, propriétaire)** Statuer sur l'ADR qui ouvre ce travail et sur l'attente qu'un usage long peut imposer aux autres (design, D2). Preuve : [ARCH-010](../../../docs/architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md), accepté par le propriétaire le 25 décembre 2026
+- [ ] 1.2 H-39 — Mesurer sur Ollama réel la durée et la longueur des sorties de `jarvis-brainiac:0.1.0` par un usage de génération, aux bornes actuelles. Fin : nombre de refus `TIMEOUT` et `BAD_RESPONSE` relevé, sans texte, ou essai publié indéterminé avec sa raison si le runtime est absent du moteur. Preuve : rapport dans `docs/benchmarks/`
 
 ## 2. Domaine
 
@@ -19,8 +19,8 @@
 ## 4. Documentation et essai
 
 - [ ] 4.1 H-39 — Décrire les clés dans `docs/etude/exploitation.md` et la règle de délai du client par usage dans `docs/etude/integration.md`. Preuve : `verify --only=configuration,links`
-- [ ] 4.2 H-39 — Rejouer l'essai de 1.2 avec des bornes réglées pour l'usage. Fin : les refus de 1.2 ont disparu ou leur cause est établie. Preuve : même rapport
-- [ ] 4.3 H-39 — **(manuelle, propriétaire)** Valider le rapport et les valeurs retenues. Preuve : décision datée dans le rapport
+- [ ] 4.2 H-39 — Rejouer l'essai de 1.2 avec des bornes réglées pour l'usage. Fin : les refus de 1.2 ont disparu, leur cause est établie, ou l'essai reste indéterminé avec sa raison. Preuve : même rapport
+- [ ] 4.3 H-39 — Consigner dans le rapport les bornes qui ont servi à l'essai, sans changer les valeurs par défaut de la passerelle. Fin : le rapport dit que le choix des bornes d'un usage réel revient au propriétaire. Preuve : même rapport
 
 ## 5. Clôture
 

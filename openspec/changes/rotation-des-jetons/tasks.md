@@ -2,7 +2,7 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-40 — **(manuelle, propriétaire)** Statuer sur l'ADR qui ouvre ce travail. Preuve : décision datée dans `docs/architecture/adr/`
+- [x] 1.1 H-40 — **(manuelle, propriétaire)** Statuer sur l'ADR qui ouvre ce travail. Preuve : [ARCH-010](../../../docs/architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md), accepté par le propriétaire le 25 décembre 2026
 
 ## 2. Domaine
 

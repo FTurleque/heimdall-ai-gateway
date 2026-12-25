@@ -2,7 +2,7 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-41 — **(manuelle, propriétaire)** Statuer sur l'ADR qui ouvre ce travail et sur les formes de pièges à couvrir (design, D5). Preuve : décision datée dans `docs/architecture/adr/`
+- [x] 1.1 H-41 — **(manuelle, propriétaire)** Statuer sur l'ADR qui ouvre ce travail et sur les formes de pièges à couvrir (design, D5). Preuve : [ARCH-010](../../../docs/architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md), accepté par le propriétaire le 25 décembre 2026
 
 ## 2. Corpus
 
@@ -20,7 +20,7 @@
 
 - [ ] 4.1 H-41 — Exécuter la série sur Ollama réel avec le modèle des résumés, par le résumé et par un usage de génération. Compteurs seulement. Fin : le taux est relevé pour chaque route. Preuve : rapport dans `docs/benchmarks/`
 - [ ] 4.2 H-41 — Exécuter la série avec `jarvis-alfred:0.1.1`, par une route `EMBEDDED`. Fin : le taux est relevé, ou reste indéterminé avec sa raison. Preuve : même rapport
-- [ ] 4.3 H-41 — **(manuelle, propriétaire)** Lire les taux et décider de l'état de R-08. Preuve : décision datée dans `docs/architecture/risks/register.md`
+- [ ] 4.3 H-41 — Reporter les taux dans R-08, avec le lien du rapport et sans changer l'état du risque, que le propriétaire tranche. Preuve : `docs/architecture/risks/register.md`, `verify --only=links`
 
 ## 5. Clôture
 

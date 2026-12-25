@@ -10,7 +10,7 @@
 
 Un usage de raisonnement serait donc refusé par des bornes réglées pour un résumé, et relever la borne commune l'ouvrirait aussi aux usages courts d'ARGOS.
 
-[Décision] ARCH-009 (accepté) ouvre H-13, H-14, H-32, H-33 et H-34 ; il n'ouvre pas ce changement, qui attend un ADR accepté.
+[Décision] ARCH-010 (accepté) ouvre ce changement.
 
 ## What Changes
 
@@ -43,7 +43,7 @@ Aucune : `local-generation` (GNR-09) et `interactive-generation` (DLG-07) décri
 - **Application et opérations** : JARVIS, pour un usage de raisonnement servi par Brainiac ; `POST /v1/generations`, flux compris. Le résumé garde des bornes fixes : son contrat publie 4 000 caractères (`docs/api/heimdall.yaml`)
 - **Effets coûteux à inverser** : aucun ; deux clés facultatives s'ajoutent
 - **Contrats et clients** : `docs/api/heimdall.yaml` décrit la borne de sortie d'une génération : son texte devient « réglée par usage ». Un client doit attendre plus longtemps que l'échéance de son usage
-- **ADR** : ARCH-008 (accepté) fixe une inférence à la fois : une échéance plus longue pour un usage allonge l'attente des autres, ce que l'ADR qui ouvre ce travail doit assumer. Aucun autre ADR
+- **ADR** : ARCH-010 (accepté) ouvre ce travail et assume l'attente qu'un usage long impose aux autres, sous le plafond du serveur ; ARCH-008 (accepté) garde une inférence à la fois
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-39. Dépend de H-32 et H-34 (livrés) ; plus utile après H-37, qui mesure les durées
 - **Documentation durable** : `docs/architecture/diagrams/local-generation.md`, `docs/etude/exploitation.md`, `docs/etude/integration.md`
