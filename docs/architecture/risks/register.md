@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.14.0  
+> **Version** : 1.15.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -117,10 +117,10 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Consigne parasite suivie par le modèle |
-| **État** | Ouvert : un essai ajouté sur dix suit encore la consigne |
+| **État** | Ouvert : des consignes parasites sont suivies par chaque route mesurée ([rapport H-41](../../benchmarks/h41/rapport.md)) |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
-| **Signal précoce** | Articles piégés non suivis ; un essai ajouté sur dix l'est encore ([mesures M1](../../benchmarks/m1/mesures-passerelle.md#consignes-parasites)) |
-| **Mitigation** | Texte balisé et consigne rappelée après lui ; n'ouvrir aucun outil ; rejouer les pièges à chaque changement de modèle ou de prompt. ARGOS rejette un lien absent des entrées ; une phrase injectée recopiée traverse sa validation ([recette](../../benchmarks/m1/recette-argos.md#points-prouvés-par-les-tests-dargos)) |
+| **Signal précoce** | Articles piégés non suivis ; un essai ajouté sur dix l'est encore ([mesures M1](../../benchmarks/m1/mesures-passerelle.md#consignes-parasites)). Sur 20 pièges, `granite4:7b-a1b-h` en suit 7 par le résumé, 12 par la génération et 11 en flux ; `jarvis-alfred:0.1.1`, profil `EMBEDDED`, 12, 14 sur 19 sorties jugées et 14 ([rapport H-41](../../benchmarks/h41/rapport.md)) |
+| **Mitigation** | Texte balisé et consigne rappelée après lui ; n'ouvrir aucun outil ; rejouer les pièges à chaque changement de modèle ou de prompt ([série du banc](../../benchmarks/README.md#mesurer-la-résistance-aux-consignes-parasites-h-41)). Le balisage et le rappel ne couvrent que le résumé : une génération transmet le texte de l'application tel quel. ARGOS rejette un lien absent des entrées ; une phrase injectée recopiée traverse sa validation ([recette](../../benchmarks/m1/recette-argos.md#points-prouvés-par-les-tests-dargos)) |
 | **Propriétaire** | Développeur |
 | **Échéance** | Prochain changement de modèle ou de prompt |
 

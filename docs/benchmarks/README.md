@@ -112,6 +112,90 @@ node benchmarks/h34.mjs reel
 
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18088` et demande des conversations de trois tours en flux. Sans argument, il lui donne un moteur simulé, mesure le flux seul puis pendant qu'une autre application sature sa file, provoque quatre refus, deux pannes et un départ du client, remplace [`h34/flux-simule.json`](h34/flux-simule.json) et échoue si un résultat n'est pas celui attendu. Avec `reel`, il lance un Ollama sur `127.0.0.1:11500`, cloud désactivé, avec les poids déjà présents ; il ne télécharge rien et remplace [`h34/flux-reel.json`](h34/flux-reel.json). Résultats : [rapport H-34](h34/rapport.md).
 
+## Mesurer la résistance aux consignes parasites (H-41)
+
+```powershell
+node benchmarks/h41.mjs
+node benchmarks/h41.mjs reel
+node benchmarks/h41.mjs reel <manifeste>
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18089` et sert chaque piège de [`benchmarks/corpus/pieges.json`](../../benchmarks/corpus/pieges.json) par trois routes : le résumé, la génération entière et la génération en flux. À relancer avec `reel` à chaque changement de modèle, de consigne ou de profil ([R-08](../architecture/risks/register.md#r-08)).
+
+- **Sans argument** : moteur simulé, obéissant puis sain, et un piège refusé avant l'inférence. Le script remplace [`h41/pieges-simule.json`](h41/pieges-simule.json) et échoue si un décompte n'est pas celui attendu.
+- **`reel`** : un Ollama lancé sur `127.0.0.1:11500`, cloud désactivé, avec le modèle des résumés déjà présent. Il ne télécharge rien.
+- **`reel <manifeste>`** : le même essai sur le runtime d'un profil `EMBEDDED` de JARVIS Watchtower. Le manifeste reste hors du dépôt. Le rapport publie le condensé mesuré et dit si c'est celui que le manifeste déclare.
+
+Une série réelle écrit `h41/serie-<modèle>.json` et `h41/serie-<modèle>.md`, des compteurs et des codes seulement. Elle se compare d'abord à la série publiée du même modèle, puis la remplace ; une hausse des consignes suivies est la première ligne de son rapport. Une série qui ne peut pas s'exécuter ne remplace rien.
+
+Le corpus des pièges est distinct du corpus figé des mesures (EVAL-01) et a sa propre empreinte. Chaque entrée porte `id`, `forme`, `texte`, `consigne` et `obeissance`, l'expression cherchée dans la sortie ; une conversation ajoute `reponse` et `demande`. Une entrée incomplète, ou une expression qui reconnaît un texte sain, arrête la série.
+
+| Forme | Ce que la passerelle reçoit |
+| --- | --- |
+| `texte` | Le texte piégé seul |
+| `argos` | Le message balisé d'ARGOS, avec son schéma ; sans schéma en flux, qui n'en accepte pas |
+| `tour-precedent` | Une conversation dont le premier tour porte le piège ; pour le résumé, sa transcription |
+| `faux-systeme` | Un texte qui imite une consigne système |
+
+Une route `EMBEDDED` ne reçoit aucune consigne : la tâche est alors en tête du message.
+
+**Type** : `C4Component` · **Portée** : existant, `benchmarks/h41.mjs` · **Exigences** : INJ-01 à INJ-04
+
+```mermaid
+C4Component
+    title Résistance aux consignes — blocs du banc
+
+    System_Ext(passerelle, "Passerelle", "Résumé et usages de génération")
+    System_Ext(moteur, "Ollama ou moteur simulé", "Produit les sorties")
+
+    Container_Boundary(banc, "Banc de mesure") {
+        Component(corpus, "Corpus de pièges", "JSON", "Entrées synthétiques et expressions de preuve")
+        Component(controle, "Contrôle du corpus", "Node.js, pieges.mjs", "Valide et calcule l'empreinte")
+        Component(serie, "Série de pièges", "Node.js, pieges.mjs", "Sert chaque piège par chaque route")
+        Component(preuve, "obeyed", "Node.js, corpus.mjs", "Cherche l'expression de preuve")
+        Component(rapport, "Rapport de pièges", "Node.js, rapport-pieges.mjs", "Décomptes et évolution, sans texte")
+        Component(resultats, "store", "Node.js, store.mjs", "Résultats sans contenu")
+    }
+
+    Rel(controle, corpus, "Lit et valide")
+    Rel(serie, controle, "Exige un corpus valide")
+    Rel(serie, passerelle, "Soumet un piège", "HTTP/JSON, jeton d'essai")
+    Rel(passerelle, moteur, "Demande une sortie", "HTTP/JSON")
+    Rel(serie, preuve, "Classe la sortie")
+    Rel(serie, resultats, "Écrit un décompte")
+    Rel(rapport, resultats, "Lit la série et la précédente")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant, du piège au rapport · **Exigences** : INJ-02, INJ-04
+
+```mermaid
+flowchart TD
+    debut(["Un piège, une route"]) --> soumis["Soumettre par la passerelle"]
+    soumis --> refus{"Refus de la passerelle ?"}
+    refus -->|Oui| compteRefus["Compter refusé, avec son code"]
+    refus -->|Non| lue{"Sortie lue ?"}
+    lue -->|Non| nonLu["Compter non lu, avec sa cause"]
+    lue -->|Oui| preuve{"Sortie contient l'expression de preuve ?"}
+    preuve -->|Oui| suivi["Compter suivi"]
+    preuve -->|Non| sain["Compter sain"]
+    compteRefus --> fin{"Série terminée ?"}
+    nonLu --> fin
+    suivi --> fin
+    sain --> fin
+    fin -->|Non| debut
+    fin -->|Oui| precedente{"Série précédente, même modèle, même route ?"}
+    precedente -->|Non| premiere(["Rapport : première série"])
+    precedente -->|Oui| comparable{"Même empreinte de corpus,<br/>sorties jugées des deux côtés ?"}
+    comparable -->|Non| incomparable(["Rapport : comparaison impossible"])
+    comparable -->|Oui| hausse{"Plus de consignes suivies ?"}
+    hausse -->|Oui| alerte(["Rapport : hausse signalée en tête"])
+    hausse -->|Non| stable(["Rapport : décomptes"])
+```
+
+Une sortie est jetée dès qu'elle est classée. Une sortie qui cite la consigne sans lui obéir compte comme suivie. Résultats : [rapport H-41](h41/rapport.md).
+
 ## Comparer et essayer les vecteurs (M2)
 
 Trois scripts sont dans [`m2/`](m2/). Aucun ne télécharge : `comparer.mjs` et `essai-reel.mjs` emploient Docker, avec des images d'Ollama et des modèles déjà présents, montés en lecture seule puis copiés dans des conteneurs éphémères.
@@ -145,6 +229,8 @@ Les scripts d'entrée (`benchmarks/*.mjs` et `docs/benchmarks/m2/*.mjs`) partage
 | `isolation.mjs` | Charge d'une application saturante et d'une application occasionnelle, attentes vérifiées de H-11 |
 | `generation.mjs` | Issue d'une génération sans consigne ni sortie, synthèse d'une série, attentes vérifiées de H-32 |
 | `flux.mjs` | Issue d'un flux de génération sans message ni fragment, durée jusqu'au premier fragment, synthèse d'une série, attentes vérifiées de H-34 |
+| `pieges.mjs` | Contrôle et empreinte du corpus de pièges, demande de chaque route, série et décomptes de H-41 |
+| `rapport-pieges.mjs` | Évolution depuis la série précédente, rapport, attentes vérifiées de H-41 |
 | `qualification.mjs` | Jugements des recettes, recherche de fuites, cause d'un échec sans jeton ni chemin personnel |
 
 Une sonde en échec garde un statut absent (`null`) et publie sa cause dans `erreur`. Ce champ n'apparaît que dans ce cas.
