@@ -69,8 +69,8 @@ Les permissions de [`settings.json`](settings.json) autorisent la lecture et les
 
 | Hook | Événement | Effet |
 | --- | --- | --- |
-| `guard-bash.mjs` | Avant Bash et PowerShell | **Refuse** : push vers `main`, push forcé, `--no-verify`, `openspec init` hors scope global, `gh pr merge --admin`, suppression ou réécriture d'un ADR depuis le shell, lecture ou écriture d'un fichier de secret (`.env.example` passe), appel à une API de modèle payante. **Demande** : `reset --hard`, `clean -f`, `openspec archive`, écriture vers les hooks ou les réglages, hôte hors boucle locale avec ou sans schéma, `node -e`, `python -c`, `nc`, `gh api` qui modifie (un champ sans méthode vaut POST), `gh pr checkout`, `--output` de `git diff`, `git log` et `git show`. **Juge comme une commande** : le texte de `eval` et `Invoke-Expression`. **Avertit** : commit hors Conventional Commits |
-| `guard-paths.mjs` | Avant Edit, Write, MultiEdit | **Refuse** : fichiers de secrets, sorties générées, chemin personnel ou jeton dans le texte. **Demande** : réécriture d'un ADR figé, statut `Accepté` écrit par un assistant, changement archivé, configuration des assistants |
+| `guard-bash.mjs` | Avant Bash et PowerShell | **Refuse** : push vers `main`, push forcé, `--no-verify`, `openspec init` hors scope global, `gh pr merge --admin`, suppression ou réécriture d'un ADR depuis le shell, lecture ou écriture d'un fichier de secret (`.env.example` passe), appel à une API de modèle payante. **Demande** : `reset --hard`, `clean -f`, `openspec archive`, écriture vers les hooks ou les réglages, écriture d'un manifeste de campagne FURY, hôte hors boucle locale avec ou sans schéma, `node -e`, `python -c`, `nc`, `gh api` qui modifie (un champ sans méthode vaut POST), `gh pr checkout`, `--output` de `git diff`, `git log` et `git show`. **Juge comme une commande** : le texte de `eval` et `Invoke-Expression`. **Avertit** : commit hors Conventional Commits |
+| `guard-paths.mjs` | Avant Edit, Write, MultiEdit | **Refuse** : fichiers de secrets, sorties générées, chemin personnel ou jeton dans le texte. **Demande** : réécriture d'un ADR figé, statut `Accepté` écrit par un assistant, changement archivé, configuration des assistants, accord écrit dans un manifeste de campagne FURY |
 | `post-edit.mjs` | Après Edit, Write, MultiEdit | **Avertit** : index des ADR, arc42 pour un fichier structurant, marqueur M2 avant la fin de H-10, marqueur M3, hôte non local, affectation qui ressemble à un secret |
 | `session-start.mjs` | Début de session | Rappel des portes et de l'état de H-10 |
 
@@ -79,16 +79,64 @@ Les deux gardes lisent la même liste de chemins protégés, dans [`_common.mjs`
 Les hooks échouent ouverts : une erreur interne laisse passer l'action. Ils jugent ce qui est énuméré, d'où les permissions en première ligne. Limites connues, qui passent sans décision :
 
 - substitutions de commande, variables, alias, fonctions, `xargs`, expansions `{a,b}` et blocs PowerShell `{ … }` ;
-- effet d'un `cd` placé dans la même commande sur les chemins relatifs qui suivent ;
-- lecture d'un secret par un programme hors liste (`grep`, `awk`, `source`, `Select-String`) et écriture par `rsync`, `tar`, `find -delete`, `find -exec rm {}` ou `git apply` ;
+- effet d'un `cd` placé dans la même commande sur les chemins relatifs qui suivent, sauf pour un manifeste de campagne ;
+- lecture d'un secret par un programme hors liste (`grep`, `awk`, `source`, `Select-String`) et écriture par `rsync`, `tar`, `sort -o`, `find -delete`, `find -exec rm {}` ou `git apply` ;
+- copie ou déplacement d'un dossier parent d'un chemin protégé ;
 - code reçu sur l'entrée standard (`node -`, `bash < fichier`), fichier de script exécuté, appels .NET de PowerShell et interpréteurs autres que Node et Python ;
 - branche de PR placée par `git fetch` puis `git checkout`, que couvre la règle écrite de [`gouvernance.md`](rules/gouvernance.md#code-reçu-dune-pr).
+
+**Accord sur une campagne FURY** : `"approved": true` dans `docs/project/sprints/campaigns/` vaut validation du push et de la fusion ([gouvernance](rules/gouvernance.md#livraison)). L'outil d'édition demande confirmation quand le contenu final porte cet accord ou ne peut pas être calculé ; le shell, pour une écriture dans ce dossier, car le contenu final n'y est pas lu. Copier un manifeste de ce dépôt vers un de ses worktrees passe, y compris après un `cd` littéral dans la même commande : l'accord se confirme à l'écriture de la source. `git checkout`, `git restore`, une suppression et une lecture passent. Une copie dont la source est une variable demande confirmation.
 
 **Décision du propriétaire sur un ADR** : accepter un ADR ou réécrire un ADR figé déclenche une demande de confirmation, que le propriétaire accorde ou refuse dans l'application. Lister l'identifiant dans `.claude/settings.local.json` (non versionné) supprime la demande pour cet ADR seulement ; la variable se lit au démarrage de la session.
 
 ```json
 { "env": { "HEIMDALL_ADR_DECISION": "SEC-001" } }
 ```
+
+### Où se juge l'écriture d'un manifeste ?
+
+**Type** : `C4Component` · **Portée** : les deux gardes d'écriture
+
+```mermaid
+C4Component
+    title Garde de l'accord d'une campagne
+
+    Person(proprietaire, "Propriétaire", "Accorde ou refuse")
+
+    Container_Boundary(garde, "Garde-fous des assistants") {
+        Component(rulesPaths, "rules-paths.mjs", "Node.js", "Juge le contenu final d'une édition")
+        Component(rulesBash, "rules-bash.mjs", "Node.js", "Juge les écritures par le shell")
+        Component(common, "_common.mjs", "Node.js", "Reconnaît un manifeste et son accord")
+    }
+
+    Rel(rulesPaths, common, "Reconnaît le manifeste")
+    Rel(rulesBash, common, "Reconnaît le manifeste")
+    Rel(rulesPaths, proprietaire, "Demande confirmation")
+    Rel(rulesBash, proprietaire, "Demande confirmation")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
+
+La reconnaissance vit dans `_common.mjs` : les deux gardes protègent les mêmes fichiers.
+
+### Quand l'écriture d'un manifeste demande-t-elle une confirmation ?
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : les deux gardes d'écriture
+
+```mermaid
+flowchart TD
+    A(["Action sur un manifeste"]) --> O{"Outil d'édition ?"}
+    O -->|Oui| C{"Accord dans le contenu final ?"}
+    C -->|Oui| ASK["Confirmation"]
+    C -->|Non| OK["Passe"]
+    O -->|Non, shell| G{"Suppression, lecture ou Git sauf git mv ?"}
+    G -->|Oui| OK
+    G -->|Non| S{"Copie ou déplacement depuis campaigns/ ?"}
+    S -->|Oui| OK
+    S -->|Non| ASK
+```
+
+La copie entre dossiers `campaigns/` passe : une campagne approuvée ouvre ses sprints sans attendre le propriétaire.
 
 ## Vérifier cette configuration
 
