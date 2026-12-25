@@ -21,6 +21,9 @@ import java.util.concurrent.Executors;
  */
 public class FakeEngine implements QuarkusTestResourceLifecycleManager {
 
+    /** Declared first: the constants below use it. */
+    private static final ObjectMapper JSON = new ObjectMapper();
+
     static final String COMPLETE = "{\"message\":{\"content\":\"Trois faits conservés.\"},\"done\":true,\"done_reason\":\"stop\"}";
     static final String LOADED = "{\"models\":[{\"name\":\"other\"},{\"name\":\"approved-model\"}]}";
     static final String CLOUD_DISABLED = "{\"cloud\":{\"disabled\":true,\"source\":\"env\"}}";
@@ -32,9 +35,9 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
     static final String EMBEDDED_MODEL = "modele-integre";
     /** Model of a generation route that the engine does not hold. */
     static final String MISSING_MODEL = "modele-absent";
+    /** Lines of a streamed answer: three fragments, then a normal stop. */
+    static final String STREAMED = String.join("\n", fragment("Trois "), fragment("faits "), fragment("conservés."), end("stop"));
     static final String OVERFLOW = "{\"error\":\"the input length exceeds the context length\"}";
-
-    private static final ObjectMapper JSON = new ObjectMapper();
 
     private HttpServer server;
 
@@ -52,6 +55,13 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         // Description of one model, apart from the others: a generation route names its own model.
         set("show." + EMBEDDED_MODEL, "{\"system\":\"Instruction synthétique intégrée.\"}");
         set("show.missing", MISSING_MODEL);
+        set("stream.answer", STREAMED);
+        // Pause before each line after the first, in milliseconds.
+        set("stream.delay", "0");
+        // Lines sent before the engine cuts the connection; 0 sends them all.
+        set("stream.break", "0");
+        // "1" keeps the engine silent after its first line, until a test sets "0".
+        set("stream.hold", "0");
         set("embed.calls", "0");
         set("embed.status", "200");
         set("embed.answer", "");
@@ -135,7 +145,11 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            answer(exchange, get("status"), get("answer"));
+            if (request.contains("\"stream\":true") && "200".equals(get("status"))) {
+                stream(exchange);
+            } else {
+                answer(exchange, get("status"), get("answer"));
+            }
         });
         server.createContext("/api/tags", exchange -> {
             increment("tags.calls");
@@ -167,6 +181,48 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
     }
 
     private record Reply(String status, String body) {
+    }
+
+    /** Line of a streamed answer that carries one fragment. */
+    static String fragment(String content) {
+        return "{\"message\":{\"role\":\"assistant\",\"content\":" + JSON.valueToTree(content) + "},\"done\":false}";
+    }
+
+    /** Last line of a streamed answer. */
+    static String end(String reason) {
+        return "{\"message\":{\"role\":\"assistant\",\"content\":\"\"},\"done\":true,\"done_reason\":\"" + reason + "\"}";
+    }
+
+    /** Sends the lines one by one. A cut announces more bytes than it sends, so that the caller sees a broken answer. */
+    private static void stream(HttpExchange exchange) throws IOException {
+        String[] lines = get("stream.answer").split("\n");
+        int cut = Integer.parseInt(get("stream.break"));
+        exchange.sendResponseHeaders(200, cut > 0 ? 1 << 20 : 0);
+        OutputStream out = exchange.getResponseBody();
+        for (int index = 0; index < lines.length; index++) {
+            if (cut > 0 && index == cut) {
+                exchange.close();
+                return;
+            }
+            if (index > 0) {
+                pauseBetweenLines();
+            }
+            out.write((lines[index] + "\n").getBytes(StandardCharsets.UTF_8));
+            out.flush();
+        }
+        out.close();
+    }
+
+    private static void pauseBetweenLines() {
+        try {
+            Thread.sleep(Long.parseLong(get("stream.delay")));
+            long patience = System.nanoTime() + 60_000_000_000L;
+            while ("1".equals(get("stream.hold")) && System.nanoTime() < patience) {
+                Thread.sleep(5);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** One unit vector per text, unless a text exceeds the context the test sets and truncation is not asked. */

@@ -16,6 +16,18 @@ final class Cancellation implements AutoCloseable {
         });
     }
 
+    /**
+     * Interrupts a thread that outlives the request thread when the client leaves, for as long as the request lasts.
+     * Interrupting it once it ended has no effect.
+     */
+    static void watch(RoutingContext routing, Thread worker) {
+        routing.addEndHandler(end -> {
+            if (end.failed()) {
+                worker.interrupt();
+            }
+        });
+    }
+
     private synchronized void interrupt() {
         if (open) {
             worker.interrupt();
