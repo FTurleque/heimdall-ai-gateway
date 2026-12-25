@@ -69,7 +69,8 @@ test('la référence garde des nombres et un motif d’arrêt, jamais la sortie'
     for await (const chunk of request) chunks.push(chunk);
     bodies.push(JSON.parse(Buffer.concat(chunks).toString('utf8')));
     const [status, answer] = answers.shift();
-    response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(answer));
+    // A connection kept open would fail in its own way once the server is closed.
+    response.writeHead(status, { 'content-type': 'application/json', connection: 'close' }).end(JSON.stringify(answer));
   });
   await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
   const engine = `http://127.0.0.1:${server.address().port}`;
@@ -84,8 +85,7 @@ test('la référence garde des nombres et un motif d’arrêt, jamais la sortie'
   } finally {
     await new Promise((resolve) => { server.close(resolve); });
   }
-  // Refused or reset: a closed server may drop the connection kept from the calls above.
-  assert.match((await engineReference(engine, { model: 'local:7b', text: 'Texte.', timeoutMs: 5_000 })).erreur, /^ECONN(REFUSED|RESET)$/);
+  assert.equal((await engineReference(engine, { model: 'local:7b', text: 'Texte.', timeoutMs: 5_000 })).erreur, 'ECONNREFUSED');
 });
 
 test('un essai impossible publie une raison fixe et un code, jamais le message', () => {

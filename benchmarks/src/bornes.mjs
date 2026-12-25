@@ -37,7 +37,7 @@ export const trialManifest = ({ modele }, { contexte, sortie }) => `${[
 /** Bounds in tokens that a manifest states for its generations, on one line. */
 export function declaredTokens(manifest) {
   const line = /^generation:.*$/m.exec(manifest)?.[0] ?? '';
-  const read = (field) => Number(new RegExp(`${field}: *(\\d+)`).exec(line)?.[1]);
+  const read = (field) => Number(new RegExp(String.raw`${field}: *(\d+)`).exec(line)?.[1]);
   const tokens = { contexte: read('num_ctx'), sortie: read('num_predict') };
   if (!(tokens.contexte > 0 && tokens.sortie > 0)) throw new Error('Manifeste sans contexte ou sans sortie maximale');
   return tokens;
