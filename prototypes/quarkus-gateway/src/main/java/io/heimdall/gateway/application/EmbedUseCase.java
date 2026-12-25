@@ -67,9 +67,9 @@ public final class EmbedUseCase {
         }
         Engine approved = engine.orElseThrow(() -> new GatewayFailure(Code.UNAVAILABLE));
         try (Admission admission = admitter.admit(client, OPERATION, receivedAtNanos)) {
-            EngineIdentity before = approved.port().identity(admitter.remaining(receivedAtNanos));
-            List<List<Double>> vectors = compute(approved.port(), texts, receivedAtNanos);
-            if (!before.equals(approved.port().identity(admitter.remaining(receivedAtNanos)))) {
+            EngineIdentity before = approved.port().identity(admission.remaining());
+            List<List<Double>> vectors = compute(approved.port(), texts, admission);
+            if (!before.equals(approved.port().identity(admission.remaining()))) {
                 // The model or the engine was replaced under the same name while the batch ran.
                 throw new GatewayFailure(Code.UNAVAILABLE);
             }
@@ -100,21 +100,21 @@ public final class EmbedUseCase {
     }
 
     /** One call for the batch. The engine does not say which text is too long: only then are the texts asked one by one. */
-    private List<List<Double>> compute(EmbeddingPort port, List<String> texts, long receivedAtNanos) throws InterruptedException {
+    private List<List<Double>> compute(EmbeddingPort port, List<String> texts, Admission admission) throws InterruptedException {
         try {
-            return port.embed(texts, admitter.remaining(receivedAtNanos));
+            return port.embed(texts, admission.remaining());
         } catch (GatewayFailure failure) {
             if (failure.code() != Code.CONTEXT_LIMIT) {
                 throw failure;
             }
-            throw new GatewayFailure(failure.code(), positionOfFirstOverflow(port, texts, receivedAtNanos));
+            throw new GatewayFailure(failure.code(), positionOfFirstOverflow(port, texts, admission));
         }
     }
 
-    private int positionOfFirstOverflow(EmbeddingPort port, List<String> texts, long receivedAtNanos) throws InterruptedException {
+    private int positionOfFirstOverflow(EmbeddingPort port, List<String> texts, Admission admission) throws InterruptedException {
         for (int index = 0; index < texts.size(); index++) {
             try {
-                port.embed(List.of(texts.get(index)), admitter.remaining(receivedAtNanos));
+                port.embed(List.of(texts.get(index)), admission.remaining());
             } catch (GatewayFailure failure) {
                 if (failure.code() == Code.CONTEXT_LIMIT) {
                     return index;

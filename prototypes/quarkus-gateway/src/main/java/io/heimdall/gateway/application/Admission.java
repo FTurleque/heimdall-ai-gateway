@@ -1,6 +1,7 @@
 package io.heimdall.gateway.application;
 
 import io.heimdall.gateway.domain.AdmissionGate;
+import io.heimdall.gateway.domain.GatewayFailure;
 import java.time.Duration;
 
 /**
@@ -14,14 +15,26 @@ final class Admission implements AutoCloseable {
     private final String client;
     private final String operation;
     private final Duration queued;
+    private final Deadline deadline;
     private final long startedAtNanos = System.nanoTime();
 
-    Admission(AdmissionGate.Permit permit, RequestMetrics metrics, String client, String operation, long waitingSinceNanos) {
+    Admission(AdmissionGate.Permit permit, RequestMetrics metrics, String client, String operation, long waitingSinceNanos,
+            Deadline deadline) {
         this.permit = permit;
         this.metrics = metrics;
         this.client = client;
         this.operation = operation;
+        this.deadline = deadline;
         this.queued = Duration.ofNanos(startedAtNanos - waitingSinceNanos);
+    }
+
+    /**
+     * Time left to the request.
+     *
+     * @throws GatewayFailure TIMEOUT once its total time is spent
+     */
+    Duration remaining() {
+        return deadline.remaining();
     }
 
     /** Time spent waiting for the slot. */

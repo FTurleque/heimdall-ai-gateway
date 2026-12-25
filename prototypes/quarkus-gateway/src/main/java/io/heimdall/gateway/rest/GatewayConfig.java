@@ -1,5 +1,6 @@
 package io.heimdall.gateway.rest;
 
+import io.heimdall.gateway.domain.GenerationRoute;
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.ConfigValue;
 import io.smallrye.config.WithDefault;
@@ -17,6 +18,8 @@ public interface GatewayConfig {
     Engine engine();
 
     Admission admission();
+
+    Generation generation();
 
     /** Vector model and engine versions. Without it, every vector request is refused. */
     Optional<Vectors> vectors();
@@ -91,6 +94,16 @@ public interface GatewayConfig {
         Duration bodyTimeout();
     }
 
+    /** Largest bounds a usage of the generation may declare, all applications together. */
+    interface Generation {
+
+        /** Longest {@link Usage#maxTotal()}: another application may wait that long behind one request. */
+        Duration maxTotalCeiling();
+
+        /** Largest {@link Usage#maxOutputLength()}. */
+        int maxOutputLengthCeiling();
+    }
+
     /** One calling application. */
     interface Application {
         String token();
@@ -129,5 +142,11 @@ public interface GatewayConfig {
 
         /** Output bound of a base model, {@link Engine#outputTokens()} when absent. */
         OptionalInt outputTokens();
+
+        /** Total time of a request, {@link Admission#maxTotal()} when absent. */
+        Optional<Duration> maxTotal();
+
+        /** Longest output in code points, {@link GenerationRoute#COMMON_OUTPUT_LENGTH} when absent. */
+        OptionalInt maxOutputLength();
     }
 }

@@ -12,7 +12,6 @@ import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.EmbeddingPort;
 import io.heimdall.gateway.domain.EngineIdentity;
 import io.heimdall.gateway.domain.GatewayFailure;
-import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.OutputSchema;
@@ -108,7 +107,7 @@ class AvailabilityTest {
     }
 
     private static final GenerationRoutes USAGES =
-            new GenerationRoutes(Map.of("argos", Map.of(), "minos", Map.of("fiche", GenerationRoute.base("local:7b", 8_192, 400))));
+            new GenerationRoutes(Map.of("argos", Map.of(), "minos", Map.of("fiche", TestRoutes.base("local:7b", 8_192, 400))));
 
     private final Engine engine = new Engine();
     private final AdmissionGate gate = new AdmissionGate(1);

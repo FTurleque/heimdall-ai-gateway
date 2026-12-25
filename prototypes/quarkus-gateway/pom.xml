@@ -233,6 +233,7 @@
                 <param>io.heimdall.gateway.rest.GenerationStreamTest</param>
                 <param>io.heimdall.gateway.rest.RequestIntakeTest</param>
                 <param>io.heimdall.gateway.ollama.StrippedLengthTest</param>
+                <param>io.heimdall.gateway.ollama.EngineBytesTest</param>
                 <param>io.heimdall.gateway.rest.GenerationSettingsTest</param>
                 <param>io.heimdall.gateway.rest.ContractBoundsTest</param>
                 <param>io.heimdall.gateway.rest.LifecycleTest</param>

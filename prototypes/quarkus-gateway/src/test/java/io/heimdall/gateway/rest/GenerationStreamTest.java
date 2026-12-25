@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.heimdall.gateway.TestRoutes;
 import io.heimdall.gateway.application.Admitter;
 import io.heimdall.gateway.application.GenerateUseCase;
 import io.heimdall.gateway.application.RequestMetrics;
@@ -170,7 +171,7 @@ class GenerationStreamTest {
     private GenerationStream stream(GenerationPort engine) {
         Admitter admitter = new Admitter(gate, new ClientQuota(System::nanoTime), metrics, Duration.ofMillis(50), Duration.ofSeconds(5));
         GenerateUseCase useCase = new GenerateUseCase(new ClientPolicy(List.of(new DeclaredToken("argos", "token-a", ARGOS, TokenRank.CURRENT))),
-                new GenerationRoutes(Map.of("argos", Map.of("fiche", GenerationRoute.base("local:7b", 8_192, 400)))), admitter,
+                new GenerationRoutes(Map.of("argos", Map.of("fiche", TestRoutes.base("local:7b", 8_192, 400)))), admitter,
                 engine);
         GenerationRequest input = new GenerationRequest("fiche", "Consigne synthétique.", "Texte synthétique.", null);
         RequestIntake.Accepted request = new RequestIntake.Accepted(id, new Recognised(ARGOS, TokenRank.CURRENT), System.nanoTime());

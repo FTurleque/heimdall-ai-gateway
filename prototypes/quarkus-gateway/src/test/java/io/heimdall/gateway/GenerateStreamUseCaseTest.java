@@ -82,8 +82,9 @@ class GenerateStreamUseCaseTest {
     }
 
     private static final String INSTRUCTION = "Consigne synthétique.";
-    private static final GenerationRoute FICHE = GenerationRoute.base("local:7b", 8_192, 400);
-    private static final GenerationRoute ETROIT = GenerationRoute.base("local:7b", 1_000, 100);
+    private static final GenerationRoute FICHE = TestRoutes.base("local:7b", 8_192, 400);
+    private static final GenerationRoute ETROIT = TestRoutes.base("local:7b", 1_000, 100);
+    private static final Duration LONG_TOTAL = Duration.ofSeconds(60);
     private static final Client ARGOS = TestClients.client("argos", new ClientLimits(4, 3), GenerateUseCase.OPERATION);
     private static final OutputSchema SCHEMA = OutputSchema.of(Map.of("type", "object"));
 
@@ -91,7 +92,8 @@ class GenerateStreamUseCaseTest {
     private final StreamingEngine engine = new StreamingEngine(gate);
     private final List<String> received = new ArrayList<>();
     private final ClientPolicy policy = TestClients.policy(Map.of("token-a", ARGOS));
-    private final GenerationRoutes routes = new GenerationRoutes(Map.of("argos", Map.of("fiche", FICHE, "etroit", ETROIT)));
+    private final GenerationRoutes routes = new GenerationRoutes(Map.of("argos", Map.of("fiche", FICHE, "etroit", ETROIT,
+            "longue", FICHE.withMaxTotal(LONG_TOTAL, LONG_TOTAL))));
     private final Admitter admitter = TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5));
     private final GenerateUseCase useCase = new GenerateUseCase(policy, routes, admitter, engine);
 
@@ -109,6 +111,13 @@ class GenerateStreamUseCaseTest {
         assertTrue(streamed.queued().toMillis() < 50);
         assertTrue(engine.remaining.compareTo(Duration.ofSeconds(5)) < 0);
         assertFalse(engine.remaining.isNegative());
+    }
+
+    @Test
+    void BRN_01_givesAStreamTheTimeOfItsUsage() throws InterruptedException {
+        useCase.stream(ARGOS, text("longue"), System.nanoTime(), received::add);
+        assertTrue(engine.remaining.compareTo(Duration.ofSeconds(5)) > 0, () -> "left " + engine.remaining);
+        assertTrue(engine.remaining.compareTo(LONG_TOTAL) < 0, () -> "left " + engine.remaining);
     }
 
     @Test
