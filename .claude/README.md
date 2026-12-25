@@ -79,13 +79,13 @@ Les deux gardes lisent la même liste de chemins protégés, dans [`_common.mjs`
 Les hooks échouent ouverts : une erreur interne laisse passer l'action. Ils jugent ce qui est énuméré, d'où les permissions en première ligne. Limites connues, qui passent sans décision :
 
 - substitutions de commande, variables, alias, fonctions, `xargs`, expansions `{a,b}` et blocs PowerShell `{ … }` ;
-- effet d'un `cd` placé dans la même commande sur les chemins relatifs qui suivent ;
-- lecture d'un secret par un programme hors liste (`grep`, `awk`, `source`, `Select-String`) et écriture par `rsync`, `tar`, `find -delete`, `find -exec rm {}` ou `git apply` ;
+- effet d'un `cd` placé dans la même commande sur les chemins relatifs qui suivent, sauf pour un manifeste de campagne ;
+- lecture d'un secret par un programme hors liste (`grep`, `awk`, `source`, `Select-String`) et écriture par `rsync`, `tar`, `sort -o`, `find -delete`, `find -exec rm {}` ou `git apply` ;
 - copie ou déplacement d'un dossier parent d'un chemin protégé ;
 - code reçu sur l'entrée standard (`node -`, `bash < fichier`), fichier de script exécuté, appels .NET de PowerShell et interpréteurs autres que Node et Python ;
 - branche de PR placée par `git fetch` puis `git checkout`, que couvre la règle écrite de [`gouvernance.md`](rules/gouvernance.md#code-reçu-dune-pr).
 
-**Accord sur une campagne FURY** : `"approved": true` dans `docs/project/sprints/campaigns/` vaut validation du push et de la fusion ([gouvernance](rules/gouvernance.md#livraison)). L'outil d'édition demande confirmation quand le contenu final porte cet accord ; le shell, pour toute écriture dans ce dossier, car le contenu final n'y est pas lu. Copier un manifeste de ce dépôt vers un de ses worktrees passe : l'accord a été confirmé à l'écriture. Une commande Git, une suppression et une lecture passent.
+**Accord sur une campagne FURY** : `"approved": true` dans `docs/project/sprints/campaigns/` vaut validation du push et de la fusion ([gouvernance](rules/gouvernance.md#livraison)). L'outil d'édition demande confirmation quand le contenu final porte cet accord ou ne peut pas être calculé ; le shell, pour une écriture dans ce dossier, car le contenu final n'y est pas lu. Copier un manifeste de ce dépôt vers un de ses worktrees passe, y compris après un `cd` littéral dans la même commande : l'accord se confirme à l'écriture de la source. `git checkout`, `git restore`, une suppression et une lecture passent. Une copie dont la source est une variable demande confirmation.
 
 **Décision du propriétaire sur un ADR** : accepter un ADR ou réécrire un ADR figé déclenche une demande de confirmation, que le propriétaire accorde ou refuse dans l'application. Lister l'identifiant dans `.claude/settings.local.json` (non versionné) supprime la demande pour cet ADR seulement ; la variable se lit au démarrage de la session.
 
@@ -129,9 +129,9 @@ flowchart TD
     O -->|Oui| C{"Accord dans le contenu final ?"}
     C -->|Oui| ASK["Confirmation"]
     C -->|Non| OK["Passe"]
-    O -->|Non, shell| G{"Suppression, lecture ou Git ?"}
+    O -->|Non, shell| G{"Suppression, lecture ou Git sauf git mv ?"}
     G -->|Oui| OK
-    G -->|Non| S{"Copie depuis campaigns/ ?"}
+    G -->|Non| S{"Copie ou déplacement depuis campaigns/ ?"}
     S -->|Oui| OK
     S -->|Non| ASK
 ```

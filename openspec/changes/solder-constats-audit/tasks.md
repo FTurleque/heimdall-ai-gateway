@@ -14,8 +14,8 @@
 
 ## 3. Clôture
 
-- [ ] 3.1 H-31 — Mettre à jour la ligne H-31 de `docs/etude/backlog.md` et `docs/project/STATUS.md` si un état y change. Preuve : pages mises à jour
-- [ ] 3.2 H-31 — Exécuter les tests des hooks et `scripts/foundation/verify`. Fin : sortie 0, décompte des tests non nul
+- [x] 3.1 H-31 — Mettre à jour la ligne H-31 de `docs/etude/backlog.md` et `docs/project/STATUS.md` si un état y change. Preuve : [backlog](../../../docs/etude/backlog.md#suivi-openspec), [état du projet](../../../docs/project/STATUS.md)
+- [x] 3.2 H-31 — Exécuter les tests des hooks et `scripts/foundation/verify`. Fin : sortie 0, décompte des tests non nul. Preuve : [`hooks.test.mjs`](../../../.claude/hooks/tests/hooks.test.mjs) 37 sur 37, [`verify.mjs`](../../../scripts/foundation/verify.mjs) 13 contrôles conformes, sous Windows le 25 décembre 2026
 
 ## Workflow follow-up
 

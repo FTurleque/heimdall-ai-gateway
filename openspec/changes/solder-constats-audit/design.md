@@ -17,12 +17,12 @@ Constats et sources : `proposal.md`. Les deux gardes lisent la même liste de ch
 | Action sur `docs/project/sprints/campaigns/*.json` | Décision |
 | --- | --- |
 | Outil d'édition, contenu final avec `approved` à `true` | confirmation |
-| Outil d'édition, contenu final illisible ou incalculable dont le texte ajouté contient cet accord | confirmation |
+| Outil d'édition, contenu final incalculable, ou illisible et contenant cet accord | confirmation |
 | Outil d'édition, contenu final avec `approved` à `false` ou absent | passe |
 | Redirection, `tee`, `sed -i`, `Set-Content` et autres écritures par le shell | confirmation : le contenu final n'est pas lu |
-| Copie ou déplacement depuis une source hors d'un dossier `campaigns/` | confirmation |
-| Copie dont toutes les sources sont dans un dossier `campaigns/` du dépôt ou d'un de ses worktrees | passe : l'accord a été confirmé à la source |
-| `git checkout`, `git restore`, `git rm`, suppression, lecture | passe |
+| Copie ou déplacement, `git mv` compris, depuis une source hors d'un dossier `campaigns/` | confirmation |
+| Copie ou déplacement dont toutes les sources sont dans un dossier `campaigns/` du dépôt ou d'un de ses worktrees, y compris après un `cd` littéral dans la même commande | passe : l'accord se confirme à l'écriture de la source |
+| `git checkout`, `git restore`, `git rm`, suppression, lecture, création du dossier | passe |
 
 ## Vues du changement
 
@@ -75,9 +75,9 @@ flowchart TD
     O -->|Oui| C{"Accord dans le contenu final ?"}
     C -->|Oui| ASK["Confirmation"]
     C -->|Non| OK["Passe"]
-    O -->|Non, shell| G{"Suppression, lecture ou Git ?"}
+    O -->|Non, shell| G{"Suppression, lecture ou Git sauf git mv ?"}
     G -->|Oui| OK
-    G -->|Non| S{"Copie depuis campaigns/ ?"}
+    G -->|Non| S{"Copie ou déplacement depuis campaigns/ ?"}
     S -->|Oui| OK
     S -->|Non| ASK
 ```

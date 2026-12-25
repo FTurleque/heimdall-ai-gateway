@@ -101,7 +101,9 @@ export function evaluateEdit(event, { environment = process.env, root = projectR
   if (isAssistantConfiguration(relative)) {
     return { decision: 'ask', reason: `${relative} porte les garde-fous des assistants : confirmer la modification, puis relancer \`node --test ".claude/hooks/tests/*.test.mjs"\`.` };
   }
-  if (isCampaignPath(relative) && grantsApproval(contentAfter(input, before) ?? text)) {
+  // A final content that cannot be computed may carry the approval.
+  const after = isCampaignPath(relative) ? contentAfter(input, before) : '';
+  if (after === null || (after && grantsApproval(after))) {
     return { decision: 'ask', reason: `${relative} porte l'accord du propriétaire sur une campagne FURY (« approved » à true), qui vaut validation du push et de la fusion. Confirmer que cet accord a été donné.` };
   }
   return null;

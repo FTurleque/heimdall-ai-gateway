@@ -324,6 +324,8 @@ test('Edit: writing the approval of a campaign asks the owner, a draft passes', 
     assert.equal(judge({ old_string: '"x"', new_string: '"y"' }), null);
     assert.equal(verdict(judge({ old_string: 'absent', new_string: '"approved": true' })), 'ask');
     assert.equal(verdict(judge({ content: '{"approved": true,' })), 'ask');
+    fs.writeFileSync(file, '{"approved": false,\r\n  "delivery": "merge"}');
+    assert.equal(verdict(judge({ old_string: 'false,\n  "delivery"', new_string: 'true,\n  "delivery"' })), 'ask');
   }
   assert.equal(edit('docs/project/sprints/x.json', { content: '{"approved": true}' }), null);
 });
@@ -333,12 +335,16 @@ test('Shell: writing a campaign manifest is confirmed, copying a confirmed one p
   const worktree = '.claude/worktrees/fury-x-s1';
   expectAll('ask', bash, [`echo {} > ${manifest}`, `sed -i s/false/true/ ${manifest}`, `echo {} | tee ${manifest}`, `cp x.json ${manifest}`,
     `cp x.json ${CAMPAIGNS}/`, `cp -t ${CAMPAIGNS} x.json`, `mv x.json ${worktree}/${manifest}`, `cp ${manifest} x.json ${worktree}/${CAMPAIGNS}/`,
-    `cp ../ailleurs/${manifest} ${manifest}`, `git show HEAD:${manifest} > ${manifest}`, `cat ${manifest} > ${worktree}/${manifest}`,
+    `cp "${path.join(os.tmpdir(), manifest)}" ${manifest}`, `git mv x.json ${manifest}`, `git -C docs/project/sprints mv x.json campaigns/`,
+    `cd docs/project && echo {} > sprints/campaigns/x.json`, `(cd ${worktree} && cp x.json ${CAMPAIGNS}/)`, `git show HEAD:${manifest} > ${manifest}`, `cat ${manifest} > ${worktree}/${manifest}`,
     `curl -o ${manifest} http://127.0.0.1:8080/x`]);
   expectAll('ask', powershell, [`Set-Content ${manifest} '{}'`, `'{}' | Out-File ${manifest}`, `Copy-Item x.json -Destination ${manifest}`, `Move-Item x.json ${manifest}`]);
   expectAll(null, bash, [`cp ${manifest} ${worktree}/${manifest}`, `cp ${worktree}/${manifest} ${CAMPAIGNS}/`, `cp "${path.join(ROOT, manifest)}" ${worktree}/${manifest}`,
-    `cat ${manifest}`, `cp ${manifest} copie.json`, `rm ${manifest}`, `git restore ${manifest}`, `git checkout main -- ${manifest}`, 'echo a > docs/project/sprints/README.md']);
-  expectAll(null, powershell, [`Copy-Item ${manifest} ${worktree}\\docs\\project\\sprints\\campaigns\\x.json`, `Get-Content ${manifest}`, `Remove-Item ${manifest}`]);
+    `(cd ${worktree} && mkdir -p ${CAMPAIGNS} && cp ../fury-x/${manifest} ${CAMPAIGNS}/)`, `cd ${worktree} && cd docs && cp ../../fury-x/${manifest} project/sprints/campaigns/`,
+    `cp "${ROOT.replace(/^([A-Za-z]):/, (_, drive) => `/${drive.toLowerCase()}`).replace(/\\/g, '/')}/${manifest}" ${worktree}/${manifest}`,
+    `cat ${manifest}`, `cp ${manifest} copie.json`, `rm ${manifest}`, `git rm ${manifest}`, `git mv ${manifest} ${CAMPAIGNS}/y.json`, `git restore ${manifest}`, `git checkout main -- ${manifest}`, 'echo a > docs/project/sprints/README.md']);
+  expectAll(null, powershell, [`Copy-Item ${manifest} ${worktree}\\docs\\project\\sprints\\campaigns\\x.json`, `Get-Content ${manifest}`, `Remove-Item ${manifest}`,
+    `New-Item -ItemType Directory -Force ${worktree}\\docs\\project\\sprints\\campaigns`, `Set-Location ${worktree}; Copy-Item ../fury-x/${manifest} ${CAMPAIGNS}`]);
 });
 
 test('PostToolUse: reminders for ADR, architecture files, gates, remote hosts and secrets', () => {

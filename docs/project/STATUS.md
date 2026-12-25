@@ -29,6 +29,7 @@ M0, les contrôles CI ([PR 1](https://github.com/FTurleque/heimdall-ai-gateway/p
 | Audit — H-28 | Terminé et archivé le 23 décembre 2026 : destinataire et suite d'un échec planifié écrits | [Conduite à tenir](../developer/controles.md#échec-dun-contrôle-planifié), [tâches de suivre-controles-planifies](../../openspec/changes/archive/2026-12-23-suivre-controles-planifies/tasks.md) |
 | Audit — H-29 | Terminé et archivé le 23 décembre 2026 ; recette Compose rejouée le 23 décembre 2026 sur les images de `main`, mêmes statuts que H-23 ; image construite et attendue saine par le job « Prototype » à chaque PR | [Rapport](../benchmarks/h29/rapport.md), [tâches de requalifier-compose](../../openspec/changes/archive/2026-12-23-requalifier-compose/tasks.md) |
 | Audit — H-30 | Terminé et archivé le 24 décembre 2026 : cinq passages remis en accord avec leurs sources | [Tâches de corriger-etats-publies](../../openspec/changes/archive/2026-12-24-corriger-etats-publies/tasks.md) |
+| Audit — H-31 | Terminé et archivé le 25 décembre 2026 : accord d'une campagne FURY confirmé par les hooks, version de Maven lue à sa source, suivis de sprint reliés à leur pull request | [Garde-fous](../../.claude/README.md#garde-fous), [sprints](sprints/README.md), [tâches de solder-constats-audit](../../openspec/changes/archive/2026-12-25-solder-constats-audit/tasks.md) |
 
 ## Contrôles exécutés
 
