@@ -1,6 +1,7 @@
 package io.heimdall.gateway.domain;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -13,8 +14,11 @@ import java.util.List;
  */
 public record GenerationRoute(String model, PromptStrategy strategy, int contextTokens, int outputTokens) {
 
-    /** Margin for the chat template around the messages. */
+    /** Margin for the chat template around an instruction and one turn. */
     static final int TEMPLATE_TOKENS = 64;
+
+    /** Margin for the chat template around each further turn of a conversation. */
+    static final int TURN_TOKENS = TEMPLATE_TOKENS / 2;
 
     public GenerationRoute {
         if (model == null || model.isBlank() || strategy == null || outputTokens <= 0 || outputTokens >= contextTokens) {
@@ -35,15 +39,16 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
     /**
      * Refuses, before any admission, a request the route cannot serve.
      *
-     * @throws GatewayFailure INVALID_INPUT for a blank text or instruction, for an instruction and a text above
-     *         {@link InputText#MAX_LENGTH} code points together, and for an instruction that contradicts the strategy;
-     *         CONTEXT_LIMIT when they may exceed the context
+     * @throws GatewayFailure INVALID_INPUT for a blank text or instruction, for a text next to a conversation or neither
+     *         of them, for a conversation that is empty, that the user does not end or that holds a blank message or a
+     *         role other than the user and the assistant, for an instruction and turns above {@link InputText#MAX_LENGTH}
+     *         code points together, and for an instruction that contradicts the strategy; CONTEXT_LIMIT when they may
+     *         exceed the context
      */
     public void accept(GenerationRequest request) {
         String instruction = request.instruction();
-        String text = request.text();
-        if (!InputText.accepts(text) || instruction != null && !InputText.accepts(instruction)
-                || codePoints(text) + codePoints(instruction) > InputText.MAX_LENGTH) {
+        if (!wellFormed(request) || instruction != null && !InputText.accepts(instruction)
+                || codePoints(instruction) + codePoints(request.turns()) > InputText.MAX_LENGTH) {
             throw new GatewayFailure(GatewayFailure.Code.INVALID_INPUT);
         }
         if ((instruction != null) != (strategy == PromptStrategy.INJECTED)) {
@@ -60,18 +65,27 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
      * @throws GatewayFailure CONTEXT_LIMIT
      */
     public void requireRoom(GenerationRequest request, int runtimeInstructionBytes) {
-        long upperBound = (long) utf8Length(request.instruction()) + utf8Length(request.text()) + runtimeInstructionBytes
-                + TEMPLATE_TOKENS + outputTokens;
+        List<ChatMessage> turns = request.turns();
+        long upperBound = (long) utf8Length(request.instruction()) + utf8Length(turns) + runtimeInstructionBytes
+                + TEMPLATE_TOKENS + (long) TURN_TOKENS * (turns.size() - 1) + outputTokens;
         if (upperBound > contextTokens) {
             throw new GatewayFailure(GatewayFailure.Code.CONTEXT_LIMIT);
         }
     }
 
-    /** Messages of one request: the instruction of the application travels only when the runtime carries none. */
+    /**
+     * Messages of one request, turns in their order. The instruction of the application is the only system message, and
+     * travels only when the runtime carries none.
+     */
     public List<ChatMessage> messages(GenerationRequest request) {
-        ChatMessage text = new ChatMessage(ChatMessage.USER, request.text());
-        return strategy == PromptStrategy.EMBEDDED ? List.of(text)
-                : List.of(new ChatMessage(ChatMessage.SYSTEM, request.instruction()), text);
+        List<ChatMessage> turns = request.turns();
+        if (strategy == PromptStrategy.EMBEDDED) {
+            return turns;
+        }
+        List<ChatMessage> messages = new ArrayList<>(turns.size() + 1);
+        messages.add(new ChatMessage(ChatMessage.SYSTEM, request.instruction()));
+        messages.addAll(turns);
+        return List.copyOf(messages);
     }
 
     /** A profile with its own instruction runs with the generation parameters it was qualified with. */
@@ -84,8 +98,31 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
         return carriesInstruction == (strategy == PromptStrategy.EMBEDDED);
     }
 
+    /** One text, or a conversation of the user and the assistant that the user ends: never both, and no blank content. */
+    private static boolean wellFormed(GenerationRequest request) {
+        List<ChatMessage> messages = request.messages();
+        if (messages == null) {
+            return InputText.accepts(request.text());
+        }
+        return request.text() == null && !messages.isEmpty() && messages.stream().allMatch(GenerationRoute::isTurn)
+                && ChatMessage.USER.equals(messages.getLast().role());
+    }
+
+    private static boolean isTurn(ChatMessage message) {
+        return (ChatMessage.USER.equals(message.role()) || ChatMessage.ASSISTANT.equals(message.role()))
+                && InputText.accepts(message.content());
+    }
+
+    private static int codePoints(List<ChatMessage> turns) {
+        return turns.stream().mapToInt(turn -> codePoints(turn.content())).sum();
+    }
+
     private static int codePoints(String value) {
         return value == null ? 0 : value.codePointCount(0, value.length());
+    }
+
+    private static long utf8Length(List<ChatMessage> turns) {
+        return turns.stream().mapToLong(turn -> utf8Length(turn.content())).sum();
     }
 
     private static int utf8Length(String value) {

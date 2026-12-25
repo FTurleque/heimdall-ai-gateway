@@ -50,9 +50,48 @@ final class EngineHttp {
 
     /** Status and body of a call, whatever the status. */
     Reply postForReply(String path, Map<String, Object> body, Duration remaining, int maxBytes) throws InterruptedException {
+        return exchange(postRequest(path, body), remaining, maxBytes);
+    }
+
+    /**
+     * Opens a call whose answer comes line by line, and returns once the engine sent its status. The caller reads the
+     * lines within its own deadline and closes them.
+     *
+     * @param maxBytes bound of the whole answer
+     * @throws GatewayFailure UNAVAILABLE for any status but 200 or an engine out of reach, TIMEOUT when no status comes
+     *         in time
+     */
+    EngineLines postForLines(String path, Map<String, Object> body, Duration remaining, int maxBytes) throws InterruptedException {
+        HttpRequest request = postRequest(path, body);
+        // A call sent then aborted can still reach the engine: a caller who already left sends nothing.
+        if (Thread.interrupted()) {
+            throw new InterruptedException();
+        }
+        EngineLines lines = new EngineLines(maxBytes);
+        CompletableFuture<HttpResponse<Void>> exchange = client.sendAsync(request, info -> lines);
+        boolean open = false;
         try {
-            return exchange(HttpRequest.newBuilder(engine.resolve(path)).header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body))).build(), remaining, maxBytes);
+            if (exchange.get(remaining.toNanos(), TimeUnit.NANOSECONDS).statusCode() != 200) {
+                throw new GatewayFailure(Code.UNAVAILABLE);
+            }
+            open = true;
+            return lines;
+        } catch (ExecutionException e) {
+            throw new GatewayFailure(Code.UNAVAILABLE);
+        } catch (TimeoutException e) {
+            throw new GatewayFailure(Code.TIMEOUT);
+        } finally {
+            if (!open) {
+                lines.close();
+                exchange.cancel(true);
+            }
+        }
+    }
+
+    private HttpRequest postRequest(String path, Map<String, Object> body) {
+        try {
+            return HttpRequest.newBuilder(engine.resolve(path)).header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body))).build();
         } catch (JsonProcessingException e) {
             throw new GatewayFailure(Code.BAD_RESPONSE);
         }

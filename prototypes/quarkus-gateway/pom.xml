@@ -226,6 +226,8 @@
                 <param>io.heimdall.gateway.EmbeddingEnginePolicyTest</param>
                 <param>io.heimdall.gateway.GenerationRouteTest</param>
                 <param>io.heimdall.gateway.GenerateUseCaseTest</param>
+                <param>io.heimdall.gateway.GenerateStreamUseCaseTest</param>
+                <param>io.heimdall.gateway.ConversationTest</param>
                 <param>io.heimdall.gateway.rest.GenerationSettingsTest</param>
                 <param>io.heimdall.gateway.rest.ContractBoundsTest</param>
                 <param>io.heimdall.gateway.rest.LifecycleTest</param>
