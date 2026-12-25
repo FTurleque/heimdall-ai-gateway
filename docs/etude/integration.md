@@ -76,7 +76,7 @@ La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. L
 | 400 `INVALID_INPUT` | Demande mal formée, hors borne, ou consigne contraire à l'usage : corriger la demande, ne pas la renvoyer telle quelle |
 | 403 `FORBIDDEN` | L'application n'a pas le droit `generation` ou n'a pas cet usage ; la réponse ne dit pas si l'usage existe pour une autre |
 | 422 `CONTEXT_LIMIT` | Consigne, texte ou conversation, et sortie maximale dépassent le contexte de l'usage ; aucun tour n'est retiré |
-| 429 `BUSY` ou `QUOTA_EXHAUSTED` | File de l'application pleine, attente dépassée ou quota horaire épuisé : traiter comme une absence |
+| 429 `BUSY` ou `QUOTA_EXHAUSTED` | File de l'application pleine, attente dépassée ou quota horaire épuisé : traiter comme une absence ; pour le quota, [attendre `Retry-After`](#refus-passagers-et-état-des-opérations) |
 | 502 `BAD_RESPONSE` | Sortie coupée, vide, de plus de 4 000 points de code ou non conforme au schéma ; aucune sortie partielle n'est rendue |
 | 503 `UNAVAILABLE`, 504 `TIMEOUT` | Moteur ou modèle absent, échéance atteinte ; la passerelle ne répète pas l'appel |
 
@@ -153,11 +153,25 @@ Ce que l'adaptateur de H-08 doit faire, d'après le code d'ARGOS à la révision
 | Réponse | Lire `output` et le resérialiser pour `ValidationSortie` |
 | Consignes d'ARGOS | Remplacées par l'instruction du serveur, trois phrases au plus : les deux phrases et 600 caractères de `resume-alerte` ne sont pas garantis |
 | Délais | Attendre plus que les 30 s de HEIMDALL |
-| Refus | 429 : absence sans consommer le quota d'ARGOS. `BUSY` signale une saturation passagère ; `QUOTA_EXHAUSTED` dure en général jusqu'à la fin de l'heure ouverte par la première demande admise, que la réponse n'indique pas : espacer les demandes suivantes. Un redémarrage de la passerelle ou une demande rendue par une file pleine peut libérer le quota plus tôt. Rembourser le quota pour les seuls refus antérieurs à l'inférence (400, 401, 403, 413, 415, 422, 429). Aucune répétition automatique |
+| Refus | 429 : absence sans consommer le quota d'ARGOS. `BUSY` signale une saturation passagère ; `QUOTA_EXHAUSTED` dure en général jusqu'à la fin de l'heure ouverte par la première demande admise, que donne [`Retry-After`](#refus-passagers-et-état-des-opérations) : ne rien envoyer avant. Un redémarrage de la passerelle ou une demande rendue par une file pleine peut libérer le quota plus tôt. Rembourser le quota pour les seuls refus antérieurs à l'inférence (400, 401, 403, 413, 415, 422, 429). Aucune répétition automatique |
 | Activation | Désactivé par défaut ; retour par configuration (T10) |
 | Moteur | Le conteneur Ollama d'ARGOS démarre avec `OLLAMA_NO_CLOUD=1` et, en réseau Docker, son nom figure dans `heimdall.engine.allowed-hosts` |
 
 Adresse d'écoute, qualifiée en H-10 ([synthèse](../benchmarks/m1/qualification.md#adresse-découte-face-à-un-argos-en-conteneur)) : sous Docker Desktop, un conteneur atteint par `host.docker.internal` une passerelle native qui écoute sur `127.0.0.1` de l'hôte, qui répond 400 à un nom hors de ses [hôtes acceptés](../benchmarks/h24/rapport.md#hôtes-acceptés) ; une passerelle en conteneur est atteinte par le réseau `clients`. L'adaptateur d'ARGOS accepte `http` vers la boucle locale et vers les hôtes déclarés dans `ARGOS_IA_HEIMDALL_HOTES_HTTP` ; un ARGOS en conteneur face à la passerelle n'est pas essayé.
+
+## Refus passagers et état des opérations
+
+Valable pour les trois opérations.
+
+| Signal | Usage par l'application |
+| --- | --- |
+| 429 `QUOTA_EXHAUSTED` avec `Retry-After` | Nombre de secondes avant la fin de l'heure de cette application, de 1 à 3 600. Suspendre ses envois jusque-là et traiter l'intervalle comme une absence. Ce délai ne promet pas une place dans la file |
+| 429 `BUSY`, sans `Retry-After` | Saturation dont la durée n'est pas connue. Traiter comme une absence ; aucune répétition immédiate |
+| `GET /health/ready`, sans jeton | Le corps donne `ready` ou `unavailable` pour `summary`, `vectors` et `generation`. Lire l'état de l'opération utilisée, pas le statut HTTP, qui ne porte que sur le résumé |
+
+`ready` décrit le service, pas les droits d'une application : une opération prête peut lui répondre 403. Pour `vectors` et `generation`, le modèle peut rester à charger, et la première demande dépasser l'échéance ([R-15](../architecture/risks/register.md#r-15), [R-16](../architecture/risks/register.md#r-16)). Un état lu ne remplace pas le traitement d'un 503.
+
+Aucune application n'emploie encore ces deux signaux : H-13 et H-14 les reprendront dans leurs adaptateurs.
 
 ## Vecteurs — invariant de lecture et d'écriture
 
