@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.13.0  
+> **Version** : 1.13.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -65,7 +65,7 @@ C4Component
         Component(vectorResource, "VectorResource", "Jakarta REST", "Lit le lot et publie la signature")
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client par son jeton, courant ou suivant, et son droit")
-        Component(gatewayFactory, "GatewayFactory", "Quarkus CDI", "Lit les jetons de chaque application et refuse au démarrage un jeton répété ou vide")
+        Component(gatewayFactory, "GatewayFactory", "Quarkus CDI", "Lit les jetons de chaque application et refuse au démarrage un jeton répété, vide ou irrésolu")
     }
 
     Rel(argos, bodyDeadline, "Envoie une demande", "HTTP/JSON")
@@ -280,7 +280,7 @@ La génération partage la réception, l'identité, l'admission et le transport 
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java` |
 | ManifestReader | ModelProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété ou vide arrête le démarrage en nommant ses clés. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale qui atteint le délai d'inactivité, et lance `ModelKeeper`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale qui atteint le délai d'inactivité, et lance `ModelKeeper`.
 
 Aucun compteur par client, opération et issue n'est publié ; le journal par demande, qui porte l'alias, le rang du jeton et l'issue, en tient lieu.
 

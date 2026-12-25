@@ -105,6 +105,21 @@ class ClientSettingsTest {
         assertTrue(message.contains("heimdall.clients.argos.next-token"), message);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"${VARIABLE_ABSENTE}", "fictif-${VARIABLE_ABSENTE}"})
+    void JET_03_S4_refusesANextTokenThatDoesNotResolveAndNamesItsKey(String unresolved) {
+        String message = refusal(Map.of("heimdall.clients.argos.next-token", unresolved));
+        assertTrue(message.contains("heimdall.clients.argos.next-token"), message);
+        assertFalse(message.contains("fictif"), message);
+    }
+
+    @Test
+    void JET_03_S4_acceptsANextTokenThatResolves() throws IOException {
+        GatewayConfig config = config(Map.of("heimdall.clients.argos.next-token", "${VARIABLE_FICTIVE}"),
+                Map.of("VARIABLE_FICTIVE", "fictif-argos-suivant"));
+        assertEquals(TokenRank.NEXT, new GatewayFactory().clientPolicy(config).authorize("fictif-argos-suivant", "summary").rank());
+    }
+
     @Test
     void JET_03_S3_acceptsDistinctTokensForThreeApplications() {
         assertDoesNotThrow(() -> policy(Map.of("heimdall.clients.argos.next-token", "fictif-argos-suivant",

@@ -38,7 +38,7 @@ Le service SHALL répondre 401 `UNAUTHENTICATED`, sans inférence, à un jeton q
 - **THEN** la demande est servie
 
 ### Requirement: JET-03 — Un jeton, une seule application
-Le service SHALL refuser de démarrer quand un même jeton est déclaré pour deux applications, ou deux fois pour la même, quel que soit son rang, et SHALL refuser un jeton suivant vide.
+Le service SHALL refuser de démarrer quand un même jeton est déclaré pour deux applications, ou deux fois pour la même, quel que soit son rang, et SHALL refuser un jeton suivant vide ou dont la valeur ne se résout pas.
 
 #### Scenario: JET-03-S1 — jeton suivant partagé
 - **GIVEN** le jeton suivant d'une application égal au jeton d'une autre
@@ -53,6 +53,11 @@ Le service SHALL refuser de démarrer quand un même jeton est déclaré pour de
 - **GIVEN** trois applications dont tous les jetons, suivants compris, sont distincts
 - **WHEN** le service démarre
 - **THEN** le démarrage réussit
+
+#### Scenario: JET-03-S4 — jeton suivant irrésolu
+- **GIVEN** un jeton suivant qui renvoie à une variable absente
+- **WHEN** le service démarre
+- **THEN** le démarrage échoue en nommant la clé, sans écrire sa valeur
 
 ### Requirement: JET-04 — Rang du jeton tracé sans le jeton
 Le service SHALL écrire dans la ligne de journal d'une demande le rang du jeton reconnu, courant ou suivant, et SHALL NOT y écrire un jeton ni un fragment de jeton.

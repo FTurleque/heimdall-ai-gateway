@@ -97,7 +97,8 @@ public interface GatewayConfig {
 
         /**
          * Second valid token, for the time of a replacement (JET-01), whose value is {@code null} when the key is absent.
-         * An {@link Optional} would read a key without a value as an absent one, and that key must stop the start-up (JET-03).
+         * Two faulty keys must stop the start-up (JET-03): one without a value, which an {@link Optional} would read as absent,
+         * and one whose expression does not resolve, whose value is {@code null} as well but not its raw value.
          */
         ConfigValue nextToken();
 

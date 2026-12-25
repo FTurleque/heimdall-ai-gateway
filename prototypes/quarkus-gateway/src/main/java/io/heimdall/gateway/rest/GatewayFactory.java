@@ -22,6 +22,7 @@ import io.heimdall.gateway.domain.VectorPolicy;
 import io.heimdall.gateway.ollama.OllamaAdapter;
 import io.heimdall.gateway.ollama.OllamaEmbeddings;
 import io.heimdall.gateway.watchtower.ManifestReader;
+import io.smallrye.config.ConfigValue;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 import java.nio.file.Path;
@@ -74,7 +75,7 @@ public class GatewayFactory {
         return new ModelKeeper(inference, gate, config.engine().refreshPeriod(), config.engine().loadTimeout());
     }
 
-    /** Refuses at start-up meaningless limits, common ones included, a blank token and one declared twice (JET-03). */
+    /** Refuses at start-up meaningless limits, common ones included, and a token blank, unresolved or declared twice (JET-03). */
     @Produces
     @Singleton
     ClientPolicy clientPolicy(GatewayConfig config) {
@@ -87,9 +88,12 @@ public class GatewayFactory {
             Client client = new Client(alias, application.operations(), own);
             String prefix = "heimdall.clients." + alias;
             tokens.add(new DeclaredToken(prefix + ".token", application.token(), client, TokenRank.CURRENT));
-            String next = application.nextToken().getValue();
-            if (next != null) {
-                tokens.add(new DeclaredToken(prefix + ".next-token", next, client, TokenRank.NEXT));
+            ConfigValue next = application.nextToken();
+            if (next.getValue() != null) {
+                tokens.add(new DeclaredToken(prefix + ".next-token", next.getValue(), client, TokenRank.NEXT));
+            } else if (next.getRawValue() != null) {
+                // Starting without it would refuse the new token once the application switches.
+                throw new IllegalStateException(prefix + ".next-token names a property that does not exist");
             }
         });
         try {
