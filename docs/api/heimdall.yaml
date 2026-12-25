@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HEIMDALL — pilote local proposé
-  version: 0.7.0
+  version: 0.8.0
 servers:
   - url: http://127.0.0.1:8085
 paths:
@@ -296,8 +296,8 @@ paths:
             ouvert : le statut 200 dit qu'un premier fragment est parti, pas que la sortie est entière. Le flux porte
             des événements fragment, puis un seul événement final, done ou error ; un flux qui se ferme sans événement
             final est une sortie incomplète (DLG-04). L'événement error porte BAD_RESPONSE pour une sortie coupée à la
-            borne de jetons, blanche, illisible ou de plus de 4 000 points de code, UNAVAILABLE pour une panne du
-            moteur, TIMEOUT à l'échéance de la demande ; les fragments déjà reçus ne forment alors pas une sortie. La
+            borne de jetons, blanche, illisible ou plus longue que la longueur réglée pour l'usage, UNAVAILABLE pour
+            une panne du moteur, TIMEOUT à l'échéance de l'usage ; les fragments déjà reçus ne forment alors pas une sortie. La
             place d'admission est tenue jusqu'à la fin du flux, et rendue dès que le client part (DLG-07).
           content:
             application/json:
@@ -391,8 +391,10 @@ paths:
                 $ref: '#/components/schemas/Failure'
         '502':
           description: >-
-            BAD_RESPONSE : sortie interrompue à la borne de jetons de l'usage, blanche, illisible, de plus de 4 000
-            points de code ou non conforme au schéma. Aucune sortie rendue, aucune nouvelle tentative (GNR-02, GNR-07).
+            BAD_RESPONSE : sortie interrompue à la borne de jetons de l'usage, blanche, illisible, plus
+            longue que la longueur réglée pour l'usage ou non conforme au schéma. L'exploitant règle cette longueur par
+            usage, 4 000 points de code à défaut (BRN-02). Aucune sortie rendue, aucune nouvelle tentative (GNR-02,
+            GNR-07).
           content:
             application/json:
               schema:
@@ -406,7 +408,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Failure'
         '504':
-          description: 'TIMEOUT : échéance dépassée, après un seul appel au moteur (GNR-09).'
+          description: >-
+            TIMEOUT : échéance de l'usage dépassée, après un seul appel au moteur (GNR-09). L'exploitant la règle par
+            usage, 30 s à défaut, attente comprise (BRN-01) : le client attend plus longtemps qu'elle.
           content:
             application/json:
               schema:
@@ -695,9 +699,11 @@ components:
           type: string
           format: uuid
         text:
+          description: >-
+            Sortie en texte. Sa longueur maximale, en points de code, est celle que l'exploitant règle pour l'usage :
+            4 000 à défaut, jamais au-delà du plafond du serveur (BRN-02, BRN-03).
           type: string
           minLength: 1
-          maxLength: 4000
           pattern: '\S'
         output:
           type: object
