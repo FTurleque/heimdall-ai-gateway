@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.13.0  
+> **Version** : 1.13.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -38,7 +38,7 @@ stateDiagram-v2
 | **Signal précoce** | Chaque application a son propre moteur, seule ARGOS utilise le sien, et quatre de ses sept tâches ne sont pas des résumés |
 | **Mitigation** | Accepté par choix du propriétaire ; il prévoit une deuxième application, MINOS ou JARVIS, pour les vecteurs : le critère de remise en cause d'[ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) à H-10 n'est pas atteint |
 | **Propriétaire** | Propriétaire |
-| **Échéance** | Acceptation de l'ADR qui ouvre H-11 et nomme le besoin démontré |
+| **Échéance** | Relevé de charge de MINOS ou de JARVIS, H-13 ou H-14 ; fixée par le propriétaire le 25 décembre 2026, après l'acceptation d'[ARCH-008](../adr/ARCH-008-isolation-des-applications.md) |
 
 ## R-02
 

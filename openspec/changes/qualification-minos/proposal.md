@@ -11,6 +11,7 @@ MINOS possède déjà un index pgvector. Le brancher sur un moteur partagé sans
 - Ajouter à MINOS un fournisseur de vecteurs facultatif, désactivé par défaut.
 - Qualifier ce fournisseur sur une copie de l'index, jamais sur l'original.
 - Prouver le retour à l'index et au fournisseur initiaux.
+- Relever la charge de MINOS à travers HEIMDALL, qu'ARCH-008 (accepté) attend pour réviser la file de 4 demandes et le quota de 600 par heure.
 
 ## Capabilities
 
@@ -38,4 +39,4 @@ Aucune : l'opération de `local-embeddings` (VEC-01 à VEC-09) sert telle quelle
 - **ADR** : DATA-001 (proposé), à trancher avant la bascule ; un nouvel ADR, accepté par le propriétaire, doit ouvrir ce travail
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-13. Dépend de H-11 (`isolation-clients`) et H-12 (`contrat-vectoriel`)
-- **Documentation durable** : `docs/etude/integration.md`
+- **Documentation durable** : `docs/etude/integration.md`, `docs/benchmarks/m2/releve-partage.md` pour la charge

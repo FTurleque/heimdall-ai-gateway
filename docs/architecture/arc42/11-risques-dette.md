@@ -1,6 +1,6 @@
 # 11. Risques et dette technique
 
-> **Version** : 1.10.0  
+> **Version** : 1.10.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Prioriser les risques d'architecture et la dette technique assumée.
 
@@ -10,7 +10,7 @@
 
 | ID | Risque | État | Probabilité | Impact | Exposition | Propriétaire | Échéance |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [R-01](../risks/register.md#r-01) | Service inutile : Ollama direct suffit | Accepté | Moyenne | Élevé | Élevée | Propriétaire | Acceptation de l'ADR qui ouvre H-11 et nomme le besoin démontré |
+| [R-01](../risks/register.md#r-01) | Service inutile : Ollama direct suffit | Accepté | Moyenne | Élevé | Élevée | Propriétaire | Relevé de charge de MINOS ou de JARVIS, H-13 ou H-14 |
 | [R-02](../risks/register.md#r-02) | Mémoire insuffisante sur 24 Go | Ouvert | Moyenne | Élevé | Élevée | Exploitant | Premier essai sur un poste de 24 Go |
 | [R-11](../risks/register.md#r-11) | Mise à jour d'Ollama qui change l'espace vectoriel | Ouvert | Moyenne | Élevé | Élevée | Exploitant | Qualification de la version déployée, H-13 |
 | [R-08](../risks/register.md#r-08) | Consigne parasite suivie par le modèle | Ouvert | Moyenne | Moyen | Moyenne | Développeur | Prochain changement de modèle ou de prompt |

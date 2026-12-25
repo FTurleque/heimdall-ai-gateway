@@ -16,7 +16,8 @@
 ## 3. Qualification
 
 - [ ] 3.1 H-14 — Comparer les réponses à des questions de référence entre les deux collections. Fin : mêmes sources, ou écart expliqué. Preuve : rapport dans `docs/benchmarks/`
-- [ ] 3.2 H-14 — Désactiver l'option (JAR-04). Fin : T10 réussi. Preuve : même rapport
+- [ ] 3.2 H-14 — Relever la charge de JARVIS pendant la réindexation de la collection parallèle et des questions : textes par lot, longueur des textes, lots par heure, attente en file, refus `BUSY` et `QUOTA_EXHAUSTED`. Compteurs et durées seulement, aucun texte. Dépend de : 3.1. Fin : la ligne JARVIS de `docs/benchmarks/m2/releve-partage.md`, section 5, est renseignée ou reste « Non déterminé » avec sa raison ; la révision des valeurs 4 et 600 d'ARCH-008 et l'échéance de R-01 sont soumises au propriétaire. Preuve : relevé et rapport dans `docs/benchmarks/`
+- [ ] 3.3 H-14 — Désactiver l'option (JAR-04). Fin : T10 réussi. Preuve : même rapport
 
 ## 4. Clôture
 
