@@ -1,0 +1,241 @@
+{
+ "date": "2026-12-25T21:16:11.622Z",
+ "commande": "node benchmarks/h39.mjs",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "fa812dbdbf54e3cce84e666d4db328d566022913f7cdda4500cb17fee239ecc4",
+ "bornes_communes": {
+  "echeance_ms": 30000,
+  "longueur": 4000
+ },
+ "bornes_de_l_essai": {
+  "echeance_ms": 90000,
+  "longueur": 8000
+ },
+ "moteur": "simulé",
+ "series": {
+  "communes": [
+   {
+    "cas": "silence",
+    "longueur_du_moteur": 100,
+    "attendu": "TIMEOUT",
+    "forme": "entiere",
+    "issue": "TIMEOUT",
+    "statut": 504,
+    "ms": 30059,
+    "points_de_code": null,
+    "inferences": 1
+   },
+   {
+    "cas": "silence_flux",
+    "longueur_du_moteur": 100,
+    "attendu": "TIMEOUT",
+    "forme": "flux",
+    "issue": "TIMEOUT",
+    "statut": 504,
+    "ms": 30027,
+    "premier_fragment_ms": null,
+    "fragments": 0,
+    "points_de_code": 0,
+    "inferences": 1
+   },
+   {
+    "cas": "flux_lent",
+    "longueur_du_moteur": 400,
+    "attendu": "TIMEOUT",
+    "forme": "flux",
+    "issue": "TIMEOUT",
+    "statut": 200,
+    "ms": 30014,
+    "premier_fragment_ms": 60,
+    "fragments": 59,
+    "points_de_code": 295,
+    "inferences": 1
+   },
+   {
+    "cas": "a_la_longueur_commune",
+    "longueur_du_moteur": 4000,
+    "attendu": "OK",
+    "forme": "entiere",
+    "issue": "OK",
+    "statut": 200,
+    "ms": 38,
+    "points_de_code": 4000,
+    "inferences": 1
+   },
+   {
+    "cas": "au_dela_de_la_longueur_commune",
+    "longueur_du_moteur": 4001,
+    "attendu": "BAD_RESPONSE",
+    "forme": "entiere",
+    "issue": "BAD_RESPONSE",
+    "statut": 502,
+    "ms": 36,
+    "points_de_code": null,
+    "inferences": 1
+   },
+   {
+    "cas": "a_la_longueur_de_l_usage",
+    "longueur_du_moteur": 8000,
+    "attendu": "BAD_RESPONSE",
+    "forme": "entiere",
+    "issue": "BAD_RESPONSE",
+    "statut": 502,
+    "ms": 32,
+    "points_de_code": null,
+    "inferences": 1
+   },
+   {
+    "cas": "a_la_longueur_de_l_usage_flux",
+    "longueur_du_moteur": 8000,
+    "attendu": "BAD_RESPONSE",
+    "forme": "flux",
+    "issue": "BAD_RESPONSE",
+    "statut": 200,
+    "ms": 175,
+    "premier_fragment_ms": 43,
+    "fragments": 800,
+    "points_de_code": 4000,
+    "inferences": 1
+   },
+   {
+    "cas": "au_dela_de_la_longueur_de_l_usage",
+    "longueur_du_moteur": 8001,
+    "attendu": "BAD_RESPONSE",
+    "forme": "entiere",
+    "issue": "BAD_RESPONSE",
+    "statut": 502,
+    "ms": 26,
+    "points_de_code": null,
+    "inferences": 1
+   },
+   {
+    "cas": "au_dela_de_la_longueur_de_l_usage_flux",
+    "longueur_du_moteur": 8001,
+    "attendu": "BAD_RESPONSE",
+    "forme": "flux",
+    "issue": "BAD_RESPONSE",
+    "statut": 200,
+    "ms": 119,
+    "premier_fragment_ms": 39,
+    "fragments": 800,
+    "points_de_code": 4000,
+    "inferences": 1
+   }
+  ],
+  "reglees": [
+   {
+    "cas": "silence",
+    "longueur_du_moteur": 100,
+    "attendu": "OK",
+    "forme": "entiere",
+    "issue": "OK",
+    "statut": 200,
+    "ms": 35094,
+    "points_de_code": 100,
+    "inferences": 1
+   },
+   {
+    "cas": "silence_flux",
+    "longueur_du_moteur": 100,
+    "attendu": "OK",
+    "forme": "flux",
+    "issue": "OK",
+    "statut": 200,
+    "ms": 35133,
+    "premier_fragment_ms": 35113,
+    "fragments": 20,
+    "points_de_code": 100,
+    "inferences": 1
+   },
+   {
+    "cas": "flux_lent",
+    "longueur_du_moteur": 400,
+    "attendu": "OK",
+    "forme": "flux",
+    "issue": "OK",
+    "statut": 200,
+    "ms": 40410,
+    "premier_fragment_ms": 82,
+    "fragments": 80,
+    "points_de_code": 400,
+    "inferences": 1
+   },
+   {
+    "cas": "a_la_longueur_commune",
+    "longueur_du_moteur": 4000,
+    "attendu": "OK",
+    "forme": "entiere",
+    "issue": "OK",
+    "statut": 200,
+    "ms": 34,
+    "points_de_code": 4000,
+    "inferences": 1
+   },
+   {
+    "cas": "au_dela_de_la_longueur_commune",
+    "longueur_du_moteur": 4001,
+    "attendu": "OK",
+    "forme": "entiere",
+    "issue": "OK",
+    "statut": 200,
+    "ms": 32,
+    "points_de_code": 4001,
+    "inferences": 1
+   },
+   {
+    "cas": "a_la_longueur_de_l_usage",
+    "longueur_du_moteur": 8000,
+    "attendu": "OK",
+    "forme": "entiere",
+    "issue": "OK",
+    "statut": 200,
+    "ms": 36,
+    "points_de_code": 8000,
+    "inferences": 1
+   },
+   {
+    "cas": "a_la_longueur_de_l_usage_flux",
+    "longueur_du_moteur": 8000,
+    "attendu": "OK",
+    "forme": "flux",
+    "issue": "OK",
+    "statut": 200,
+    "ms": 534,
+    "premier_fragment_ms": 30,
+    "fragments": 1600,
+    "points_de_code": 8000,
+    "inferences": 1
+   },
+   {
+    "cas": "au_dela_de_la_longueur_de_l_usage",
+    "longueur_du_moteur": 8001,
+    "attendu": "BAD_RESPONSE",
+    "forme": "entiere",
+    "issue": "BAD_RESPONSE",
+    "statut": 502,
+    "ms": 55,
+    "points_de_code": null,
+    "inferences": 1
+   },
+   {
+    "cas": "au_dela_de_la_longueur_de_l_usage_flux",
+    "longueur_du_moteur": 8001,
+    "attendu": "BAD_RESPONSE",
+    "forme": "flux",
+    "issue": "BAD_RESPONSE",
+    "statut": 200,
+    "ms": 346,
+    "premier_fragment_ms": 61,
+    "fragments": 1600,
+    "points_de_code": 8000,
+    "inferences": 1
+   }
+  ]
+ },
+ "voisine": {
+  "issue": "BUSY",
+  "ms": 10025,
+  "demande_longue": "OK"
+ },
+ "ecarts": []
+}
