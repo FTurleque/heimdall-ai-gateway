@@ -1,34 +1,34 @@
 {
- "date": "2026-12-25T17:07:23.255Z",
+ "date": "2026-12-25T18:35:47.469Z",
  "node": "v24.18.0",
- "empreinte_jar": "f8aac7297ee7a39fe6a1c830eb8ea9e53d08866968088178d6f4b7f5da2aaaf1",
+ "empreinte_jar": "47001bc2109ea91d188a58820b37d4e1125601ca363fbca79d8cebbf09f65b03",
  "moteur": "simulé",
  "moteur_ms": 20,
  "etapes": [
   {
    "nom": "départ",
-   "changement_ms": 1,
+   "changement_ms": 0,
    "essai": {
-    "OK": 26
+    "OK": 27
    },
    "voisine": {
     "OK": 27
    },
    "rangs_au_journal": {
-    "current": 26
+    "current": 27
    }
   },
   {
    "nom": "ajouter",
-   "changement_ms": 2949,
+   "changement_ms": 2348,
    "essai": {
     "ECONNRESET": 1,
-    "ECONNREFUSED": 31,
+    "ECONNREFUSED": 28,
     "OK": 28
    },
    "voisine": {
-    "ECONNREFUSED": 32,
-    "OK": 27
+    "ECONNREFUSED": 29,
+    "OK": 28
    },
    "rangs_au_journal": {
     "current": 28
@@ -50,16 +50,15 @@
   },
   {
    "nom": "retirer",
-   "changement_ms": 3007,
+   "changement_ms": 2277,
    "essai": {
     "ECONNRESET": 1,
-    "ECONNREFUSED": 35,
+    "ECONNREFUSED": 26,
     "OK": 28
    },
    "voisine": {
-    "ECONNRESET": 1,
-    "ECONNREFUSED": 35,
-    "OK": 28
+    "ECONNREFUSED": 27,
+    "OK": 27
    },
    "rangs_au_journal": {
     "current": 28

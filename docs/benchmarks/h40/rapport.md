@@ -1,6 +1,6 @@
 # Remplacement d'un jeton rejoué (H-40)
 
-> **Version** : 1.0.0  
+> **Version** : 1.0.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Rejouer la procédure de remplacement d'un jeton pendant qu'une application envoie des demandes, et relever leurs issues.
 
@@ -28,12 +28,12 @@ Le script échoue si une issue autre qu'un succès ou une indisponibilité de re
 
 | Temps | Application d'essai : servies | Passerelle arrêtée | 401 | Voisine : servies | Passerelle arrêtée | 401 | Rang au journal de l'application d'essai |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Départ, un jeton | 26 | 0 | 0 | 27 | 0 | 0 | courant 26 |
-| 1. Ajouter, redémarrer | 28 | 32 | 0 | 27 | 32 | 0 | courant 28 |
+| Départ, un jeton | 27 | 0 | 0 | 27 | 0 | 0 | courant 27 |
+| 1. Ajouter, redémarrer | 28 | 29 | 0 | 28 | 29 | 0 | courant 28 |
 | 2. Basculer l'application | 27 | 0 | 0 | 28 | 0 | 0 | suivant 27 |
-| 3. Retirer, redémarrer | 28 | 36 | 0 | 28 | 36 | 0 | courant 28 |
+| 3. Retirer, redémarrer | 28 | 27 | 0 | 27 | 27 | 0 | courant 28 |
 
-« Passerelle arrêtée » compte les connexions refusées ou coupées (`ECONNREFUSED`, `ECONNRESET`). Le redémarrage, de l'arrêt à l'état prêt, dure 2,9 s puis 3,0 s ; sur un moteur réel, le chargement du modèle peut s'y ajouter.
+« Passerelle arrêtée » compte les connexions refusées ou coupées (`ECONNREFUSED`, `ECONNRESET`). Le redémarrage, de l'arrêt à l'état prêt, dure 2,3 s à chaque fois ; sur un moteur réel, le chargement du modèle peut s'y ajouter.
 
 Le journal de la passerelle couvre les temps 1 et 2 : les données y cumulent 28 lignes `token=current` et 27 lignes `token=next`. Après le retrait, le jeton conservé s'écrit `token=current`.
 

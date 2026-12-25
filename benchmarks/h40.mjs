@@ -83,12 +83,12 @@ async function replacement(simulator, engine) {
   let gateway;
   let trial;
   let neighbour;
-  const step = async (nom, change) => {
+  const step = async (name, change) => {
     const startedAt = performance.now();
     await change();
-    const changement_ms = Math.round(performance.now() - startedAt);
+    const changeMs = Math.round(performance.now() - startedAt);
     await sleep(STEP_MS);
-    steps.push({ nom, changement_ms, essai: trial.take(), voisine: neighbour.take(), rangs_au_journal: ranks(gateway) });
+    steps.push({ nom: name, changement_ms: changeMs, essai: trial.take(), voisine: neighbour.take(), rangs_au_journal: ranks(gateway) });
   };
   const restart = async (clients) => {
     declare(clients);
