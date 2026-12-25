@@ -112,3 +112,31 @@ Une ligne par exigence, dans les changements OpenSpec ouverts et dans `openspec/
 | `local-embeddings` | borner-passerelle | VEC-06 — Échéance pendant la recherche de position | VEC-06-S1 | 6 | ARCH-003 | H-25 | `EmbedUseCaseTest`, `VectorContractTest` | [`EmbedUseCaseTest`](../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), [`VectorContractTest`](../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), moteur simulé | prouvé |
 | `local-embeddings` | contrat-vectoriel | VEC-07 — Droit propre aux vecteurs | VEC-07-S1, VEC-07-S2 | 8 | ARCH-002 | H-12 | `VectorContractTest`, `EmbedUseCaseTest` | [`VectorContractTest`](../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé | prouvé |
 | `local-embeddings` | contrat-vectoriel | VEC-08 — Panne du moteur sans reprise | VEC-08-S1, VEC-08-S2, VEC-08-S3 | 6 | SEC-001, ARCH-007 | H-12 | `VectorContractTest`, `EmbedUseCaseTest` | [`VectorContractTest`](../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé | prouvé |
+| `profile-identity` | identite-des-profils | PID-01 — Statut admis par le serveur | PID-01-S1, PID-01-S2, PID-01-S3, PID-01-S4 | 8 | ARCH-005, ARCH-006, ARCH-009 | H-35 | — | — | à faire |
+| `profile-identity` | identite-des-profils | PID-02 — Runtime identique au runtime qualifié | PID-02-S1, PID-02-S2, PID-02-S3, PID-02-S4 | 8 | ARCH-005, ARCH-006, ARCH-009 | H-35 | — | — | à faire |
+| `profile-identity` | identite-des-profils | PID-03 — Version minimale du moteur respectée | PID-03-S1, PID-03-S2, PID-03-S3 | 8 | ARCH-005, ARCH-006, ARCH-009 | H-35 | — | — | à faire |
+| `profile-identity` | identite-des-profils | PID-04 — Jeu de contrat de Watchtower exécuté | PID-04-S1, PID-04-S2, PID-04-S3 | 8 | ARCH-005, ARCH-006, ARCH-009 | H-35 | — | — | à faire |
+| `profile-identity` | identite-des-profils | PID-05 — Profil nommé sans contenu | PID-05-S1, PID-05-S2, PID-05-S3 | 8 | ARCH-005, ARCH-006, ARCH-009 | H-35 | — | — | à faire |
+| `local-embeddings` | vecteurs-par-profil | VEC-10 — Dimension déclarée vérifiée | VEC-10-S1, VEC-10-S2, VEC-10-S3 | 6 | DATA-001, ARCH-009 | H-36 | — | — | à faire |
+| `local-embeddings` | vecteurs-par-profil | VEC-11 — Modèle de vecteurs tiré d'un profil publié | VEC-11-S1, VEC-11-S2, VEC-11-S3, VEC-11-S4 | 6 | DATA-001, ARCH-009 | H-36 | — | — | à faire |
+| `service-observability` | mesures-et-disponibilite | OBS-01 — Demandes comptées par application, opération et issue | OBS-01-S1, OBS-01-S2, OBS-01-S3 | 8 | ARCH-002, ARCH-008, ARCH-009 | H-37 | — | — | à faire |
+| `service-observability` | mesures-et-disponibilite | OBS-02 — Durées d'attente et de moteur cumulées | OBS-02-S1, OBS-02-S2 | 8 | ARCH-002, ARCH-008, ARCH-009 | H-37 | — | — | à faire |
+| `service-observability` | mesures-et-disponibilite | OBS-03 — Mesures sans contenu, réservées à un droit | OBS-03-S1, OBS-03-S2, T06 | 8 | ARCH-002, ARCH-008, ARCH-009 | H-37 | — | — | à faire |
+| `service-observability` | mesures-et-disponibilite | OBS-04 — État publié par opération | OBS-04-S1, OBS-04-S2, OBS-04-S3, OBS-04-S4 | 8 | ARCH-002, ARCH-008, ARCH-009 | H-37 | — | — | à faire |
+| `service-observability` | mesures-et-disponibilite | OBS-05 — Délai d'un refus de quota annoncé | OBS-05-S1, OBS-05-S2, OBS-05-S3 | 8 | ARCH-002, ARCH-008, ARCH-009 | H-37 | — | — | à faire |
+| `gateway-release` | publication-versionnee | REL-01 — Version du service égale à celle du contrat | REL-01-S1, REL-01-S2, REL-01-S3 | 8 | ARCH-007 | H-38 | — | — | à faire |
+| `gateway-release` | publication-versionnee | REL-02 — Artefacts d'une version publiés avec leur empreinte | REL-02-S1, REL-02-S2, REL-02-S3 | 8 | ARCH-007 | H-38 | — | — | à faire |
+| `gateway-release` | publication-versionnee | REL-03 — Client de référence conforme au contrat | REL-03-S1, REL-03-S2, REL-03-S3 | 8 | ARCH-007 | H-38 | — | — | à faire |
+| `gateway-release` | publication-versionnee | REL-04 — Espace vectoriel vérifié par le client | REL-04-S1, REL-04-S2, REL-04-S3 | 8 | ARCH-007 | H-38 | — | — | à faire |
+| `usage-bounds` | bornes-par-usage | BRN-01 — Échéance réglée par usage | BRN-01-S1, BRN-01-S2, BRN-01-S3 | 8 | ARCH-009 | H-39 | — | — | à faire |
+| `usage-bounds` | bornes-par-usage | BRN-02 — Longueur de sortie réglée par usage | BRN-02-S1, BRN-02-S2, BRN-02-S3 | 8 | ARCH-009 | H-39 | — | — | à faire |
+| `usage-bounds` | bornes-par-usage | BRN-03 — Plafond du serveur | BRN-03-S1, BRN-03-S2, BRN-03-S3 | 8 | ARCH-009 | H-39 | — | — | à faire |
+| `usage-bounds` | bornes-par-usage | BRN-04 — Bornes hors de portée de la demande | BRN-04-S1, BRN-04-S2 | 8 | ARCH-009 | H-39 | — | — | à faire |
+| `token-rotation` | rotation-des-jetons | JET-01 — Deux jetons valides pour une application | JET-01-S1, JET-01-S2, JET-01-S3 | 8 | SEC-001 | H-40 | — | — | à faire |
+| `token-rotation` | rotation-des-jetons | JET-02 — Jeton retiré refusé | JET-02-S1, JET-02-S2 | 8 | SEC-001 | H-40 | — | — | à faire |
+| `token-rotation` | rotation-des-jetons | JET-03 — Un jeton, une seule application | JET-03-S1, JET-03-S2, JET-03-S3 | 8 | SEC-001 | H-40 | — | — | à faire |
+| `token-rotation` | rotation-des-jetons | JET-04 — Rang du jeton tracé sans le jeton | JET-04-S1, T06 | 8 | SEC-001 | H-40 | — | — | à faire |
+| `injection-evaluation` | resistance-aux-consignes | INJ-01 — Corpus de pièges synthétique et versionné | INJ-01-S1, INJ-01-S2, INJ-01-S3 | 8 | GEN-001 | H-41 | — | — | à faire |
+| `injection-evaluation` | resistance-aux-consignes | INJ-02 — Pièges servis par chaque route génératrice | INJ-02-S1, INJ-02-S2, INJ-02-S3 | 8 | GEN-001 | H-41 | — | — | à faire |
+| `injection-evaluation` | resistance-aux-consignes | INJ-03 — Rapport sans texte | INJ-03-S1, T06 | 8 | GEN-001 | H-41 | — | — | à faire |
+| `injection-evaluation` | resistance-aux-consignes | INJ-04 — Évolution signalée | INJ-04-S1, INJ-04-S2, INJ-04-S3 | 8 | GEN-001 | H-41 | — | — | à faire |
