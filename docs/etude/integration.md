@@ -55,7 +55,7 @@ Compteurs relevés le 25 décembre 2026 dans le code d'ARGOS (révision `9fbeadb
 
 La plus longue consigne compte 1 067 points de code : aucune consigne ne dépasse seule la borne. La borne du plus long texte est **Non déterminée** : ARGOS borne chaque entrée (`argos.ia.taille-max-entree`), jamais le message entier, et JARVIS ne borne ni le titre d'un document ni le contexte additionnel. Preuve nécessaire : une borne du message dans le code de chaque application, ou un relevé des longueurs sur ses données réelles.
 
-**Écart soumis au propriétaire** : avec trois entrées à leur borne, un message d'ARGOS atteint 24 000 caractères, le double de ce que GNR-01 accepte. Une demande au-delà de la borne reçoit 400 `INVALID_INPUT`, sans inférence ni troncature. L'adaptateur de chaque application borne donc son message à 12 000 points de code, consigne comprise, ou traite ce refus comme une absence.
+**Écart à soumettre au propriétaire** : avec trois entrées à leur borne, un message d'ARGOS atteint 24 000 caractères, le double de ce que GNR-01 accepte. Une demande au-delà de la borne reçoit 400 `INVALID_INPUT`, sans inférence ni troncature. L'adaptateur de chaque application borne donc son message à 12 000 points de code, consigne comprise, ou traite ce refus comme une absence.
 
 ## Génération sur consigne
 
