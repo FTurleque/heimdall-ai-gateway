@@ -8,8 +8,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Counts the requests that ended, by application, operation and outcome, and adds up the time the admitted ones spent
- * waiting and in the engine. The counters live in memory: a restart clears them.
+ * Counts the requests that ended, by application, operation and outcome, and adds up the time those that got a slot spent
+ * waiting for it and holding it. The counters live in memory: a restart clears them.
  *
  * <p>No key comes from a request: the callers pass aliases of the server policy or {@link #ANONYMOUS}, names of
  * operations and codes, so that the number of counters stays bounded. No lock is shared with the admission.
@@ -27,12 +27,16 @@ public final class RequestMetrics {
     public record Measure(String client, String operation, String outcome, long count) {
     }
 
-    /** Requests of an application admitted by its queue, whatever their outcome, and the sums of their durations. */
+    /**
+     * Requests of an application that got a slot, whatever their outcome afterwards, and the sums of their durations. A
+     * request that left the queue without a slot, refused, expired or abandoned, is not among them, nor is its wait.
+     */
     public record Load(String client, String operation, long count, Duration queued, Duration engine) {
     }
 
     /**
-     * Counters at one instant, sorted by application, operation and outcome.
+     * Counters read one after the other, sorted by application, operation and outcome. Requests end meanwhile, and one
+     * frees its slot before its end is counted: {@code admitted} can be ahead of {@code requests} by a few of them.
      *
      * @param since instant the counters started from zero
      */
@@ -77,7 +81,7 @@ public final class RequestMetrics {
         endings.merge(new Ending(client, operation, outcome), 1L, Long::sum);
     }
 
-    /** Adds the durations of one admitted request, whatever its outcome. */
+    /** Adds the durations of one request that got a slot, whatever its outcome. */
     void recordAdmitted(String client, String operation, Duration queued, Duration engine) {
         loads.merge(new Share(client, operation), new Totals(1, queued, engine), Totals::plus);
     }
