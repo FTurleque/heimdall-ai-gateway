@@ -1,0 +1,102 @@
+{
+ "date": "2026-12-25T19:56:52.595Z",
+ "commande": "node benchmarks/h37.mjs reel",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "47e7b3345282a56994f1104a22bf7ae6cf0c4868878225a6d4b950bd33e59019",
+ "moteur": "réel",
+ "version": "0.40.25",
+ "modele": "granite4:7b-a1b-h",
+ "modele_empreinte": "566b725534ea0e9824f844abe6a78e1ab6f7357f1efb549be94908cb681513bb",
+ "since": "2026-12-25T19:57:09.056213600Z",
+ "connexions_saturantes": 8,
+ "demandes": 198,
+ "publiees": {
+  "argos metrics FORBIDDEN": 1,
+  "argos summary BUSY": 164,
+  "argos summary OK": 10,
+  "argos vectors FORBIDDEN": 2,
+  "essai summary OK": 3,
+  "essai summary QUOTA_EXHAUSTED": 2,
+  "jarvis generation OK": 5,
+  "minos vectors INVALID_INPUT": 2,
+  "minos vectors UNAVAILABLE": 5,
+  "partant generation CANCELLED": 1,
+  "unknown summary UNAUTHENTICATED": 3
+ },
+ "charges": {
+  "argos summary": {
+   "demandes": 10,
+   "attente_ms": 14704,
+   "moteur_ms": 2423
+  },
+  "essai summary": {
+   "demandes": 3,
+   "attente_ms": 0,
+   "moteur_ms": 604
+  },
+  "jarvis generation": {
+   "demandes": 5,
+   "attente_ms": 1134,
+   "moteur_ms": 1722
+  },
+  "partant generation": {
+   "demandes": 1,
+   "attente_ms": 0,
+   "moteur_ms": 173
+  }
+ },
+ "charges_des_reponses": {
+  "argos summary": {
+   "demandes": 10,
+   "attente_ms": 14704,
+   "moteur_ms": 2423
+  },
+  "essai summary": {
+   "demandes": 3,
+   "attente_ms": 0,
+   "moteur_ms": 605
+  }
+ },
+ "charges_du_journal": {
+  "argos summary": {
+   "demandes": 10,
+   "attente_ms": 14701,
+   "moteur_ms": 2417
+  },
+  "essai summary": {
+   "demandes": 3,
+   "attente_ms": 0,
+   "moteur_ms": 603
+  },
+  "jarvis generation": {
+   "demandes": 5,
+   "attente_ms": 1133,
+   "moteur_ms": 1720
+  }
+ },
+ "tolerance_ms_par_demande": 2,
+ "issues": {
+  "clients": [],
+  "journal": []
+ },
+ "durees": {
+  "reponses": [],
+  "journal": []
+ },
+ "quota": [
+  3600,
+  3600
+ ],
+ "occupes": {
+  "refus": 164,
+  "avec_delai": 0
+ },
+ "lecture_comptee_a_la_suivante": 1,
+ "etat": {
+  "summary": "ready",
+  "vectors": "unavailable",
+  "generation": "ready"
+ },
+ "ecarts": [],
+ "vecteurs": "indéterminé"
+}

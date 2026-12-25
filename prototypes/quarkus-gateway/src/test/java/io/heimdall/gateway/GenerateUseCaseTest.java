@@ -21,7 +21,6 @@ import io.heimdall.gateway.domain.GenerationPort;
 import io.heimdall.gateway.domain.GenerationRequest;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
-import io.heimdall.gateway.domain.PromptStrategy;
 import io.heimdall.gateway.domain.StreamEnd;
 import java.time.Duration;
 import java.util.Map;
@@ -59,9 +58,13 @@ class GenerateUseCaseTest {
     }
 
     private static final String INSTRUCTION = "Consigne synthétique.";
-    private static final GenerationRoute FICHE = GenerationRoute.base("local:7b", 8_192, 400);
-    private static final GenerationRoute ANALYSE = GenerationRoute.base("autre:1b", 4_096, 128);
-    private static final GenerationRoute INTEGRE = new GenerationRoute("essai-embedded:0.1.0", PromptStrategy.EMBEDDED, 4_096, 256);
+    private static final GenerationRoute FICHE = TestRoutes.base("local:7b", 8_192, 400);
+    private static final GenerationRoute ANALYSE = TestRoutes.base("autre:1b", 4_096, 128);
+    private static final GenerationRoute INTEGRE = TestRoutes.embedded("essai-embedded:0.1.0", 4_096, 256);
+    private static final Duration LONG_TOTAL = Duration.ofSeconds(60);
+    private static final GenerationRoute LONGUE = FICHE.withMaxTotal(LONG_TOTAL, LONG_TOTAL);
+    /** Below the wait of the queue. */
+    private static final GenerationRoute BREVE = FICHE.withMaxTotal(Duration.ofMillis(10), LONG_TOTAL);
     private static final Client ARGOS =
             TestClients.client("argos", new ClientLimits(4, 3), GenerateUseCase.OPERATION, SummarizeUseCase.OPERATION);
     private static final Client JARVIS = TestClients.client("jarvis", TestClients.COMMON, GenerateUseCase.OPERATION);
@@ -70,7 +73,8 @@ class GenerateUseCaseTest {
     private final RecordingEngine engine = new RecordingEngine();
     private final AdmissionGate gate = new AdmissionGate(1);
     private final ClientPolicy policy = TestClients.policy(Map.of("token-a", ARGOS, "token-j", JARVIS, "token-m", MINOS));
-    private final GenerationRoutes routes = new GenerationRoutes(Map.of("argos", Map.of("fiche", FICHE, "analyse", ANALYSE),
+    private final GenerationRoutes routes = new GenerationRoutes(Map.of("argos", Map.of("fiche", FICHE, "analyse", ANALYSE,
+            "longue", LONGUE, "breve", BREVE),
             "jarvis", Map.of("fiche", INTEGRE, "approfondir", INTEGRE)));
     private final Admitter admitter = TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5));
     private final GenerateUseCase useCase = new GenerateUseCase(policy, routes, admitter, engine);
@@ -184,6 +188,37 @@ class GenerateUseCaseTest {
         long expired = System.nanoTime() - Duration.ofSeconds(6).toNanos();
         assertEquals(Code.TIMEOUT, assertThrows(GatewayFailure.class, () -> useCase.execute(ARGOS, request, expired)).code());
         assertEquals(0, engine.calls);
+    }
+
+    @Test
+    void BRN_01_givesTheEngineTheTimeOfTheUsageAndNoMoreThanTheCommonOneToTheOthers() throws InterruptedException {
+        Duration common = Duration.ofSeconds(5);
+        useCase.execute(ARGOS, request("longue", INSTRUCTION, "Texte."), System.nanoTime());
+        assertTrue(engine.remaining.compareTo(common) > 0, () -> "left " + engine.remaining);
+        assertTrue(engine.remaining.compareTo(LONG_TOTAL) < 0, () -> "left " + engine.remaining);
+        useCase.execute(ARGOS, request("fiche", INSTRUCTION, "Texte."), System.nanoTime());
+        assertTrue(engine.remaining.compareTo(common) < 0, () -> "left " + engine.remaining);
+    }
+
+    @Test
+    void BRN_01_S1_servesAnAgeOnlyAUsageWithALongTotalTimeAllows() throws InterruptedException {
+        long received = System.nanoTime() - Duration.ofSeconds(6).toNanos();
+        useCase.execute(ARGOS, request("longue", INSTRUCTION, "Texte."), received);
+        assertEquals(1, engine.calls);
+        GenerationRequest common = request("fiche", INSTRUCTION, "Texte.");
+        assertEquals(Code.TIMEOUT, assertThrows(GatewayFailure.class, () -> useCase.execute(ARGOS, common, received)).code());
+        assertEquals(1, engine.calls);
+    }
+
+    @Test
+    void BRN_01_boundsTheWaitOfAUsageByItsTotalTimeWhenItEndsFirst() throws InterruptedException {
+        try (AdmissionGate.Permit running = gate.acquire(Duration.ZERO)) {
+            assertEquals(Code.TIMEOUT, refusal(ARGOS, request("breve", INSTRUCTION, "Texte.")));
+            // A long total time gives no longer wait: the common bound of the queue answers.
+            assertEquals(Code.BUSY, refusal(ARGOS, request("longue", INSTRUCTION, "Texte.")));
+        }
+        assertEquals(0, engine.calls);
+        assertEquals(0, gate.active() + gate.queued());
     }
 
     private static GenerationRequest request(String usage, String instruction, String text) {

@@ -1,6 +1,7 @@
 package io.heimdall.gateway.rest;
 
 import io.heimdall.gateway.application.GenerateUseCase;
+import io.heimdall.gateway.application.RequestMetrics;
 import io.heimdall.gateway.domain.FragmentSink;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
@@ -17,7 +18,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Supplier;
-import org.jboss.logging.Logger;
 
 /**
  * One generation sent as events. It runs on its own thread, which holds the admission slot until the output ends; the
@@ -40,7 +40,7 @@ final class GenerationStream implements FragmentSink {
     private final GenerationRequest input;
     private final RoutingContext routing;
     private final Sse sse;
-    private final Logger log;
+    private final RequestIntake intake;
     private final Supplier<String> details;
     private final UnicastProcessor<OutboundSseEvent> events = UnicastProcessor.create();
     /** Completed by the first fragment, failed by what ends the generation before it. */
@@ -50,15 +50,18 @@ final class GenerationStream implements FragmentSink {
     private int fragments;
     private long firstFragmentAtNanos;
 
-    /** @param details identifiers of the request written in its log line, read once it ends */
+    /**
+     * @param intake writes the line and the measure of the stream once it ends
+     * @param details identifiers of the request written in its log line, read once it ends
+     */
     GenerationStream(GenerateUseCase useCase, RequestIntake.Accepted request, GenerationRequest input, RoutingContext routing, Sse sse,
-            Logger log, Supplier<String> details) {
+            RequestIntake intake, Supplier<String> details) {
         this.useCase = useCase;
         this.request = request;
         this.input = input;
         this.routing = routing;
         this.sse = sse;
-        this.log = log;
+        this.intake = intake;
         this.details = details;
     }
 
@@ -100,25 +103,27 @@ final class GenerationStream implements FragmentSink {
     private void run() {
         try {
             GenerateUseCase.Streamed streamed = useCase.stream(request.client(), input, request.receivedAtNanos(), this);
-            log.infof("generation %s %s outcome=OK queued_ms=%d engine_ms=%d first_fragment_ms=%d fragments=%d",
-                    request.caller(), details.get(), streamed.queued().toMillis(), streamed.engine().toMillis(),
-                    sinceReception(firstFragmentAtNanos), fragments);
-            end(DONE, null);
+            // Otherwise the client left before the first fragment and the request thread already gave the outcome.
+            if (!opened.isCompletedExceptionally()) {
+                intake.ended(request.recognised(), details.get(), RequestMetrics.OK, RequestIntake.durations(streamed.queued(),
+                        streamed.engine()) + " first_fragment_ms=" + sinceReception(firstFragmentAtNanos) + " fragments=" + fragments);
+                end(DONE, null);
+            }
         } catch (GatewayFailure failure) {
             if (handedOver(failure)) {
-                logInterrupted(failure.code().name());
+                interrupted(failure.code().name());
                 end(ERROR, failure.code());
             }
         } catch (InterruptedException cancelled) {
             if (handedOver(cancelled)) {
-                logInterrupted("CANCELLED");
+                interrupted(RequestMetrics.CANCELLED);
                 events.onComplete();
             }
         } catch (RuntimeException unexpected) {
             if (handedOver(unexpected)) {
                 // The class only: the message of an exception may hold content.
-                log.errorf("generation stream failed: %s", unexpected.getClass().getName());
-                logInterrupted(Code.UNAVAILABLE.name());
+                intake.log().errorf("generation stream failed: %s", unexpected.getClass().getName());
+                interrupted(Code.UNAVAILABLE.name());
                 end(ERROR, Code.UNAVAILABLE);
             }
         } finally {
@@ -147,9 +152,9 @@ final class GenerationStream implements FragmentSink {
         events.onComplete();
     }
 
-    private void logInterrupted(String outcome) {
-        log.infof("generation %s %s outcome=%s first_fragment_ms=%d total_ms=%d fragments=%d", request.caller(),
-                details.get(), outcome, sinceReception(firstFragmentAtNanos), sinceReception(System.nanoTime()), fragments);
+    private void interrupted(String outcome) {
+        intake.ended(request.recognised(), details.get(), outcome, "first_fragment_ms=" + sinceReception(firstFragmentAtNanos)
+                + " total_ms=" + sinceReception(System.nanoTime()) + " fragments=" + fragments);
     }
 
     private long sinceReception(long nanos) {

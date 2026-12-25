@@ -43,7 +43,8 @@ context: |
   | Résumé | application (SummarizeUseCase), domain (InferencePort, OutputSchema) | local-summary | arc42 §5.2, §6.1, docs/etude/integration.md |
   | Vecteurs | application (EmbedUseCase), domain (EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature) | local-embeddings | arc42 §5.2, §6.6, docs/etude/integration.md |
   | Profils et instruction | domain (ModelProfile, PromptStrategy), watchtower | prompt-strategy | arc42 §5.3, §8 |
-  | Moteur et disponibilité | ollama, application (ModelKeeper), rest (HealthResource) | local-summary | arc42 §5.2, §6.3, §6.4 |
+  | Moteur et disponibilité | ollama, application (ModelKeeper, Availability), rest (HealthResource) | local-summary, service-observability | arc42 §5.2, §6.3, §6.4 |
+  | Mesures | application (RequestMetrics, Admission), rest (MetricsResource) | service-observability | arc42 §5.2, §8.8, docs/architecture/diagrams/service-observability.md |
   | Assemblage et configuration | rest (GatewayFactory, GatewayConfig, Lifecycle), application.properties | — | arc42 §5.2, §8.7 |
   | Déploiement | Dockerfile, deploiement/ | gateway-deployment | arc42 §7, docs/etude/exploitation.md |
   | Banc de mesure | benchmarks/ | gateway-evaluation, delegation-evaluation | docs/benchmarks/README.md |

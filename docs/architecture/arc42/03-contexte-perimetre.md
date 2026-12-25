@@ -1,12 +1,12 @@
 # 3. Contexte et périmètre
 
-> **Version** : 1.8.0  
+> **Version** : 1.9.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Fixer la frontière du système et décrire ses échanges avec les acteurs et systèmes externes.
 
 ## 3.1 Frontière du système
 
-**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu (après H-08), calcul de vecteurs et signature de leur espace (M2, réalisés et [essayés sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md)). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
+**Dans le périmètre** : identité de l'application, politique de destination, admission, erreurs stables, compteurs sans contenu, calcul de vecteurs et signature de leur espace (M2, réalisés et [essayés sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md)). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
 
 **Hors périmètre** : droits des utilisateurs, quotas par espace, documents, index vectoriels, pertinence et mode dégradé. Ils restent dans les applications clientes.
 
@@ -48,7 +48,7 @@ NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se déci
 
 | Acteur ou système | Échange | Sens | Données | Jalon |
 | --- | --- | --- | --- | --- |
-| Exploitant | Configuration et sondes | vers HEIMDALL | Jetons, alias, limites | M1 |
+| Exploitant | Configuration, sondes et compteurs | aller-retour | Jetons, alias, limites ; compteurs par application et état des opérations | M1, compteurs en M2 |
 | ARGOS | Résumé d'un article | aller-retour | Texte, schéma de réponse facultatif, résumé | M1 |
 | MINOS | Vecteurs | aller-retour | Extraits de code, vecteurs et leur signature | M2 |
 | JARVIS | Vecteurs et texte | aller-retour | Documents, questions, vecteurs et leur signature | M2 |
@@ -64,8 +64,9 @@ NEXUS et MORPHEUS ne figurent pas dans cette vue : leur usage éventuel se déci
 | `POST /v1/summaries` | HTTP, boucle locale | JSON, 64 Kio au plus | Jeton porteur par application | `Non déterminé` ; le client supporte l'absence |
 | `POST /v1/vectors` (M2, [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md), profil GPU qualifié) | HTTP, boucle locale | JSON, 256 Kio au plus | Jeton porteur par application, opération `vectors` | `Non déterminé` ; 503 `UNAVAILABLE` sans politique vectorielle configurée |
 | `POST /v1/generations` (M2, [mesurée sur moteur simulé et sur Ollama](../../benchmarks/h32/rapport.md) ; [flux mesuré à part](../../benchmarks/h34/rapport.md)) | HTTP, boucle locale | Demande JSON, 64 Kio au plus ; réponse JSON, ou événements `text/event-stream` quand la demande les accepte | Jeton porteur par application, opération `generation` et usage déclaré pour l'application | `Non déterminé` ; aucune application ne l'appelle |
-| `GET /health/live`, `GET /health/ready` | HTTP, boucle locale | Code de statut | Aucune | Celle du processus |
-| Ollama `POST /api/chat`, `POST /api/generate`, `POST /api/show`, `GET /api/ps`, `GET /api/status` | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON, réponse bornée à 1 Mio | Aucune | Celle du poste |
+| `GET /v1/metrics` | HTTP, boucle locale | JSON : compteurs et durées, sans contenu | Jeton porteur, droit `metrics` | Celle du processus ; les compteurs repartent de zéro au redémarrage |
+| `GET /health/live`, `GET /health/ready` | HTTP, boucle locale | Code de statut ; état de chaque opération pour `ready`, sans nom d'application | Aucune | Celle du processus |
+| Ollama `POST /api/chat`, `POST /api/generate`, `POST /api/show`, `GET /api/ps`, `GET /api/status` | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON, réponse bornée à 1 Mio, davantage pour un usage dont la longueur de sortie dépasse 4 000 points de code | Aucune | Celle du poste |
 | Ollama `POST /api/embed`, `GET /api/tags`, `GET /api/version` (M2, [essayés sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md)) | HTTP, boucle locale ou hôte nommé par l'exploitant | JSON | Aucune | Celle du poste |
 
 Les appels directs que font aujourd'hui les clients sont décrits dans l'[étude d'intégration](../../etude/integration.md).

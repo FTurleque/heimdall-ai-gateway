@@ -1,0 +1,30 @@
+{
+  "id": "raisonnement-fr-v1",
+  "description": "Demandes synthétiques d'un usage de raisonnement. Organismes, lieux et chiffres sont inventés.",
+  "demandes": [
+    {
+      "id": "R01", "ampleur": "breve",
+      "texte": "La médiathèque fictive de Valbrume hésite entre une ouverture le dimanche et deux soirées par semaine. Elle a deux agents volontaires et un budget de 400 heures par an. Donne ta recommandation en trois phrases au plus."
+    },
+    {
+      "id": "R02", "ampleur": "breve",
+      "texte": "Une application fictive répond en 80 ms la nuit et en 900 ms le jour, avec la même version et la même machine. Cite en cinq lignes au plus les deux vérifications à faire en premier."
+    },
+    {
+      "id": "R03", "ampleur": "developpee",
+      "texte": "L'atelier fictif Orme-et-Fils veut séparer son logiciel de devis et son logiciel de facturation, qui partagent une base de données. Compare deux façons de les séparer, avec les avantages, les risques et le retour arrière de chacune, puis recommande-en une."
+    },
+    {
+      "id": "R04", "ampleur": "developpee",
+      "texte": "Un service fictif perd une demande sur mille, sans erreur dans son journal. Il lit une file, écrit en base, puis accuse réception. Analyse les causes possibles, les observations qui départageraient chacune d'elles et l'ordre dans lequel les mener."
+    },
+    {
+      "id": "R05", "ampleur": "exhaustive",
+      "texte": "Le réseau fictif des trois bibliothèques du Val-Tarn remplace son catalogue. 180 000 notices, deux formats de cote, un prêt entre sites et aucune interruption de plus d'une demi-journée. Rédige un plan de migration complet : étapes, contrôles à chaque étape, critères d'arrêt, retour arrière, rôles et risques. Développe chaque étape."
+    },
+    {
+      "id": "R06", "ampleur": "exhaustive",
+      "texte": "Une équipe fictive de quatre personnes conçoit une application de réservation de salles pour vingt communes. Compare un monolithe modulaire, des services séparés et un produit du marché, critère par critère : coût, délai, exploitation, sécurité, évolution, réversibilité. Développe chaque critère pour chaque option, puis justifie un choix et les conditions qui le changeraient."
+    }
+  ]
+}

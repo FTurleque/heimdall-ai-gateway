@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { createSimulator, SIMULATED_SUMMARY } from '../src/simulator.mjs';
+import { createSimulator, fragmentsOf, SIMULATED_SUMMARY } from '../src/simulator.mjs';
 
 const simulator = createSimulator({ delayMs: 60 });
 let url;
@@ -15,6 +15,26 @@ test('un corps de chat ou de configuration qui n’est pas un objet reçoit 400 
     assert.equal((await fetch(url + '/_sim/config', { method: 'POST', body })).status, 400, `config ${body}`);
   }
   assert.equal((await chat()).status, 200);
+});
+
+test('les fragments d’un texte se lisent bout à bout, un par mot', () => {
+  const texts = {
+    'Trois faits.': ['Trois ', 'faits.'],
+    '\n  Trois\tfaits \u00a0conservés. ': ['\n  Trois\t', 'faits \u00a0', 'conservés. '],
+    ' \ufeffmot': [' \ufeffmot'],
+    mot: ['mot'],
+    '': [],
+    ' \n\t': [],
+  };
+  for (const [text, fragments] of Object.entries(texts)) assert.deepEqual(fragmentsOf(text), fragments, JSON.stringify(text));
+});
+
+test('un long blanc se découpe en temps linéaire', () => {
+  const blank = ' '.repeat(1_000_000);
+  const startedAt = performance.now();
+  assert.deepEqual(fragmentsOf(blank), []);
+  assert.deepEqual(fragmentsOf(`${blank}mot${blank}`), [`${blank}mot${blank}`]);
+  assert.ok(performance.now() - startedAt < 5_000);
 });
 
 const chat = (path = '/api/chat', options = {}) => fetch(url + path, { method: 'POST', body: JSON.stringify({ model: 'm', messages: [{ role: 'user', content: 'a' }] }), ...options });

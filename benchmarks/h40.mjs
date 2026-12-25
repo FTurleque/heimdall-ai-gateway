@@ -28,7 +28,7 @@ const STEP_MS = 3000;
 /** Requests sent with the former token once it is removed. */
 const CONTROLS = 5;
 /** Causes of a gateway that is stopped or starting: the application meets the same ones at any restart. */
-const UNAVAILABLE = ['ECONNREFUSED', 'ECONNRESET', 'UND_ERR_SOCKET', 'UNAVAILABLE'];
+const UNAVAILABLE = new Set(['ECONNREFUSED', 'ECONNRESET', 'UND_ERR_SOCKET', 'UNAVAILABLE']);
 /** File of the clients, read from the start-up folder of the gateway. */
 const CLIENTS_FILE = join(workDir, 'cwd', ID, 'clients.properties');
 const OUTPUT = join(repoDir, 'docs/benchmarks/h40/remplacement.json');
@@ -118,7 +118,7 @@ async function replacement(simulator, engine) {
 /** Names of the unmet expectations: a replacement that refused the application is never published as a success. */
 function unexpected({ etapes, ancien_jeton: former }) {
   const [initial, added, switched, removed] = etapes;
-  const allowed = (issues) => Object.keys(issues).every((issue) => issue === 'OK' || UNAVAILABLE.includes(issue));
+  const allowed = (issues) => Object.keys(issues).every((issue) => issue === 'OK' || UNAVAILABLE.has(issue));
   const only = (issues) => issues.OK > 0 && Object.keys(issues).length === 1;
   const checks = {
     aucun_refus: etapes.every(({ essai, voisine }) => allowed(essai) && allowed(voisine)),

@@ -41,7 +41,12 @@ class SummarizeUseCaseTest {
         }
 
         @Override
-        public boolean ready() {
+        public boolean reachable(Duration remaining) {
+            return true;
+        }
+
+        @Override
+        public boolean ready(Duration remaining) {
             return true;
         }
 

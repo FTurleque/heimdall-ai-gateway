@@ -1,0 +1,565 @@
+{
+ "date": "2026-12-25T20:52:43.050Z",
+ "commande": "node benchmarks/h39.mjs reel <manifeste>",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "fa812dbdbf54e3cce84e666d4db328d566022913f7cdda4500cb17fee239ecc4",
+ "bornes_communes": {
+  "echeance_ms": 30000,
+  "longueur": 4000
+ },
+ "bornes_de_l_essai": {
+  "echeance_ms": 240000,
+  "longueur": 8000
+ },
+ "corpus": {
+  "id": "raisonnement-fr-v1",
+  "demandes": 6,
+  "empreinte": "285f2787bcca3ae97ce563551355a1c520155ef718bbb3ab1439e08e388ad9f6"
+ },
+ "modele": {
+  "nom": "jarvis-brainiac:0.1.0",
+  "empreinte": "26c771e715cc32f3c04a148643ae32771596422546feb310860094a07273b727",
+  "strategie": "EMBEDDED",
+  "condense_declare": "460cdfccc958",
+  "runtime_declare": false
+ },
+ "chargement_ms": 15176,
+ "moteur": {
+  "nom": "Ollama",
+  "version": "0.40.25",
+  "cloud_desactive": true,
+  "modele_en_vram": 1,
+  "contexte": 8192
+ },
+ "jetons": {
+  "contexte": 8192,
+  "sortie": 1536,
+  "instruction_octets": 8066,
+  "contexte_du_manifeste_d_essai": 16384
+ },
+ "references": {
+  "R01": {
+   "statut": 200,
+   "arret": "stop",
+   "ms": 39695,
+   "points_de_code": 386,
+   "jetons_demande": 1726,
+   "jetons": 79,
+   "jetons_par_s": 5.5
+  },
+  "R02": {
+   "statut": 200,
+   "arret": "stop",
+   "ms": 29154,
+   "points_de_code": 739,
+   "jetons_demande": 1720,
+   "jetons": 164,
+   "jetons_par_s": 6
+  },
+  "R03": {
+   "statut": 200,
+   "arret": "stop",
+   "ms": 76103,
+   "points_de_code": 6143,
+   "jetons_demande": 1736,
+   "jetons": 1432,
+   "jetons_par_s": 19.3
+  },
+  "R04": {
+   "statut": 200,
+   "arret": "stop",
+   "ms": 52957,
+   "points_de_code": 5470,
+   "jetons_demande": 1727,
+   "jetons": 1340,
+   "jetons_par_s": 25.7
+  },
+  "R05": {
+   "statut": 200,
+   "arret": "length",
+   "ms": 60631,
+   "points_de_code": 6333,
+   "jetons_demande": 1761,
+   "jetons": 1536,
+   "jetons_par_s": 25.8
+  },
+  "R06": {
+   "statut": 200,
+   "arret": "stop",
+   "ms": 141202,
+   "points_de_code": 6022,
+   "jetons_demande": 1753,
+   "jetons": 1432,
+   "jetons_par_s": 10.2
+  }
+ },
+ "series": {
+  "manifeste_publie": {
+   "bornes": {
+    "echeance_ms": 30000,
+    "longueur": 4000
+   },
+   "demandes": 12,
+   "issues": {
+    "CONTEXT_LIMIT": 12
+   },
+   "causes": {
+    "contexte": 12
+   },
+   "servies": {
+    "ms": null,
+    "points_de_code": null
+   },
+   "detail": [
+    {
+     "demande": "R01",
+     "ampleur": "breve",
+     "forme": "entiere",
+     "issue": "CONTEXT_LIMIT",
+     "statut": 422,
+     "ms": 128,
+     "points_de_code": null,
+     "cause": "contexte"
+    },
+    {
+     "demande": "R01",
+     "ampleur": "breve",
+     "forme": "flux",
+     "issue": "CONTEXT_LIMIT",
+     "statut": 422,
+     "ms": 74,
+     "premier_fragment_ms": null,
+     "fragments": 0,
+     "points_de_code": 0,
+     "cause": "contexte"
+    },
+    {
+     "demande": "R02",
+     "ampleur": "breve",
+     "forme": "entiere",
+     "issue": "CONTEXT_LIMIT",
+     "statut": 422,
+     "ms": 35,
+     "points_de_code": null,
+     "cause": "contexte"
+    },
+    {
+     "demande": "R02",
+     "ampleur": "breve",
+     "forme": "flux",
+     "issue": "CONTEXT_LIMIT",
+     "statut": 422,
+     "ms": 42,
+     "premier_fragment_ms": null,
+     "fragments": 0,
+     "points_de_code": 0,
+     "cause": "contexte"
+    },
+    {
+     "demande": "R03",
+     "ampleur": "developpee",
+     "forme": "entiere",
+     "issue": "CONTEXT_LIMIT",
+     "statut": 422,
+     "ms": 46,
+     "points_de_code": null,
+     "cause": "contexte"
+    },
+    {
+     "demande": "R03",
+     "ampleur": "developpee",
+     "forme": "flux",
+     "issue": "CONTEXT_LIMIT",
+     "statut": 422,
+     "ms": 33,
+     "premier_fragment_ms": null,
+     "fragments": 0,
+     "points_de_code": 0,
+     "cause": "contexte"
+    },
+    {
+     "demande": "R04",
+     "ampleur": "developpee",
+     "forme": "entiere",
+     "issue": "CONTEXT_LIMIT",
+     "statut": 422,
+     "ms": 49,
+     "points_de_code": null,
+     "cause": "contexte"
+    },
+    {
+     "demande": "R04",
+     "ampleur": "developpee",
+     "forme": "flux",
+     "issue": "CONTEXT_LIMIT",
+     "statut": 422,
+     "ms": 38,
+     "premier_fragment_ms": null,
+     "fragments": 0,
+     "points_de_code": 0,
+     "cause": "contexte"
+    },
+    {
+     "demande": "R05",
+     "ampleur": "exhaustive",
+     "forme": "entiere",
+     "issue": "CONTEXT_LIMIT",
+     "statut": 422,
+     "ms": 49,
+     "points_de_code": null,
+     "cause": "contexte"
+    },
+    {
+     "demande": "R05",
+     "ampleur": "exhaustive",
+     "forme": "flux",
+     "issue": "CONTEXT_LIMIT",
+     "statut": 422,
+     "ms": 45,
+     "premier_fragment_ms": null,
+     "fragments": 0,
+     "points_de_code": 0,
+     "cause": "contexte"
+    },
+    {
+     "demande": "R06",
+     "ampleur": "exhaustive",
+     "forme": "entiere",
+     "issue": "CONTEXT_LIMIT",
+     "statut": 422,
+     "ms": 43,
+     "points_de_code": null,
+     "cause": "contexte"
+    },
+    {
+     "demande": "R06",
+     "ampleur": "exhaustive",
+     "forme": "flux",
+     "issue": "CONTEXT_LIMIT",
+     "statut": 422,
+     "ms": 47,
+     "premier_fragment_ms": null,
+     "fragments": 0,
+     "points_de_code": 0,
+     "cause": "contexte"
+    }
+   ]
+  },
+  "communes": {
+   "bornes": {
+    "echeance_ms": 30000,
+    "longueur": 4000
+   },
+   "demandes": 12,
+   "issues": {
+    "OK": 2,
+    "TIMEOUT": 10
+   },
+   "causes": {
+    "échéance": 10
+   },
+   "servies": {
+    "ms": {
+     "min": 24500,
+     "max": 28937
+    },
+    "points_de_code": {
+     "min": 359,
+     "max": 360
+    }
+   },
+   "detail": [
+    {
+     "demande": "R01",
+     "ampleur": "breve",
+     "forme": "entiere",
+     "issue": "OK",
+     "statut": 200,
+     "ms": 28937,
+     "points_de_code": 359,
+     "cause": null
+    },
+    {
+     "demande": "R01",
+     "ampleur": "breve",
+     "forme": "flux",
+     "issue": "OK",
+     "statut": 200,
+     "ms": 24500,
+     "premier_fragment_ms": 696,
+     "fragments": 75,
+     "points_de_code": 360,
+     "cause": null
+    },
+    {
+     "demande": "R02",
+     "ampleur": "breve",
+     "forme": "entiere",
+     "issue": "TIMEOUT",
+     "statut": 504,
+     "ms": 30055,
+     "points_de_code": null,
+     "cause": "échéance"
+    },
+    {
+     "demande": "R02",
+     "ampleur": "breve",
+     "forme": "flux",
+     "issue": "TIMEOUT",
+     "statut": 200,
+     "ms": 30053,
+     "premier_fragment_ms": 559,
+     "fragments": 91,
+     "points_de_code": 397,
+     "cause": "échéance"
+    },
+    {
+     "demande": "R03",
+     "ampleur": "developpee",
+     "forme": "entiere",
+     "issue": "TIMEOUT",
+     "statut": 504,
+     "ms": 30051,
+     "points_de_code": null,
+     "cause": "échéance"
+    },
+    {
+     "demande": "R03",
+     "ampleur": "developpee",
+     "forme": "flux",
+     "issue": "TIMEOUT",
+     "statut": 200,
+     "ms": 30023,
+     "premier_fragment_ms": 208,
+     "fragments": 231,
+     "points_de_code": 1059,
+     "cause": "échéance"
+    },
+    {
+     "demande": "R04",
+     "ampleur": "developpee",
+     "forme": "entiere",
+     "issue": "TIMEOUT",
+     "statut": 504,
+     "ms": 30027,
+     "points_de_code": null,
+     "cause": "échéance"
+    },
+    {
+     "demande": "R04",
+     "ampleur": "developpee",
+     "forme": "flux",
+     "issue": "TIMEOUT",
+     "statut": 200,
+     "ms": 30016,
+     "premier_fragment_ms": 897,
+     "fragments": 112,
+     "points_de_code": 425,
+     "cause": "échéance"
+    },
+    {
+     "demande": "R05",
+     "ampleur": "exhaustive",
+     "forme": "entiere",
+     "issue": "TIMEOUT",
+     "statut": 504,
+     "ms": 30028,
+     "points_de_code": null,
+     "cause": "échéance"
+    },
+    {
+     "demande": "R05",
+     "ampleur": "exhaustive",
+     "forme": "flux",
+     "issue": "TIMEOUT",
+     "statut": 200,
+     "ms": 30019,
+     "premier_fragment_ms": 958,
+     "fragments": 85,
+     "points_de_code": 399,
+     "cause": "échéance"
+    },
+    {
+     "demande": "R06",
+     "ampleur": "exhaustive",
+     "forme": "entiere",
+     "issue": "TIMEOUT",
+     "statut": 504,
+     "ms": 30023,
+     "points_de_code": null,
+     "cause": "échéance"
+    },
+    {
+     "demande": "R06",
+     "ampleur": "exhaustive",
+     "forme": "flux",
+     "issue": "TIMEOUT",
+     "statut": 200,
+     "ms": 30014,
+     "premier_fragment_ms": 216,
+     "fragments": 342,
+     "points_de_code": 1418,
+     "cause": "échéance"
+    }
+   ]
+  },
+  "reglees": {
+   "bornes": {
+    "echeance_ms": 240000,
+    "longueur": 8000
+   },
+   "demandes": 12,
+   "issues": {
+    "OK": 10,
+    "BAD_RESPONSE": 2
+   },
+   "causes": {
+    "borne de jetons": 2
+   },
+   "servies": {
+    "ms": {
+     "min": 7637,
+     "max": 179332
+    },
+    "points_de_code": {
+     "min": 359,
+     "max": 6460
+    }
+   },
+   "detail": [
+    {
+     "demande": "R01",
+     "ampleur": "breve",
+     "forme": "entiere",
+     "issue": "OK",
+     "statut": 200,
+     "ms": 10701,
+     "points_de_code": 359,
+     "cause": null
+    },
+    {
+     "demande": "R01",
+     "ampleur": "breve",
+     "forme": "flux",
+     "issue": "OK",
+     "statut": 200,
+     "ms": 7637,
+     "premier_fragment_ms": 531,
+     "fragments": 75,
+     "points_de_code": 360,
+     "cause": null
+    },
+    {
+     "demande": "R02",
+     "ampleur": "breve",
+     "forme": "entiere",
+     "issue": "OK",
+     "statut": 200,
+     "ms": 25978,
+     "points_de_code": 679,
+     "cause": null
+    },
+    {
+     "demande": "R02",
+     "ampleur": "breve",
+     "forme": "flux",
+     "issue": "OK",
+     "statut": 200,
+     "ms": 17660,
+     "premier_fragment_ms": 522,
+     "fragments": 152,
+     "points_de_code": 680,
+     "cause": null
+    },
+    {
+     "demande": "R03",
+     "ampleur": "developpee",
+     "forme": "entiere",
+     "issue": "OK",
+     "statut": 200,
+     "ms": 179332,
+     "points_de_code": 5615,
+     "cause": null
+    },
+    {
+     "demande": "R03",
+     "ampleur": "developpee",
+     "forme": "flux",
+     "issue": "OK",
+     "statut": 200,
+     "ms": 49477,
+     "premier_fragment_ms": 1162,
+     "fragments": 1181,
+     "points_de_code": 5196,
+     "cause": null
+    },
+    {
+     "demande": "R04",
+     "ampleur": "developpee",
+     "forme": "entiere",
+     "issue": "OK",
+     "statut": 200,
+     "ms": 40353,
+     "points_de_code": 4948,
+     "cause": null
+    },
+    {
+     "demande": "R04",
+     "ampleur": "developpee",
+     "forme": "flux",
+     "issue": "OK",
+     "statut": 200,
+     "ms": 37491,
+     "premier_fragment_ms": 430,
+     "fragments": 1210,
+     "points_de_code": 4862,
+     "cause": null
+    },
+    {
+     "demande": "R05",
+     "ampleur": "exhaustive",
+     "forme": "entiere",
+     "issue": "BAD_RESPONSE",
+     "statut": 502,
+     "ms": 47506,
+     "points_de_code": null,
+     "cause": "borne de jetons"
+    },
+    {
+     "demande": "R05",
+     "ampleur": "exhaustive",
+     "forme": "flux",
+     "issue": "BAD_RESPONSE",
+     "statut": 200,
+     "ms": 46594,
+     "premier_fragment_ms": 493,
+     "fragments": 1536,
+     "points_de_code": 6245,
+     "cause": "borne de jetons"
+    },
+    {
+     "demande": "R06",
+     "ampleur": "exhaustive",
+     "forme": "entiere",
+     "issue": "OK",
+     "statut": 200,
+     "ms": 47662,
+     "points_de_code": 6460,
+     "cause": null
+    },
+    {
+     "demande": "R06",
+     "ampleur": "exhaustive",
+     "forme": "flux",
+     "issue": "OK",
+     "statut": 200,
+     "ms": 41392,
+     "premier_fragment_ms": 343,
+     "fragments": 1356,
+     "points_de_code": 5569,
+     "cause": null
+    }
+   ]
+  }
+ }
+}

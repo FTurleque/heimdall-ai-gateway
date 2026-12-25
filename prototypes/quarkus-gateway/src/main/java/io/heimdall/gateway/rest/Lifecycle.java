@@ -26,6 +26,8 @@ public class Lifecycle {
             @ConfigProperty(name = "quarkus.http.read-timeout") Duration readTimeout) {
         // The idle delay also runs while the engine computes: it would cut requests still allowed to run.
         requireBelow("heimdall.admission.max-total", config.admission().maxTotal(), "quarkus.http.idle-timeout", idleTimeout);
+        // A ceiling covers the total time of every usage: checked alone, it speaks for all of them.
+        requireBelow(GatewayFactory.MAX_TOTAL_CEILING, config.generation().maxTotalCeiling(), "quarkus.http.idle-timeout", idleTimeout);
         // The server closes without a log line: the deadline over the whole body must come first.
         requireBelow("heimdall.admission.body-timeout", config.admission().bodyTimeout(), "quarkus.http.read-timeout", readTimeout);
         keeper = modelKeeper;

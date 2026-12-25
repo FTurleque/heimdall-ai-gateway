@@ -1,6 +1,6 @@
 # 11. Risques et dette technique
 
-> **Version** : 1.11.0  
+> **Version** : 1.12.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Prioriser les risques d'architecture et la dette technique assumée.
 
@@ -23,6 +23,7 @@
 | [R-15](../risks/register.md#r-15) | Premier chargement du modèle vectoriel plus long que l'échéance | Ouvert | Moyenne | Moyen | Moyenne | Exploitant | Première mise en service des vecteurs, H-13 ou H-14 |
 | [R-16](../risks/register.md#r-16) | Chargement à froid du modèle d'un usage de génération plus long que l'échéance | Ouvert | Moyenne | Moyen | Moyenne | Exploitant | Qualification du moteur unique, H-33 |
 | [R-17](../risks/register.md#r-17) | Modèle des résumés évincé par le modèle d'un usage de génération | Ouvert | Moyenne | Moyen | Moyenne | Exploitant | Qualification du moteur unique, H-33 |
+| [R-18](../risks/register.md#r-18) | Profil `EMBEDDED` à longue instruction refusé en entier par `CONTEXT_LIMIT` | Ouvert | Élevée | Moyen | Moyenne | Propriétaire | Avant de déclarer un usage sur Brainiac, H-14 |
 | [R-07](../risks/register.md#r-07) | Attente maximale trop courte | Ouvert | Faible | Moyen | Faible | Développeur | Relevé de charge de MINOS ou de JARVIS, H-13 ou H-14 |
 | [R-12](../risks/register.md#r-12) | Profil `EMBEDDED` jamais prêt : `num_predict` trop court pour le préchauffage | Ouvert | Faible | Moyen | Faible | Exploitant | Premier profil `EMBEDDED` mis en service |
 | [R-13](../risks/register.md#r-13) | Failles connues d'`orjson` dans le candidat LiteLLM du banc | Accepté | Faible | Moyen | Faible | Propriétaire | Prochain usage de LiteLLM, au plus tard le 31 mars 2027 |

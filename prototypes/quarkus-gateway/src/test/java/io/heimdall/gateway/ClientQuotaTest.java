@@ -67,6 +67,35 @@ class ClientQuotaTest {
     }
 
     @Test
+    void OBS_05_S1_tellsTheSecondsLeftBeforeTheHourOfTheApplicationEnds() {
+        reserve(SMALL, 2);
+        assertEquals(3_600, secondsLeft(SMALL));
+        now += Duration.ofSeconds(600).toNanos();
+        assertEquals(3_000, secondsLeft(SMALL));
+    }
+
+    @Test
+    void OBS_05_roundsTheSecondsUpSoThatTheDelayReachesTheNextHour() {
+        reserve(SMALL, 2);
+        now += Duration.ofSeconds(600).toNanos() + 1;
+        assertEquals(3_000, secondsLeft(SMALL));
+        now += HOUR - Duration.ofSeconds(600).toNanos() - 2;
+        assertEquals(1, secondsLeft(SMALL));
+        now += Duration.ofSeconds(1).toNanos();
+        quota.reserve(SMALL);
+    }
+
+    @Test
+    void OBS_05_countsTheSecondsOfEachApplicationFromItsOwnHour() {
+        Client other = TestClients.client("other", new ClientLimits(4, 1));
+        reserve(SMALL, 2);
+        now += Duration.ofSeconds(600).toNanos();
+        quota.reserve(other);
+        assertEquals(3_000, secondsLeft(SMALL));
+        assertEquals(3_600, secondsLeft(other));
+    }
+
+    @Test
     void ISO_01_S3_aReservationGivenBackIsNotCounted() {
         quota.reserve(SMALL);
         quota.reserve(SMALL).giveBack();
@@ -130,6 +159,10 @@ class ClientQuotaTest {
         for (int i = 0; i < count; i++) {
             quota.reserve(client);
         }
+    }
+
+    private long secondsLeft(Client client) {
+        return assertThrows(GatewayFailure.class, () -> quota.reserve(client)).retryAfterSeconds().orElseThrow();
     }
 
     private void assertExhausted(Client client) {

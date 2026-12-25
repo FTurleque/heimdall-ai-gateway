@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HEIMDALL — pilote local proposé
-  version: 0.6.0
+  version: 0.8.0
 servers:
   - url: http://127.0.0.1:8085
 paths:
@@ -84,7 +84,11 @@ paths:
             QUOTA_EXHAUSTED : l'application a épuisé son quota de demandes admises par heure, 600 par défaut, toutes
             opérations confondues ; l'heure s'ouvre à sa première demande admise. BUSY : la file de l'application est
             pleine, 4 demandes en attente par défaut, ou l'attente maximale est dépassée. Aucune inférence. Le refus ne
-            dit rien des autres applications.
+            dit rien des autres applications. Un refus QUOTA_EXHAUSTED porte l'en-tête Retry-After, un refus BUSY ne le
+            porte pas : la durée d'une saturation n'est pas connue.
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
           content:
             application/json:
               schema:
@@ -210,7 +214,11 @@ paths:
             QUOTA_EXHAUSTED : l'application a épuisé son quota de demandes admises par heure, 600 par défaut, toutes
             opérations confondues ; l'heure s'ouvre à sa première demande admise. BUSY : la file de l'application est
             pleine, 4 demandes en attente par défaut, ou l'attente maximale est dépassée. Aucune inférence. Le refus ne
-            dit rien des autres applications.
+            dit rien des autres applications. Un refus QUOTA_EXHAUSTED porte l'en-tête Retry-After, un refus BUSY ne le
+            porte pas : la durée d'une saturation n'est pas connue.
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
           content:
             application/json:
               schema:
@@ -288,8 +296,8 @@ paths:
             ouvert : le statut 200 dit qu'un premier fragment est parti, pas que la sortie est entière. Le flux porte
             des événements fragment, puis un seul événement final, done ou error ; un flux qui se ferme sans événement
             final est une sortie incomplète (DLG-04). L'événement error porte BAD_RESPONSE pour une sortie coupée à la
-            borne de jetons, blanche, illisible ou de plus de 4 000 points de code, UNAVAILABLE pour une panne du
-            moteur, TIMEOUT à l'échéance de la demande ; les fragments déjà reçus ne forment alors pas une sortie. La
+            borne de jetons, blanche, illisible ou plus longue que la longueur réglée pour l'usage, UNAVAILABLE pour
+            une panne du moteur, TIMEOUT à l'échéance de l'usage ; les fragments déjà reçus ne forment alors pas une sortie. La
             place d'admission est tenue jusqu'à la fin du flux, et rendue dès que le client part (DLG-07).
           content:
             application/json:
@@ -372,15 +380,21 @@ paths:
             QUOTA_EXHAUSTED : l'application a épuisé son quota de demandes admises par heure, 600 par défaut, toutes
             opérations confondues ; l'heure s'ouvre à sa première demande admise. BUSY : la file de l'application est
             pleine, 4 demandes en attente par défaut, ou l'attente maximale est dépassée. Aucune inférence. Le refus ne
-            dit rien des autres applications (GNR-08).
+            dit rien des autres applications (GNR-08). Un refus QUOTA_EXHAUSTED porte l'en-tête Retry-After, un refus BUSY ne le
+            porte pas : la durée d'une saturation n'est pas connue.
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Failure'
         '502':
           description: >-
-            BAD_RESPONSE : sortie interrompue à la borne de jetons de l'usage, blanche, illisible, de plus de 4 000
-            points de code ou non conforme au schéma. Aucune sortie rendue, aucune nouvelle tentative (GNR-02, GNR-07).
+            BAD_RESPONSE : sortie interrompue à la borne de jetons de l'usage, blanche, illisible, plus
+            longue que la longueur réglée pour l'usage ou non conforme au schéma. L'exploitant règle cette longueur par
+            usage, 4 000 points de code à défaut (BRN-02). Aucune sortie rendue, aucune nouvelle tentative (GNR-02,
+            GNR-07).
           content:
             application/json:
               schema:
@@ -394,7 +408,63 @@ paths:
               schema:
                 $ref: '#/components/schemas/Failure'
         '504':
-          description: 'TIMEOUT : échéance dépassée, après un seul appel au moteur (GNR-09).'
+          description: >-
+            TIMEOUT : échéance de l'usage dépassée, après un seul appel au moteur (GNR-09). L'exploitant la règle par
+            usage, 30 s à défaut, attente comprise (BRN-01) : le client attend plus longtemps qu'elle.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+  /v1/metrics:
+    get:
+      operationId: metrics
+      description: >-
+        Compteurs d'usage de toutes les applications depuis le démarrage, pour un jeton doté du droit metrics (OBS-01 à
+        OBS-03). Ils vivent en mémoire et repartent de zéro au redémarrage. Ni texte, ni vecteur, ni consigne, ni jeton,
+        ni identifiant de demande, ni nom d'usage n'y figure. La lecture ne prend ni place ni part de quota et n'appelle
+        pas le moteur ; elle est elle-même comptée, sous l'opération metrics, à partir de la lecture suivante. Une
+        demande que le serveur refuse avant de lire son jeton n'a ni ligne de journal ni compteur : type de média
+        inattendu, corps de plus de 262144 octets, corps reçu trop lentement. Une erreur imprévue (500) non plus.
+      security:
+        - clientToken: []
+      responses:
+        '200':
+          description: >-
+            Compteurs triés par application, opération et issue, lus l'un après l'autre pendant que des demandes se
+            terminent : admitted peut devancer requests de quelques demandes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metrics'
+              example:
+                since: '2027-01-04T08:00:00Z'
+                requests:
+                  - client: argos
+                    operation: summary
+                    outcome: BUSY
+                    count: 2
+                  - client: argos
+                    operation: summary
+                    outcome: OK
+                    count: 40
+                  - client: unknown
+                    operation: vectors
+                    outcome: UNAUTHENTICATED
+                    count: 1
+                admitted:
+                  - client: argos
+                    operation: summary
+                    count: 40
+                    queuedMs: 1200
+                    engineMs: 96000
+        '401':
+          description: 'UNAUTHENTICATED : jeton absent ou invalide.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '403':
+          description: 'FORBIDDEN : application sans le droit metrics.'
           content:
             application/json:
               schema:
@@ -408,12 +478,41 @@ paths:
   /health/ready:
     get:
       operationId: ready
+      description: >-
+        Le statut porte sur le résumé seul : une sonde peut ne lire que lui. Le corps donne l'état de chaque opération,
+        sans jeton, sans nommer ni application, ni usage, ni modèle, et sans déclencher d'inférence (OBS-04). Le relevé du
+        moteur dure 3 s au plus ; une opération qu'il n'a pas décrite à temps est unavailable.
       responses:
         '200':
           description: Modèle approuvé chargé et échauffé, dans un moteur dont le cloud est désactivé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationStates'
+              example:
+                summary: ready
+                vectors: unavailable
+                generation: ready
         '503':
-          description: Inférence indisponible
+          description: Résumé indisponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationStates'
+              example:
+                summary: unavailable
+                vectors: unavailable
+                generation: unavailable
 components:
+  headers:
+    RetryAfter:
+      description: >-
+        Secondes qui restent avant la fin de l'heure ouverte de l'application, arrondies à la seconde supérieure. Seul un
+        refus QUOTA_EXHAUSTED le porte (OBS-05).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 3600
   securitySchemes:
     clientToken:
       type: http
@@ -600,9 +699,11 @@ components:
           type: string
           format: uuid
         text:
+          description: >-
+            Sortie en texte. Sa longueur maximale, en points de code, est celle que l'exploitant règle pour l'usage :
+            4 000 à défaut, jamais au-delà du plafond du serveur (BRN-02, BRN-03).
           type: string
           minLength: 1
-          maxLength: 4000
           pattern: '\S'
         output:
           type: object
@@ -620,6 +721,92 @@ components:
           format: uuid
         code:
           $ref: '#/components/schemas/ErrorCode'
+    OperationStates:
+      description: >-
+        État de chaque opération. summary : modèle approuvé chargé et échauffé. vectors : politique vectorielle déclarée
+        et modèle présent dans le moteur. generation : au moins un usage déclaré et moteur joignable. Un modèle de
+        vecteurs ou d'usage peut rester à charger : sa première demande peut dépasser l'échéance.
+      type: object
+      additionalProperties: false
+      required: [summary, vectors, generation]
+      properties:
+        summary:
+          $ref: '#/components/schemas/OperationState'
+        vectors:
+          $ref: '#/components/schemas/OperationState'
+        generation:
+          $ref: '#/components/schemas/OperationState'
+    OperationState:
+      type: string
+      enum: [ready, unavailable]
+    Metrics:
+      type: object
+      additionalProperties: false
+      required: [since, requests, admitted]
+      properties:
+        since:
+          description: Démarrage du service, depuis lequel les compteurs courent.
+          type: string
+          format: date-time
+        requests:
+          description: Demandes terminées, chacune comptée une seule fois.
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestCount'
+        admitted:
+          description: >-
+            Demandes qui ont obtenu une place, quelle que soit ensuite leur issue, avec la somme de leurs durées. Une
+            demande partie de la file sans place, refusée, expirée ou abandonnée, n'y figure pas, son attente non plus :
+            le quotient de queuedMs par count exclut ces attentes, les plus longues.
+          type: array
+          items:
+            $ref: '#/components/schemas/AdmittedLoad'
+    MeasuredClient:
+      description: Alias de l'application, ou unknown quand le jeton n'en désigne aucune, comme dans le journal.
+      type: string
+      minLength: 1
+    MeasuredOperation:
+      type: string
+      enum: [summary, vectors, generation, metrics]
+    RequestCount:
+      type: object
+      additionalProperties: false
+      required: [client, operation, outcome, count]
+      properties:
+        client:
+          $ref: '#/components/schemas/MeasuredClient'
+        operation:
+          $ref: '#/components/schemas/MeasuredOperation'
+        outcome:
+          description: >-
+            OK, le code d'erreur rendu, ou CANCELLED quand le client est parti avant la fin. L'issue d'un flux de
+            génération est celle de son événement final, pas le statut 200 de son ouverture.
+          anyOf:
+            - $ref: '#/components/schemas/ErrorCode'
+            - enum: [OK, CANCELLED]
+        count:
+          type: integer
+          minimum: 1
+    AdmittedLoad:
+      type: object
+      additionalProperties: false
+      required: [client, operation, count, queuedMs, engineMs]
+      properties:
+        client:
+          $ref: '#/components/schemas/MeasuredClient'
+        operation:
+          $ref: '#/components/schemas/MeasuredOperation'
+        count:
+          type: integer
+          minimum: 1
+        queuedMs:
+          description: Somme des attentes qui ont mené à une place, en millisecondes.
+          type: integer
+          minimum: 0
+        engineMs:
+          description: Somme des durées passées avec la place active, en millisecondes.
+          type: integer
+          minimum: 0
     VectorInput:
       type: object
       additionalProperties: false

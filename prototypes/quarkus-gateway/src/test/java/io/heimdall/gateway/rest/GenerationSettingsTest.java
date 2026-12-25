@@ -19,6 +19,7 @@ import io.smallrye.config.PropertiesConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -30,6 +31,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 class GenerationSettingsTest {
 
     private static final String ARGOS = "heimdall.clients.argos.generation.";
+    private static final Duration COMMON_TOTAL = Duration.ofSeconds(30);
+    private static final String TOTAL_CEILING = "heimdall.generation.max-total-ceiling";
+    private static final String LENGTH_CEILING = "heimdall.generation.max-output-length-ceiling";
     private static final String MANIFEST = "src/test/resources/profiles/embedded-generation.yaml";
     private static final Map<String, String> CLIENTS = Map.of("heimdall.clients.argos.token", "fictif-argos",
             "heimdall.clients.argos.operations", "summary,generation", "heimdall.clients.jarvis.token", "fictif-jarvis",
@@ -42,8 +46,8 @@ class GenerationSettingsTest {
                 ARGOS + "fiche-reglementaire.output-tokens", "300", ARGOS + "analyse.model", "autre:1b",
                 ARGOS + "analyse.context-tokens", "4096", ARGOS + "analyse.output-tokens", "128"), Map.of());
         // The bounds a usage leaves out are those of the engine in the shipped configuration.
-        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 300), routes.route(client("argos"), "fiche-reglementaire"));
-        assertEquals(new GenerationRoute("autre:1b", PromptStrategy.INJECTED, 4_096, 128), routes.route(client("argos"), "analyse"));
+        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 300, COMMON_TOTAL, 4_000), routes.route(client("argos"), "fiche-reglementaire"));
+        assertEquals(new GenerationRoute("autre:1b", PromptStrategy.INJECTED, 4_096, 128, COMMON_TOTAL, 4_000), routes.route(client("argos"), "analyse"));
     }
 
     @Test
@@ -58,7 +62,7 @@ class GenerationSettingsTest {
     @Test
     void takesTheModelTheStrategyAndTheBoundsOfAManifest() throws IOException {
         GenerationRoutes routes = routes(Map.of("heimdall.clients.jarvis.generation.approfondir.profile-manifest", MANIFEST), Map.of());
-        assertEquals(new GenerationRoute("modele-integre", PromptStrategy.EMBEDDED, 4_096, 256), routes.route(client("jarvis"), "approfondir"));
+        assertEquals(new GenerationRoute("modele-integre", PromptStrategy.EMBEDDED, 4_096, 256, COMMON_TOTAL, 4_000), routes.route(client("jarvis"), "approfondir"));
     }
 
     @Test
@@ -75,7 +79,7 @@ class GenerationSettingsTest {
     void readsARouteFromVariables() throws IOException {
         GenerationRoutes routes = routes(Map.of(), Map.of("HEIMDALL_CLIENTS_ARGOS_GENERATION_FICHE_MODEL", "local:7b",
                 "HEIMDALL_CLIENTS_ARGOS_GENERATION_FICHE_OUTPUT_TOKENS", "200"));
-        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 200), routes.route(client("argos"), "fiche"));
+        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 200, COMMON_TOTAL, 4_000), routes.route(client("argos"), "fiche"));
     }
 
     @ParameterizedTest
@@ -94,10 +98,61 @@ class GenerationSettingsTest {
     }
 
     @Test
+    void BRN_03_S1_readsTheBoundsOfAUsageUpToTheCeilings() throws IOException {
+        GenerationRoutes routes = routes(Map.of(TOTAL_CEILING, "90S", LENGTH_CEILING, "12000", ARGOS + "fiche.model", "local:7b",
+                ARGOS + "fiche.max-total", "90S", ARGOS + "fiche.max-output-length", "12000", ARGOS + "breve.model", "local:7b",
+                ARGOS + "breve.max-total", "5S", ARGOS + "commune.model", "local:7b"), Map.of());
+        assertBounds(Duration.ofSeconds(90), 12_000, routes.route(client("argos"), "fiche"));
+        assertBounds(Duration.ofSeconds(5), 4_000, routes.route(client("argos"), "breve"));
+        assertBounds(COMMON_TOTAL, 4_000, routes.route(client("argos"), "commune"));
+    }
+
+    @Test
+    void BRN_03_setsTheBoundsOfAProfileFromVariables() throws IOException {
+        String usage = "HEIMDALL_CLIENTS_ARGOS_GENERATION_FICHE_";
+        GenerationRoutes routes = routes(Map.of(), Map.of("HEIMDALL_GENERATION_MAX_TOTAL_CEILING", "120S",
+                "HEIMDALL_GENERATION_MAX_OUTPUT_LENGTH_CEILING", "8000", usage + "PROFILE_MANIFEST", MANIFEST, usage + "MAX_TOTAL", "60S",
+                usage + "MAX_OUTPUT_LENGTH", "6000"));
+        assertEquals(new GenerationRoute("modele-integre", PromptStrategy.EMBEDDED, 4_096, 256, Duration.ofSeconds(60), 6_000),
+                routes.route(client("argos"), "fiche"));
+    }
+
+    @Test
+    void BRN_03_takesTheCommonTotalTimeAsItsShippedCeiling() throws IOException {
+        GenerationRoutes routes = routes(Map.of("heimdall.admission.max-total", "45S", ARGOS + "fiche.model", "local:7b", ARGOS + "fiche.max-total",
+                "45S", ARGOS + "commune.model", "local:7b"), Map.of());
+        assertBounds(Duration.ofSeconds(45), 4_000, routes.route(client("argos"), "fiche"));
+        assertBounds(Duration.ofSeconds(45), 4_000, routes.route(client("argos"), "commune"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"max-total,31S," + TOTAL_CEILING, "max-total,0S," + TOTAL_CEILING, "max-total,PT-1S," + TOTAL_CEILING,
+            "max-output-length,4001," + LENGTH_CEILING, "max-output-length,0," + LENGTH_CEILING, "max-output-length,-1," + LENGTH_CEILING})
+    void BRN_03_S2_S3_stopsTheStartOnABoundOutsideItsCeilingAndNamesBothKeys(String key, String value, String ceiling) throws IOException {
+        GatewayConfig config = config(Map.of(ARGOS + "fiche.model", "local:7b", ARGOS + "fiche." + key, value), Map.of());
+        IllegalStateException refusal = assertThrows(IllegalStateException.class, () -> new GatewayFactory().generationRoutes(config, adapter()));
+        assertTrue(refusal.getMessage().startsWith(ARGOS + "fiche." + key + ": "), refusal.getMessage());
+        assertTrue(refusal.getMessage().contains(ceiling), refusal.getMessage());
+    }
+
+    @ParameterizedTest
+    @CsvSource({TOTAL_CEILING + ",29S", LENGTH_CEILING + ",3999"})
+    void BRN_03_stopsTheStartOnACeilingBelowTheCommonBound(String key, String value) throws IOException {
+        GatewayConfig config = config(Map.of(key, value), Map.of());
+        IllegalStateException refusal = assertThrows(IllegalStateException.class, () -> new GatewayFactory().generationRoutes(config, adapter()));
+        assertTrue(refusal.getMessage().startsWith(key), refusal.getMessage());
+    }
+
+    @Test
     void stopsTheStartOnAUsageOutsideTheFormOfTheContract() throws IOException {
         GatewayConfig config = config(Map.of(ARGOS + "Fiche.model", "local:7b"), Map.of());
         IllegalStateException refusal = assertThrows(IllegalStateException.class, () -> new GatewayFactory().generationRoutes(config, adapter()));
         assertTrue(refusal.getMessage().contains("argos"), refusal.getMessage());
+    }
+
+    private static void assertBounds(Duration maxTotal, int maxOutputLength, GenerationRoute route) {
+        assertEquals(maxTotal, route.maxTotal());
+        assertEquals(maxOutputLength, route.maxOutputLength());
     }
 
     private static Client client(String alias) {

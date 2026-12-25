@@ -15,6 +15,7 @@ import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.PromptStrategy;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -25,8 +26,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 class GenerationRouteTest {
 
     private static final String INSTRUCTION = "Consigne synthétique.";
-    private static final GenerationRoute INJECTED = GenerationRoute.base("local:7b", 16_384, 400);
-    private static final GenerationRoute EMBEDDED = new GenerationRoute("essai-embedded:0.1.0", PromptStrategy.EMBEDDED, 16_384, 256);
+    private static final Duration CEILING = Duration.ofSeconds(90);
+    private static final GenerationRoute INJECTED = TestRoutes.base("local:7b", 16_384, 400);
+    private static final GenerationRoute EMBEDDED = TestRoutes.embedded("essai-embedded:0.1.0", 16_384, 256);
 
     @Test
     void GNR_01_S1_acceptsAnInstructionAndATextOnAnInjectedRoute() {
@@ -36,7 +38,7 @@ class GenerationRouteTest {
     @Test
     void GNR_01_S2_acceptsTwelveThousandCodePointsTogether() {
         String emoji = Character.toString(0x1F600);
-        GenerationRoute wide = GenerationRoute.base("local:7b", 100_000, 400);
+        GenerationRoute wide = TestRoutes.base("local:7b", 100_000, 400);
         assertDoesNotThrow(() -> wide.accept(request(emoji.repeat(4_000), emoji.repeat(8_000))));
         assertDoesNotThrow(() -> wide.accept(request("a", "b".repeat(11_999))));
     }
@@ -44,7 +46,7 @@ class GenerationRouteTest {
     @Test
     void GNR_01_S3_refusesOneCodePointMoreAndABlankText() {
         String emoji = Character.toString(0x1F600);
-        GenerationRoute wide = GenerationRoute.base("local:7b", 100_000, 400);
+        GenerationRoute wide = TestRoutes.base("local:7b", 100_000, 400);
         assertEquals(Code.INVALID_INPUT, refusal(wide, request(emoji.repeat(4_000), emoji.repeat(8_001))));
         assertEquals(Code.INVALID_INPUT, refusal(wide, request("a", "b".repeat(12_000))));
         assertEquals(Code.INVALID_INPUT, refusal(wide, request("a".repeat(12_001), "b")));
@@ -75,7 +77,7 @@ class GenerationRouteTest {
     @Test
     void GNR_06_S1_refusesWhatMayExceedTheContextCountedInBytes() {
         // 1,000 tokens of context, 100 of output and 64 of template leave 836 bytes.
-        GenerationRoute narrow = GenerationRoute.base("local:7b", 1_000, 100);
+        GenerationRoute narrow = TestRoutes.base("local:7b", 1_000, 100);
         assertDoesNotThrow(() -> narrow.accept(request("a".repeat(36), "b".repeat(800))));
         assertEquals(Code.CONTEXT_LIMIT, refusal(narrow, request("a".repeat(37), "b".repeat(800))));
         assertEquals(Code.CONTEXT_LIMIT, refusal(narrow, request("a".repeat(36), "é".repeat(401))));
@@ -84,7 +86,7 @@ class GenerationRouteTest {
 
     @Test
     void countsTheInstructionOfTheRuntimeInTheContext() {
-        GenerationRoute narrow = new GenerationRoute("essai-embedded:0.1.0", PromptStrategy.EMBEDDED, 1_000, 100);
+        GenerationRoute narrow = TestRoutes.embedded("essai-embedded:0.1.0", 1_000, 100);
         GenerationRequest request = request(null, "b".repeat(800));
         assertDoesNotThrow(() -> narrow.requireRoom(request, 36));
         assertEquals(Code.CONTEXT_LIMIT, assertThrows(GatewayFailure.class, () -> narrow.requireRoom(request, 37)).code());
@@ -92,7 +94,7 @@ class GenerationRouteTest {
 
     @Test
     void anInvalidLengthIsRefusedBeforeTheContext() {
-        GenerationRoute narrow = GenerationRoute.base("local:7b", 1_000, 100);
+        GenerationRoute narrow = TestRoutes.base("local:7b", 1_000, 100);
         assertEquals(Code.INVALID_INPUT, refusal(narrow, request("a", "b".repeat(12_000))));
         assertEquals(Code.INVALID_INPUT, refusal(narrow, request(null, "b".repeat(2_000))));
     }
@@ -117,19 +119,54 @@ class GenerationRouteTest {
     @Test
     void takesItsModelStrategyAndBoundsFromAProfile() {
         ModelProfile profile = new ModelProfile("essai", "0.1.0", "essai:0.1.0", PromptStrategy.EMBEDDED, 4_096, 256);
-        assertEquals(new GenerationRoute("essai:0.1.0", PromptStrategy.EMBEDDED, 4_096, 256), GenerationRoute.of(profile));
+        assertEquals(TestRoutes.embedded("essai:0.1.0", 4_096, 256), GenerationRoute.of(profile, TestRoutes.MAX_TOTAL, 4_000));
         assertEquals(PromptStrategy.INJECTED, INJECTED.strategy());
     }
 
     @Test
     void refusesAnIncompleteRoute() {
-        assertThrows(IllegalArgumentException.class, () -> GenerationRoute.base(null, 8_192, 400));
-        assertThrows(IllegalArgumentException.class, () -> GenerationRoute.base(" ", 8_192, 400));
-        assertThrows(IllegalArgumentException.class, () -> new GenerationRoute("local:7b", null, 8_192, 400));
-        assertThrows(IllegalArgumentException.class, () -> GenerationRoute.base("local:7b", 8_192, 0));
-        assertThrows(IllegalArgumentException.class, () -> GenerationRoute.base("local:7b", 400, 400));
-        assertDoesNotThrow(() -> GenerationRoute.base("local:7b", 401, 400));
-        assertDoesNotThrow(() -> GenerationRoute.base("local:7b", 8_192, 1));
+        assertThrows(IllegalArgumentException.class, () -> TestRoutes.base(null, 8_192, 400));
+        assertThrows(IllegalArgumentException.class, () -> TestRoutes.base(" ", 8_192, 400));
+        assertThrows(IllegalArgumentException.class, () -> TestRoutes.route("local:7b", null, 8_192, 400));
+        assertThrows(IllegalArgumentException.class, () -> TestRoutes.base("local:7b", 8_192, 0));
+        assertThrows(IllegalArgumentException.class, () -> TestRoutes.base("local:7b", 400, 400));
+        assertDoesNotThrow(() -> TestRoutes.base("local:7b", 401, 400));
+        assertDoesNotThrow(() -> TestRoutes.base("local:7b", 8_192, 1));
+    }
+
+    @Test
+    void refusesARouteWithoutATotalTimeOrAnOutputLength() {
+        for (Duration total : new Duration[] {null, Duration.ZERO, Duration.ofNanos(-1)}) {
+            assertThrows(IllegalArgumentException.class, () -> GenerationRoute.base("local:7b", 8_192, 400, total, 4_000));
+        }
+        for (int length : new int[] {0, -1}) {
+            assertThrows(IllegalArgumentException.class, () -> GenerationRoute.base("local:7b", 8_192, 400, CEILING, length));
+        }
+        assertDoesNotThrow(() -> GenerationRoute.base("local:7b", 8_192, 400, Duration.ofNanos(1), 1));
+    }
+
+    @Test
+    void BRN_03_S1_takesABoundAtItsCeilingAndKeepsTheRest() {
+        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 400, CEILING, 4_000), INJECTED.withMaxTotal(CEILING, CEILING));
+        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 400, INJECTED.maxTotal(), 9_000),
+                INJECTED.withMaxOutputLength(9_000, 9_000));
+        assertEquals(1, INJECTED.withMaxOutputLength(1, 9_000).maxOutputLength());
+        assertEquals(Duration.ofNanos(1), INJECTED.withMaxTotal(Duration.ofNanos(1), CEILING).maxTotal());
+    }
+
+    @Test
+    void BRN_03_S2_refusesABoundAboveItsCeiling() {
+        assertThrows(IllegalArgumentException.class, () -> INJECTED.withMaxTotal(CEILING.plusSeconds(1), CEILING));
+        assertThrows(IllegalArgumentException.class, () -> INJECTED.withMaxOutputLength(9_001, 9_000));
+    }
+
+    @Test
+    void BRN_03_S3_refusesABoundThatIsNotAboveZero() {
+        for (int value : new int[] {0, -1}) {
+            assertThrows(IllegalArgumentException.class, () -> INJECTED.withMaxTotal(Duration.ofSeconds(value), CEILING));
+            IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class, () -> INJECTED.withMaxOutputLength(value, 9_000));
+            assertEquals(value + " is not above zero and at most 9000", refusal.getMessage());
+        }
     }
 
     @ParameterizedTest
@@ -153,7 +190,7 @@ class GenerationRouteTest {
 
     @Test
     void GNR_03_S2_S3_givesEachApplicationAndEachUsageItsOwnRoute() {
-        GenerationRoute other = GenerationRoute.base("autre:1b", 4_096, 128);
+        GenerationRoute other = TestRoutes.base("autre:1b", 4_096, 128);
         GenerationRoutes routes = new GenerationRoutes(Map.of("argos", Map.of("fiche", INJECTED, "analyse", other),
                 "jarvis", Map.of("fiche", EMBEDDED)));
         assertEquals(INJECTED, routes.route(client("argos"), "fiche"));

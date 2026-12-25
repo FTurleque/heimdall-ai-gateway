@@ -7,39 +7,55 @@ import io.heimdall.gateway.domain.GatewayFailure;
 import java.time.Duration;
 
 /**
- * Gives a request its place in the queue of its application and the time it has left. One instance serves every
+ * Gives a request its place in the queue of its application, within its total time. One instance serves every
  * operation, so that they share the queue and the quota of the application.
  */
 public final class Admitter {
 
     private final AdmissionGate gate;
     private final ClientQuota quota;
+    private final RequestMetrics metrics;
     private final Duration maxWait;
-    private final Duration maxTotal;
+    private final Duration commonMaxTotal;
 
-    public Admitter(AdmissionGate gate, ClientQuota quota, Duration maxWait, Duration maxTotal) {
+    /**
+     * @param maxWait longest wait for a slot, whatever the operation and the usage
+     * @param commonMaxTotal total time of a request that has none of its own
+     */
+    public Admitter(AdmissionGate gate, ClientQuota quota, RequestMetrics metrics, Duration maxWait, Duration commonMaxTotal) {
         this.gate = gate;
         this.quota = quota;
+        this.metrics = metrics;
         this.maxWait = maxWait;
-        this.maxTotal = maxTotal;
+        this.commonMaxTotal = commonMaxTotal;
+    }
+
+    /** Admits a request within the common total time. See {@link #admit(Client, String, long, Duration)}. */
+    Admission admit(Client client, String operation, long receivedAtNanos) throws InterruptedException {
+        return admit(client, operation, receivedAtNanos, commonMaxTotal);
     }
 
     /**
      * Checks the quota, then waits for a slot. A request refused by a full queue is not counted; one admitted to the
      * queue stays counted, whatever its outcome.
      *
+     * @param operation operation whose measures receive the durations of the request
+     * @param maxTotal total time of the request, counted from its reception; the wait for a slot is part of it
      * @throws GatewayFailure QUOTA_EXHAUSTED; BUSY for a full queue or an exhausted wait; TIMEOUT for a wait cut short
      *         by the total time
      */
-    AdmissionGate.Permit admit(Client client, long receivedAtNanos) throws InterruptedException {
-        Duration remaining = remaining(receivedAtNanos);
+    Admission admit(Client client, String operation, long receivedAtNanos, Duration maxTotal) throws InterruptedException {
+        Deadline deadline = new Deadline(receivedAtNanos, maxTotal);
+        long waitingSince = System.nanoTime();
+        Duration remaining = deadline.remaining();
         boolean deadlineFirst = remaining.compareTo(maxWait) < 0;
         AdmissionGate.Place place = enter(client);
         try {
-            return place.await(deadlineFirst ? remaining : maxWait);
+            AdmissionGate.Permit permit = place.await(deadlineFirst ? remaining : maxWait);
+            return new Admission(permit, metrics, client.alias(), operation, waitingSince, deadline);
         } catch (GatewayFailure refused) {
             if (deadlineFirst) {
-                remaining(receivedAtNanos);
+                deadline.remaining();
             }
             throw refused;
         }
@@ -53,14 +69,5 @@ public final class Admitter {
             reservation.giveBack();
             throw full;
         }
-    }
-
-    /** Time left of the total, counted from the reception of the request. */
-    Duration remaining(long receivedAtNanos) {
-        Duration left = maxTotal.minusNanos(System.nanoTime() - receivedAtNanos);
-        if (left.isNegative() || left.isZero()) {
-            throw new GatewayFailure(GatewayFailure.Code.TIMEOUT);
-        }
-        return left;
     }
 }

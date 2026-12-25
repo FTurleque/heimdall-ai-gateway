@@ -17,7 +17,7 @@ Un usage de raisonnement serait donc refusé par des bornes réglées pour un r�
 - Permettre à un usage de génération de déclarer son échéance totale et la longueur maximale de sa sortie.
 - Borner ces deux valeurs par un plafond que le serveur fixe pour tout le moteur.
 - Garder les valeurs communes pour un usage qui ne déclare rien.
-- Le résumé et les vecteurs ne changent pas ; le contrat HTTP ne change pas.
+- Le résumé et les vecteurs ne changent pas. Le contrat HTTP ne gagne ni opération ni champ ; la réponse d'une génération y décrit une longueur maximale réglée par usage, au lieu d'une valeur fixe.
 
 ## Capabilities
 
@@ -42,7 +42,7 @@ Aucune : `local-generation` (GNR-09) et `interactive-generation` (DLG-07) décri
 - **Parties touchées** : Identité et admission, Moteur et disponibilité, Assemblage et configuration
 - **Application et opérations** : JARVIS, pour un usage de raisonnement servi par Brainiac ; `POST /v1/generations`, flux compris. Le résumé garde des bornes fixes : son contrat publie 4 000 caractères (`docs/api/heimdall.yaml`)
 - **Effets coûteux à inverser** : aucun ; deux clés facultatives s'ajoutent
-- **Contrats et clients** : `docs/api/heimdall.yaml` décrit la borne de sortie d'une génération : son texte devient « réglée par usage ». Un client doit attendre plus longtemps que l'échéance de son usage
+- **Contrats et clients** : `docs/api/heimdall.yaml` décrit la borne de sortie d'une génération : son texte devient « réglée par usage », et `GenerationResult.text` perd son `maxLength` de 4 000 (version 0.8.0). Un client doit attendre plus longtemps que l'échéance de son usage
 - **ADR** : ARCH-010 (accepté) ouvre ce travail et assume l'attente qu'un usage long impose aux autres, sous le plafond du serveur ; ARCH-008 (accepté) garde une inférence à la fois
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-39. Dépend de H-32 et H-34 (livrés) ; plus utile après H-37, qui mesure les durées

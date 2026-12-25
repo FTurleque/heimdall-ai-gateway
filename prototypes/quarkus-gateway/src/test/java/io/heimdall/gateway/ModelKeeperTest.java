@@ -50,7 +50,12 @@ class ModelKeeperTest {
         }
 
         @Override
-        public boolean ready() {
+        public boolean reachable(Duration remaining) {
+            return true;
+        }
+
+        @Override
+        public boolean ready(Duration remaining) {
             return loaded;
         }
 
@@ -66,11 +71,11 @@ class ModelKeeperTest {
         try (ModelKeeper keeper = keeper(engine)) {
             keeper.start();
             await(() -> engine.inferences.get() == 1);
-            assertFalse(keeper.ready());
+            assertFalse(keeper.ready(Duration.ofSeconds(1)));
             assertEquals(ModelKeeper.WARM_UP_TEXT, engine.text);
             assertEquals(1, engine.activeDuringInference);
             engine.answers.release();
-            await(keeper::ready);
+            await(() -> keeper.ready(Duration.ofSeconds(1)));
             assertEquals(0, gate.active());
         }
     }
@@ -83,9 +88,9 @@ class ModelKeeperTest {
         try (ModelKeeper keeper = keeper(engine)) {
             keeper.start();
             await(() -> engine.inferences.get() >= 2);
-            assertFalse(keeper.ready());
+            assertFalse(keeper.ready(Duration.ofSeconds(1)));
             engine.failure = null;
-            await(keeper::ready);
+            await(() -> keeper.ready(Duration.ofSeconds(1)));
         }
     }
 
@@ -98,7 +103,7 @@ class ModelKeeperTest {
             await(() -> engine.loads.get() >= 4);
             assertEquals(1, engine.inferences.get());
             engine.loaded = false;
-            assertFalse(keeper.ready());
+            assertFalse(keeper.ready(Duration.ofSeconds(1)));
         }
     }
 
@@ -111,7 +116,7 @@ class ModelKeeperTest {
             await(() -> gate.queued() == 1);
             assertEquals(0, engine.inferences.get());
             request.close();
-            await(keeper::ready);
+            await(() -> keeper.ready(Duration.ofSeconds(1)));
         }
     }
 
@@ -119,7 +124,7 @@ class ModelKeeperTest {
     void closesBeforeItStarts() {
         ModelKeeper keeper = keeper(new StubEngine());
         keeper.close();
-        assertFalse(keeper.ready());
+        assertFalse(keeper.ready(Duration.ofSeconds(1)));
     }
 
     @Test

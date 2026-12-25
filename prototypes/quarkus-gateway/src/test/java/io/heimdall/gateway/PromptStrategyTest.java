@@ -152,7 +152,7 @@ class PromptStrategyTest {
     void anEmbeddedRuntimeWithoutInstructionIsNotReady() throws Exception {
         OllamaAdapter adapter = adapter(EMBEDDED, null);
         adapter.load();
-        assertFalse(adapter.ready());
+        assertFalse(adapter.ready(Duration.ofSeconds(1)));
         assertEquals(GatewayFailure.Code.UNAVAILABLE,
                 assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5))).code());
         assertEquals(0, calls.get());
@@ -168,7 +168,7 @@ class PromptStrategyTest {
         assertEquals("user", messages.get(1).path("role").asText());
         assertEquals(8192, body.path("options").path("num_ctx").asInt());
         assertEquals(400, body.path("options").path("num_predict").asInt());
-        assertTrue(adapter(BASE, INSTRUCTION).ready());
+        assertTrue(adapter(BASE, INSTRUCTION).ready(Duration.ofSeconds(1)));
     }
 
     @Test
@@ -176,12 +176,12 @@ class PromptStrategyTest {
         show.set("{\"system\":\"" + EMBEDDED_INSTRUCTION + "\"}");
         OllamaAdapter adapter = adapter(BASE, INSTRUCTION);
         adapter.load();
-        assertFalse(adapter.ready());
+        assertFalse(adapter.ready(Duration.ofSeconds(1)));
         assertEquals(GatewayFailure.Code.UNAVAILABLE,
                 assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5))).code());
         assertEquals(0, calls.get());
         show.set("{\"system\":\"\"}");
-        assertTrue(adapter.ready(), "an empty instruction is no instruction");
+        assertTrue(adapter.ready(Duration.ofSeconds(1)), "an empty instruction is no instruction");
         assertDoesNotThrow(() -> adapter.summarize("a", null, Duration.ofSeconds(5)));
     }
 
@@ -217,9 +217,9 @@ class PromptStrategyTest {
         show.set("[]");
         OllamaAdapter adapter = adapter(BASE, INSTRUCTION);
         assertThrows(GatewayFailure.class, adapter::load);
-        assertFalse(adapter.ready());
+        assertFalse(adapter.ready(Duration.ofSeconds(1)));
         show.set("{\"system\":42}");
-        assertFalse(adapter.ready());
+        assertFalse(adapter.ready(Duration.ofSeconds(1)));
     }
 
     @Test

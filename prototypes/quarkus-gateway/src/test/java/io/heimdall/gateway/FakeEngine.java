@@ -52,6 +52,8 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         set("body", "");
         set("load", "");
         set("show", "{}");
+        // "1" keeps the descriptions of the models back until a test sets "0".
+        set("show.hold", "0");
         // Description of one model, apart from the others: a generation route names its own model.
         set("show." + EMBEDDED_MODEL, "{\"system\":\"Instruction synthétique intégrée.\"}");
         set("show.missing", MISSING_MODEL);
@@ -123,6 +125,7 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
                 answer(exchange, "404", "{\"error\":\"model not found\"}");
                 return;
             }
+            holdBack("show.hold");
             String own = get("show." + model);
             answer(exchange, "200", own == null ? get("show") : own);
         });
@@ -220,8 +223,17 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
     private static void pauseBetweenLines() {
         try {
             Thread.sleep(Long.parseLong(get("stream.delay")));
-            long patience = System.nanoTime() + 60_000_000_000L;
-            while ("1".equals(get("stream.hold")) && System.nanoTime() < patience) {
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        holdBack("stream.hold");
+    }
+
+    /** Waits as long as the property is "1", within a generous bound. */
+    private static void holdBack(String name) {
+        long patience = System.nanoTime() + 60_000_000_000L;
+        try {
+            while ("1".equals(get(name)) && System.nanoTime() < patience) {
                 Thread.sleep(5);
             }
         } catch (InterruptedException e) {

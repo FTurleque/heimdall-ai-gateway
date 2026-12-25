@@ -54,9 +54,12 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     /** The runtime has not been described by the engine yet. */
     private static final int UNKNOWN = -1;
 
-    /** Bound of an answer without the blanks at its edges, in code points. */
-    private static final int MAX_ANSWER_LENGTH = 4_000;
+    /** Bound of a summary without the blanks at its edges, in code points. The contract publishes it. */
+    private static final int MAX_SUMMARY_LENGTH = 4_000;
+    /** Bound of an engine answer in bytes, for an output up to {@link GenerationRoute#COMMON_OUTPUT_LENGTH}. */
     private static final int MAX_ENGINE_BYTES = 1 << 20;
+    /** Bytes of a streamed line that carries one code point, with room for a long model name. */
+    private static final int LINE_BYTES = 256;
     /** Margin for the chat template around the two messages. */
     private static final int TEMPLATE_TOKENS = 64;
     private static final Duration CONNECT_TIMEOUT = EngineHttp.CONNECT_TIMEOUT;
@@ -112,7 +115,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
             body.put("format", schema.definition());
         }
         requireCloudDisabled(until(deadline));
-        return read(post("/api/chat", body, until(deadline)), schema);
+        return read(post("/api/chat", body, until(deadline)), schema, MAX_SUMMARY_LENGTH);
     }
 
     /**
@@ -123,7 +126,8 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     public Answer generate(GenerationRoute route, GenerationRequest request, Duration remaining) throws InterruptedException {
         long deadline = System.nanoTime() + remaining.toNanos();
         Map<String, Object> body = chatOf(route, request, false, deadline);
-        return read(post("/api/chat", body, until(deadline)), request.schema());
+        return read(post("/api/chat", body, until(deadline), engineBytes(route.maxOutputLength())), request.schema(),
+                route.maxOutputLength());
     }
 
     /**
@@ -135,8 +139,8 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
             throws InterruptedException {
         long deadline = System.nanoTime() + remaining.toNanos();
         Map<String, Object> body = chatOf(route, request, true, deadline);
-        try (EngineLines lines = http.postForLines("/api/chat", body, until(deadline), MAX_ENGINE_BYTES)) {
-            return relay(lines, deadline, sink);
+        try (EngineLines lines = http.postForLines("/api/chat", body, until(deadline), engineBytes(route.maxOutputLength()))) {
+            return relay(lines, deadline, route.maxOutputLength(), sink);
         }
     }
 
@@ -177,10 +181,10 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
      * Pushes the content of each line to the sink until the line that ends the output.
      *
      * @throws GatewayFailure UNAVAILABLE for an error the engine reports or an answer closed before its end, BAD_RESPONSE
-     *         for an unreadable line, an output above {@link #MAX_ANSWER_LENGTH} code points, a blank output or an
+     *         for an unreadable line, an output above {@code maxLength} code points, a blank output or an
      *         unknown stop reason, TIMEOUT at the deadline
      */
-    private StreamEnd relay(EngineLines lines, long deadline, FragmentSink sink) throws InterruptedException {
+    private StreamEnd relay(EngineLines lines, long deadline, int maxLength, FragmentSink sink) throws InterruptedException {
         StrippedLength length = new StrippedLength();
         boolean blank = true;
         for (String line = lines.next(until(deadline)); line != null; line = lines.next(until(deadline))) {
@@ -193,7 +197,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
             }
             String fragment = root.path("message").path("content").asText("");
             if (!fragment.isEmpty()) {
-                if (length.add(fragment) > MAX_ANSWER_LENGTH) {
+                if (length.add(fragment) > maxLength) {
                     throw new GatewayFailure(Code.BAD_RESPONSE);
                 }
                 blank = blank && Blank.matches(fragment);
@@ -227,14 +231,27 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     }
 
     @Override
-    public boolean ready() {
+    public boolean reachable(Duration remaining) {
         try {
-            requireCloudDisabled(CONNECT_TIMEOUT);
-            inspectRuntime(CONNECT_TIMEOUT);
+            requireCloudDisabled(remaining);
+            return true;
+        } catch (GatewayFailure e) {
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    @Override
+    public boolean ready(Duration remaining) {
+        long deadline = System.nanoTime() + remaining.toNanos();
+        try {
+            inspectRuntime(until(deadline));
             if (!profile.acceptsRuntime(runtimeInstructionBytes > 0)) {
                 return false;
             }
-            for (JsonNode model : tree(get("/api/ps", CONNECT_TIMEOUT)).path("models")) {
+            for (JsonNode model : tree(get("/api/ps", until(deadline))).path("models")) {
                 if (profile.model().equals(model.path("name").asText())) {
                     return true;
                 }
@@ -327,14 +344,30 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     }
 
     private byte[] post(String path, Map<String, Object> body, Duration remaining) throws InterruptedException {
-        return http.post(path, body, remaining, MAX_ENGINE_BYTES);
+        return post(path, body, remaining, MAX_ENGINE_BYTES);
     }
 
-    private Answer read(byte[] body, OutputSchema schema) {
+    private byte[] post(String path, Map<String, Object> body, Duration remaining, int maxBytes) throws InterruptedException {
+        return http.post(path, body, remaining, maxBytes);
+    }
+
+    /**
+     * Bound in bytes of the engine answer that carries an output. It grows with the length of the output, so that an
+     * output of one code point per line meets its length first. Lines that add no code point, such as those of a reasoning
+     * or the blanks at the edges of the output, count in bytes only: enough of them reach this bound before the length, and
+     * the answer is refused by the same BAD_RESPONSE.
+     */
+    static int engineBytes(int maxOutputLength) {
+        long beyondCommon = Math.max(0, maxOutputLength - GenerationRoute.COMMON_OUTPUT_LENGTH);
+        return (int) Math.min(Integer.MAX_VALUE, MAX_ENGINE_BYTES + LINE_BYTES * beyondCommon);
+    }
+
+    /** @param maxLength bound of the output without the blanks at its edges, in code points */
+    private Answer read(byte[] body, OutputSchema schema, int maxLength) {
         JsonNode root = tree(body);
         String content = root.path("message").path("content").asText("").strip();
         boolean complete = root.path("done").asBoolean(false) && "stop".equals(root.path("done_reason").asText());
-        if (!complete || Blank.matches(content) || content.codePointCount(0, content.length()) > MAX_ANSWER_LENGTH) {
+        if (!complete || Blank.matches(content) || content.codePointCount(0, content.length()) > maxLength) {
             throw new GatewayFailure(Code.BAD_RESPONSE);
         }
         if (schema == null) {

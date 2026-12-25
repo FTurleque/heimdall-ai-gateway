@@ -5,8 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.heimdall.gateway.TestRoutes;
 import io.heimdall.gateway.application.Admitter;
 import io.heimdall.gateway.application.GenerateUseCase;
+import io.heimdall.gateway.application.RequestMetrics;
+import io.heimdall.gateway.application.RequestMetrics.Measure;
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
@@ -27,12 +30,12 @@ import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.sse.OutboundSseEvent;
 import java.lang.reflect.Proxy;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
-import org.jboss.logging.Logger;
+import java.util.concurrent.CountDownLatch;
 import org.jboss.resteasy.reactive.server.jaxrs.SseImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -43,6 +46,35 @@ class GenerationStreamTest {
 
     private static final String MARKER = "BALISE-PANNE-31";
     private static final Duration PATIENCE = Duration.ofSeconds(5);
+
+    /** Engine that ends its output whole after its client left, as if the interruption came too late to stop it. */
+    private static final class LateEngine implements GenerationPort {
+        private final CountDownLatch started = new CountDownLatch(1);
+        private final CountDownLatch left = new CountDownLatch(1);
+        private volatile Thread worker;
+
+        @Override
+        public Answer generate(GenerationRoute route, GenerationRequest request, Duration remaining) {
+            throw new AssertionError("a streamed generation asks for no whole answer");
+        }
+
+        @Override
+        public StreamEnd stream(GenerationRoute route, GenerationRequest request, Duration remaining, FragmentSink sink) {
+            worker = Thread.currentThread();
+            started.countDown();
+            boolean waiting = true;
+            while (waiting) {
+                try {
+                    left.await();
+                    waiting = false;
+                } catch (InterruptedException ignored) {
+                    // The output goes on: this engine does not see the departure.
+                }
+            }
+            sink.accept("Un ");
+            return StreamEnd.COMPLETE;
+        }
+    }
 
     /** Engine that pushes its fragments, then fails as the test asks. */
     private static final class FailingEngine implements GenerationPort {
@@ -69,35 +101,11 @@ class GenerationStreamTest {
         }
     }
 
-    /** Keeps every formatted line. */
-    private static final class RecordingLogger extends Logger {
-        private static final long serialVersionUID = 1L;
-        private final transient List<String> lines = new CopyOnWriteArrayList<>();
-
-        private RecordingLogger() {
-            super("test");
-        }
-
-        @Override
-        public boolean isEnabled(Level level) {
-            return true;
-        }
-
-        @Override
-        protected void doLog(Level level, String loggerClassName, Object message, Object[] parameters, Throwable thrown) {
-            lines.add(String.valueOf(message));
-        }
-
-        @Override
-        protected void doLogf(Level level, String loggerClassName, String format, Object[] parameters, Throwable thrown) {
-            lines.add(String.format(format, parameters));
-        }
-    }
-
     private static final Client ARGOS = new Client("argos", Set.of(GenerateUseCase.OPERATION), new ClientLimits(4, 600));
 
     private final AdmissionGate gate = new AdmissionGate(1);
     private final RecordingLogger log = new RecordingLogger();
+    private final RequestMetrics metrics = new RequestMetrics(Instant.EPOCH);
     private final UUID id = UUID.randomUUID();
 
     @Test
@@ -108,11 +116,13 @@ class GenerationStreamTest {
         assertEquals(List.of("fragment", "fragment", "error"), events.stream().map(OutboundSseEvent::getName).toList());
         assertEquals(Map.of("requestId", id, "code", Code.UNAVAILABLE), events.getLast().getData());
         // The class of the failure, then the outcome of the request: never the message of the exception.
-        assertEquals(2, log.lines.size(), log.lines.toString());
-        assertEquals("generation stream failed: java.lang.IllegalStateException", log.lines.getFirst());
-        assertTrue(log.lines.getLast().matches(
-                "generation client=argos token=current usage=fiche outcome=UNAVAILABLE first_fragment_ms=\\d+ total_ms=\\d+ fragments=2"), log.lines.toString());
-        assertFalse(log.lines.toString().contains(MARKER));
+        assertEquals(2, log.lines().size(), log.lines().toString());
+        assertEquals("generation stream failed: java.lang.IllegalStateException", log.lines().getFirst());
+        assertTrue(log.lines().getLast().matches(
+                "generation client=argos token=current usage=fiche outcome=UNAVAILABLE first_fragment_ms=\\d+ total_ms=\\d+ fragments=2"), log.lines().toString());
+        assertFalse(log.lines().toString().contains(MARKER));
+        assertEquals(List.of(new Measure("argos", "generation", "UNAVAILABLE", 1)), metrics.snapshot().requests());
+        assertEquals(1, metrics.snapshot().admitted().getFirst().count());
         assertEquals(0, gate.active());
     }
 
@@ -138,15 +148,35 @@ class GenerationStreamTest {
         assertEquals(0, gate.active());
     }
 
+    @Test
+    void OBS_01_leavesTheOutcomeToTheRequestThreadOnceTheClientLeftBeforeAnyFragment() throws InterruptedException {
+        LateEngine engine = new LateEngine();
+        GenerationStream stream = stream(engine);
+        Thread request = Thread.ofVirtual().start(() -> assertThrows(InterruptedException.class, stream::open));
+        engine.started.await();
+        request.interrupt();
+        request.join();
+        engine.left.countDown();
+        engine.worker.join();
+        // RequestIntake counts and logs the departure: a second outcome would count the request twice.
+        assertEquals(List.of(), metrics.snapshot().requests());
+        assertEquals(List.of(), log.lines());
+        assertEquals(0, gate.active());
+    }
+
     private GenerationStream stream(List<String> fragments, Throwable failure) {
-        Admitter admitter = new Admitter(gate, new ClientQuota(System::nanoTime), Duration.ofMillis(50), Duration.ofSeconds(5));
+        return stream(new FailingEngine(fragments, failure));
+    }
+
+    private GenerationStream stream(GenerationPort engine) {
+        Admitter admitter = new Admitter(gate, new ClientQuota(System::nanoTime), metrics, Duration.ofMillis(50), Duration.ofSeconds(5));
         GenerateUseCase useCase = new GenerateUseCase(new ClientPolicy(List.of(new DeclaredToken("argos", "token-a", ARGOS, TokenRank.CURRENT))),
-                new GenerationRoutes(Map.of("argos", Map.of("fiche", GenerationRoute.base("local:7b", 8_192, 400)))), admitter,
-                new FailingEngine(fragments, failure));
+                new GenerationRoutes(Map.of("argos", Map.of("fiche", TestRoutes.base("local:7b", 8_192, 400)))), admitter,
+                engine);
         GenerationRequest input = new GenerationRequest("fiche", "Consigne synthétique.", "Texte synthétique.", null);
         RequestIntake.Accepted request = new RequestIntake.Accepted(id, new Recognised(ARGOS, TokenRank.CURRENT), System.nanoTime());
-        return new GenerationStream(useCase, request, input, routing(), SseImpl.INSTANCE, log,
-                () -> "usage=fiche");
+        return new GenerationStream(useCase, request, input, routing(), SseImpl.INSTANCE,
+                new RequestIntake(log, metrics, GenerateUseCase.OPERATION, ""), () -> "usage=fiche");
     }
 
     /** A request that no client leaves: it only takes handlers. */

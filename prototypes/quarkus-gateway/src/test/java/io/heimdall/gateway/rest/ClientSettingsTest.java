@@ -66,6 +66,14 @@ class ClientSettingsTest {
     }
 
     @Test
+    void refusesTheAliasThatStandsForNoApplicationAndNamesItsKey() throws IOException {
+        GatewayConfig config = config(Map.of("heimdall.clients.unknown.token", "fictif-reserve"), Map.of());
+        IllegalStateException refusal = assertThrows(IllegalStateException.class, () -> new GatewayFactory().clientPolicy(config));
+        assertTrue(refusal.getMessage().contains("heimdall.clients.unknown"), refusal.getMessage());
+        assertFalse(refusal.getMessage().contains("fictif"), refusal.getMessage());
+    }
+
+    @Test
     void refusesAMeaninglessCommonValueThatEveryApplicationReplaces() throws IOException {
         GatewayConfig config = config(Map.of("heimdall.admission.hourly-quota", "0", "heimdall.clients.argos.hourly-quota", "1",
                 "heimdall.clients.minos.hourly-quota", "1"), Map.of());

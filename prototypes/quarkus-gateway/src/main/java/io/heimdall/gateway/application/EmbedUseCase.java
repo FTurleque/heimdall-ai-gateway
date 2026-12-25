@@ -1,6 +1,5 @@
 package io.heimdall.gateway.application;
 
-import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.EmbeddingPort;
@@ -67,19 +66,31 @@ public final class EmbedUseCase {
             throw new GatewayFailure(Code.INVALID_INPUT);
         }
         Engine approved = engine.orElseThrow(() -> new GatewayFailure(Code.UNAVAILABLE));
-        long waitingSince = System.nanoTime();
-        try (AdmissionGate.Permit permit = admitter.admit(client, receivedAtNanos)) {
-            long startedAt = System.nanoTime();
-            EngineIdentity before = approved.port().identity(admitter.remaining(receivedAtNanos));
-            List<List<Double>> vectors = compute(approved.port(), texts, receivedAtNanos);
-            if (!before.equals(approved.port().identity(admitter.remaining(receivedAtNanos)))) {
+        try (Admission admission = admitter.admit(client, OPERATION, receivedAtNanos)) {
+            EngineIdentity before = approved.port().identity(admission.remaining());
+            List<List<Double>> vectors = compute(approved.port(), texts, admission);
+            if (!before.equals(approved.port().identity(admission.remaining()))) {
                 // The model or the engine was replaced under the same name while the batch ran.
                 throw new GatewayFailure(Code.UNAVAILABLE);
             }
             VectorBatch batch = VectorBatch.checked(vectors, texts.size());
             VectorSignature signature = sign(approved.policy(), before, batch);
-            return new Embedding(signature, batch.vectors(), Duration.ofNanos(startedAt - waitingSince),
-                    Duration.ofNanos(System.nanoTime() - startedAt));
+            return new Embedding(signature, batch.vectors(), admission.queued(), admission.engine());
+        }
+    }
+
+    /** Tells whether the policy sets a vector model that the engine holds. Computes no vector. */
+    boolean available(Duration remaining) {
+        if (engine.isEmpty()) {
+            return false;
+        }
+        try {
+            return engine.get().port().holdsModel(remaining);
+        } catch (GatewayFailure unavailable) {
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 
@@ -89,21 +100,21 @@ public final class EmbedUseCase {
     }
 
     /** One call for the batch. The engine does not say which text is too long: only then are the texts asked one by one. */
-    private List<List<Double>> compute(EmbeddingPort port, List<String> texts, long receivedAtNanos) throws InterruptedException {
+    private List<List<Double>> compute(EmbeddingPort port, List<String> texts, Admission admission) throws InterruptedException {
         try {
-            return port.embed(texts, admitter.remaining(receivedAtNanos));
+            return port.embed(texts, admission.remaining());
         } catch (GatewayFailure failure) {
             if (failure.code() != Code.CONTEXT_LIMIT) {
                 throw failure;
             }
-            throw new GatewayFailure(failure.code(), positionOfFirstOverflow(port, texts, receivedAtNanos));
+            throw new GatewayFailure(failure.code(), positionOfFirstOverflow(port, texts, admission));
         }
     }
 
-    private int positionOfFirstOverflow(EmbeddingPort port, List<String> texts, long receivedAtNanos) throws InterruptedException {
+    private int positionOfFirstOverflow(EmbeddingPort port, List<String> texts, Admission admission) throws InterruptedException {
         for (int index = 0; index < texts.size(); index++) {
             try {
-                port.embed(List.of(texts.get(index)), admitter.remaining(receivedAtNanos));
+                port.embed(List.of(texts.get(index)), admission.remaining());
             } catch (GatewayFailure failure) {
                 if (failure.code() == Code.CONTEXT_LIMIT) {
                     return index;

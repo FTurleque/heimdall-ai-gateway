@@ -4,7 +4,10 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.aMapWithSize;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -41,6 +44,7 @@ class ClientIsolationContractTest {
 
     private static final String SUMMARIES = "/v1/summaries";
     private static final String VECTORS = "/v1/vectors";
+    private static final String RETRY_AFTER = "Retry-After";
 
     /** Fictitious applications, each with the share its test needs. */
     public static class Applications implements QuarkusTestProfile {
@@ -89,7 +93,8 @@ class ClientIsolationContractTest {
         List<String> lines = PromptStrategyContractTest.capture(() -> refused(post(SUMMARIES, "epuisee"), "QUOTA_EXHAUSTED"));
         assertEquals(1, lines.stream().filter(line -> line.startsWith("summary client=epuisee ")
                 && line.endsWith("outcome=QUOTA_EXHAUSTED")).count(), lines.toString());
-        post(VECTORS, "commune").statusCode(200);
+        // OBS-05-S3: the refusal of the first application leaves no trace in the answer of the other.
+        post(VECTORS, "commune").statusCode(200).header(RETRY_AFTER, nullValue());
         assertEquals(1, FakeEngine.calls() + FakeEngine.embedCalls());
     }
 
@@ -172,8 +177,18 @@ class ClientIsolationContractTest {
         return given().auth().oauth2(token(alias)).contentType("application/json").body(body(path)).post(path).then();
     }
 
-    /** The body holds the code and the identifier only: nothing tells the state of another application (ISO-04). */
+    /**
+     * The body holds the code and the identifier only: nothing tells the state of another application (ISO-04). The delay
+     * goes with an exhausted quota only, whose hour opened during the test (OBS-05).
+     */
     private static void refused(ValidatableResponse response, String code) {
+        String delay = response.extract().header(RETRY_AFTER);
+        if ("QUOTA_EXHAUSTED".equals(code)) {
+            int seconds = Integer.parseInt(delay);
+            assertTrue(seconds > 3_500 && seconds <= 3_600, delay);
+        } else {
+            assertNull(delay);
+        }
         response.statusCode(429).body("code", equalTo(code)).body("requestId", notNullValue()).body("$", aMapWithSize(2));
     }
 

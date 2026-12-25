@@ -65,7 +65,8 @@ class EnginePolicyTest {
     @Test
     void anUnreachableEngineIsNeitherReadyNorLoaded() {
         OllamaAdapter adapter = adapter("http://127.0.0.1:1", "local:7b", "{text}");
-        assertFalse(adapter.ready());
+        assertFalse(adapter.reachable(Duration.ofSeconds(1)));
+        assertFalse(adapter.ready(Duration.ofSeconds(1)));
         assertThrows(GatewayFailure.class, adapter::load);
         assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(3)));
     }
@@ -82,7 +83,12 @@ class EnginePolicyTest {
             }
 
             @Override
-            public boolean ready() {
+            public boolean reachable(Duration remaining) {
+                return true;
+            }
+
+            @Override
+            public boolean ready(Duration remaining) {
                 return false;
             }
 

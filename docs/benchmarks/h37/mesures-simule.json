@@ -1,0 +1,115 @@
+{
+ "date": "2026-12-25T19:56:14.035Z",
+ "commande": "node benchmarks/h37.mjs",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "47e7b3345282a56994f1104a22bf7ae6cf0c4868878225a6d4b950bd33e59019",
+ "moteur": "simulé",
+ "moteur_ms": 200,
+ "fragment_ms": 50,
+ "since": "2026-12-25T19:56:18.146531600Z",
+ "connexions_saturantes": 8,
+ "demandes": 959,
+ "publiees": {
+  "argos metrics FORBIDDEN": 1,
+  "argos summary BUSY": 890,
+  "argos summary OK": 25,
+  "argos vectors FORBIDDEN": 2,
+  "essai summary OK": 3,
+  "essai summary QUOTA_EXHAUSTED": 2,
+  "jarvis generation OK": 10,
+  "minos vectors INVALID_INPUT": 2,
+  "minos vectors OK": 20,
+  "partant generation CANCELLED": 1,
+  "unknown summary UNAUTHENTICATED": 3
+ },
+ "charges": {
+  "argos summary": {
+   "demandes": 25,
+   "attente_ms": 70224,
+   "moteur_ms": 5748
+  },
+  "essai summary": {
+   "demandes": 3,
+   "attente_ms": 0,
+   "moteur_ms": 648
+  },
+  "jarvis generation": {
+   "demandes": 10,
+   "attente_ms": 4536,
+   "moteur_ms": 6523
+  },
+  "minos vectors": {
+   "demandes": 20,
+   "attente_ms": 9853,
+   "moteur_ms": 5927
+  },
+  "partant generation": {
+   "demandes": 1,
+   "attente_ms": 0,
+   "moteur_ms": 248
+  }
+ },
+ "charges_des_reponses": {
+  "argos summary": {
+   "demandes": 25,
+   "attente_ms": 70224,
+   "moteur_ms": 5748
+  },
+  "essai summary": {
+   "demandes": 3,
+   "attente_ms": 0,
+   "moteur_ms": 649
+  },
+  "minos vectors": {
+   "demandes": 20,
+   "attente_ms": 9853,
+   "moteur_ms": 5928
+  }
+ },
+ "charges_du_journal": {
+  "argos summary": {
+   "demandes": 25,
+   "attente_ms": 70210,
+   "moteur_ms": 5738
+  },
+  "essai summary": {
+   "demandes": 3,
+   "attente_ms": 0,
+   "moteur_ms": 647
+  },
+  "jarvis generation": {
+   "demandes": 10,
+   "attente_ms": 4531,
+   "moteur_ms": 6519
+  },
+  "minos vectors": {
+   "demandes": 20,
+   "attente_ms": 9843,
+   "moteur_ms": 5917
+  }
+ },
+ "tolerance_ms_par_demande": 2,
+ "issues": {
+  "clients": [],
+  "journal": []
+ },
+ "durees": {
+  "reponses": [],
+  "journal": []
+ },
+ "quota": [
+  3600,
+  3600
+ ],
+ "occupes": {
+  "refus": 890,
+  "avec_delai": 0
+ },
+ "lecture_comptee_a_la_suivante": 1,
+ "etat": {
+  "summary": "ready",
+  "vectors": "ready",
+  "generation": "ready"
+ },
+ "ecarts": []
+}

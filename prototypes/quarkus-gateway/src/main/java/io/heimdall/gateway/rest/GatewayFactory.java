@@ -2,9 +2,11 @@ package io.heimdall.gateway.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.application.Admitter;
+import io.heimdall.gateway.application.Availability;
 import io.heimdall.gateway.application.EmbedUseCase;
 import io.heimdall.gateway.application.GenerateUseCase;
 import io.heimdall.gateway.application.ModelKeeper;
+import io.heimdall.gateway.application.RequestMetrics;
 import io.heimdall.gateway.application.SummarizeUseCase;
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Client;
@@ -26,15 +28,23 @@ import io.smallrye.config.ConfigValue;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /** Assembles the plain Java objects from the configuration. */
 public class GatewayFactory {
+
+    /** Key of {@link GatewayConfig.Generation#maxTotalCeiling()}. */
+    static final String MAX_TOTAL_CEILING = "heimdall.generation.max-total-ceiling";
+    /** Key of {@link GatewayConfig.Generation#maxOutputLengthCeiling()}. */
+    static final String MAX_OUTPUT_LENGTH_CEILING = "heimdall.generation.max-output-length-ceiling";
 
     @Produces
     @Singleton
@@ -42,11 +52,18 @@ public class GatewayFactory {
         return new AdmissionGate(config.admission().active());
     }
 
+    @Produces
+    @Singleton
+    RequestMetrics requestMetrics() {
+        return new RequestMetrics(Instant.now());
+    }
+
     /** One instance for every operation: they share the queue and the quota of an application. */
     @Produces
     @Singleton
-    Admitter admitter(GatewayConfig config, AdmissionGate gate) {
-        return new Admitter(gate, new ClientQuota(System::nanoTime), config.admission().maxWait(), config.admission().maxTotal());
+    Admitter admitter(GatewayConfig config, AdmissionGate gate, RequestMetrics metrics) {
+        return new Admitter(gate, new ClientQuota(System::nanoTime), metrics, config.admission().maxWait(),
+                config.admission().maxTotal());
     }
 
     /** Refuses at start-up an invalid manifest (PRS-01) and a second owner of the instruction (PRS-04). */
@@ -75,13 +92,16 @@ public class GatewayFactory {
         return new ModelKeeper(inference, gate, config.engine().refreshPeriod(), config.engine().loadTimeout());
     }
 
-    /** Refuses at start-up meaningless limits, common ones included, and a token blank, unresolved or declared twice (JET-03). */
+    /** Refuses at start-up the reserved alias, meaningless limits, common ones included, and a token blank, unresolved or declared twice (JET-03). */
     @Produces
     @Singleton
     ClientPolicy clientPolicy(GatewayConfig config) {
         ClientLimits common = limits("heimdall.admission", config.admission().queued(), config.admission().hourlyQuota());
         List<DeclaredToken> tokens = new ArrayList<>();
         config.clients().forEach((alias, application) -> {
+            if (RequestMetrics.ANONYMOUS.equals(alias)) {
+                throw new IllegalStateException("heimdall.clients." + alias + ": this name stands for the requests of no application");
+            }
             ClientLimits own = limits("heimdall.clients." + alias, application.queued().orElse(common.queued()),
                     application.hourlyQuota().orElse(common.hourlyQuota()));
             // The same client for both tokens: one queue and one quota.
@@ -120,23 +140,26 @@ public class GatewayFactory {
 
     /**
      * Reads the usages of each application. Refuses at start-up a route that names neither a model nor a manifest, or
-     * both, a manifest whose bounds the configuration repeats, a cloud model and a usage outside the form of the contract.
+     * both, a manifest whose bounds the configuration repeats, a cloud model, a usage outside the form of the contract,
+     * and a total time or an output length that is not above zero or exceeds the ceiling of the server (BRN-03).
      */
     @Produces
     @Singleton
     GenerationRoutes generationRoutes(GatewayConfig config, OllamaAdapter ollama) {
+        requireCeilings(config);
         Map<String, Map<String, GenerationRoute>> routes = new HashMap<>();
         config.clients().forEach((alias, application) -> {
             Map<String, GenerationRoute> own = new HashMap<>();
             application.generation().forEach((usage, settings) -> {
                 String prefix = "heimdall.clients." + alias + ".generation." + usage;
+                GenerationRoute route;
                 try {
-                    GenerationRoute route = route(settings, config.engine());
+                    route = route(settings, config);
                     ollama.requireLocal(route);
-                    own.put(usage, route);
                 } catch (IllegalArgumentException | IllegalStateException refused) {
                     throw new IllegalStateException(prefix + ": " + refused.getMessage(), refused);
                 }
+                own.put(usage, bounded(route, settings, prefix, config.generation()));
             });
             routes.put(alias, own);
         });
@@ -147,8 +170,45 @@ public class GatewayFactory {
         }
     }
 
-    /** A manifest brings its own bounds; a base model takes those of the engine unless the usage sets its own. */
-    private static GenerationRoute route(GatewayConfig.Usage usage, GatewayConfig.Engine engine) {
+    /** The ceilings cover the common bounds, which a usage without its own keeps. */
+    private static void requireCeilings(GatewayConfig config) {
+        GatewayConfig.Generation ceilings = config.generation();
+        if (ceilings.maxTotalCeiling().compareTo(config.admission().maxTotal()) < 0) {
+            throw new IllegalStateException(MAX_TOTAL_CEILING + " (" + ceilings.maxTotalCeiling() + ") must be at least heimdall.admission.max-total ("
+                    + config.admission().maxTotal() + ")");
+        }
+        if (ceilings.maxOutputLengthCeiling() < GenerationRoute.COMMON_OUTPUT_LENGTH) {
+            throw new IllegalStateException(MAX_OUTPUT_LENGTH_CEILING + " (" + ceilings.maxOutputLengthCeiling() + ") must be at least "
+                    + GenerationRoute.COMMON_OUTPUT_LENGTH);
+        }
+    }
+
+    /** Applies the bounds the usage declares. A refusal names the key of the usage and the one of the ceiling. */
+    private static GenerationRoute bounded(GenerationRoute common, GatewayConfig.Usage usage, String prefix, GatewayConfig.Generation ceilings) {
+        GenerationRoute timed = usage.maxTotal().map(declared -> named(prefix + ".max-total", MAX_TOTAL_CEILING,
+                () -> common.withMaxTotal(declared, ceilings.maxTotalCeiling()))).orElse(common);
+        if (usage.maxOutputLength().isEmpty()) {
+            return timed;
+        }
+        return named(prefix + ".max-output-length", MAX_OUTPUT_LENGTH_CEILING,
+                () -> timed.withMaxOutputLength(usage.maxOutputLength().getAsInt(), ceilings.maxOutputLengthCeiling()));
+    }
+
+    private static GenerationRoute named(String key, String ceilingKey, Supplier<GenerationRoute> bound) {
+        try {
+            return bound.get();
+        } catch (IllegalArgumentException refused) {
+            throw new IllegalStateException(key + ": " + refused.getMessage() + ", the value of " + ceilingKey, refused);
+        }
+    }
+
+    /**
+     * A manifest brings its own token bounds; a base model takes those of the engine unless the usage sets its own. The
+     * total time and the output length are the common ones.
+     */
+    private static GenerationRoute route(GatewayConfig.Usage usage, GatewayConfig config) {
+        GatewayConfig.Engine engine = config.engine();
+        Duration maxTotal = config.admission().maxTotal();
         boolean ownBounds = usage.contextTokens().isPresent() || usage.outputTokens().isPresent();
         if (usage.model().isPresent() == usage.profileManifest().isPresent()) {
             throw new IllegalStateException("exactly one of .model and .profile-manifest is required");
@@ -156,9 +216,11 @@ public class GatewayFactory {
         if (usage.profileManifest().isPresent() && ownBounds) {
             throw new IllegalStateException(".context-tokens and .output-tokens come from the manifest and cannot be set with it");
         }
-        return usage.profileManifest().map(manifest -> GenerationRoute.of(ManifestReader.read(Path.of(manifest))))
+        return usage.profileManifest().map(manifest -> GenerationRoute.of(ManifestReader.read(Path.of(manifest)),
+                        maxTotal, GenerationRoute.COMMON_OUTPUT_LENGTH))
                 .orElseGet(() -> GenerationRoute.base(usage.model().orElseThrow(),
-                        usage.contextTokens().orElse(engine.contextTokens()), usage.outputTokens().orElse(engine.outputTokens())));
+                        usage.contextTokens().orElse(engine.contextTokens()), usage.outputTokens().orElse(engine.outputTokens()),
+                        maxTotal, GenerationRoute.COMMON_OUTPUT_LENGTH));
     }
 
     @Produces
@@ -179,5 +241,11 @@ public class GatewayFactory {
             return new EmbedUseCase.Engine(policy, new OllamaEmbeddings(new OllamaEmbeddings.Settings(engine.url(), hosts, policy.model()), json));
         });
         return new EmbedUseCase(clients, admitter, approved);
+    }
+
+    @Produces
+    @Singleton
+    Availability availability(InferencePort inference, ModelKeeper keeper, EmbedUseCase vectors, GenerationRoutes routes) {
+        return new Availability(inference, keeper, vectors, routes);
     }
 }

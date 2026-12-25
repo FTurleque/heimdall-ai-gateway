@@ -8,7 +8,6 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.heimdall.gateway.domain.AdmissionGate;
@@ -23,7 +22,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -255,12 +253,9 @@ class SummaryContractTest {
     }
 
     @Test
-    void cancelledRequestFreesItsSlot() throws InterruptedException {
+    void cancelledRequestFreesItsSlot() throws IOException, InterruptedException {
         FakeEngine.set("delay", "1400");
-        try (HttpClient client = HttpClient.newHttpClient()) {
-            assertThrows(HttpTimeoutException.class,
-                    () -> client.send(request(Duration.ofMillis(200)), HttpResponse.BodyHandlers.ofString()));
-        }
+        RawConnection.leaveDuringInference(endpoint, "/v1/summaries", ARGOS, "{\"text\":\"a\"}", FakeEngine::calls);
         long start = System.nanoTime();
         awaitIdle();
         assertTrue(Duration.ofNanos(System.nanoTime() - start).toMillis() < 900, "slot held until the engine answered");
@@ -319,6 +314,48 @@ class SummaryContractTest {
         given().get("/health/ready").then().statusCode(503);
         given().get("/health/live").then().statusCode(200);
         assertEquals(0, FakeEngine.calls());
+    }
+
+    @Test
+    void OBS_04_S2_S3_publishesTheStateOfEachOperationWithoutAnyInference() throws InterruptedException {
+        PromptStrategyContractTest.awaitReadiness(200);
+        for (int i = 0; i < 10; i++) {
+            state(200, "ready", "ready", "ready");
+        }
+        FakeEngine.set("loaded", "{\"models\":[{\"name\":\"other\"}]}");
+        state(503, "unavailable", "ready", "ready");
+        FakeEngine.set("loaded", FakeEngine.LOADED);
+        FakeEngine.set("tags.model", "autre:latest");
+        state(200, "ready", "unavailable", "ready");
+        assertEquals(0, FakeEngine.calls() + FakeEngine.embedCalls());
+    }
+
+    @Test
+    void OBS_04_S4_tellsEveryOperationUnavailableWithoutAnEngineItTrusts() throws InterruptedException {
+        PromptStrategyContractTest.awaitReadiness(200);
+        FakeEngine.set("cloud", "{}");
+        state(503, "unavailable", "unavailable", "unavailable");
+    }
+
+    /** The clients of the bench give the probe 5 s: an engine that answers, then stays silent, must not outlast them. */
+    @Test
+    void OBS_04_S5_answersTheProbeInTimeWhenTheEngineStopsAnsweringMidway() throws InterruptedException {
+        PromptStrategyContractTest.awaitReadiness(200);
+        FakeEngine.set("show.hold", "1");
+        try {
+            long startedAt = System.nanoTime();
+            state(503, "unavailable", "unavailable", "ready");
+            Duration elapsed = Duration.ofNanos(System.nanoTime() - startedAt);
+            assertTrue(elapsed.compareTo(Duration.ofSeconds(5)) < 0, elapsed::toString);
+        } finally {
+            FakeEngine.set("show.hold", "0");
+        }
+    }
+
+    /** Names the operations only: neither an application, nor a usage, nor a model. */
+    private static void state(int status, String summary, String vectors, String generation) {
+        given().get("/health/ready").then().statusCode(status).contentType("application/json")
+                .body("$", equalTo(Map.of("summary", summary, "vectors", vectors, "generation", generation)));
     }
 
     @Test

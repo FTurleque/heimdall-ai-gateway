@@ -47,6 +47,11 @@ class EmbedUseCaseTest {
         private int limit = LIMIT;
 
         @Override
+        public boolean holdsModel(Duration remaining) {
+            return true;
+        }
+
+        @Override
         public EngineIdentity identity(Duration remaining) {
             journal.add("identity");
             return identities.get(Math.min(identityReads++, identities.size() - 1));

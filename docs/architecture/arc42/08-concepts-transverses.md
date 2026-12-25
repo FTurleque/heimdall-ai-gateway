@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.14.1  
+> **Version** : 1.16.1  
 > **LastUpdate** : 2026-12-25  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -12,6 +12,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 - **Réalisé** : un jeton porteur par application, et un second pendant son remplacement. `domain/ClientPolicy.java` compare l'empreinte SHA-256 du jeton reçu à chacune des empreintes déclarées, en temps constant, et vérifie l'opération permise. Les deux jetons désignent la même application : mêmes droits, même file, même quota. Un jeton ne désigne jamais deux applications : répété, vide ou irrésolu, il arrête le démarrage. Procédure : [remplacer un jeton](../../etude/exploitation.md#remplacer-le-jeton-dune-application).
 - **Réalisé** : le droit `generation` s'accorde comme `summary` et `vectors`. Un client qui le porte déclare ses usages ; `domain/GenerationRoutes.java` refuse par 403 un usage qu'il n'a pas, sans dire s'il existe pour un autre.
+- **Réalisé** : le droit `metrics` ouvre la seule lecture des compteurs. Il s'accorde comme un droit d'opération et n'en donne aucun autre ; une application sans lui reçoit 403.
 - **Limite** : les jetons se lisent au démarrage. Ajouter ou retirer un jeton demande un redémarrage ; ni expiration, ni révocation à chaud.
 - **Décision** : [ARCH-002](../adr/ARCH-002-frontiere-entre-metier-et-inference.md), [ARCH-010](../adr/ARCH-010-exploitation-de-la-passerelle-partagee.md).
 
@@ -39,26 +40,29 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : contrat [OpenAPI](../../api/heimdall.yaml), version dans le chemin `/v1`. La réponse porte `summary`, ou `output` quand la demande porte `responseSchema`.
 - **Réalisé** : `POST /v1/vectors`, décrite dans le même contrat et exposée par `rest/VectorResource.java`. Ses schémas portent le préfixe `Vector` ; les codes d'erreur sont communs à toutes les opérations. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`) ni client portant l'opération `vectors`, elle répond 503 `UNAVAILABLE` ; Compose et le déploiement ne les configurent pas.
 - **Réalisé** : `POST /v1/generations`, décrite dans le même contrat et exposée par `rest/GenerationResource.java`. La demande porte `usage`, `instruction`, `text` ou `messages`, et `responseSchema`, sans autre propriété : ni modèle, ni réglage, ni fournisseur. `messages` porte une conversation entière, de rôles `user` et `assistant`, que la passerelle ne conserve pas. La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. Avec l'en-tête `Accept: text/event-stream`, la réponse est un flux d'événements `fragment`, clos par un seul événement `done` ou `error` (`rest/GenerationStream.java`) ; le format du flux se choisit par cet en-tête, jamais par une propriété de la demande. Un nom d'usage suit `^[a-z0-9]+(-[a-z0-9]+)*$`, sur 64 caractères au plus. Pour un client sans le droit `generation` ou sans l'usage nommé, elle répond 403 ; Compose et le déploiement n'en configurent pas.
+- **Réalisé** : `GET /v1/metrics` rend les compteurs, dans un schéma fermé. `GET /health/ready` garde ses deux statuts, qui ne portent que sur le résumé, et son corps donne l'état de chaque opération.
 - **Limite** : règle de dépréciation `Non déterminé`.
 
 ## 8.5 Erreurs
 
 - **Réalisé** : corps `{requestId, code}`, onze codes publiés, portés par `domain/GatewayFailure.java` pour toute opération, statuts traduits dans `rest/FailureResponses.java`. Le statut 429 porte `QUOTA_EXHAUSTED` quand l'application a épuisé son quota, `BUSY` quand sa file est pleine ou son attente dépassée. Aucun refus ne dit l'état d'une autre application. Aucun message brut du moteur.
+- **Réalisé** : un refus `QUOTA_EXHAUSTED` porte `Retry-After`, les secondes qui restent dans l'heure ouverte de l'application, arrondies au supérieur (`domain/ClientQuota.java`, `rest/FailureResponses.java`). Un refus `BUSY` ne le porte pas : la durée d'une saturation n'est pas connue.
 - **Réalisé** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long, cherchée en soumettant les textes un à un après l'erreur du lot (`application/EmbedUseCase.java`). Une échéance atteinte pendant cette recherche donne 504 sans `textIndex` (VEC-06). Un modèle imposé par le client donne 400 sans appel au moteur.
 - **Réalisé sur moteur simulé** : un résultat vectoriel incomplet donne 502 `BAD_RESPONSE` ; non provoqué à l'essai sur Ollama réel : `Non déterminé` ([essai](../../benchmarks/m2/essai-reel-vecteurs.md)).
-- **Réalisé** : mêmes codes pour les générations. Une sortie coupée à la borne de jetons, vide, de plus de 4 000 points de code ou non conforme au schéma donne 502 `BAD_RESPONSE`, jamais une sortie partielle ; un modèle absent du moteur donne 503 `UNAVAILABLE`. Sur Ollama, une génération structurée sur douze reçoit ce 502 ([mesure](../../benchmarks/h32/rapport.md#ollama-lancé-par-le-banc)).
+- **Réalisé** : mêmes codes pour les générations. Une sortie coupée à la borne de jetons, vide, plus longue que la longueur de l'usage (4 000 points de code à défaut) ou non conforme au schéma donne 502 `BAD_RESPONSE`, jamais une sortie partielle ; un modèle absent du moteur donne 503 `UNAVAILABLE`. Sur Ollama, une génération structurée sur douze reçoit ce 502 ([mesure](../../benchmarks/h32/rapport.md#ollama-lancé-par-le-banc)).
 - **Réalisé** : un flux de génération garde ces codes. Avant le premier fragment, un refus ou une panne est la réponse JSON ordinaire, avec son statut. Après, le statut 200 est parti : l'événement `error` porte `requestId` et le code, `BAD_RESPONSE` pour une sortie coupée, `UNAVAILABLE` ou `TIMEOUT` pour une panne ou l'échéance, et aucun fragment. Un flux clos sans événement final est une sortie incomplète.
 - **Limite** : un envoi fragmenté de plus de 262 144 octets reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
 
 ## 8.6 Résilience
 
-- **Réalisé** : connexion au moteur 2 s, attente 10 s, durée totale 30 s. Aucune répétition ni disjoncteur. Une issue inconnue n'est pas rejouée. Le chargement du modèle, hors demande, accorde 5 min et se répète toutes les 30 s.
-- **Réalisé** : corps d'une demande reçu en 10 s au plus (`heimdall.admission.body-timeout`), avec une fermeture journalisée ; le délai de Quarkus entre deux octets, qui ferme sans journal, est de 15 s (`quarkus.http.read-timeout`) ; connexion sans trafic fermée après 5 min (`quarkus.http.idle-timeout`). Ce second délai court pendant l'inférence : la passerelle ne démarre pas si `heimdall.admission.max-total` l'atteint, ni si le délai du corps atteint celui de Quarkus (`rest/Lifecycle.java`, [mesure](../../benchmarks/h25/rapport.md)).
+- **Réalisé** : connexion au moteur 2 s, attente 10 s, durée totale 30 s, qu'un usage de génération remplace par la sienne. Aucune répétition ni disjoncteur. Une issue inconnue n'est pas rejouée. Le chargement du modèle, hors demande, accorde 5 min et se répète toutes les 30 s.
+- **Réalisé** : corps d'une demande reçu en 10 s au plus (`heimdall.admission.body-timeout`), avec une fermeture journalisée ; le délai de Quarkus entre deux octets, qui ferme sans journal, est de 15 s (`quarkus.http.read-timeout`) ; connexion sans trafic fermée après 5 min (`quarkus.http.idle-timeout`). Ce second délai court pendant l'inférence : la passerelle ne démarre pas si `heimdall.admission.max-total` ou `heimdall.generation.max-total-ceiling` l'atteint, ni si le délai du corps atteint celui de Quarkus (`rest/Lifecycle.java`, [mesure](../../benchmarks/h25/rapport.md)).
+- **Limite** : aucun délai de grâce à l'arrêt (`quarkus.shutdown.timeout` n'est pas réglé). Un arrêt de la passerelle coupe la demande en cours ; un usage long y est exposé plus longtemps.
 
 ## 8.7 Configuration
 
 - **Réalisé** : `application.properties`, surchargé par des variables `HEIMDALL_*`, lues au démarrage : moteur, hôtes permis, modèle, instruction, gabarit du message, contexte, maintien, attentes. Les clients et leurs jetons viennent d'une source protégée hors du dépôt, fichier ou environnement, jamais de Git. La file et le quota ont une valeur commune (`heimdall.admission.queued`, `heimdall.admission.hourly-quota`), qu'une application remplace par `heimdall.clients.<alias>.queued` et `heimdall.clients.<alias>.hourly-quota` ; une valeur sans sens arrête le démarrage.
-- **Réalisé** : une application déclare ses usages de génération sous `heimdall.clients.<alias>.generation.<usage>` : `model` pour un modèle de base, ou `profile-manifest` pour un profil de JARVIS Watchtower, l'un ou l'autre ; `context-tokens` et `output-tokens` bornent un modèle de base, et valent à défaut ceux du moteur. Un manifeste porte ses propres bornes. Une route incomplète ou contradictoire arrête le démarrage (`rest/GatewayFactory.java`). Référence : [exploitation](../../etude/exploitation.md#usages-de-génération).
+- **Réalisé** : une application déclare ses usages de génération sous `heimdall.clients.<alias>.generation.<usage>` : `model` pour un modèle de base, ou `profile-manifest` pour un profil de JARVIS Watchtower, l'un ou l'autre ; `context-tokens` et `output-tokens` bornent un modèle de base, et valent à défaut ceux du moteur. Un manifeste porte ses propres bornes en jetons. `max-total` et `max-output-length` règlent l'échéance et la longueur de sortie de l'usage, sous les plafonds `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling` : par défaut ces plafonds égalent les valeurs communes, et relever une borne demande de relever son plafond. Une demande ne peut en porter aucune (BRN-01 à BRN-04). Une route incomplète ou contradictoire arrête le démarrage (`rest/GatewayFactory.java`). Référence : [exploitation](../../etude/exploitation.md#usages-de-génération).
 - **Limite** : aucun rechargement à chaud.
 
 ## 8.8 Observabilité
@@ -66,7 +70,11 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : une ligne de journal par demande, avec alias, rang du jeton (`token=current` ou `token=next`), issue et durées ; un jeton inconnu y laisse `client=unknown` sans rang ; en-tête `Server-Timing` ; une ligne quand le chargement du modèle change d'état ; une ligne `connection closed reason=…` quand une borne de lecture ferme une connexion, sans rien de ce que le client a envoyé (`rest/RequestCut.java`).
 - **Réalisé** : un refus de quota ou de file se compte dans le journal, par alias et par issue.
 - **Réalisé** : la ligne d'une génération porte l'usage, quand le serveur le déclare pour l'application, et `usage=-` sinon : un nom choisi par le client n'atteint pas le journal. La ligne d'un flux ajoute la durée jusqu'au premier fragment et le nombre de fragments, et l'issue `CANCELLED` quand le client part ; ni message ni fragment n'y figurent.
-- **Cible** : compteurs publiés par client, opération, issue et modèle approuvé. Ni texte ni identifiant de demande comme étiquette.
+- **Réalisé** : compteurs par application, opération et issue, et sommes des attentes et des temps de moteur par application et opération, lus par `GET /v1/metrics` (`application/RequestMetrics.java`, `rest/MetricsResource.java`). `rest/RequestIntake.java` écrit la ligne et le compteur ensemble : ils concordent pour un succès, un refus, un départ et la fin d'un flux. Une demande refusée par 403 compte sous son application ; un jeton inconnu compte sous `unknown`. Les durées se cumulent quand la place est rendue (`application/Admission.java`), quelle que soit l'issue ; une attente finie sans place n'y entre pas. Les compteurs se lisent l'un après l'autre : `admitted` peut devancer `requests` de quelques demandes. Ni texte, ni jeton, ni identifiant de demande, ni nom d'usage. Vues : [mesures](../diagrams/service-observability.md).
+- **Réalisé** : état de chaque opération dans `/health/ready`, sans inférence (`application/Availability.java`). `vectors` lit la présence du modèle dans le moteur, `generation` la présence d'un usage et un moteur joignable : ni l'un ni l'autre ne dit que le modèle est en mémoire. Un seul relevé du moteur court à la fois, partagé par les sondes simultanées, sans conservation au-delà ; il dure 3 s au plus, sous les 5 s qu'attend le banc, même si le moteur cesse de répondre en route. Une opération non décrite à temps est `unavailable`.
+- **Limite** : une demande refusée avant `RequestIntake` n'a ni ligne ni compteur : type de média inattendu (415), longueur annoncée au-delà de 262 144 octets (413). Un corps trop lent n'a que la ligne de fermeture de sa connexion. Une erreur imprévue (500) n'a pas de compteur.
+- **Limite** : compteurs et durées vivent en mémoire et repartent de zéro au redémarrage ; `since` date leur début. Ils ne donnent que des moyennes : ni centile, ni usage, ni modèle.
+- **Décision** : [ARCH-010](../adr/ARCH-010-exploitation-de-la-passerelle-partagee.md).
 
 ## 8.9 Persistance
 
@@ -74,21 +82,23 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.10 Messagerie
 
-`Non applicable` : les échanges sont synchrones. Les files d'attente et les compteurs de quota vivent en mémoire et disparaissent avec le processus.
+`Non applicable` : les échanges sont synchrones. Les files d'attente, les compteurs de quota et les mesures vivent en mémoire et disparaissent avec le processus.
 
 ## 8.11 Performance
 
 - **Réalisé** : un lot de vecteurs compte au plus 32 textes de 12 000 points de code et 262 144 octets de corps, atteints avant 32 textes de longueur maximale. Le profil qualifié a un GPU, où un lot maximal dure au plus 6,6 s une fois le modèle chargé ; la première demande d'un moteur neuf peut dépasser l'échéance ; le processeur seul n'est pas qualifié ([décision du 18 décembre 2026](../../benchmarks/m2/essai-reel-vecteurs.md#décisions-du-propriétaire)).
-- **Réalisé** : entrée limitée à 12 000 points de code et 64 Kio, contexte à 16 384 jetons, sortie à 400, réponse du moteur à 1 Mio. Un texte de plus de 12 000 points de code est refusé par 400, un texte dont la borne en octets dépasse le contexte par 422 ; rien n'est tronqué en silence. Le modèle reste chargé tant que la passerelle tourne ([R-10](../risks/register.md#r-10)).
+- **Réalisé** : entrée limitée à 12 000 points de code et 64 Kio, contexte à 16 384 jetons, sortie à 400, réponse du moteur à 1 Mio. Au-delà de 4 000 points de code, la longueur de sortie d'un usage élargit cette dernière borne de 256 octets par point de code : un flux écrit une ligne JSON par fragment (`ollama/OllamaAdapter.java`). Les lignes sans point de code compté, comme une réflexion du modèle ou les blancs de bord, peuvent atteindre cette borne avant la longueur : l'issue est la même, `BAD_RESPONSE`. Un texte de plus de 12 000 points de code est refusé par 400, un texte dont la borne en octets dépasse le contexte par 422 ; rien n'est tronqué en silence. Le modèle reste chargé tant que la passerelle tourne ([R-10](../risks/register.md#r-10)).
 - Mesures : [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [rapport M0](../../benchmarks/m0/rapport-m0.md). Aucun cache.
 
 ## 8.12 Concurrence
 
 - **Réalisé** : `domain/AdmissionGate.java` admet une demande active pour le moteur et une file par application, de quatre demandes au plus, servie dans l'ordre d'arrivée. La place libre va à la file non vide dont l'application est servie depuis le plus longtemps : ce tour de rôle n'a pas de poids. Le total en attente est borné par la somme des files.
 - **Réalisé** : `domain/ClientQuota.java` compte 600 demandes admises par heure et par application, résumés et lots de vecteurs confondus. L'heure s'ouvre à la première demande admise. Le quota se réserve avant l'attente et se rend si la file est pleine ; une demande admise puis abandonnée ou expirée reste comptée. Le compteur repart de zéro au redémarrage.
-- **Réalisé** : `application/Admitter.java` enchaîne échéance, quota, file et attente, communs aux résumés et aux lots de vecteurs. Chaque demande occupe un thread virtuel, interrompu si le client part, ou dès le début du traitement s'il est déjà parti (`rest/Cancellation.java`). `application/ModelKeeper.java` tient un thread virtuel distinct ; son échauffement prend la place active à son tour, hors des files des applications et de tout quota.
+- **Réalisé** : `application/Admitter.java` enchaîne échéance, quota, file et attente, communs à toutes les opérations ; l'échéance d'une génération est celle de son usage. Chaque demande occupe un thread virtuel, interrompu si le client part, ou dès le début du traitement s'il est déjà parti (`rest/Cancellation.java`). `application/ModelKeeper.java` tient un thread virtuel distinct ; son échauffement prend la place active à son tour, hors des files des applications et de tout quota.
+- **Réalisé** : `application/RequestMetrics.java` compte sans verrou commun aux demandes ; une lecture copie les compteurs et n'arrête aucune demande.
 - **Limite** : une demande simultanée peut recevoir `QUOTA_EXHAUSTED` pendant que la dernière demande du quota est réservée, puis rendue pour file pleine.
 - **Limite** : les valeurs 4 et 600 sont provisoires ; la charge de MINOS et de JARVIS est `Non déterminé` ([relevé](../../benchmarks/m2/releve-partage.md)).
+- **Limite** : un usage long tient la place active jusqu'à son échéance. Une autre application attend 10 s, puis reçoit `BUSY` ([mesure](../../benchmarks/h39/rapport.md#coût-pour-une-application-voisine)) ; le plafond d'échéance borne cette occupation.
 - **Décision** : [ARCH-008](../adr/ARCH-008-isolation-des-applications.md).
 
 **Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant, `Admitter`, `ClientQuota` et `AdmissionGate` · **Exigences** : ISO-01, ISO-02, ISO-03
@@ -104,7 +114,7 @@ flowchart TD
     file -->|Non| attente["En attente dans sa file"]
     attente --> tour{"Place libre et tour<br/>de l'application ?"}
     tour -->|"Non, 10 s écoulées"| occupe
-    tour -->|"Non, 30 s écoulées"| delai["504 TIMEOUT"]
+    tour -->|"Non, échéance atteinte"| delai["504 TIMEOUT"]
     tour -->|Oui| moteur(["Moteur"])
 ```
 
@@ -126,7 +136,9 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 | Limites et délais | `prototypes/quarkus-gateway/src/main/resources/application.properties`, `domain/InputText.java`, `BodyLimitTest`, `SlowClientTest`, `ContractBoundsTest`, [rapport H-25](../../benchmarks/h25/rapport.md) |
 | Isolation des applications | `ClientIsolationContractTest`, `ClientIsolationTest`, `ClientQuotaTest`, `AdmissionGateTest`, `ClientSettingsTest`, `ModelKeeperTest`, sur moteur simulé ; [rapport H-11](../../benchmarks/h11/rapport.md) ; moteur réel : `Non déterminé` |
 | Remplacement d'un jeton | `ClientPolicyTest`, `ClientSettingsTest`, `ClientIsolationContractTest`, `TokenRotationContractTest`, `RequestLogTest`, sur moteur simulé ; [procédure rejouée](../../benchmarks/h40/rapport.md) |
+| Mesures et état par opération | `RequestMetricsTest`, `QueueCancellationTest`, `RequestIntakeTest`, `RequestLogTest`, `MetricsContractTest`, `AvailabilityTest`, `SummaryContractTest`, `ClientQuotaTest`, `benchmarks/tests/mesures.test.mjs`, sur moteur simulé ; [rapport H-37](../../benchmarks/h37/rapport.md) |
 | Destination et schéma | `EnginePolicyTest`, `OutputSchemaTest`, `SummaryContractTest` |
 | Vecteurs | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs`, sur moteur simulé ; [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
+| Bornes par usage | `UsageBoundsContractTest`, `UsageBoundsStartupTest`, `CeilingStartupTest`, `EngineBytesTest`, `benchmarks/tests/bornes.test.mjs`, sur moteur simulé ; [rapport H-39](../../benchmarks/h39/rapport.md) |
 | Générations | `GenerationContractTest`, `GenerateUseCaseTest`, `GenerationRouteTest`, `GenerationSettingsTest`, `ContractBoundsTest`, `ConversationTest`, `GenerateStreamUseCaseTest`, `InteractiveGenerationContractTest`, `StreamDepartureTest`, `benchmarks/tests/generation.test.mjs`, `benchmarks/tests/flux.test.mjs`, sur moteur simulé ; [rapport H-32](../../benchmarks/h32/rapport.md) et [rapport H-34](../../benchmarks/h34/rapport.md) sur moteur simulé et sur Ollama ; qualité des sorties : `Non déterminé` |
 | Absence de contenu journalisé | `SummaryContractTest`, `GenerationContractTest`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [contrôles M0](../../benchmarks/m0/controls.json) |

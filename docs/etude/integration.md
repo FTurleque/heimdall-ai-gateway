@@ -69,18 +69,27 @@ La plus longue consigne compte 1 067 points de code : aucune consigne ne dépass
 | `messages` | Conversation entière, à la place de `text` : des objets `role` et `content`, de rôle `user` ou `assistant`, le dernier de rôle `user`. Consigne et messages tiennent ensemble dans 12 000 points de code |
 | `responseSchema` | Facultatif. Mêmes limites que pour un résumé : 4 096 octets, 5 niveaux, mots-clés du contrat |
 
-La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. La demande ne nomme ni modèle, ni réglage, ni fournisseur : toute autre propriété est refusée par 400. Le serveur déduit le modèle, le contexte et la sortie maximale de l'application authentifiée et de l'usage ([déclaration d'un usage](exploitation.md#usages-de-génération)).
+La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. La demande ne nomme ni modèle, ni réglage, ni fournisseur, ni échéance, ni longueur : toute autre propriété est refusée par 400. Le serveur déduit le modèle, le contexte, la sortie maximale et l'échéance de l'application authentifiée et de l'usage ([déclaration d'un usage](exploitation.md#usages-de-génération)).
 
 | Réponse | Sens pour l'application |
 | --- | --- |
 | 400 `INVALID_INPUT` | Demande mal formée, hors borne, ou consigne contraire à l'usage : corriger la demande, ne pas la renvoyer telle quelle |
 | 403 `FORBIDDEN` | L'application n'a pas le droit `generation` ou n'a pas cet usage ; la réponse ne dit pas si l'usage existe pour une autre |
 | 422 `CONTEXT_LIMIT` | Consigne, texte ou conversation, et sortie maximale dépassent le contexte de l'usage ; aucun tour n'est retiré |
-| 429 `BUSY` ou `QUOTA_EXHAUSTED` | File de l'application pleine, attente dépassée ou quota horaire épuisé : traiter comme une absence |
-| 502 `BAD_RESPONSE` | Sortie coupée, vide, de plus de 4 000 points de code ou non conforme au schéma ; aucune sortie partielle n'est rendue |
-| 503 `UNAVAILABLE`, 504 `TIMEOUT` | Moteur ou modèle absent, échéance atteinte ; la passerelle ne répète pas l'appel |
+| 429 `BUSY` ou `QUOTA_EXHAUSTED` | File de l'application pleine, attente dépassée ou quota horaire épuisé : traiter comme une absence ; pour le quota, [attendre `Retry-After`](#refus-passagers-et-état-des-opérations) |
+| 502 `BAD_RESPONSE` | Sortie coupée, vide, plus longue que la longueur réglée pour l'usage (4 000 points de code à défaut) ou non conforme au schéma ; aucune sortie partielle n'est rendue |
+| 503 `UNAVAILABLE`, 504 `TIMEOUT` | Moteur ou modèle absent, échéance de l'usage atteinte ; la passerelle ne répète pas l'appel |
 
 Le texte part au modèle tel quel, sans balisage : séparer la consigne des données dans `instruction` et `text` est à la charge de l'application. Une application qui place sa consigne dans `text`, comme l'« Approfondir » de JARVIS, envoie quand même une `instruction` sur un modèle de base.
+
+### Délai du client par usage
+
+L'exploitant règle l'échéance de chaque usage ([bornes d'un usage](exploitation.md#bornes-dun-usage)) : 30 s à défaut, attente en file comprise. L'application :
+
+- règle son délai de lecture **par usage**, au-dessus de l'échéance de cet usage, avec une marge pour la connexion et la réponse : un délai plus court fait annuler une demande que la passerelle sert encore, et qui reste comptée dans le quota ;
+- demande cette échéance à l'exploitant : ni une réponse ni le contrat ne la publient ;
+- pour un flux, applique ce délai à la demande entière, pas à l'intervalle entre deux fragments : le premier fragment peut venir tard ;
+- prévoit la longueur de sortie réglée pour l'usage, qui peut dépasser 4 000 points de code.
 
 ### Conversation
 
@@ -108,7 +117,7 @@ L'application qui lit un flux :
 - tient pour incomplet un flux clos sans `done`, et n'enregistre, n'exécute ni ne cite une sortie incomplète ; elle peut l'afficher comme telle ;
 - ne renvoie pas une sortie incomplète comme message `assistant` de la demande suivante ;
 - ferme la connexion pour abandonner : la passerelle arrête la génération et libère sa place ;
-- compte sur une seule demande active : un flux tient la place de l'application jusqu'à sa fin, dans l'échéance de 30 s, et la passerelle ne répète aucun appel.
+- compte sur une seule demande active : un flux tient la place de l'application jusqu'à sa fin, dans l'échéance de l'usage, et la passerelle ne répète aucun appel.
 
 ## Adaptations minimales
 
@@ -153,11 +162,25 @@ Ce que l'adaptateur de H-08 doit faire, d'après le code d'ARGOS à la révision
 | Réponse | Lire `output` et le resérialiser pour `ValidationSortie` |
 | Consignes d'ARGOS | Remplacées par l'instruction du serveur, trois phrases au plus : les deux phrases et 600 caractères de `resume-alerte` ne sont pas garantis |
 | Délais | Attendre plus que les 30 s de HEIMDALL |
-| Refus | 429 : absence sans consommer le quota d'ARGOS. `BUSY` signale une saturation passagère ; `QUOTA_EXHAUSTED` dure en général jusqu'à la fin de l'heure ouverte par la première demande admise, que la réponse n'indique pas : espacer les demandes suivantes. Un redémarrage de la passerelle ou une demande rendue par une file pleine peut libérer le quota plus tôt. Rembourser le quota pour les seuls refus antérieurs à l'inférence (400, 401, 403, 413, 415, 422, 429). Aucune répétition automatique |
+| Refus | 429 : absence sans consommer le quota d'ARGOS. `BUSY` signale une saturation passagère ; `QUOTA_EXHAUSTED` dure en général jusqu'à la fin de l'heure ouverte par la première demande admise, que donne [`Retry-After`](#refus-passagers-et-état-des-opérations) : ne rien envoyer avant. Un redémarrage de la passerelle ou une demande rendue par une file pleine peut libérer le quota plus tôt. Rembourser le quota pour les seuls refus antérieurs à l'inférence (400, 401, 403, 413, 415, 422, 429). Aucune répétition automatique |
 | Activation | Désactivé par défaut ; retour par configuration (T10) |
 | Moteur | Le conteneur Ollama d'ARGOS démarre avec `OLLAMA_NO_CLOUD=1` et, en réseau Docker, son nom figure dans `heimdall.engine.allowed-hosts` |
 
 Adresse d'écoute, qualifiée en H-10 ([synthèse](../benchmarks/m1/qualification.md#adresse-découte-face-à-un-argos-en-conteneur)) : sous Docker Desktop, un conteneur atteint par `host.docker.internal` une passerelle native qui écoute sur `127.0.0.1` de l'hôte, qui répond 400 à un nom hors de ses [hôtes acceptés](../benchmarks/h24/rapport.md#hôtes-acceptés) ; une passerelle en conteneur est atteinte par le réseau `clients`. L'adaptateur d'ARGOS accepte `http` vers la boucle locale et vers les hôtes déclarés dans `ARGOS_IA_HEIMDALL_HOTES_HTTP` ; un ARGOS en conteneur face à la passerelle n'est pas essayé.
+
+## Refus passagers et état des opérations
+
+Valable pour les trois opérations.
+
+| Signal | Usage par l'application |
+| --- | --- |
+| 429 `QUOTA_EXHAUSTED` avec `Retry-After` | Nombre de secondes avant la fin de l'heure de cette application, de 1 à 3 600. Suspendre ses envois jusque-là et traiter l'intervalle comme une absence. Ce délai ne promet pas une place dans la file |
+| 429 `BUSY`, sans `Retry-After` | Saturation dont la durée n'est pas connue. Traiter comme une absence ; aucune répétition immédiate |
+| `GET /health/ready`, sans jeton | Le corps donne `ready` ou `unavailable` pour `summary`, `vectors` et `generation`. Lire l'état de l'opération utilisée, pas le statut HTTP, qui ne porte que sur le résumé |
+
+`ready` décrit le service, pas les droits d'une application : une opération prête peut lui répondre 403. Pour `vectors` et `generation`, le modèle peut rester à charger, et la première demande dépasser l'échéance ([R-15](../architecture/risks/register.md#r-15), [R-16](../architecture/risks/register.md#r-16)). La réponse vient en 3 s environ au plus. Un état lu ne remplace pas le traitement d'un 503.
+
+Aucune application n'emploie encore ces deux signaux : H-13 et H-14 les reprendront dans leurs adaptateurs.
 
 ## Vecteurs — invariant de lecture et d'écriture
 

@@ -10,7 +10,6 @@ import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.GenerationRequest;
 import io.heimdall.gateway.domain.GenerationRoute;
-import io.heimdall.gateway.domain.PromptStrategy;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -19,9 +18,9 @@ import org.junit.jupiter.api.Test;
 class ConversationTest {
 
     private static final String INSTRUCTION = "Consigne synthétique.";
-    private static final GenerationRoute INJECTED = GenerationRoute.base("local:7b", 16_384, 400);
-    private static final GenerationRoute EMBEDDED = new GenerationRoute("essai-embedded:0.1.0", PromptStrategy.EMBEDDED, 16_384, 256);
-    private static final GenerationRoute WIDE = GenerationRoute.base("local:7b", 100_000, 400);
+    private static final GenerationRoute INJECTED = TestRoutes.base("local:7b", 16_384, 400);
+    private static final GenerationRoute EMBEDDED = TestRoutes.embedded("essai-embedded:0.1.0", 16_384, 256);
+    private static final GenerationRoute WIDE = TestRoutes.base("local:7b", 100_000, 400);
 
     @Test
     void DLG_01_S1_acceptsTurnsOfTheUserAndOfTheAssistantThatAUserTurnEnds() {
@@ -92,7 +91,7 @@ class ConversationTest {
     void countsEveryMessageAndItsShareOfTheTemplateInTheContext() {
         // 1,000 tokens of context, 100 of output and 64 of template leave 836 bytes to an instruction and one turn;
         // each further turn takes 32 more for the template.
-        GenerationRoute narrow = GenerationRoute.base("local:7b", 1_000, 100);
+        GenerationRoute narrow = TestRoutes.base("local:7b", 1_000, 100);
         assertDoesNotThrow(() -> narrow.accept(conversation("a".repeat(36), user("b".repeat(800)))));
         assertEquals(Code.CONTEXT_LIMIT, refusal(narrow, conversation("a".repeat(37), user("b".repeat(800)))));
         assertDoesNotThrow(() -> narrow.accept(conversation("a".repeat(36), user("b".repeat(300)), assistant("é".repeat(100)),

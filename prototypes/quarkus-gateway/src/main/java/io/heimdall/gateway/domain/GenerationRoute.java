@@ -1,6 +1,7 @@
 package io.heimdall.gateway.domain;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,8 +12,14 @@ import java.util.List;
  * @param strategy owner of the system instruction (ARCH-005)
  * @param contextTokens context size of the runtime
  * @param outputTokens tokens reserved for the answer
+ * @param maxTotal time a request of the usage has, from its reception to its last output
+ * @param maxOutputLength longest output the application receives, in code points, without the blanks at its edges
  */
-public record GenerationRoute(String model, PromptStrategy strategy, int contextTokens, int outputTokens) {
+public record GenerationRoute(String model, PromptStrategy strategy, int contextTokens, int outputTokens, Duration maxTotal,
+        int maxOutputLength) {
+
+    /** Longest output of a usage that declares none, in code points. */
+    public static final int COMMON_OUTPUT_LENGTH = 4_000;
 
     /** Margin for the chat template around an instruction and one turn. */
     static final int TEMPLATE_TOKENS = 64;
@@ -24,16 +31,46 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
         if (model == null || model.isBlank() || strategy == null || outputTokens <= 0 || outputTokens >= contextTokens) {
             throw new IllegalArgumentException("A model, a prompt strategy and an output bound below the context are required");
         }
+        if (maxTotal == null || !maxTotal.isPositive() || maxOutputLength <= 0) {
+            throw new IllegalArgumentException("A total time and an output length above zero are required");
+        }
     }
 
     /** A base model called directly runs the instruction of the application. */
-    public static GenerationRoute base(String model, int contextTokens, int outputTokens) {
-        return new GenerationRoute(model, PromptStrategy.INJECTED, contextTokens, outputTokens);
+    public static GenerationRoute base(String model, int contextTokens, int outputTokens, Duration maxTotal, int maxOutputLength) {
+        return new GenerationRoute(model, PromptStrategy.INJECTED, contextTokens, outputTokens, maxTotal, maxOutputLength);
     }
 
-    /** A published profile brings its model, its strategy and the bounds it was qualified with. */
-    public static GenerationRoute of(ModelProfile profile) {
-        return new GenerationRoute(profile.model(), profile.strategy(), profile.contextTokens(), profile.outputTokens());
+    /** A published profile brings its model, its strategy and the token bounds it was qualified with. */
+    public static GenerationRoute of(ModelProfile profile, Duration maxTotal, int maxOutputLength) {
+        return new GenerationRoute(profile.model(), profile.strategy(), profile.contextTokens(), profile.outputTokens(), maxTotal,
+                maxOutputLength);
+    }
+
+    /**
+     * Same route with the total time its usage declares.
+     *
+     * @param ceiling longest total time the server accepts for a usage
+     * @throws IllegalArgumentException for a time that is not above zero, or that exceeds the ceiling
+     */
+    public GenerationRoute withMaxTotal(Duration declared, Duration ceiling) {
+        if (!declared.isPositive() || declared.compareTo(ceiling) > 0) {
+            throw new IllegalArgumentException(declared + " is not above zero and at most " + ceiling);
+        }
+        return new GenerationRoute(model, strategy, contextTokens, outputTokens, declared, maxOutputLength);
+    }
+
+    /**
+     * Same route with the output length its usage declares.
+     *
+     * @param ceiling longest output the server accepts for a usage, in code points
+     * @throws IllegalArgumentException for a length that is not above zero, or that exceeds the ceiling
+     */
+    public GenerationRoute withMaxOutputLength(int declared, int ceiling) {
+        if (declared <= 0 || declared > ceiling) {
+            throw new IllegalArgumentException(declared + " is not above zero and at most " + ceiling);
+        }
+        return new GenerationRoute(model, strategy, contextTokens, outputTokens, maxTotal, declared);
     }
 
     /**

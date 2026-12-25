@@ -14,8 +14,14 @@ public interface InferencePort {
      */
     Answer summarize(String text, OutputSchema schema, Duration remaining) throws InterruptedException;
 
-    /** Tells whether the approved model is loaded in an engine that cannot send content away. Generates nothing. */
-    boolean ready();
+    /** Tells whether an engine that cannot send content away answers in time, whatever its models. Generates nothing. */
+    boolean reachable(Duration remaining);
+
+    /**
+     * Tells whether the approved model is loaded, as far as the engine answers in time. Generates nothing and sends no
+     * content: whether the engine may reach a cloud is for {@link #reachable} to tell.
+     */
+    boolean ready(Duration remaining);
 
     /**
      * Loads the approved model, or extends the time it stays loaded. May take minutes on a cold disk.

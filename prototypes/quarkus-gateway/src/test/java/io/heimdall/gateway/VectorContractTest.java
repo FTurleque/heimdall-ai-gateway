@@ -8,7 +8,6 @@ import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,10 +22,6 @@ import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -359,7 +354,7 @@ class VectorContractTest {
     }
 
     @Test
-    void aClientThatLeavesFreesItsSlotAndIsLoggedAsCancelled() throws InterruptedException {
+    void aClientThatLeavesFreesItsSlotAndIsLoggedAsCancelled() throws IOException, InterruptedException {
         List<String> lines = new CopyOnWriteArrayList<>();
         Handler capture = new Handler() {
             @Override
@@ -379,11 +374,9 @@ class VectorContractTest {
         };
         Logger root = Logger.getLogger("");
         root.addHandler(capture);
-        try (HttpClient client = HttpClient.newHttpClient()) {
+        try {
             FakeEngine.set("embed.delay", "1400");
-            HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofMillis(200)).header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + MINOS).POST(HttpRequest.BodyPublishers.ofString(batch("a"))).build();
-            assertThrows(HttpTimeoutException.class, () -> client.send(request, HttpResponse.BodyHandlers.ofString()));
+            RawConnection.leaveDuringInference(endpoint, "/v1/vectors", MINOS, batch("a"), FakeEngine::embedCalls);
             long start = System.nanoTime();
             while (gate.active() + gate.queued() > 0) {
                 Thread.sleep(5);

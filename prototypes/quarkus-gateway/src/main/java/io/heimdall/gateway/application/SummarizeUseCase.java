@@ -1,6 +1,5 @@
 package io.heimdall.gateway.application;
 
-import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientPolicy;
@@ -45,11 +44,9 @@ public final class SummarizeUseCase {
         if (!InputText.accepts(text)) {
             throw new GatewayFailure(GatewayFailure.Code.INVALID_INPUT);
         }
-        long waitingSince = System.nanoTime();
-        try (AdmissionGate.Permit permit = admitter.admit(client, receivedAtNanos)) {
-            long startedAt = System.nanoTime();
-            Answer answer = inference.summarize(text, schema, admitter.remaining(receivedAtNanos));
-            return new Summary(answer, Duration.ofNanos(startedAt - waitingSince), Duration.ofNanos(System.nanoTime() - startedAt));
+        try (Admission admission = admitter.admit(client, OPERATION, receivedAtNanos)) {
+            Answer answer = inference.summarize(text, schema, admission.remaining());
+            return new Summary(answer, admission.queued(), admission.engine());
         }
     }
 }
