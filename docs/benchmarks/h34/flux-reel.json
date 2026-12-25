@@ -1,0 +1,148 @@
+{
+ "date": "2026-12-25T04:39:50.770Z",
+ "commande": "node benchmarks/h34.mjs reel",
+ "node": "v24.18.0",
+ "corpus": {
+  "id": "synthetique-fr-v1",
+  "empreinte": "05b1d2f8409fbc4ea491eaeaa23a2aca8370f041b6088cc719ea2b611cabfa43"
+ },
+ "consigne": {
+  "points_de_code": 223,
+  "empreinte": "a5b1b73f0b18f1c37792aad52842698a6ec63efffb99f878ebb8727294fc5f28"
+ },
+ "tours": 3,
+ "moteur": "réel",
+ "etat": {
+  "version": "0.40.25",
+  "cloud_desactive": true
+ },
+ "modele": "granite4:7b-a1b-h",
+ "modele_empreinte": "566b725534ea0e9824f844abe6a78e1ab6f7357f1efb549be94908cb681513bb",
+ "sortie_jetons": 400,
+ "pret_ms": 3136,
+ "series": {
+  "seul": {
+   "mesure": {
+    "demandes": 12,
+    "issues": {
+     "OK": 12
+    },
+    "flux_ouverts": 12,
+    "ms": {
+     "p50": 819.7,
+     "p95": 1223.6,
+     "max": 1223.6
+    },
+    "premier_fragment_ms": {
+     "p50": 207.7,
+     "p95": 435.9,
+     "max": 435.9
+    },
+    "fragments": {
+     "p50": 97,
+     "p95": 142,
+     "max": 142
+    },
+    "points_de_code": {
+     "p50": 386,
+     "p95": 532,
+     "max": 532
+    }
+   }
+  }
+ },
+ "reponse_entiere": {
+  "demandes": 12,
+  "issues": {
+   "OK": 12
+  },
+  "sorties": {
+   "texte": 12
+  },
+  "ms": {
+   "p50": 670.8,
+   "p95": 932,
+   "max": 932
+  },
+  "moteur_ms": {
+   "p50": 656,
+   "p95": 916.7,
+   "max": 916.7
+  },
+  "attente_ms": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "points_de_code": {
+   "p50": 386,
+   "p95": 532,
+   "max": 532
+  }
+ },
+ "melangee": {
+  "flux": {
+   "demandes": 12,
+   "issues": {
+    "OK": 12
+   },
+   "flux_ouverts": 12,
+   "ms": {
+    "p50": 795.6,
+    "p95": 1058,
+    "max": 1058
+   },
+   "premier_fragment_ms": {
+    "p50": 218.9,
+    "p95": 225.5,
+    "max": 225.5
+   },
+   "fragments": {
+    "p50": 97,
+    "p95": 142,
+    "max": 142
+   },
+   "points_de_code": {
+    "p50": 386,
+    "p95": 532,
+    "max": 532
+   }
+  },
+  "saturante": {
+   "connexions": 8,
+   "demandes": 758,
+   "issues": {
+    "BUSY": 723,
+    "OK": 35
+   },
+   "ms": {
+    "p50": 547.1,
+    "p95": 3891.5,
+    "max": 3924.8
+   },
+   "attente_ms": {
+    "p50": 428,
+    "p95": 3759,
+    "max": 3775
+   },
+   "attentes_absentes": 0
+  }
+ },
+ "depart": {
+  "issue": "PARTI",
+  "fragments": 1,
+  "attente_max_ms": 1000,
+  "suivante": {
+   "issue": "OK",
+   "attente_ms": 0
+  }
+ },
+ "echeance": {
+  "echeance_ms": 30000,
+  "flux_arretes_a_l_echeance": 0,
+  "duree_max_servie_ms": 1223.6,
+  "suffisante": true
+ },
+ "qualite_des_sorties": "indéterminé",
+ "second_modele": "indéterminé"
+}

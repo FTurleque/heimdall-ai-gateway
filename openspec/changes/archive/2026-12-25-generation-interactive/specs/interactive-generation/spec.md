@@ -47,7 +47,7 @@ Le service SHALL NOT conserver un message ni une sortie entre deux demandes.
 - **THEN** le moteur simulé ne reçoit que ce message et la consigne
 
 ### Requirement: DLG-04 — Flux à issue explicite
-Le service SHALL, quand le client demande un flux, envoyer la sortie par fragments ordonnés et terminer par un seul événement final qui porte soit l'achèvement, soit un code d'erreur stable.
+Le service SHALL, quand le client demande un flux, envoyer la sortie par fragments ordonnés et, quand le flux est ouvert par un premier fragment, le terminer par un seul événement final qui porte soit l'achèvement, soit un code d'erreur stable.
 
 #### Scenario: DLG-04-S1 — sortie complète
 - **GIVEN** un moteur simulé qui rend trois fragments puis un arrêt normal
@@ -66,12 +66,18 @@ Le service SHALL, quand le client demande un flux, envoyer la sortie par fragmen
 - **AND** la place d'admission est rendue
 
 ### Requirement: DLG-05 — Refus avant le premier fragment
-Le service SHALL rendre tout refus antérieur à l'inférence par une réponse HTTP ordinaire, avec son statut et son code, et SHALL NOT ouvrir de flux pour le signaler.
+Le service SHALL rendre tout refus et toute panne antérieurs au premier fragment par une réponse HTTP ordinaire, avec son statut et son code, et SHALL NOT ouvrir de flux pour les signaler.
 
 #### Scenario: DLG-05-S1 — demande de flux refusée
 - **WHEN** une demande de flux est refusée pour son jeton, son droit, son usage, sa borne, son contexte, son quota ou la file
 - **THEN** la réponse porte le statut et le code qu'aurait la même demande sans flux
 - **AND** aucun fragment n'est envoyé
+
+#### Scenario: DLG-05-S2 — panne avant le premier fragment
+- **GIVEN** une demande de flux qui a obtenu sa place
+- **WHEN** le moteur est indisponible, rend une réponse illisible, arrête la sortie à la longueur ou dépasse l'échéance avant tout fragment
+- **THEN** la réponse porte le statut 503, 502 ou 504 et le code qu'aurait la même demande sans flux
+- **AND** aucun événement n'est envoyé et la place d'admission est rendue
 
 ### Requirement: DLG-06 — Flux réservé au texte
 Le service SHALL refuser une demande de flux qui porte un `responseSchema`.

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.Blank;
 import io.heimdall.gateway.domain.ChatMessage;
+import io.heimdall.gateway.domain.FragmentSink;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.GenerationPort;
@@ -15,6 +16,7 @@ import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.StreamEnd;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -24,7 +26,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Calls the non-streaming Ollama API. Never follows redirects, uses a proxy or retries. */
+/** Calls the Ollama API, for a whole answer or one read line by line. Never follows redirects, uses a proxy or retries. */
 public final class OllamaAdapter implements InferencePort, GenerationPort {
 
     /** Place of the client text in the message template. */
@@ -52,7 +54,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     /** The runtime has not been described by the engine yet. */
     private static final int UNKNOWN = -1;
 
-    /** Bound of an answer, in code points. */
+    /** Bound of an answer without the blanks at its edges, in code points. */
     private static final int MAX_ANSWER_LENGTH = 4_000;
     private static final int MAX_ENGINE_BYTES = 1 << 20;
     /** Margin for the chat template around the two messages. */
@@ -120,6 +122,32 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     @Override
     public Answer generate(GenerationRoute route, GenerationRequest request, Duration remaining) throws InterruptedException {
         long deadline = System.nanoTime() + remaining.toNanos();
+        Map<String, Object> body = chatOf(route, request, false, deadline);
+        return read(post("/api/chat", body, until(deadline)), request.schema());
+    }
+
+    /**
+     * Calls the model of the route once and relays its output piece by piece. The checks that precede the call are those
+     * of {@link #generate}: none of them follows a piece.
+     */
+    @Override
+    public StreamEnd stream(GenerationRoute route, GenerationRequest request, Duration remaining, FragmentSink sink)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + remaining.toNanos();
+        Map<String, Object> body = chatOf(route, request, true, deadline);
+        try (EngineLines lines = http.postForLines("/api/chat", body, until(deadline), MAX_ENGINE_BYTES)) {
+            return relay(lines, deadline, sink);
+        }
+    }
+
+    /**
+     * Checks the engine and the runtime of the route, then builds the call of one request.
+     *
+     * @throws GatewayFailure UNAVAILABLE for a cloud that is not disabled, a model the engine does not hold or a runtime
+     *         that contradicts the route, CONTEXT_LIMIT, BAD_RESPONSE or TIMEOUT
+     */
+    private Map<String, Object> chatOf(GenerationRoute route, GenerationRequest request, boolean stream, long deadline)
+            throws InterruptedException {
         requireCloudDisabled(until(deadline));
         int carried = instructionBytesOf(route.model(), until(deadline));
         if (!route.acceptsRuntime(carried > 0)) {
@@ -128,7 +156,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
         route.requireRoom(request, carried);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", route.model());
-        body.put("stream", false);
+        body.put("stream", stream);
         body.put("keep_alive", settings.keepAlive().toSeconds());
         body.put("messages", route.messages(request).stream().map(OllamaAdapter::message).toList());
         if (route.sendsOptions()) {
@@ -142,7 +170,51 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
         if (request.schema() != null) {
             body.put("format", request.schema().definition());
         }
-        return read(post("/api/chat", body, until(deadline)), request.schema());
+        return body;
+    }
+
+    /**
+     * Pushes the content of each line to the sink until the line that ends the output.
+     *
+     * @throws GatewayFailure UNAVAILABLE for an error the engine reports or an answer closed before its end, BAD_RESPONSE
+     *         for an unreadable line, an output above {@link #MAX_ANSWER_LENGTH} code points, a blank output or an
+     *         unknown stop reason, TIMEOUT at the deadline
+     */
+    private StreamEnd relay(EngineLines lines, long deadline, FragmentSink sink) throws InterruptedException {
+        StrippedLength length = new StrippedLength();
+        boolean blank = true;
+        for (String line = lines.next(until(deadline)); line != null; line = lines.next(until(deadline))) {
+            if (line.isBlank()) {
+                continue;
+            }
+            JsonNode root = tree(line.getBytes(StandardCharsets.UTF_8));
+            if (!root.isObject() || root.has("error")) {
+                throw new GatewayFailure(root.has("error") ? Code.UNAVAILABLE : Code.BAD_RESPONSE);
+            }
+            String fragment = root.path("message").path("content").asText("");
+            if (!fragment.isEmpty()) {
+                if (length.add(fragment) > MAX_ANSWER_LENGTH) {
+                    throw new GatewayFailure(Code.BAD_RESPONSE);
+                }
+                blank = blank && Blank.matches(fragment);
+                sink.accept(fragment);
+            }
+            if (root.path("done").asBoolean(false)) {
+                return endOf(root.path("done_reason").asText(), blank);
+            }
+        }
+        throw new GatewayFailure(Code.UNAVAILABLE);
+    }
+
+    /** @throws GatewayFailure BAD_RESPONSE for a normal stop after a blank output, and for any reason but a stop or the bound */
+    private static StreamEnd endOf(String reason, boolean blank) {
+        if ("length".equals(reason)) {
+            return StreamEnd.TRUNCATED;
+        }
+        if (!"stop".equals(reason) || blank) {
+            throw new GatewayFailure(Code.BAD_RESPONSE);
+        }
+        return StreamEnd.COMPLETE;
     }
 
     /**

@@ -4,7 +4,7 @@
 
 ## Context
 
-[Existant vérifié] `scripts/foundation/verify.mjs` lit déjà des versions à leur source : celle de Maven, depuis H-31, et les variables documentées (`verify --only=configuration`). `verify --only=openapi` valide 92 exemples contre le contrat, ceux de `docs/api/exemples.json` et ceux du contrat lui-même.
+[Existant vérifié] `scripts/foundation/verify.mjs` lit déjà des versions à leur source : celle de Maven, depuis H-31, et les variables documentées (`verify --only=configuration`). `verify --only=openapi` valide 112 exemples contre le contrat, ceux de `docs/api/exemples.json` et ceux du contrat lui-même.
 
 [Existant vérifié] `.github/workflows/controles.yml` construit le service et l'image à chaque pull request ; le job « Prototype » attend que l'image soit saine. Sept contrôles sont obligatoires sur `main`. Aucun workflow ne réagit à une étiquette.
 

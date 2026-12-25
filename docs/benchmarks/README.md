@@ -103,6 +103,15 @@ node benchmarks/h32.mjs reel
 
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18087`. Sans argument, il lui donne un moteur simulé, sert trois usages de génération, provoque huit refus et deux pannes, remplace [`h32/generations-simule.json`](h32/generations-simule.json) et échoue si un résultat n'est pas celui attendu. Avec `reel`, il interroge l'Ollama du poste tel qu'il tourne, puis un Ollama qu'il lance sur `127.0.0.1:11500`, cloud désactivé, avec les poids déjà présents ; il ne télécharge rien et remplace [`h32/generations-reel.json`](h32/generations-reel.json). Résultats : [rapport H-32](h32/rapport.md).
 
+## Mesurer les flux de génération (H-34)
+
+```powershell
+node benchmarks/h34.mjs
+node benchmarks/h34.mjs reel
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18088` et demande des conversations de trois tours en flux. Sans argument, il lui donne un moteur simulé, mesure le flux seul puis pendant qu'une autre application sature sa file, provoque quatre refus, deux pannes et un départ du client, remplace [`h34/flux-simule.json`](h34/flux-simule.json) et échoue si un résultat n'est pas celui attendu. Avec `reel`, il lance un Ollama sur `127.0.0.1:11500`, cloud désactivé, avec les poids déjà présents ; il ne télécharge rien et remplace [`h34/flux-reel.json`](h34/flux-reel.json). Résultats : [rapport H-34](h34/rapport.md).
+
 ## Comparer et essayer les vecteurs (M2)
 
 Trois scripts sont dans [`m2/`](m2/). Aucun ne télécharge : `comparer.mjs` et `essai-reel.mjs` emploient Docker, avec des images d'Ollama et des modèles déjà présents, montés en lecture seule puis copiés dans des conteneurs éphémères.
@@ -135,6 +144,7 @@ Les scripts d'entrée (`benchmarks/*.mjs` et `docs/benchmarks/m2/*.mjs`) partage
 | `stats.mjs` | Percentiles, synthèses et décomptes. `rankMedian` rend une valeur mesurée ; `averagedMedian` arrondit la moyenne des deux valeurs centrales |
 | `isolation.mjs` | Charge d'une application saturante et d'une application occasionnelle, attentes vérifiées de H-11 |
 | `generation.mjs` | Issue d'une génération sans consigne ni sortie, synthèse d'une série, attentes vérifiées de H-32 |
+| `flux.mjs` | Issue d'un flux de génération sans message ni fragment, durée jusqu'au premier fragment, synthèse d'une série, attentes vérifiées de H-34 |
 | `qualification.mjs` | Jugements des recettes, recherche de fuites, cause d'un échec sans jeton ni chemin personnel |
 
 Une sonde en échec garde un statut absent (`null`) et publie sa cause dans `erreur`. Ce champ n'apparaît que dans ce cas.

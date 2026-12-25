@@ -20,11 +20,15 @@ Ce changement étend l'opération de `generation-locale` (H-32) : mêmes ressour
 
 | Bloc | Emplacement | Responsabilité |
 | --- | --- | --- |
-| `GenerationResource` | `rest` | Choisit réponse entière ou flux d'après l'en-tête `Accept` ; écrit les événements |
+| `GenerationResource` | `rest` | Choisit réponse entière ou flux d'après l'en-tête `Accept` |
+| `GenerationStream` | `rest` | Exécute une génération en flux : ouvre le flux au premier fragment, écrit les événements et l'issue finale |
 | `GenerateUseCase` | `application` | Contrôle la conversation, admet, relaie les fragments, rend la place |
 | `GenerationRequest` | `domain` | Porte un texte ou une conversation, jamais les deux |
 | `GenerationPort` | `domain` | Rend la sortie entière, ou la pousse par fragments vers un récepteur |
+| `FragmentSink` | `domain` | Récepteur des fragments, réalisé par `GenerationStream` |
+| `StreamEnd` | `domain` | Fin d'une sortie poussée par fragments : complète, ou coupée à la borne |
 | `OllamaAdapter` | `ollama` | Lit la réponse du moteur ligne à ligne quand un flux est demandé |
+| `EngineLines` | `ollama` | Lignes d'une réponse du moteur, lues une à une dans l'échéance et dans une taille bornée |
 
 Contrat : `GenerationInput` gagne `messages`, exclusif de `text`. Le flux se demande par l'en-tête `Accept: text/event-stream`, pas par un champ du corps : GNR-03 refuse `stream`. Trois événements : fragment de texte, achèvement avec `requestId`, erreur avec `requestId` et `code`.
 
@@ -55,15 +59,21 @@ C4Component
     System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
 
     Container_Boundary(passerelle, "Passerelle") {
-        Component(resource, "GenerationResource", "Jakarta REST", "Étendu : réponse entière ou flux d'événements")
+        Component(resource, "GenerationResource", "Jakarta REST", "Étendu : choisit la réponse entière ou le flux")
+        Component(stream, "GenerationStream", "Jakarta REST, Mutiny", "Ajouté : ouvre le flux au premier fragment, écrit les événements")
         Component(useCase, "GenerateUseCase", "Java", "Étendu : contrôle la conversation, relaie les fragments")
         Component(admitter, "Admitter", "Java", "Existant : place tenue jusqu'à la fin du flux")
         Component(port, "«interface» GenerationPort", "Java", "Étendu : sortie entière ou par fragments")
+        Component(sink, "«interface» FragmentSink", "Java", "Ajouté : reçoit chaque fragment")
         Component(adapter, "«adapter» OllamaAdapter", "Java", "Étendu : lit le moteur ligne à ligne")
     }
 
     Rel(application, resource, "Demande une génération", "HTTP/JSON ou flux d'événements")
     Rel(resource, useCase, "Exécute")
+    Rel(resource, stream, "Ouvre un flux")
+    Rel(stream, useCase, "Exécute en flux")
+    Rel(stream, sink, "Implémente")
+    Rel(adapter, sink, "Pousse les fragments")
     Rel(useCase, admitter, "Prend et rend une place")
     Rel(useCase, port, "Demande la sortie")
     Rel(adapter, port, "Implémente")
@@ -72,7 +82,7 @@ C4Component
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
 
-Aucun bloc ne s'ajoute : les cinq blocs de la génération s'étendent.
+Quatre blocs s'ajoutent : `GenerationStream` dans `rest`, `FragmentSink` et `StreamEnd` dans `domain`, `EngineLines` dans `ollama`. Les cinq blocs de la génération s'étendent. `StreamEnd` et `EngineLines` figurent dans la vue Classes et dans le tableau, pas dans ce diagramme.
 
 ### Comment un flux est-il servi, refusé ou interrompu ?
 
@@ -94,8 +104,15 @@ sequenceDiagram
         resource-->>client: Statut et code ordinaires, aucun flux
     else Place obtenue
         useCase->>ollama: POST /api/chat en flux
-        resource-->>client: 200, flux ouvert
-        loop Chaque fragment
+        alt Panne, sortie coupée ou échéance avant le premier fragment
+            ollama--xuseCase: Échec
+            useCase->>admitter: Rend la place
+            resource-->>client: 502, 503 ou 504 ordinaires, aucun flux
+        else Premier fragment
+            ollama-->>useCase: Fragment
+            resource-->>client: 200, flux ouvert, événement fragment
+        end
+        loop Chaque fragment suivant
             ollama-->>useCase: Fragment
             resource-->>client: Événement fragment
         end
@@ -114,7 +131,7 @@ sequenceDiagram
     end
 ```
 
-Le statut 200 part avant la fin de la génération : il dit que le flux est ouvert, pas que la sortie est entière. Seul l'événement final le dit.
+Le statut 200 part avec le premier fragment, pas à l'appel du moteur ni à la place obtenue : jusque-là, un refus ou une panne reçoit la réponse ordinaire (DLG-05). Il dit que le flux est ouvert, pas que la sortie est entière. Seul l'événement final le dit. La boucle et les trois issues qui la suivent ne valent que pour un flux ouvert.
 
 ### Quels types portent la conversation et les fragments ?
 
@@ -168,13 +185,17 @@ classDiagram
 stateDiagram-v2
     state "Demande reçue" as Recue
     state "Refusée, réponse ordinaire" as Refusee
+    state "Attente du premier fragment, place tenue" as Attente
     state "Flux ouvert, place tenue" as Ouvert
     state "Achevé" as Acheve
     state "Terminé en erreur" as Erreur
     state "Abandonné par le client" as Abandonne
     [*] --> Recue
     Recue --> Refusee: refus avant l'inférence
-    Recue --> Ouvert: place obtenue
+    Recue --> Attente: place obtenue
+    Attente --> Refusee: panne, sortie coupée ou échéance
+    Attente --> Abandonne: connexion fermée
+    Attente --> Ouvert: premier fragment, statut 200
     Ouvert --> Acheve: arrêt normal
     Ouvert --> Erreur: arrêt à la longueur, panne ou échéance
     Ouvert --> Abandonne: connexion fermée
@@ -184,7 +205,7 @@ stateDiagram-v2
     Abandonne --> [*]
 ```
 
-Les trois sorties de « Flux ouvert » rendent la place. Aucun état ne permet de reprendre un flux.
+Les sorties de « Attente du premier fragment » et de « Flux ouvert » rendent la place. Aucun état ne permet de reprendre un flux.
 
 ### La demande ouvre-t-elle un flux ?
 
@@ -200,10 +221,12 @@ flowchart TD
     schema -->|Oui| invalide
     schema -->|Non| admission{"Place obtenue ?"}
     admission -->|Non| refus["429, réponse ordinaire"]
-    admission -->|Oui| ouvert(["Flux ouvert"])
+    admission -->|Oui| premier{"Premier fragment reçu ?"}
+    premier -->|Non| panne["502, 503 ou 504, réponse ordinaire"]
+    premier -->|Oui| ouvert(["Flux ouvert"])
 ```
 
-Tout refus tombe avant l'ouverture du flux : un client n'a qu'un chemin d'erreur à lire tant qu'aucun fragment n'est parti.
+Tout refus et toute panne antérieurs au premier fragment tombent avant l'ouverture du flux : un client n'a qu'un chemin d'erreur à lire tant qu'aucun fragment n'est parti.
 
 ## Decisions
 
@@ -213,7 +236,7 @@ Tout refus tombe avant l'ouverture du flux : un client n'a qu'un chemin d'erreur
 - **D4 — Un flux finit toujours par un événement d'issue.** Un flux qui se ferme sans lui est une erreur pour le client. C'est le pendant de GNR-07 : une sortie coupée n'est jamais présentée comme entière.
 - **D5 — Pas de flux pour une sortie à schéma** (DLG-06). Un objet ne se valide qu'entier ; l'envoyer par morceaux rendrait des fragments que la passerelle n'a pas contrôlés.
 - **D6 — La place d'admission est tenue jusqu'à la fin du flux.** Un seul traitement actif (ARCH-008, accepté) : un flux lent retarde les autres comme une génération entière.
-- **D7 — Mécanisme de flux : celui de l'extension REST déclarée.** [Existant vérifié] `quarkus-rest` écrit un flux d'événements à partir d'un `Multi` renvoyé par la ressource, sous `@Produces(MediaType.SERVER_SENT_EVENTS)` et `@RestStreamElementType`, sans dépendance de plus (guide « Quarkus REST », section « Server-Sent Event (SSE) support », https://quarkus.io/guides/rest). La ressource réalise `FragmentSink` au-dessus de ce `Multi`. [Question] Ce guide ne dit pas ce que devient le `Multi` quand le client part : le test de coupure de la tâche 3.3 le prouve, sur le modèle des tests de `Cancellation`. S'il échoue, s'arrêter : un autre mécanisme est un arbitrage du propriétaire.
+- **D7 — Mécanisme de flux : celui de l'extension REST déclarée.** [Existant vérifié] `quarkus-rest` écrit un flux d'événements à partir d'un `Multi` renvoyé par la ressource, sous `@Produces(MediaType.SERVER_SENT_EVENTS)` et `@RestStreamElementType`, sans dépendance de plus (guide « Quarkus REST », section « Server-Sent Event (SSE) support », https://quarkus.io/guides/rest). `GenerationStream` réalise `FragmentSink` au-dessus de ce `Multi` et ne le rend à l'extension qu'au premier fragment. Le départ du client se détecte par la fin de la demande, comme pour une réponse entière (`Cancellation`) : l'annulation du `Multi` n'arrive pas quand le client ferme la connexion, ce que `StreamDepartureTest` établit sur une connexion HTTP/1.1, flux ouvert et avant le premier fragment. La fin de la demande interrompt la génération, qui ferme l'appel au moteur, rend la place et journalise `CANCELLED`.
 
 ## Sécurité et confidentialité
 
@@ -223,7 +246,7 @@ Les fragments partent avant que la sortie soit jugée entière : l'application n
 
 ## Concurrence et admission
 
-Un flux tient la place active pendant toute la génération. [Question] L'échéance totale de 30 s suffit-elle à une réponse longue affichée au fil de l'eau ? Elle borne aujourd'hui toute demande ; la mesure de 3.1 le dira, et une échéance propre au flux serait une décision du propriétaire.
+Un flux tient la place active pendant toute la génération. L'échéance totale de 30 s borne le flux entier. Elle suffit à la série mesurée sur Ollama, d'une sortie de 400 jetons au plus sur un modèle chargé (`docs/benchmarks/h34/rapport.md`). [Question] Suffit-elle à une sortie plus longue ou à un modèle à charger ? Non mesuré ; une échéance propre au flux serait une décision du propriétaire.
 
 ## Observabilité
 
@@ -234,7 +257,7 @@ Par flux : application, usage, issue, attente, durée jusqu'au premier fragment,
 | Exigence | Preuve |
 | --- | --- |
 | DLG-01, DLG-02, DLG-03, DLG-06 | Tests de contrat sur moteur simulé, corps reçu par le moteur lu par le test |
-| DLG-04, DLG-05, DLG-07 | Tests de contrat qui lisent le flux événement par événement ; coupure du client sur le modèle des tests de `Cancellation` |
+| DLG-04, DLG-05, DLG-07 | Tests de contrat qui lisent le flux événement par événement ; départ du client par `StreamDepartureTest` ; fin d'un flux dont la génération échoue hors du contrat par `GenerationStreamTest` |
 | DLG-08 | Marqueurs synthétiques cherchés dans le journal, et ligne de la demande présente |
 | DLG-04 sur moteur réel | Essai du banc ; indéterminé tant qu'il n'est pas exécuté |
 

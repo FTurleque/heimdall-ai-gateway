@@ -2,7 +2,7 @@
 
 ## Why
 
-[Existant vérifié] Le service s'appelle `quarkus-gateway-prototype` en version `0.0.0-SNAPSHOT` (`prototypes/quarkus-gateway/pom.xml`), alors que son contrat porte la version `0.5.0` (`docs/api/heimdall.yaml`). Le dépôt n'a aucune étiquette Git. Une application qui s'y branche ne peut désigner ni la version du contrat qu'elle a qualifiée, ni le binaire qui la sert.
+[Existant vérifié] Le service s'appelle `quarkus-gateway-prototype` en version `0.0.0-SNAPSHOT` (`prototypes/quarkus-gateway/pom.xml`), alors que son contrat porte la version `0.6.0` (`docs/api/heimdall.yaml`). Le dépôt n'a aucune étiquette Git. Une application qui s'y branche ne peut désigner ni la version du contrat qu'elle a qualifiée, ni le binaire qui la sert.
 
 [Existant vérifié] Le Compose construit l'image sur le poste et l'étiquette `local` par défaut (`HEIMDALL_VERSION`, `docs/etude/exploitation.md`). La CI construit l'image à chaque pull request et ne la conserve pas.
 
