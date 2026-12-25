@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-25  
 > **But** : Rejouer la procédure de remplacement d'un jeton pendant qu'une application envoie des demandes, et relever leurs issues.
 
-Changement [`rotation-des-jetons`](../../../openspec/changes/rotation-des-jetons/proposal.md), décision [ARCH-010](../../architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Procédure : [remplacer le jeton d'une application](../../etude/exploitation.md#remplacer-le-jeton-dune-application). Données : [`remplacement.json`](remplacement.json) (issues, compteurs et durées seulement).
+Changement [`rotation-des-jetons`](../../../openspec/changes/archive/2026-12-25-rotation-des-jetons/proposal.md), décision [ARCH-010](../../architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Procédure : [remplacer le jeton d'une application](../../etude/exploitation.md#remplacer-le-jeton-dune-application). Données : [`remplacement.json`](remplacement.json) (issues, compteurs et durées seulement).
 
 **Conclusion** : avec une application d'essai et un **moteur simulé**, aucun 401 pendant le remplacement. L'ancien jeton est refusé après son retrait, sans inférence. Avec un moteur réel ou une application réelle : **indéterminé**.
 

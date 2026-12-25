@@ -88,7 +88,7 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-37 | [mesures-et-disponibilite](../../openspec/changes/mesures-et-disponibilite/tasks.md) | Ouvert par ARCH-010 ; utile avant la qualification commune de H-33 |
 | H-38 | [publication-versionnee](../../openspec/changes/publication-versionnee/tasks.md) | Ouvert par ARCH-010 et ARCH-012 ; utile avant les adaptateurs de H-13 et H-14 |
 | H-39 | [bornes-par-usage](../../openspec/changes/bornes-par-usage/tasks.md) | Ouvert par ARCH-010 ; utile avant H-13 et H-14 |
-| H-40 | [rotation-des-jetons](../../openspec/changes/rotation-des-jetons/tasks.md) | Réalisé le 25 décembre 2026, JET-01 à JET-04 prouvées sur moteur simulé et procédure rejouée sans aucun 401 ([rapport](../benchmarks/h40/rapport.md)) ; livraison et archivage par la campagne `tous-ouverts` |
+| H-40 | [rotation-des-jetons, archivé](../../openspec/changes/archive/2026-12-25-rotation-des-jetons/tasks.md) | Réalisé le 25 décembre 2026, JET-01 à JET-04 prouvées sur moteur simulé et procédure rejouée sans aucun 401 ([rapport](../benchmarks/h40/rapport.md)) ; livraison et archivage par la campagne `tous-ouverts` |
 | H-41 | [resistance-aux-consignes](../../openspec/changes/resistance-aux-consignes/tasks.md) | Ouvert par ARCH-010 ; à rejouer à chaque changement de modèle ou de consigne |
 | H-42 | [publication-artefacts](../../openspec/changes/publication-artefacts/tasks.md) | Après H-38 et un nouvel ADR accepté sur la visibilité des artefacts |
 
