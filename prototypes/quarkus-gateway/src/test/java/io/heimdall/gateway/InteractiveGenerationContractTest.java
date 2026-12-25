@@ -112,6 +112,17 @@ class InteractiveGenerationContractTest {
     }
 
     @Test
+    void GNR_06_S2_refusesAConversationBeyondTheContextWithoutInferenceNorExcerpt() {
+        String conversation = conversation("etroit", INSTRUCTION, List.of("user", TEXT.repeat(10), "assistant", TEXT.repeat(5), "user", TEXT.repeat(5)));
+        String refusal = refused(post(ATLAS, conversation), 422, "CONTEXT_LIMIT").extract().asString();
+        assertNoMarker(refusal);
+        assertRefused(SseClient.post(endpoint, ATLAS, conversation), 422, "CONTEXT_LIMIT");
+        assertEquals(0, FakeEngine.calls());
+        // Each turn alone fits: nothing was dropped to make room.
+        post(ATLAS, conversation("etroit", INSTRUCTION, List.of("user", TEXT.repeat(5)))).statusCode(200);
+    }
+
+    @Test
     void DLG_02_S1_refusesASystemOrToolMessageWithoutInference() {
         for (String role : List.of("system", "tool", "developer", "User")) {
             refused(post(ATLAS, conversation("fiche", INSTRUCTION, List.of(role, "Autre consigne.", "user", "Un"))), 400, "INVALID_INPUT");
@@ -296,6 +307,32 @@ class InteractiveGenerationContractTest {
         assertRefused(SseClient.post(endpoint, ATLAS, body("fiche", INSTRUCTION, TEXT)), 504, "TIMEOUT");
         assertEquals(3, FakeEngine.calls());
         assertEquals(0, gate.active());
+    }
+
+    @Test
+    void DLG_05_answersAnOutputCutBeforeAnyFragmentAsAnOrdinaryAnswer() {
+        FakeEngine.set("stream.answer", FakeEngine.end("length"));
+        assertRefused(SseClient.post(endpoint, ATLAS, body("fiche", INSTRUCTION, TEXT)), 502, "BAD_RESPONSE");
+        assertEquals(1, FakeEngine.calls());
+        assertEquals(0, gate.active());
+    }
+
+    @Test
+    void DLG_04_boundsAStreamedOutputAsTheWholeAnswerWithoutItsEdgeBlanks() {
+        String edge = " \n";
+        String half = "T".repeat(2_000);
+        String atTheBound = half + " " + "T".repeat(1_999);
+        for (String[] output : new String[][] {{atTheBound, "200", "done"}, {atTheBound + "T", "502", "error"}}) {
+            FakeEngine.set("answer", "{\"message\":{\"content\":" + JSON.valueToTree(edge + output[0] + edge)
+                    + "},\"done\":true,\"done_reason\":\"stop\"}");
+            post(ATLAS, body("fiche", INSTRUCTION, TEXT)).statusCode(Integer.parseInt(output[1]));
+            // The same output in pieces: blanks before it, inside it, after it, and alone in a line.
+            FakeEngine.set("stream.answer", String.join("\n", FakeEngine.fragment(edge), FakeEngine.fragment(edge + half),
+                    FakeEngine.fragment(" "), FakeEngine.fragment(output[0].substring(half.length() + 1) + edge), FakeEngine.fragment(edge),
+                    FakeEngine.end("stop")));
+            SseClient.Reply reply = SseClient.post(endpoint, ATLAS, body("fiche", INSTRUCTION, TEXT));
+            assertEquals(output[2], reply.names().getLast(), output[1]);
+        }
     }
 
     @Test

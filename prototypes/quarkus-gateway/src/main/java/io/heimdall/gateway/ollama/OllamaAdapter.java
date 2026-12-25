@@ -54,7 +54,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     /** The runtime has not been described by the engine yet. */
     private static final int UNKNOWN = -1;
 
-    /** Bound of an answer, in code points. */
+    /** Bound of an answer without the blanks at its edges, in code points. */
     private static final int MAX_ANSWER_LENGTH = 4_000;
     private static final int MAX_ENGINE_BYTES = 1 << 20;
     /** Margin for the chat template around the two messages. */
@@ -181,7 +181,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
      *         unknown stop reason, TIMEOUT at the deadline
      */
     private StreamEnd relay(EngineLines lines, long deadline, FragmentSink sink) throws InterruptedException {
-        int length = 0;
+        StrippedLength length = new StrippedLength();
         boolean blank = true;
         for (String line = lines.next(until(deadline)); line != null; line = lines.next(until(deadline))) {
             if (line.isBlank()) {
@@ -193,8 +193,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
             }
             String fragment = root.path("message").path("content").asText("");
             if (!fragment.isEmpty()) {
-                length += fragment.codePointCount(0, fragment.length());
-                if (length > MAX_ANSWER_LENGTH) {
+                if (length.add(fragment) > MAX_ANSWER_LENGTH) {
                     throw new GatewayFailure(Code.BAD_RESPONSE);
                 }
                 blank = blank && Blank.matches(fragment);
