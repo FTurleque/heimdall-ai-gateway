@@ -8,7 +8,6 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.heimdall.gateway.domain.AdmissionGate;
@@ -23,7 +22,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -255,12 +253,9 @@ class SummaryContractTest {
     }
 
     @Test
-    void cancelledRequestFreesItsSlot() throws InterruptedException {
+    void cancelledRequestFreesItsSlot() throws IOException, InterruptedException {
         FakeEngine.set("delay", "1400");
-        try (HttpClient client = HttpClient.newHttpClient()) {
-            assertThrows(HttpTimeoutException.class,
-                    () -> client.send(request(Duration.ofMillis(200)), HttpResponse.BodyHandlers.ofString()));
-        }
+        RawConnection.leaveDuringInference(endpoint, "/v1/summaries", ARGOS, "{\"text\":\"a\"}", FakeEngine::calls);
         long start = System.nanoTime();
         awaitIdle();
         assertTrue(Duration.ofNanos(System.nanoTime() - start).toMillis() < 900, "slot held until the engine answered");

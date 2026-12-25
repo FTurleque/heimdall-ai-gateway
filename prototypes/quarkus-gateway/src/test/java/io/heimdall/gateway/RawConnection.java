@@ -7,6 +7,7 @@ import java.net.SocketException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.function.IntSupplier;
 
 /** Connection whose bytes a test writes itself: an HTTP client would send a whole and well-formed request. */
 final class RawConnection implements AutoCloseable {
@@ -17,6 +18,23 @@ final class RawConnection implements AutoCloseable {
     RawConnection(URI server) throws IOException {
         this.socket = new Socket(server.getHost(), server.getPort());
         this.host = server.getHost() + ":" + server.getPort();
+    }
+
+    /**
+     * Sends a request and closes its connection once the engine works for it: the client leaves during the inference,
+     * however long the server takes to start it. The time limit of the test bounds the wait.
+     *
+     * @param engineCalls calls the engine received
+     */
+    static void leaveDuringInference(URI server, String path, String token, String body, IntSupplier engineCalls)
+            throws IOException, InterruptedException {
+        int before = engineCalls.getAsInt();
+        try (RawConnection client = new RawConnection(server)) {
+            client.head(path, token, String.valueOf(body.getBytes(StandardCharsets.UTF_8).length)).write(body);
+            while (engineCalls.getAsInt() == before) {
+                Thread.sleep(5);
+            }
+        }
     }
 
     /** Sends the head of a POST that announces {@code contentLength}; {@code token} may be null. */

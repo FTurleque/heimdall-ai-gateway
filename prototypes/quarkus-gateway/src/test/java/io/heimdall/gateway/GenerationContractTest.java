@@ -9,7 +9,6 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -22,10 +21,6 @@ import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -321,15 +316,10 @@ class GenerationContractTest {
     }
 
     @Test
-    void GNR_08_S3_freesTheSlotOfAClientThatLeavesAndLogsTheCancellation() throws InterruptedException {
+    void GNR_08_S3_freesTheSlotOfAClientThatLeavesAndLogsTheCancellation() throws IOException, InterruptedException {
         FakeEngine.set("delay", "1400");
         try (LogCapture log = new LogCapture("io.heimdall.gateway.rest.GenerationResource")) {
-            try (HttpClient client = HttpClient.newHttpClient()) {
-                HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofMillis(200))
-                        .header("Content-Type", "application/json").header("Authorization", "Bearer " + ATLAS)
-                        .POST(HttpRequest.BodyPublishers.ofString(body("fiche", INSTRUCTION, TEXT))).build();
-                assertThrows(HttpTimeoutException.class, () -> client.send(request, HttpResponse.BodyHandlers.ofString()));
-            }
+            RawConnection.leaveDuringInference(endpoint, PATH, ATLAS, body("fiche", INSTRUCTION, TEXT), FakeEngine::calls);
             long start = System.nanoTime();
             awaitIdle();
             assertTrue(Duration.ofNanos(System.nanoTime() - start).toMillis() < 900, "slot held until the engine answered");
