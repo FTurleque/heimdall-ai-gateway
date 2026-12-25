@@ -169,7 +169,7 @@ Valable pour les trois opérations.
 | 429 `BUSY`, sans `Retry-After` | Saturation dont la durée n'est pas connue. Traiter comme une absence ; aucune répétition immédiate |
 | `GET /health/ready`, sans jeton | Le corps donne `ready` ou `unavailable` pour `summary`, `vectors` et `generation`. Lire l'état de l'opération utilisée, pas le statut HTTP, qui ne porte que sur le résumé |
 
-`ready` décrit le service, pas les droits d'une application : une opération prête peut lui répondre 403. Pour `vectors` et `generation`, le modèle peut rester à charger, et la première demande dépasser l'échéance ([R-15](../architecture/risks/register.md#r-15), [R-16](../architecture/risks/register.md#r-16)). Un état lu ne remplace pas le traitement d'un 503.
+`ready` décrit le service, pas les droits d'une application : une opération prête peut lui répondre 403. Pour `vectors` et `generation`, le modèle peut rester à charger, et la première demande dépasser l'échéance ([R-15](../architecture/risks/register.md#r-15), [R-16](../architecture/risks/register.md#r-16)). La réponse vient en 3 s environ au plus. Un état lu ne remplace pas le traitement d'un 503.
 
 Aucune application n'emploie encore ces deux signaux : H-13 et H-14 les reprendront dans leurs adaptateurs.
 
