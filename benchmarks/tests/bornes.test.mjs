@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  CAUSES, causeOf, COMMON_BOUNDS, declaredTokens, describeTrial, engineReference, textOf, trialManifest, unexpectedBounds, usageEnvironment,
+  CAUSES, causeOf, COMMON_BOUNDS, declaredTokens, describeTrial, engineReference, textOf, trialManifest, undetermined, unexpectedBounds, usageEnvironment,
 } from '../src/bornes.mjs';
 
 const usage = { alias: 'jarvis', usage: 'raisonnement', token: 'jeton-fictif-essai' };
@@ -84,6 +86,18 @@ test('la référence garde des nombres et un motif d’arrêt, jamais la sortie'
   }
   // Refused or reset: a closed server may drop the connection kept from the calls above.
   assert.match((await engineReference(engine, { model: 'local:7b', text: 'Texte.', timeoutMs: 5_000 })).erreur, /^ECONN(REFUSED|RESET)$/);
+});
+
+test('un essai impossible publie une raison fixe et un code, jamais le message', () => {
+  const missing = join(import.meta.dirname, 'dossier-prive', 'absent.yaml');
+  assert.throws(() => readFileSync(missing), (error) => {
+    assert.ok(error.message.includes('dossier-prive'));
+    assert.deepEqual(undetermined(error), { resultat: 'indéterminé', cause: 'essai interrompu', code: 'ENOENT' });
+    return true;
+  });
+  assert.equal(undetermined(new Error('Modèle local:7b absent du poste')).cause, 'modèle absent du moteur');
+  assert.equal(undetermined(new Error('Moins de 2 Gio de mémoire libre : arrêt')).cause, 'mémoire libre insuffisante');
+  assert.equal(undetermined(new Error('http://127.0.0.1:1 ne devient pas prête (statut 503)')).cause, 'passerelle jamais prête');
 });
 
 test('la campagne simulée nomme chaque attente manquée', () => {

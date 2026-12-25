@@ -43,6 +43,20 @@ export function declaredTokens(manifest) {
   return tokens;
 }
 
+const REASONS = [
+  [/ absent du poste$/, 'modèle absent du moteur'],
+  [/mémoire libre/, 'mémoire libre insuffisante'],
+  [/ ne devient pas prête /, 'passerelle jamais prête'],
+];
+
+/**
+ * What a trial that could not run publishes: a fixed reason and a code. The message of an error stays out, since it can
+ * hold a path of the workstation.
+ */
+export const undetermined = (error) => ({
+  resultat: 'indéterminé', cause: REASONS.find(([pattern]) => pattern.test(error.message))?.[1] ?? 'essai interrompu', code: failureCode(error),
+});
+
 /** Text of a given length in code points, made of short words, without a blank at its edges. */
 export function textOf(length) {
   const word = 'fait ';
