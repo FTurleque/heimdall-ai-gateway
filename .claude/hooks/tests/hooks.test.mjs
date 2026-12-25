@@ -294,6 +294,53 @@ test('Edit: archived changes and the assistants\' own configuration need a confi
   assert.equal(edit('README.md', { old_string: 'a', new_string: 'b' }), null);
 });
 
+test('Edit: an ADR of a linked worktree is compared with its own content', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'heimdall-hooks-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, '.claude/worktrees/x', ADR, 'ARCH-099-essai.md');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const change = (old_string, new_string) => evaluateEdit({ tool_name: 'Edit', cwd: root, tool_input: { file_path: file, old_string, new_string } }, { environment: env(), root });
+  fs.writeFileSync(file, '**Statut : Proposé (2026-12-25).** Texte.');
+  assert.equal(verdict(change('Proposé', 'Accepté')), 'ask');
+  assert.equal(change('Texte', 'Autre'), null);
+  fs.writeFileSync(file, '**Statut : Accepté (2026-12-25).** Texte.');
+  assert.equal(verdict(change('Texte', 'Autre')), 'ask');
+});
+
+const CAMPAIGNS = 'docs/project/sprints/campaigns';
+
+test('Edit: writing the approval of a campaign asks the owner, a draft passes', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'heimdall-hooks-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  for (const base of ['', '.claude/worktrees/fury-x']) {
+    const file = path.join(root, base, CAMPAIGNS, 'x.json');
+    const judge = (input) => evaluateEdit({ tool_name: 'Edit', cwd: root, tool_input: { file_path: file, ...input } }, { environment: env(), root });
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '{"campaign": "x", "approved": false}');
+    assert.equal(verdict(judge({ content: '{"approved": true}' })), 'ask');
+    assert.equal(judge({ content: '{"approved": false, "decisions": {"accord": "approved: true"}}' }), null);
+    assert.equal(judge({ content: '{"campaign": "x"}' }), null);
+    assert.equal(verdict(judge({ old_string: 'false', new_string: 'true' })), 'ask');
+    assert.equal(judge({ old_string: '"x"', new_string: '"y"' }), null);
+    assert.equal(verdict(judge({ old_string: 'absent', new_string: '"approved": true' })), 'ask');
+    assert.equal(verdict(judge({ content: '{"approved": true,' })), 'ask');
+  }
+  assert.equal(edit('docs/project/sprints/x.json', { content: '{"approved": true}' }), null);
+});
+
+test('Shell: writing a campaign manifest is confirmed, copying a confirmed one passes', () => {
+  const manifest = `${CAMPAIGNS}/x.json`;
+  const worktree = '.claude/worktrees/fury-x-s1';
+  expectAll('ask', bash, [`echo {} > ${manifest}`, `sed -i s/false/true/ ${manifest}`, `echo {} | tee ${manifest}`, `cp x.json ${manifest}`,
+    `cp x.json ${CAMPAIGNS}/`, `cp -t ${CAMPAIGNS} x.json`, `mv x.json ${worktree}/${manifest}`, `cp ${manifest} x.json ${worktree}/${CAMPAIGNS}/`,
+    `cp ../ailleurs/${manifest} ${manifest}`, `git show HEAD:${manifest} > ${manifest}`, `cat ${manifest} > ${worktree}/${manifest}`,
+    `curl -o ${manifest} http://127.0.0.1:8080/x`]);
+  expectAll('ask', powershell, [`Set-Content ${manifest} '{}'`, `'{}' | Out-File ${manifest}`, `Copy-Item x.json -Destination ${manifest}`, `Move-Item x.json ${manifest}`]);
+  expectAll(null, bash, [`cp ${manifest} ${worktree}/${manifest}`, `cp ${worktree}/${manifest} ${CAMPAIGNS}/`, `cp "${path.join(ROOT, manifest)}" ${worktree}/${manifest}`,
+    `cat ${manifest}`, `cp ${manifest} copie.json`, `rm ${manifest}`, `git restore ${manifest}`, `git checkout main -- ${manifest}`, 'echo a > docs/project/sprints/README.md']);
+  expectAll(null, powershell, [`Copy-Item ${manifest} ${worktree}\\docs\\project\\sprints\\campaigns\\x.json`, `Get-Content ${manifest}`, `Remove-Item ${manifest}`]);
+});
+
 test('PostToolUse: reminders for ADR, architecture files, gates, remote hosts and secrets', () => {
   assert.match(post(PROPOSED, { content: 'x' }).join('\n'), /09-decisions\.md/);
   assert.match(post('prototypes/quarkus-gateway/pom.xml', { content: '<project/>' }).join('\n'), /04-strategie-solution/);

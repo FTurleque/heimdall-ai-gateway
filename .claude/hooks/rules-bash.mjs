@@ -5,7 +5,7 @@
 // to a paid model API.
 // Asks: `git reset --hard`, `git clean -f`, discarding the whole tree, `git push --force-with-lease`,
 // `openspec init --scope global`, `archgate init`, mutating `gh api`, `gh pr checkout`, `--output` of `git diff`,
-// `git log` and `git show`, writing to the hooks or the settings, inline code (`node -e`, `python -c`), `nc`, any
+// `git log` and `git show`, writing to the hooks, the settings or a FURY campaign manifest, inline code (`node -e`, `python -c`), `nc`, any
 // call to a non-loopback host.
 // Warns (context for the model): a commit message that is not a Conventional Commit.
 //
@@ -14,7 +14,7 @@
 // first line of defence.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { ADR_DIRECTORY, PROTECTED_BRANCHES, authorizedAdrs, isAssistantConfiguration, isSecretFile } from './_common.mjs';
+import { ADR_DIRECTORY, PROTECTED_BRANCHES, authorizedAdrs, isAssistantConfiguration, isCampaignPath, isSecretFile, repoRelative } from './_common.mjs';
 
 /** Words that run the command after them, with their options that take a value. */
 const WRAPPERS = new Map([
@@ -33,7 +33,9 @@ const EVALUATORS = new Set(['eval', 'invoke-expression', 'iex']);
 const POWERSHELL_WEB = new Set(['invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm']);
 const HTTP_PROGRAMS = new Set(['curl', 'wget', 'http', 'https', ...POWERSHELL_WEB]);
 const COPIERS = new Set(['cp', 'copy', 'copy-item', 'ci', 'install']);
-const CONTENT_SETTERS = new Set(['set-content', 'sc', 'add-content', 'ac']);
+const MOVERS = new Set(['mv', 'move', 'move-item', 'mi']);
+const DELETERS = new Set(['rm', 'rmdir', 'del', 'erase', 'remove-item', 'ri', 'rd', 'unlink', 'shred']);
+const CONTENT_SETTERS =new Set(['set-content', 'sc', 'add-content', 'ac']);
 const MUTATORS = new Set(['rm', 'rmdir', 'del', 'erase', 'remove-item', 'ri', 'rd', 'mv', 'move', 'move-item', 'mi',
   'sed', 'tee', 'tee-object', 'out-file', 'clear-content', 'rename-item', 'rni', 'truncate', 'dd', ...COPIERS, ...CONTENT_SETTERS]);
 /** Programs that write, move or delete the files they are given. */
@@ -559,6 +561,28 @@ function judgeProtectedPaths({ writes, reads }, cwd, verdict) {
   for (const target of reads) if (targetsSecret(target, cwd)) verdict.refuse(`Lecture refusée : ${target} ${secret}`);
 }
 
+/** True for a manifest of this repository or of one of its worktrees: its approval was confirmed when it was written. */
+function isConfirmedManifest(word, cwd) {
+  // Git Bash writes the drive `N:/` as `/n/`.
+  const native = process.platform === 'win32' ? String(word).replace(/^\/([A-Za-z])\//, '$1:/') : word;
+  const file = absolutePath(native, cwd);
+  return isCampaignPath(file) && repoRelative(file) !== null;
+}
+
+/** Asks before a shell command writes a campaign manifest, except a copy of a manifest that is already confirmed. */
+function judgeCampaign(program, words, command, access, cwd, powershell, verdict) {
+  const targets = [...command.writes];
+  if (COPIERS.has(program) || MOVERS.has(program)) {
+    const destination = copyDestination(words.slice(1), powershell);
+    const sources = pathOperands(words.slice(1), powershell).filter((operand) => operand !== destination);
+    if (!sources.length || !sources.every((source) => isConfirmedManifest(source, cwd))) targets.push(destination);
+  } else if (program !== 'git' && !DELETERS.has(program)) targets.push(...access.writes);
+  const target = targets.find((file) => file && isCampaignPath(absolutePath(file, cwd)));
+  if (target) {
+    verdict.confirm(`${target} peut porter l'accord du propriétaire sur une campagne FURY, qui vaut validation du push et de la fusion. Confirmer que cet accord a été donné.`);
+  }
+}
+
 function judgeAdrMutation(program, words, redirected, verdict, environment) {
   const operands = words.slice(1);
   const targets = [...operands, ...redirected].filter(isAdrPath);
@@ -580,7 +604,9 @@ function judgeSimple(command, cwd, verdict, deps, powershell, raw, depth) {
   const unwrapped = unwrap(command.words);
   const program = programName(unwrapped[0] ?? '');
   const http = HTTP_PROGRAMS.has(program) ? httpArguments(program, unwrapped.slice(1)) : { urls: [], writes: [], reads: [] };
-  judgeProtectedPaths(fileAccess(program, unwrapped, command, http, cwd, powershell), cwd, verdict);
+  const access = fileAccess(program, unwrapped, command, http, cwd, powershell);
+  judgeProtectedPaths(access, cwd, verdict);
+  judgeCampaign(program, unwrapped, command, access, cwd, powershell, verdict);
   judgeAdrMutation(program, unwrapped, command.writes, verdict, deps.environment);
   if (!unwrapped.length) return;
   if (SHELLS.has(program) && depth < 3) {
