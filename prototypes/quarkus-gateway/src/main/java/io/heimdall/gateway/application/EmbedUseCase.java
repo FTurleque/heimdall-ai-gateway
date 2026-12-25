@@ -22,9 +22,6 @@ public final class EmbedUseCase {
     public static final String OPERATION = Operations.VECTORS;
     public static final int MAX_TEXTS = 32;
 
-    /** Bound of the reading of the state of the engine, outside any request. */
-    private static final Duration STATE_TIMEOUT = Duration.ofSeconds(2);
-
     /**
      * Vector model the server approves and the port that reaches it.
      *
@@ -82,14 +79,13 @@ public final class EmbedUseCase {
         }
     }
 
-    /** Tells whether the policy sets a vector model that the engine holds, with its cloud disabled. Computes no vector. */
-    boolean available() {
+    /** Tells whether the policy sets a vector model that the engine holds. Computes no vector. */
+    boolean available(Duration remaining) {
         if (engine.isEmpty()) {
             return false;
         }
         try {
-            engine.get().port().identity(STATE_TIMEOUT);
-            return true;
+            return engine.get().port().holdsModel(remaining);
         } catch (GatewayFailure unavailable) {
             return false;
         } catch (InterruptedException e) {

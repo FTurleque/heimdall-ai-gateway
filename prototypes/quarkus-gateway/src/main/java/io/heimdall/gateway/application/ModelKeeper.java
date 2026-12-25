@@ -45,8 +45,8 @@ public final class ModelKeeper implements AutoCloseable {
     }
 
     /** Tells whether the warm-up inference succeeded and the engine still holds the approved model. */
-    public boolean ready() {
-        return warm && inference.ready();
+    public boolean ready(Duration remaining) {
+        return warm && inference.ready(remaining);
     }
 
     private void run() {

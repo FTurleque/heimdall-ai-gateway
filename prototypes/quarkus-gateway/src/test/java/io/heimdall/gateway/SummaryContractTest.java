@@ -337,6 +337,21 @@ class SummaryContractTest {
         state(503, "unavailable", "unavailable", "unavailable");
     }
 
+    /** The clients of the bench give the probe 5 s: an engine that answers, then stays silent, must not outlast them. */
+    @Test
+    void OBS_04_S5_answersTheProbeInTimeWhenTheEngineStopsAnsweringMidway() throws InterruptedException {
+        PromptStrategyContractTest.awaitReadiness(200);
+        FakeEngine.set("show.hold", "1");
+        try {
+            long startedAt = System.nanoTime();
+            state(503, "unavailable", "unavailable", "ready");
+            Duration elapsed = Duration.ofNanos(System.nanoTime() - startedAt);
+            assertTrue(elapsed.compareTo(Duration.ofSeconds(5)) < 0, elapsed::toString);
+        } finally {
+            FakeEngine.set("show.hold", "0");
+        }
+    }
+
     /** Names the operations only: neither an application, nor a usage, nor a model. */
     private static void state(int status, String summary, String vectors, String generation) {
         given().get("/health/ready").then().statusCode(status).contentType("application/json")

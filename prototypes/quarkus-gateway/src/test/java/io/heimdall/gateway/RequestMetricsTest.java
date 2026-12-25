@@ -52,12 +52,12 @@ class RequestMetricsTest {
         }
 
         @Override
-        public boolean reachable() {
+        public boolean reachable(Duration remaining) {
             return true;
         }
 
         @Override
-        public boolean ready() {
+        public boolean ready(Duration remaining) {
             return true;
         }
 

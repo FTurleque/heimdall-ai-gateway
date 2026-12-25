@@ -45,18 +45,23 @@ class ClientIsolationTest {
         }
 
         @Override
-        public boolean reachable() {
+        public boolean reachable(Duration remaining) {
             return true;
         }
 
         @Override
-        public boolean ready() {
+        public boolean ready(Duration remaining) {
             return true;
         }
 
         @Override
         public void load() {
             // Nothing to load.
+        }
+
+        @Override
+        public boolean holdsModel(Duration remaining) {
+            return true;
         }
 
         @Override

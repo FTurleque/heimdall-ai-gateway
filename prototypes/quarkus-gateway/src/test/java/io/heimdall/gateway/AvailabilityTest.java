@@ -18,10 +18,15 @@ import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.VectorPolicy;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,8 +40,16 @@ class AvailabilityTest {
         private volatile boolean reachable = true;
         private volatile boolean loaded = true;
         private boolean holdsTheVectorModel = true;
+        private boolean silent;
         private boolean interrupted;
-        private int identities;
+        /** Thread of the last question about the vector model. */
+        private volatile Thread reader;
+        private final AtomicInteger searches = new AtomicInteger();
+        /** Time left at each question of a reading, in their order. */
+        private final List<Duration> limits = new CopyOnWriteArrayList<>();
+        private final AtomicInteger readings = new AtomicInteger();
+        /** Keeps the engine silent until it is open. */
+        private volatile CountDownLatch answers = new CountDownLatch(0);
 
         @Override
         public Answer summarize(String text, OutputSchema schema, Duration remaining) {
@@ -45,12 +58,22 @@ class AvailabilityTest {
         }
 
         @Override
-        public boolean reachable() {
+        public boolean reachable(Duration remaining) {
+            readings.incrementAndGet();
+            limits.add(remaining);
+            try {
+                answers.await();
+                // The next question has less time left.
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
             return reachable;
         }
 
         @Override
-        public boolean ready() {
+        public boolean ready(Duration remaining) {
+            limits.add(remaining);
             return loaded;
         }
 
@@ -60,15 +83,22 @@ class AvailabilityTest {
         }
 
         @Override
-        public EngineIdentity identity(Duration remaining) throws InterruptedException {
-            identities++;
+        public boolean holdsModel(Duration remaining) throws InterruptedException {
+            searches.incrementAndGet();
+            reader = Thread.currentThread();
+            limits.add(remaining);
             if (interrupted) {
                 throw new InterruptedException();
             }
-            if (!holdsTheVectorModel) {
-                throw new GatewayFailure(GatewayFailure.Code.UNAVAILABLE);
+            if (silent) {
+                throw new GatewayFailure(GatewayFailure.Code.TIMEOUT);
             }
-            return new EngineIdentity("ollama", "0.32.0", "sha256:" + "a".repeat(64));
+            return holdsTheVectorModel;
+        }
+
+        @Override
+        public EngineIdentity identity(Duration remaining) {
+            throw new AssertionError("the state asks for the model only");
         }
 
         @Override
@@ -87,7 +117,7 @@ class AvailabilityTest {
     @BeforeEach
     void warmUp() throws InterruptedException {
         keeper.start();
-        while (!keeper.ready()) {
+        while (!keeper.ready(Duration.ofSeconds(1))) {
             Thread.sleep(2);
         }
     }
@@ -105,7 +135,7 @@ class AvailabilityTest {
     @Test
     void OBS_04_S1_tellsVectorsUnavailableWithoutAPolicy() {
         assertEquals(new States(true, false, true), availability(false, USAGES).states());
-        assertEquals(0, engine.identities);
+        assertEquals(0, engine.searches.get());
     }
 
     @Test
@@ -130,14 +160,57 @@ class AvailabilityTest {
     void OBS_04_S4_asksAnEngineOutOfReachOnceOnly() {
         engine.reachable = false;
         assertEquals(new States(false, false, false), availability(true, USAGES).states());
-        assertEquals(0, engine.identities);
+        assertEquals(0, engine.searches.get());
     }
 
     @Test
-    void keepsTheInterruptionOfAReaderThatLeft() {
+    void tellsVectorsUnavailableWhenTheEngineStaysSilent() {
+        engine.silent = true;
+        assertEquals(new States(true, false, true), availability(true, USAGES).states());
+    }
+
+    @Test
+    void tellsVectorsUnavailableWhenTheReadingIsInterruptedAndKeepsTheInterruption() {
         engine.interrupted = true;
         assertEquals(new States(true, false, true), availability(true, USAGES).states());
-        assertTrue(Thread.interrupted());
+        assertTrue(engine.reader.isInterrupted());
+    }
+
+    @Test
+    void OBS_04_S5_sharesOneTimeLimitBetweenAllTheQuestions() {
+        engine.limits.clear();
+        availability(true, USAGES).states();
+        assertEquals(3, engine.limits.size());
+        assertEquals(Duration.ofSeconds(3), Availability.READING_TIMEOUT);
+        assertTrue(engine.limits.get(0).compareTo(Availability.READING_TIMEOUT) <= 0);
+        assertTrue(engine.limits.get(1).compareTo(engine.limits.get(0).minusMillis(19)) <= 0, engine.limits::toString);
+        assertTrue(engine.limits.get(2).compareTo(engine.limits.get(1)) < 0, engine.limits::toString);
+        assertTrue(engine.limits.get(2).isPositive());
+    }
+
+    @Test
+    void OBS_04_S5_simultaneousProbesShareOneReadingAndTheNextOneReadsAgain() throws InterruptedException {
+        Availability availability = availability(true, USAGES);
+        engine.answers = new CountDownLatch(1);
+        List<States> read = new CopyOnWriteArrayList<>();
+        List<Thread> probes = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            probes.add(Thread.ofPlatform().start(() -> read.add(availability.states())));
+        }
+        for (Thread probe : probes) {
+            while (probe.getState() != Thread.State.WAITING) {
+                Thread.sleep(2);
+            }
+        }
+        assertEquals(1, engine.readings.get());
+        engine.answers.countDown();
+        for (Thread probe : probes) {
+            probe.join();
+        }
+        assertEquals(Collections.nCopies(5, new States(true, true, true)), read);
+        engine.reachable = false;
+        assertEquals(new States(false, false, false), availability.states());
+        assertEquals(2, engine.readings.get());
     }
 
     private Availability availability(boolean vectorPolicy, GenerationRoutes routes) {

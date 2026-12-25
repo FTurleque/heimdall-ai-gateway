@@ -227,9 +227,9 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     }
 
     @Override
-    public boolean reachable() {
+    public boolean reachable(Duration remaining) {
         try {
-            requireCloudDisabled(CONNECT_TIMEOUT);
+            requireCloudDisabled(remaining);
             return true;
         } catch (GatewayFailure e) {
             return false;
@@ -240,14 +240,14 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     }
 
     @Override
-    public boolean ready() {
+    public boolean ready(Duration remaining) {
+        long deadline = System.nanoTime() + remaining.toNanos();
         try {
-            requireCloudDisabled(CONNECT_TIMEOUT);
-            inspectRuntime(CONNECT_TIMEOUT);
+            inspectRuntime(until(deadline));
             if (!profile.acceptsRuntime(runtimeInstructionBytes > 0)) {
                 return false;
             }
-            for (JsonNode model : tree(get("/api/ps", CONNECT_TIMEOUT)).path("models")) {
+            for (JsonNode model : tree(get("/api/ps", until(deadline))).path("models")) {
                 if (profile.model().equals(model.path("name").asText())) {
                     return true;
                 }

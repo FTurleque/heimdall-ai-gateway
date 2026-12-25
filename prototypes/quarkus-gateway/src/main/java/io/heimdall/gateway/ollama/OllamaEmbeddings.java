@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -57,21 +58,28 @@ public final class OllamaEmbeddings implements EmbeddingPort {
         if (!http.tree(http.get("/api/status", until(deadline), MAX_STATE_BYTES)).path("cloud").path("disabled").asBoolean(false)) {
             throw new GatewayFailure(Code.UNAVAILABLE);
         }
-        String digest = null;
-        for (JsonNode model : http.tree(http.get("/api/tags", until(deadline), MAX_STATE_BYTES)).path("models")) {
-            if (settings.model().equals(model.path("name").asText()) || settings.model().equals(model.path("model").asText())) {
-                digest = model.path("digest").asText("");
-            }
-        }
-        if (digest == null) {
-            throw new GatewayFailure(Code.UNAVAILABLE);
-        }
+        String digest = digest(until(deadline)).orElseThrow(() -> new GatewayFailure(Code.UNAVAILABLE));
         String version = http.tree(http.get("/api/version", until(deadline), MAX_STATE_BYTES)).path("version").asText("");
         try {
             return new EngineIdentity(PRODUCT, version, HEX_DIGEST.matcher(digest).matches() ? "sha256:" + digest : digest);
         } catch (IllegalArgumentException e) {
             throw new GatewayFailure(Code.BAD_RESPONSE);
         }
+    }
+
+    @Override
+    public boolean holdsModel(Duration remaining) throws InterruptedException {
+        return digest(until(System.nanoTime() + remaining.toNanos())).isPresent();
+    }
+
+    /** Manifest digest of the approved model, empty when the engine does not hold it. */
+    private Optional<String> digest(Duration remaining) throws InterruptedException {
+        for (JsonNode model : http.tree(http.get("/api/tags", remaining, MAX_STATE_BYTES)).path("models")) {
+            if (settings.model().equals(model.path("name").asText()) || settings.model().equals(model.path("model").asText())) {
+                return Optional.of(model.path("digest").asText(""));
+            }
+        }
+        return Optional.empty();
     }
 
     @Override

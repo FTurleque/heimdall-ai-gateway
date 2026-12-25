@@ -16,6 +16,14 @@ public interface EmbeddingPort {
     EngineIdentity identity(Duration remaining) throws InterruptedException;
 
     /**
+     * Tells whether the engine holds the approved model. Generates nothing and sends no content.
+     *
+     * @throws GatewayFailure UNAVAILABLE, BAD_RESPONSE or TIMEOUT when the engine does not say
+     * @throws InterruptedException when the caller is cancelled
+     */
+    boolean holdsModel(Duration remaining) throws InterruptedException;
+
+    /**
      * Computes one vector per text in one call, without truncating any text. The vectors are not checked.
      *
      * @throws GatewayFailure CONTEXT_LIMIT without position when a text exceeds the context, BAD_RESPONSE, UNAVAILABLE or TIMEOUT
