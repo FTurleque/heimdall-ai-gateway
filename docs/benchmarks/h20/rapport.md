@@ -35,4 +35,4 @@ L'hypothèse d'ARCH-005 est **confirmée** sur Ollama 0.40.22 : un message `syst
 
 - Un seul modèle de base, une seule version d'Ollama, trois essais par cas. Un autre gabarit de modèle peut traiter le message `system` autrement : à rejouer à chaque nouvelle version d'Ollama ou nouvelle famille de modèle.
 - Le préchauffage de la passerelle est une vraie inférence, soumise au `num_predict` du runtime. Lors d'une exécution non publiée avec un `num_predict` de 16, la passerelle est restée non prête (`BAD_RESPONSE`) ; avec 128, elle est prête. Hypothèse à valider : la réponse coupée par le moteur, que la passerelle refuse ; preuve nécessaire, le `done_reason` de la réponse de préchauffage. Un `num_predict` qualifié par Watchtower doit laisser sa place à la réponse ([R-12](../../architecture/risks/register.md#r-12)).
-- Le runtime réel d'Alfred (`jarvis-alfred:0.1.1`) n'a pas été construit sur ce poste : son comportement à travers la passerelle reste **indéterminé**.
+- Le runtime réel d'Alfred (`jarvis-alfred:0.1.1`) n'est pas mesuré ici : son comportement à travers la passerelle est relevé par [H-35](../h35/rapport.md).
