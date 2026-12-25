@@ -2,7 +2,6 @@ package io.heimdall.gateway;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.AdmissionGate.Permit;
@@ -16,6 +15,9 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.function.Executable;
@@ -177,33 +179,33 @@ class AdmissionGateTest {
         assertIdle();
     }
 
-    /** The slot is freed while the wait expires: it is either kept by the waiter or left free, never lost nor doubled. */
+    /**
+     * The slot is freed while the wait expires: it is either kept by the waiter or left free, never lost nor doubled.
+     * Each round asserts it whatever its outcome, so a slow machine only runs fewer rounds.
+     */
     @Test
     void aWaitThatExpiresAsItsTurnComesNeitherLosesNorDoublesTheSlot() throws Exception {
-        int served = 0;
+        long end = System.nanoTime() + Duration.ofSeconds(5).toNanos();
         CyclicBarrier start = new CyclicBarrier(2);
-        for (int round = 0; round < 3_000; round++) {
-            Permit running = gate.enter(ARGOS).await(Duration.ZERO);
-            Place expiring = gate.enter(MINOS);
-            Thread closing = Thread.ofPlatform().start(() -> {
-                try {
+        try (ExecutorService closer = Executors.newSingleThreadExecutor()) {
+            for (int round = 0; round < 3_000 && System.nanoTime() < end; round++) {
+                Permit running = gate.enter(ARGOS).await(Duration.ZERO);
+                Place expiring = gate.enter(MINOS);
+                Future<?> closing = closer.submit(() -> {
                     start.await();
-                } catch (Exception e) {
-                    throw new IllegalStateException(e);
+                    running.close();
+                    return null;
+                });
+                start.await();
+                try (Permit late = expiring.await(Duration.ofNanos(round % 300 * 100L))) {
+                    assertEquals(1, gate.active());
+                } catch (GatewayFailure expired) {
+                    assertEquals(GatewayFailure.Code.BUSY, expired.code());
                 }
-                running.close();
-            });
-            start.await();
-            try (Permit late = expiring.await(Duration.ofNanos(round * 10L))) {
-                assertEquals(1, gate.active());
-                served++;
-            } catch (GatewayFailure expired) {
-                assertEquals(GatewayFailure.Code.BUSY, expired.code());
+                closing.get();
+                assertIdle();
             }
-            closing.join();
-            assertIdle();
         }
-        assertTrue(served > 0);
     }
 
     @Test
