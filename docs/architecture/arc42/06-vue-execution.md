@@ -1,10 +1,10 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.9.0  
+> **Version** : 1.10.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
-Les scénarios 6.1 à 6.5, 6.7 et 6.8 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est réalisé et [essayé sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; ses participants portent les noms du [chapitre 3](03-contexte-perimetre.md), et les composants qui l'exécutent sont ceux de la vue « Vecteurs » du [chapitre 5](05-vue-blocs.md#vecteurs). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
+Les scénarios 6.1 à 6.5 et 6.7 à 6.9 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est réalisé et [essayé sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; ses participants portent les noms du [chapitre 3](03-contexte-perimetre.md), et les composants qui l'exécutent sont ceux de la vue « Vecteurs » du [chapitre 5](05-vue-blocs.md#vecteurs). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
 
 L'ordre des contrôles et les états sont dessinés par capacité : [réception](../diagrams/request-intake.md), [résumé](../diagrams/local-summary.md), [vecteurs](../diagrams/local-embeddings.md), [stratégie de prompt](../diagrams/prompt-strategy.md).
 
@@ -287,6 +287,64 @@ sequenceDiagram
 
 Aucune issue d'ARGOS ne change celle de MINOS, sauf l'attente du traitement en cours. Avec plus de deux applications, l'attente compte un traitement par autre application dont la file n'est pas vide. Mesure sur moteur simulé : [rapport H-11](../../benchmarks/h11/rapport.md).
 
+## 6.9 Générer sur consigne
+
+**Déclencheur** : une application envoie un usage, une consigne, un texte et, au besoin, un schéma. **Effet** : un texte, ou un objet conforme au schéma, produit par le modèle que le serveur associe à cet usage de cette application. **Reprise** : aucune répétition. **État** : réalisé, [mesuré sur moteur simulé et sur Ollama](../../benchmarks/h32/rapport.md). Contrat : [OpenAPI](../../api/heimdall.yaml). Décision : [ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md).
+
+**Type** : `sequenceDiagram` · **Portée** : demande servie, refusée ou interrompue ; composants de la vue « Générations » du [chapitre 5](05-vue-blocs.md#générations)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant application as Application cliente
+    participant resource as GenerationResource
+    participant useCase as GenerateUseCase
+    participant admitter as Admitter
+    participant adapter as OllamaAdapter
+    participant ollama as Ollama
+
+    application->>resource: POST /v1/generations
+    resource->>useCase: Autorise le jeton
+    alt Jeton inconnu ou droit absent
+        useCase-->>resource: Refus
+        resource-->>application: 401 ou 403, aucune inférence
+    else Application autorisée
+        resource->>useCase: Exécute usage, consigne, texte, schéma
+        alt Usage non déclaré pour l'application
+            useCase-->>resource: FORBIDDEN
+            resource-->>application: 403, aucune inférence
+        else Consigne contraire à la stratégie, borne ou contexte dépassés
+            useCase-->>resource: INVALID_INPUT ou CONTEXT_LIMIT
+            resource-->>application: 400 ou 422, aucune inférence
+        else Demande recevable
+            useCase->>admitter: Demande une place
+            alt Quota épuisé, file pleine ou attente expirée
+                admitter-->>useCase: Refus
+                resource-->>application: 429 QUOTA_EXHAUSTED ou BUSY
+            else Place obtenue
+                useCase->>adapter: Demande la sortie pour la route
+                adapter->>ollama: GET /api/status, POST /api/show
+                adapter->>ollama: POST /api/chat, modèle de l'usage
+                alt Sortie complète
+                    ollama-->>adapter: Arrêt normal
+                    useCase->>admitter: Rend la place
+                    resource-->>application: 200, text ou output
+                else Sortie coupée, vide ou non conforme
+                    ollama-->>adapter: Arrêt à la longueur
+                    useCase->>admitter: Rend la place
+                    resource-->>application: 502 BAD_RESPONSE
+                else Panne, modèle absent ou échéance
+                    ollama--xadapter: Échec
+                    useCase->>admitter: Rend la place
+                    resource-->>application: 503 ou 504, sans répétition
+                end
+            end
+        end
+    end
+```
+
+Tout refus antérieur à la place ne consomme ni quota ni inférence, et toute place prise est rendue, quelle que soit l'issue. La route `INJECTED` envoie la consigne dans un seul message `system` ; la route `EMBEDDED` n'en envoie aucun et refuse une consigne par 400. Avant chaque appel, `OllamaAdapter` lit dans `/api/show` si le runtime du modèle porte une instruction : un runtime qui contredit la stratégie de la route, ou un modèle absent, rend 503. L'instruction intégrée d'un profil `EMBEDDED` compte dans le contexte : ce dépassement rend 422 après la place, seul refus de ce code à la suivre. Un usage non déclaré et un usage inexistant reçoivent la même réponse. Le journal porte l'alias, l'usage quand le serveur le déclare pour l'application, l'issue et les durées ; jamais la consigne, le texte ni la sortie.
+
 ### Traçabilité
 
 | Élément | Preuve |
@@ -294,6 +352,8 @@ Aucune issue d'ARGOS ne change celle de MINOS, sauf l'attente du traitement en c
 | Ordre des contrôles | `SummaryResource.java`, `SummarizeUseCase.java`, `OllamaAdapter.java` |
 | Vecteurs : ordre des contrôles | `VectorResource.java`, `EmbedUseCase.java`, `OllamaEmbeddings.java`, `VectorBatch.java` (dans `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
 | Vecteurs : refus, signature, dépassement du contexte | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), [`VectorBatchTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorBatchTest.java), [`VectorSignatureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorSignatureTest.java), moteur simulé. Dépassement réel du contexte et durée d'un lot maximal : [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
+| Générations : ordre des contrôles | `GenerationResource.java`, `GenerateUseCase.java`, `GenerationRoutes.java`, `GenerationRoute.java`, `OllamaAdapter.java` (dans `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
+| Générations : refus, route, instruction unique, pannes | [`GenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationContractTest.java), [`GenerateUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateUseCaseTest.java), [`GenerationRouteTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationRouteTest.java), moteur simulé ; [rapport H-32](../../benchmarks/h32/rapport.md) sur moteur simulé et sur Ollama |
 | Lecture bornée | `BodyDeadline.java`, `OversizedBody.java`, [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [rapport H-25](../../benchmarks/h25/rapport.md) |
 | Isolation des applications | [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java), [`ClientIsolationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationTest.java), [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [rapport H-11](../../benchmarks/h11/rapport.md) |
 | Refus et pannes | `SummaryContractTest`, `EnginePolicyTest`, [contrôles M0](../../benchmarks/m0/controls.json), [mesures M1](../../benchmarks/m1/mesures-passerelle.md) |

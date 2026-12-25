@@ -1,7 +1,7 @@
 # Vues — réception d'une demande
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-24  
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-25  
 > **But** : Détailler, en UML, la réception commune à toute opération.
 
 Capacité : [`request-intake`](../../../openspec/specs/request-intake/spec.md) (ENT-01, ENT-02). Partie : Réception HTTP. Code : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/rest/`.
@@ -43,7 +43,7 @@ flowchart LR
     recevoir -.->|inclut| borner
 ```
 
-Les deux opérations partagent la même réception : une opération ajoutée la reprend sans écrire ses propres refus.
+Les opérations partagent la même réception : une opération ajoutée la reprend sans écrire ses propres refus.
 
 ## Activité : ordre des refus
 
@@ -110,6 +110,9 @@ classDiagram
     class VectorResource {
         <<resource>>
     }
+    class GenerationResource {
+        <<resource>>
+    }
     class RequestIntake
     class Cancellation
     class HttpSupport
@@ -128,10 +131,12 @@ classDiagram
     class Lifecycle
     SummaryResource --> RequestIntake : confie la réception
     VectorResource --> RequestIntake : confie la réception
+    GenerationResource --> RequestIntake : confie la réception
     RequestIntake --> Cancellation : suit le départ du client
     RequestIntake --> HttpSupport : lit le jeton
     SummaryResource --> HttpSupport : lit le corps
     VectorResource --> HttpSupport : lit le corps
+    GenerationResource --> HttpSupport : lit le corps et le schéma
     RequestIntake --> FailureResponses : traduit un refus
     FailureResponses --> GatewayFailure : lit le code
     BodyDeadline --> RequestCut : ferme et journalise
