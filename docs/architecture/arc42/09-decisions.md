@@ -1,6 +1,6 @@
 # 9. Décisions d'architecture
 
-> **Version** : 1.11.0  
+> **Version** : 1.13.0  
 > **LastUpdate** : 2026-12-25  
 > **But** : Indexer les décisions d'architecture tracées et leurs relations de remplacement.
 
@@ -16,12 +16,13 @@ Seul index du registre [`docs/architecture/adr/`](../adr/), lu aussi par Archgat
 | [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md) | Lecture des manifestes de Watchtower | architecture | Accepté | 2026-12-17 | — | — |
 | [ARCH-007](../adr/ARCH-007-passerelle-a-deux-operations.md) | Décomposition de la passerelle à deux opérations | architecture | Accepté | 2026-12-23 | ARCH-004 | — |
 | [ARCH-008](../adr/ARCH-008-isolation-des-applications.md) | Isolation des applications | architecture | Accepté | 2026-12-25 | — | — |
+| [ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md) | Moteur mutualisé et opération de génération | architecture | Accepté | 2026-12-25 | — | — |
 | [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md) | Compatibilité vectorielle | data | Proposé | 2026-12-13 | — | — |
 | [GEN-001](../adr/GEN-001-registre-unique-et-roles-documentaires.md) | Registre unique et rôles documentaires | general | Remplacé | 2026-12-24 | — | GEN-002 |
 | [GEN-002](../adr/GEN-002-registre-unique-et-gabarits.md) | Registre unique, gabarits et rôles documentaires | general | Accepté | 2026-12-24 | GEN-001 | — |
 | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) | Traitement local et accès distant | security | Accepté | 2026-12-17 | — | — |
 
-ARCH-003 reprend le projet jusqu'à M1. ARCH-007 fixe la décomposition de la passerelle et remplace ARCH-004. ARCH-005 fixe la stratégie de prompt des profils ; il est partagé avec la décision 0009 de JARVIS Watchtower. ARCH-006 fixe la lecture des manifestes de Watchtower. ARCH-002 fixe la frontière entre métier et inférence, pour le résumé. GEN-002 fixe le registre unique et la place des gabarits, et remplace GEN-001. SEC-001 fixe le traitement local en M1 ; son engagement pour M3 reste proposé. ARCH-008 ouvre l'isolation des applications (H-11) et complète ARCH-003 sur ce point. DATA-001 est proposé et se tranche séparément.
+ARCH-003 reprend le projet jusqu'à M1. ARCH-007 fixe la décomposition de la passerelle et remplace ARCH-004. ARCH-005 fixe la stratégie de prompt des profils ; il est partagé avec la décision 0009 de JARVIS Watchtower. ARCH-006 fixe la lecture des manifestes de Watchtower. ARCH-002 fixe la frontière entre métier et inférence, pour le résumé. GEN-002 fixe le registre unique et la place des gabarits, et remplace GEN-001. SEC-001 fixe le traitement local en M1 ; son engagement pour M3 reste proposé. ARCH-008 ouvre l'isolation des applications (H-11) et complète ARCH-003 sur ce point. ARCH-009 ouvre H-13, H-14, H-32, H-33 et H-34, et complète ARCH-002 par une opération de génération. DATA-001 est proposé et se tranche séparément.
 
 Statuts : `Proposé`, `Accepté`, `Rejeté`, `Remplacé`, `Déprécié`. Seul le propriétaire accepte une décision.
 
