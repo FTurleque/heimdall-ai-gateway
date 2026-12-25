@@ -61,7 +61,7 @@ Les fondations, le banc, le prototype et la recherche de secrets passent sur Git
 | --- | --- |
 | OpenSpec | 2.4.1 |
 | Archgate | 0.61.0 |
-| Ollama | 0.40.22, modèle `granite4:7b-a1b-h` |
+| Ollama sur le poste | Qualification H-10 : 0.40.22, modèle `granite4:7b-a1b-h`. Depuis H-24, le banc lance 0.40.25, version installée sur le poste : recette Windows rejouée avec les mêmes statuts ([rapport H-24](../benchmarks/h24/rapport.md)), générations, flux et compteurs mesurés ([H-32](../benchmarks/h32/rapport.md), [H-34](../benchmarks/h34/rapport.md), [H-37](../benchmarks/h37/rapport.md)). Sous 0.40.25, la recette avec ARGOS et l'équivalence des vecteurs ne sont pas mesurées : indéterminées ([R-11](../architecture/risks/register.md#r-11)) |
 | Images du profil Compose | Ollama 0.40.21, JRE 21.0.13.1 dans l'image de la passerelle, Node.js 26.15.1 ([rapport H-29](../benchmarks/h29/rapport.md#images)) |
 | LiteLLM Proxy, Portkey Gateway | 1.108.26, 1.15.2 |
 | Quarkus, Java | 3.40.2.1, 21 |
