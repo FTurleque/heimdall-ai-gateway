@@ -8,12 +8,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
+import io.heimdall.gateway.LogCapture;
 import io.heimdall.gateway.TestProfiles;
 import io.heimdall.gateway.application.InstructionMeter;
 import io.heimdall.gateway.application.ModelKeeper;
 import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
+import io.heimdall.gateway.domain.InstructionCounts;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.PromptStrategy;
 import java.io.IOException;
@@ -25,9 +27,11 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -117,7 +121,7 @@ class OllamaInstructionProbeTest {
         "400 | the request exceeds a limit | UNAVAILABLE",
         "400 | unknown context | UNAVAILABLE",
         "500 | exceeds the available context size | UNAVAILABLE"})
-    void namesAnInstructionLongerThanTheContext(int code, String error, Code expected) {
+    void PRS_08_S5_namesAnInstructionLongerThanTheContext(int code, String error, Code expected) {
         status = code;
         answers.put("/api/chat", "{\"error\":\"" + error + "\"}");
         assertEquals(expected, refusal());
@@ -161,9 +165,8 @@ class OllamaInstructionProbeTest {
         // Read by the measure and by the summaries alike: a normal stop with a count.
         answers.put("/api/chat", "{\"message\":{\"content\":\"Sortie.\"},\"done\":true,\"done_reason\":\"stop\",\"prompt_eval_count\":1000}");
         try (InstructionMeter meter = new InstructionMeter(probe(), gate, ENOUGH)) {
-            OllamaAdapter adapter = new OllamaAdapter(new OllamaAdapter.Settings(engine(), Set.of(), PROFILE, Optional.empty(), "{text}",
-                    42, ENOUGH, ENOUGH), JSON, meter);
-            try (ModelKeeper keeper = new ModelKeeper(adapter, gate, Duration.ofMillis(5), ENOUGH, () -> meter.measure(PROFILE))) {
+            OllamaAdapter adapter = summaries(meter);
+            try (ModelKeeper keeper = new ModelKeeper(adapter, gate, Duration.ofMillis(5), ENOUGH, () -> meter.awaitCount(PROFILE))) {
                 keeper.start();
                 long deadline = System.nanoTime() + ENOUGH.toNanos();
                 while (!keeper.ready(ENOUGH)) {
@@ -179,6 +182,60 @@ class OllamaInstructionProbeTest {
             assertEquals(Code.CONTEXT_LIMIT, refusal.code());
             assertEquals(3, chats.size());
         }
+    }
+
+    /** One failed measure per period, however long it lasts: the warm-up must not ask for a second one. */
+    @Test
+    void PRS_08_S5_measuresOncePerPeriodAnInstructionLongerThanTheContext() throws InterruptedException {
+        AdmissionGate gate = new AdmissionGate(1);
+        status = 400;
+        answers.put("/api/chat", "{\"error\":\"request exceeds the available context size\"}");
+        try (InstructionMeter meter = new InstructionMeter(probe(), gate, ENOUGH);
+                ModelKeeper keeper = new ModelKeeper(summaries(meter), gate, Duration.ofHours(1), ENOUGH, () -> meter.awaitCount(PROFILE));
+                LogCapture log = new LogCapture(ModelKeeper.class.getName())) {
+            keeper.start();
+            long deadline = System.nanoTime() + ENOUGH.toNanos();
+            while (log.lines().isEmpty()) {
+                assertTrue(System.nanoTime() < deadline, "the warm-up never failed");
+                Thread.sleep(5);
+            }
+            assertEquals(List.of("model not warmed up: UNAVAILABLE"), log.lines());
+            assertFalse(keeper.ready(ENOUGH));
+            assertEquals(OptionalInt.empty(), meter.tokens(PROFILE));
+            assertFalse(meter.awaitCount(PROFILE));
+            assertEquals(1, chats.size());
+            assertEquals(0, gate.active());
+        }
+    }
+
+    /** The summaries follow the same rule as the generations, with a bound of their own (PRS-09). */
+    @Test
+    void PRS_09_S1_S2_defersASummaryUntilTheCountAndRefusesATextTooLongWithoutIt() throws InterruptedException {
+        AtomicInteger requests = new AtomicInteger();
+        InstructionCounts none = new InstructionCounts() {
+            @Override
+            public OptionalInt tokens(ModelProfile profile) {
+                return OptionalInt.empty();
+            }
+
+            @Override
+            public void request(ModelProfile profile) {
+                requests.incrementAndGet();
+            }
+        };
+        OllamaAdapter adapter = summaries(none);
+        adapter.load();
+        String longest = "a".repeat(3_776);
+        assertEquals(Code.UNAVAILABLE, assertThrows(GatewayFailure.class, () -> adapter.summarize(longest, null, ENOUGH)).code());
+        assertEquals(1, requests.get());
+        assertEquals(Code.CONTEXT_LIMIT, assertThrows(GatewayFailure.class, () -> adapter.summarize(longest + "a", null, ENOUGH)).code());
+        assertEquals(1, requests.get());
+        assertEquals(List.of(), chats);
+    }
+
+    private OllamaAdapter summaries(InstructionCounts counts) {
+        return new OllamaAdapter(new OllamaAdapter.Settings(engine(), Set.of(), PROFILE, Optional.empty(), "{text}", 42, ENOUGH, ENOUGH),
+                JSON, counts);
     }
 
     private Code refusal() {

@@ -101,7 +101,7 @@ class EnginePolicyTest {
                 }
             }
         };
-        try (ModelKeeper keeper = new ModelKeeper(engine, new AdmissionGate(1), Duration.ofMillis(5), Duration.ofSeconds(1), () -> { })) {
+        try (ModelKeeper keeper = new ModelKeeper(engine, new AdmissionGate(1), Duration.ofMillis(5), Duration.ofSeconds(1), () -> false)) {
             keeper.start();
             assertTrue(recovered.await(5, TimeUnit.SECONDS));
         }

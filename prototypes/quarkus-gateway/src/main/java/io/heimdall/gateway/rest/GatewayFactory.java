@@ -142,7 +142,7 @@ public class GatewayFactory {
     ModelKeeper modelKeeper(GatewayConfig config, AdmissionGate gate, InferencePort inference, InstructionMeter instructions,
             ModelProfile profile) {
         return new ModelKeeper(inference, gate, config.engine().refreshPeriod(), config.engine().loadTimeout(),
-                () -> instructions.measure(profile));
+                () -> instructions.awaitCount(profile));
     }
 
     /** Refuses at start-up the reserved alias, meaningless limits, common ones included, and a token blank, unresolved or declared twice (JET-03). */

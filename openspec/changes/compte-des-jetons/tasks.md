@@ -14,7 +14,7 @@
 
 - [ ] 3.1 H-43 — Écrire `OllamaInstructionProbe` : texte fixe, aucune option, condensé comparé avant et après (PRS-08). Dépend de : 1.3. Parties : Moteur et disponibilité. Fin : PRS-08-S3 et S4 passent sur moteur simulé ; un compte absent, nul ou illisible est un échec. Preuve : test de contrat
 - [ ] 3.2 H-43 — Écrire `InstructionMeter` : une mesure à la fois, dans la place active, interrompue à l'arrêt (PRS-09). Dépend de : 3.1. Parties : Identité et admission, Moteur et disponibilité. Fin : PRS-09-S1 et S3 passent sans attente fixe ; la place est rendue après un succès, un échec et une interruption. Preuve : `InstructionMeterTest`
-- [ ] 3.3 H-43 — Mesurer le profil des résumés avant le préchauffage, puis assembler le tout (PRS-08). Dépend de : 2.1, 3.2. Parties : Moteur et disponibilité, Assemblage et configuration. Fin : la passerelle devient prête avec un profil de résumé à longue instruction ; PRS-08-S1, S2, PRS-09-S2 et S4 passent, en réponse complète et en flux. Preuve : `ModelKeeperTest`, `EmbeddedProfileContractTest`
+- [ ] 3.3 H-43 — Mesurer le profil des résumés quand son préchauffage le demande, puis assembler le tout (PRS-08). Dépend de : 2.1, 3.2. Parties : Moteur et disponibilité, Assemblage et configuration. Fin : la passerelle devient prête avec un profil de résumé à longue instruction ; PRS-08-S1, S2, PRS-09-S2 et S4 passent, en réponse complète et en flux. Preuve : `ModelKeeperTest`, `EmbeddedProfileContractTest`
 - [ ] 3.4 H-43 — Inscrire les classes de test sans `@QuarkusTest` dans `targetTests` de `prototypes/quarkus-gateway/pom.xml`. Dépend de : 2.1, 3.2. Preuve : `MutationScopeTest`
 
 ## 4. Essai et documentation

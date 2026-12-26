@@ -73,7 +73,6 @@ class InstructionMeterTest {
         await(() -> probe.measures.get() == 1);
         meter.request(PROFILE);
         meter.request(OTHER);
-        meter.measure(PROFILE);
         assertEquals(1, probe.activeDuringMeasure);
         assertEquals(OptionalInt.empty(), meter.tokens(PROFILE));
         probe.answers.release(5);
@@ -107,25 +106,19 @@ class InstructionMeterTest {
             probe.answers.release(5);
             for (Code cause : new Code[] {Code.CONTEXT_LIMIT, Code.CONTEXT_LIMIT, Code.TIMEOUT}) {
                 probe.failure = cause;
-                meter.measure(PROFILE);
+                measure(PROFILE);
                 assertEquals(OptionalInt.empty(), meter.tokens(PROFILE));
                 assertEquals(0, gate.active());
             }
             probe.failure = null;
-            meter.measure(PROFILE);
-            meter.measure(PROFILE);
+            measure(PROFILE);
+            measure(PROFILE);
             assertEquals(4, probe.measures.get());
             assertEquals(1_234, meter.tokens(PROFILE).getAsInt());
             assertEquals(List.of("profile instruction not counted: profile=essai version=0.1.0 cause=CONTEXT_LIMIT",
                     "profile instruction not counted: profile=essai version=0.1.0 cause=TIMEOUT",
                     "profile instruction counted: profile=essai version=0.1.0 tokens=1234"), log.lines());
         }
-    }
-
-    @Test
-    void measuresNothingForAModelWithoutItsOwnInstruction() throws InterruptedException {
-        meter.measure(ModelProfile.base("local:7b", 4_096, 256));
-        assertEquals(0, probe.measures.get());
     }
 
     @Test
@@ -136,17 +129,50 @@ class InstructionMeterTest {
         probe.interrupted.await();
         await(() -> gate.active() == 0);
         probe.answers.release(5);
-        meter.measure(PROFILE);
+        measure(PROFILE);
         assertEquals(1, probe.measures.get());
         assertFalse(meter.tokens(PROFILE).isPresent());
     }
 
     @Test
-    void anInterruptedCallerStopsItsMeasure() {
+    void tellsWhetherTheMeasureInProgressGaveTheCount() throws InterruptedException {
+        assertFalse(meter.awaitCount(PROFILE), "nothing runs");
+        meter.request(PROFILE);
+        await(() -> probe.measures.get() == 1);
+        assertFalse(meter.awaitCount(ModelProfile.base("local:7b", 4_096, 256)), "no instruction of its own to wait for");
+        probe.answers.release();
+        await(() -> meter.tokens(PROFILE).isPresent());
+        assertFalse(meter.awaitCount(PROFILE), "already counted");
+    }
+
+    @Test
+    void waitsForTheEndOfTheMeasure() throws InterruptedException {
+        Thread waiting = Thread.currentThread();
+        meter.request(PROFILE);
+        await(() -> probe.measures.get() == 1);
+        Thread.ofVirtual().start(() -> {
+            while (waiting.getState() != Thread.State.WAITING) {
+                Thread.onSpinWait();
+            }
+            probe.answers.release();
+        });
+        assertTrue(meter.awaitCount(PROFILE));
+        assertEquals(1_234, meter.tokens(PROFILE).getAsInt());
+    }
+
+    @Test
+    void anInterruptedCallerStopsWaiting() throws InterruptedException {
+        meter.request(PROFILE);
+        await(() -> probe.measures.get() == 1);
         Thread.currentThread().interrupt();
-        assertThrows(InterruptedException.class, () -> meter.measure(PROFILE));
-        assertEquals(0, gate.active());
+        assertThrows(InterruptedException.class, () -> meter.awaitCount(PROFILE));
         assertEquals(OptionalInt.empty(), meter.tokens(PROFILE));
+    }
+
+    /** Asks for a measure and waits for its end. */
+    private void measure(ModelProfile profile) throws InterruptedException {
+        meter.request(profile);
+        meter.awaitCount(profile);
     }
 
     private static void await(BooleanSupplier condition) throws InterruptedException {

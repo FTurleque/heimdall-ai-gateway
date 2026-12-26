@@ -105,7 +105,8 @@ paths:
         '503':
           description: >-
             Moteur ou modèle indisponible, cloud du moteur non désactivé, ou, pour un profil publié, runtime différent du
-            runtime qualifié ou moteur plus ancien que sa version minimale (PID-02, PID-03). Aucune inférence.
+            runtime qualifié, moteur plus ancien que sa version minimale (PID-02, PID-03) ou instruction pas encore
+            comptée par le moteur (PRS-09). Aucune inférence.
           content:
             application/json:
               schema:
@@ -411,7 +412,8 @@ paths:
           description: >-
             UNAVAILABLE : moteur indisponible, modèle de l'usage absent du moteur, modèle dont l'instruction contredit
             la stratégie déclarée, runtime différent du runtime qualifié du profil, moteur plus ancien que sa version
-            minimale, ou cloud du moteur non désactivé (GNR-04, GNR-09, PID-02, PID-03).
+            minimale, instruction du profil pas encore comptée par le moteur, ou cloud du moteur non désactivé
+            (GNR-04, GNR-09, PID-02, PID-03, PRS-09).
           content:
             application/json:
               schema:

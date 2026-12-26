@@ -65,18 +65,17 @@ public final class InstructionMeter implements InstructionCounts, AutoCloseable 
     }
 
     /**
-     * Counts the instruction of a profile in the calling thread, which must not hold the active slot. A failure is logged
-     * and leaves no count. Does nothing for a model without its own instruction, nor while another measure runs.
+     * Waits for the measure in progress. The caller must not hold the active slot.
+     *
+     * @return whether this measure gave the count of the profile; false for a profile already counted
      */
-    public void measure(ModelProfile profile) throws InterruptedException {
-        if (profile.strategy() != PromptStrategy.EMBEDDED || !measuring.compareAndSet(null, Thread.currentThread())) {
-            return;
+    public boolean awaitCount(ModelProfile profile) throws InterruptedException {
+        Thread worker = measuring.get();
+        if (profile.strategy() != PromptStrategy.EMBEDDED || worker == null || counts.containsKey(profile)) {
+            return false;
         }
-        try {
-            countOnce(profile);
-        } finally {
-            measuring.set(null);
-        }
+        worker.join();
+        return counts.containsKey(profile);
     }
 
     private void countOnce(ModelProfile profile) throws InterruptedException {

@@ -26,8 +26,6 @@ Exigences : `openspec/changes/compte-des-jetons/specs/prompt-strategy/spec.md`. 
 
 ## Composants et contrats
 
-[Proposition] Les noms nouveaux restent à confirmer à l'écriture du code.
-
 | Bloc | Paquet | Responsabilité | Change |
 | --- | --- | --- | --- |
 | `InputBound` | `domain` | Règle unique de la borne : tient, ne tient pas, ou mesure requise ; partagée par le résumé et la génération | Nouveau |
@@ -36,7 +34,7 @@ Exigences : `openspec/changes/compte-des-jetons/specs/prompt-strategy/spec.md`. 
 | `InstructionMeter` | `application` | Réalise `InstructionCounts` : une mesure à la fois, dans la place active, hors quota ; garde le compte en mémoire | Nouveau |
 | `OllamaInstructionProbe` | `ollama` | Réalise `InstructionProbe` : appel de mesure et lecture de `prompt_eval_count` | Nouveau |
 | `GenerationRoute`, `OllamaAdapter` | `domain`, `ollama` | Appliquent `InputBound` | Modifié |
-| `ModelKeeper` | `application` | Demande la mesure du profil des résumés avant le préchauffage | Modifié |
+| `ModelKeeper` | `application` | Attend la mesure que demande un préchauffage refusé, puis le reprend | Modifié |
 | `GatewayFactory`, `Lifecycle` | `rest` | Assemblent la mesure et l'arrêtent avec le service | Modifié |
 
 Aucune clé nouvelle : la mesure est bornée par `heimdall.engine.load-timeout`, qui borne déjà le chargement et le préchauffage. Le contrat HTTP ne change pas.
@@ -75,7 +73,7 @@ C4Component
         Component(admissionGate, "AdmissionGate", "Java", "Existant : place active unique")
     }
 
-    Rel(modelKeeper, instructionMeter, "Demande la mesure avant le préchauffage")
+    Rel(modelKeeper, instructionMeter, "Attend le compte qui manque à l'échauffement")
     Rel(ollamaAdapter, inputBound, "Demande si le texte tient")
     Rel(ollamaAdapter, instructionMeter, "Lit le compte ou demande la mesure")
     Rel(instructionMeter, admissionGate, "Prend la place active")
@@ -135,7 +133,7 @@ classDiagram
         <<record>>
         contextTokens
         outputTokens
-        +decide(instructionBytes, measuredTokens, textBytes, turns) Room
+        +decide(sentBytes, turns, carriedBytes, carriedTokens) Room
     }
     class Room {
         <<enumeration>>
@@ -208,13 +206,13 @@ Un profil à instruction courte, comme Alfred, suit la branche des octets et ne 
 
 ## Decisions
 
-- **D1 — Le moteur compte l'instruction** (PRS-08) [Proposition]. Écartés : un ratio d'octets par jeton, qui peut sous-estimer et laisser le moteur tronquer ; un tokeniseur embarqué, dépendance à garder identique à celui de chaque modèle ; un compte déclaré par Watchtower, qui change le manifeste d'un autre dépôt et se croit sans preuve. Demander à Watchtower une instruction plus courte ou un contexte plus grand reste possible, mais ne règle que ce profil.
-- **D2 — Le compte entier de l'appel de mesure sert de borne à l'instruction.** Il comprend l'instruction, le gabarit et le texte fixe de la mesure : il la majore. Le gabarit de 64 jetons et les 32 par tour s'y ajoutent sans changement.
+- **D1 — Le moteur compte l'instruction** (PRS-08) [Décision du propriétaire, 26 décembre 2026]. Écartés : un ratio d'octets par jeton, qui peut sous-estimer et laisser le moteur tronquer ; un tokeniseur embarqué, dépendance à garder identique à celui de chaque modèle ; un compte déclaré par Watchtower, qui change le manifeste d'un autre dépôt et se croit sans preuve. Demander à Watchtower une instruction plus courte ou un contexte plus grand reste possible, mais ne règle que ce profil.
+- **D2 — Le compte entier de l'appel de mesure sert de borne à l'instruction.** Il peut donc dépasser de quelques jetons les octets d'une instruction très courte. Il comprend l'instruction, le gabarit et le texte fixe de la mesure : il la majore. Le gabarit de 64 jetons et les 32 par tour s'y ajoutent sans changement.
 - **D3 — La mesure n'envoie aucune option** (ARCH-005). Limiter la sortie à un jeton la raccourcirait, mais ARCH-005 interdit toute option à un profil `EMBEDDED`. Elle dure donc au plus la sortie du profil, une fois par démarrage. Sa sortie est ignorée, même tronquée : seul le compte est lu.
-- **D4 — Mesure à la demande pour un usage, au préchauffage pour le résumé.** Mesurer chaque profil au démarrage chargerait des modèles que personne n'emploie et pourrait évincer celui des résumés (R-17). Le résumé charge déjà son modèle : sans mesure préalable, un profil à longue instruction ne serait jamais prêt.
+- **D4 — Mesure à la demande pour un usage, au préchauffage pour le résumé.** Mesurer chaque profil au démarrage chargerait des modèles que personne n'emploie et pourrait évincer celui des résumés (R-17). Le résumé charge déjà son modèle : sans mesure, un profil à longue instruction ne serait jamais prêt. Son préchauffage est tenté d'abord ; refusé faute de compte, il attend la mesure qu'il a demandée, puis reprend. Une mesure échouée n'est relancée qu'à la période suivante.
 - **D5 — 503 tant que la mesure manque** (PRS-09). 422 dirait à l'application que sa demande est trop longue, ce qui est faux.
 - **D6 — Le compte reste en mémoire.** Un redémarrage coûte une mesure ; aucun fichier ne s'ajoute.
-- **D7 — La mesure demande au moteur de refuser au lieu de tronquer** [Proposition]. Le corps porte `truncate: false` ; un 400 est un échec de mesure, donc aucun compte n'est retenu et l'application garde 503. Constaté sur Ollama 0.40.25 ([mesure](../../../docs/benchmarks/h43/rapport.md)). Ce champ n'est ni un message `system`, ni un `template`, ni une option de génération : ARCH-005 (accepté) ne l'interdit pas. Écarté : reconnaître un compte tronqué à sa valeur, qu'une instruction entière peut aussi avoir. Contrepartie : une instruction réellement trop longue donne 503 à chaque demande, et une mesure à chaque fois ; la ligne de journal de l'échec en donne la cause.
+- **D7 — La mesure demande au moteur de refuser au lieu de tronquer** (PRS-08-S5) [Décision du propriétaire, 26 décembre 2026]. Le corps porte `truncate: false` ; un 400 est un échec de mesure, donc aucun compte n'est retenu et l'application garde 503. Constaté sur Ollama 0.40.25 ([mesure](../../../docs/benchmarks/h43/rapport.md)). Ce champ n'est ni un message `system`, ni un `template`, ni une option de génération : ARCH-005 (accepté) ne l'interdit pas. Écarté : reconnaître un compte tronqué à sa valeur, qu'une instruction entière peut aussi avoir. Contrepartie : une instruction réellement trop longue donne 503 à chaque demande, et une mesure à chaque fois ; la ligne de journal de l'échec en donne la cause.
 
 ## Sécurité et confidentialité
 
@@ -233,8 +231,8 @@ Une ligne de journal au succès, avec le profil, sa version et le nombre de jeto
 | Exigence | Preuve prévue |
 | --- | --- |
 | PRS-07 | `EmbeddedProfileContractTest`, scénarios inchangés |
-| PRS-08 | `InputBoundTest` à la borne exacte et un octet au-delà ; test de contrat sur moteur simulé pour S1 à S4 |
-| PRS-09 | `InstructionMeterTest` pour l'unicité, l'échec et la place rendue ; test de contrat pour les codes |
+| PRS-08 | `InputBoundTest` à la borne exacte et un octet au-delà ; `OllamaInstructionProbeTest` et `InstructionCountContractTest` sur moteur simulé pour S1 à S5 |
+| PRS-09 | `InstructionMeterTest` pour l'unicité, l'échec et la place rendue ; `InstructionCountContractTest` pour les codes |
 | Mutation | `mvn -f prototypes/quarkus-gateway/pom.xml verify -Pmutation` détecte la suppression de chaque refus |
 | Moteur réel | Essai avec Brainiac et son contexte publié de 8 192 : compte relevé, demandes servies, rapport sans texte |
 
@@ -253,5 +251,4 @@ Aucun réglage à changer. Pour revenir en arrière, réinstaller la version pr�
 
 ## Open Questions
 
-- [Question] Le propriétaire retient-il `truncate: false` pour la mesure (D7) ? Recommandation : oui. Sans cette parade, le compte n'est pas sûr et le changement s'arrête.
 - [Hypothèse à valider] Une version d'Ollama qui ignorerait `truncate` rapporterait un compte tronqué. Preuve nécessaire : le même essai sur la version minimale que déclare le manifeste.

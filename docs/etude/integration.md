@@ -134,7 +134,7 @@ La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. U
 | 422 `CONTEXT_LIMIT` | Consigne, texte ou conversation, et sortie maximale dépassent le contexte de l'usage ; aucun tour n'est retiré |
 | 429 `BUSY` ou `QUOTA_EXHAUSTED` | File de l'application pleine, attente dépassée ou quota horaire épuisé : traiter comme une absence ; pour le quota, [attendre `Retry-After`](#refus-passagers-et-état-des-opérations) |
 | 502 `BAD_RESPONSE` | Sortie coupée, vide, plus longue que la longueur réglée pour l'usage (4 000 points de code à défaut) ou non conforme au schéma ; aucune sortie partielle n'est rendue |
-| 503 `UNAVAILABLE`, 504 `TIMEOUT` | Moteur ou modèle absent, runtime différent de celui que le profil a qualifié, moteur trop ancien pour lui, échéance de l'usage atteinte ; la passerelle ne répète pas l'appel |
+| 503 `UNAVAILABLE`, 504 `TIMEOUT` | Moteur ou modèle absent, runtime différent de celui que le profil a qualifié, moteur trop ancien pour lui, instruction du profil pas encore comptée après un démarrage, échéance de l'usage atteinte ; la passerelle ne répète pas l'appel. Le 503 de ce compte est passager, sauf si l'instruction du profil dépasse son contexte : traiter la demande comme une absence, sans boucle de reprise |
 
 Le texte part au modèle tel quel, sans balisage : séparer la consigne des données dans `instruction` et `text` est à la charge de l'application. Une application qui place sa consigne dans `text`, comme l'« Approfondir » de JARVIS, envoie quand même une `instruction` sur un modèle de base.
 

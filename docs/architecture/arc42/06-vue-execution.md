@@ -1,6 +1,6 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.14.0  
+> **Version** : 1.15.0  
 > **LastUpdate** : 2026-12-26  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
@@ -149,6 +149,9 @@ sequenceDiagram
         opt Échauffement non encore réussi
             modelKeeper->>ollamaAdapter: Demande le résumé d'un texte fixe
             ollamaAdapter->>ollama: POST /api/chat
+            opt Compte de l'instruction manquant
+                modelKeeper->>modelKeeper: Attend la mesure, puis reprend l'échauffement
+            end
         end
     end
     exploitant->>healthResource: GET /health/live
@@ -353,7 +356,7 @@ sequenceDiagram
     end
 ```
 
-Un runtime différent de celui du profil, ou un moteur trop ancien, reçoit 503 avant `/api/show` et sans inférence (PID-02, PID-03). Tout refus antérieur à la place ne consomme ni quota ni inférence, et toute place prise est rendue, quelle que soit l'issue. L'échéance court depuis la réception, attente comprise ; elle vient de la route de l'usage, ou de la valeur commune de 30 s. L'attente en file, elle, reste de 10 s pour tous : derrière un usage long, la demande d'une autre application reçoit `BUSY`. Une conversation porte tous ses tours à chaque demande, dans `messages` à la place de `text` : des messages `user` et `assistant`, le dernier de rôle `user`. La passerelle n'en garde aucun ; la borne de 12 000 points de code et le contrôle du contexte portent sur la consigne et tous les tours, et rien n'est tronqué. La route `INJECTED` envoie la consigne dans un seul message `system` ; la route `EMBEDDED` n'en envoie aucun et refuse une consigne par 400. Avant chaque appel, `OllamaAdapter` lit dans `/api/show` si le runtime du modèle porte une instruction : un runtime qui contredit la stratégie de la route, ou un modèle absent, rend 503. L'instruction intégrée d'un profil `EMBEDDED` compte dans le contexte : ce dépassement rend 422 après la place, seul refus de ce code à la suivre. Un usage non déclaré et un usage inexistant reçoivent la même réponse. Le journal porte l'alias, l'usage quand le serveur le déclare pour l'application, l'issue et les durées ; jamais la consigne, le texte ni la sortie.
+Un runtime différent de celui du profil, ou un moteur trop ancien, reçoit 503 avant `/api/show` et sans inférence (PID-02, PID-03). Tout refus antérieur à la place ne consomme ni quota ni inférence, et toute place prise est rendue, quelle que soit l'issue. L'échéance court depuis la réception, attente comprise ; elle vient de la route de l'usage, ou de la valeur commune de 30 s. L'attente en file, elle, reste de 10 s pour tous : derrière un usage long, la demande d'une autre application reçoit `BUSY`. Une conversation porte tous ses tours à chaque demande, dans `messages` à la place de `text` : des messages `user` et `assistant`, le dernier de rôle `user`. La passerelle n'en garde aucun ; la borne de 12 000 points de code et le contrôle du contexte portent sur la consigne et tous les tours, et rien n'est tronqué. La route `INJECTED` envoie la consigne dans un seul message `system` ; la route `EMBEDDED` n'en envoie aucun et refuse une consigne par 400. Avant chaque appel, `OllamaAdapter` lit dans `/api/show` si le runtime du modèle porte une instruction : un runtime qui contredit la stratégie de la route, ou un modèle absent, rend 503. L'instruction intégrée d'un profil `EMBEDDED` compte dans le contexte, en jetons une fois mesurée par le moteur, en octets avant : un dépassement rend 422 après la place, seul refus de ce code à la suivre. Quand seule la mesure manque, la demande reçoit 503 et lance cette mesure ([détail](../diagrams/prompt-strategy.md#séquence--première-demande-dun-profil-à-longue-instruction)). Une demande qui trouve la place active prise par la mesure attend dans sa file, et reçoit `BUSY` au bout de 10 s. Un usage non déclaré et un usage inexistant reçoivent la même réponse. Le journal porte l'alias, l'usage quand le serveur le déclare pour l'application, l'issue et les durées ; jamais la consigne, le texte ni la sortie.
 
 ## 6.10 Générer au fil de l'eau
 

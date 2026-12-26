@@ -15,12 +15,16 @@ import java.time.Duration;
  */
 public final class ModelKeeper implements AutoCloseable {
 
-    /** What the warm-up needs once the model is loaded. It must not hold the active slot when it returns. */
+    /** Waits for what a refused warm-up asked for, such as the count of an instruction. */
     @FunctionalInterface
-    public interface Preparation {
+    public interface Recovery {
 
-        /** @throws InterruptedException when the service stops */
-        void run() throws InterruptedException;
+        /**
+         * Tells whether the warm-up can now succeed. Called without the active slot.
+         *
+         * @throws InterruptedException when the service stops
+         */
+        boolean obtained() throws InterruptedException;
     }
 
     /** Synthetic text of the warm-up inference. No client content is involved. */
@@ -37,17 +41,17 @@ public final class ModelKeeper implements AutoCloseable {
     private final AdmissionGate gate;
     private final Duration period;
     private final Duration warmUpTimeout;
-    private final Preparation preparation;
+    private final Recovery recovery;
     private final Thread worker = Thread.ofVirtual().name("model-keeper").unstarted(this::run);
     private volatile boolean warm;
     private boolean failing;
 
-    public ModelKeeper(InferencePort inference, AdmissionGate gate, Duration period, Duration warmUpTimeout, Preparation preparation) {
+    public ModelKeeper(InferencePort inference, AdmissionGate gate, Duration period, Duration warmUpTimeout, Recovery recovery) {
         this.inference = inference;
         this.gate = gate;
         this.period = period;
         this.warmUpTimeout = warmUpTimeout;
-        this.preparation = preparation;
+        this.recovery = recovery;
     }
 
     public void start() {
@@ -75,8 +79,7 @@ public final class ModelKeeper implements AutoCloseable {
         try {
             inference.load();
             if (!warm) {
-                preparation.run();
-                warmUp();
+                warmUpOrRecover();
             }
             if (failing) {
                 LOG.log(Level.INFO, "model loaded again");
@@ -87,6 +90,18 @@ public final class ModelKeeper implements AutoCloseable {
                 LOG.log(Level.WARNING, warm ? "model not loaded: {0}" : "model not warmed up: {0}", failure.code());
             }
             failing = true;
+        }
+    }
+
+    /** Tries again at once only when the recovery removed the cause: any other failure waits for the next period. */
+    private void warmUpOrRecover() throws InterruptedException {
+        try {
+            warmUp();
+        } catch (GatewayFailure refusal) {
+            if (!recovery.obtained()) {
+                throw refusal;
+            }
+            warmUp();
         }
     }
 

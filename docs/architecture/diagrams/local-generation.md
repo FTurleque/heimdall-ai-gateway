@@ -1,6 +1,6 @@
 # Vues — génération locale
 
-> **Version** : 1.3.0  
+> **Version** : 1.4.0  
 > **LastUpdate** : 2026-12-26  
 > **But** : Détailler, en UML, la route d'un usage et ses bornes, la règle d'instruction, l'ordre des refus d'une génération et les états de son flux.
 
@@ -175,7 +175,7 @@ flowchart TD
     contexte -->|Oui| admission(["Admission, puis moteur"])
 ```
 
-Ces refus précèdent l'admission : aucun ne prend de place ni de quota. Le contexte compte les octets UTF-8 de la consigne et de chaque tour, 64 jetons de gabarit, 32 par tour au-delà du premier, et la sortie maximale de la route, comme une borne haute du nombre de jetons. Une conversation trop longue est refusée entière : aucun tour n'est retiré. Après l'admission, `OllamaAdapter` ajoute l'instruction que porte le runtime d'une route `EMBEDDED` et refuse de même un dépassement.
+Ces refus précèdent l'admission : aucun ne prend de place ni de quota. Le contexte compte les octets UTF-8 de la consigne et de chaque tour, 64 jetons de gabarit, 32 par tour au-delà du premier, et la sortie maximale de la route, comme une borne haute du nombre de jetons. Une conversation trop longue est refusée entière : aucun tour n'est retiré. Après l'admission, `OllamaAdapter` ajoute l'instruction que porte le runtime d'une route `EMBEDDED` et refuse de même un dépassement, ou diffère la demande par 503 tant que le moteur n'a pas compté cette instruction ([activité](prompt-strategy.md#activité--demande-acceptée-refusée-ou-différée)).
 
 ## Activité : usage recevable au démarrage
 

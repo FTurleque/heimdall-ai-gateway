@@ -1,10 +1,10 @@
 # Vues — stratégie de prompt
 
-> **Version** : 1.1.0  
+> **Version** : 1.2.0  
 > **LastUpdate** : 2026-12-26  
 > **But** : Détailler, en UML, qui possède l'instruction système d'un modèle, quel runtime la passerelle accepte et ce qu'elle lui envoie.
 
-Capacité : [`prompt-strategy`](../../../openspec/specs/prompt-strategy/spec.md) (PRS-01 à PRS-07) et `profile-identity` (PID-01 à PID-05, changement `identite-des-profils`). Partie : Profils et instruction. Décisions : [ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md), [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md) et [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md), acceptées.
+Capacité : [`prompt-strategy`](../../../openspec/specs/prompt-strategy/spec.md) (PRS-01 à PRS-09, PRS-08 et PRS-09 au changement `compte-des-jetons`) et `profile-identity` (PID-01 à PID-05, changement `identite-des-profils`). Partie : Profils et instruction. Décisions : [ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md), [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md) et [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md), acceptées.
 
 | Vue | Où |
 | --- | --- |
@@ -13,11 +13,12 @@ Capacité : [`prompt-strategy`](../../../openspec/specs/prompt-strategy/spec.md)
 | Classes | [Classes de la stratégie](#classes-de-la-stratégie) |
 | États | [États : runtime d'un profil](#états--runtime-dun-profil) |
 | Activité | [Activité : démarrage permis ou refusé](#activité--démarrage-permis-ou-refusé) |
+| Compte des jetons | [Séquence](#séquence--première-demande-dun-profil-à-longue-instruction), [activité](#activité--demande-acceptée-refusée-ou-différée), [états](#états--compte-dune-instruction), [classes](#classes-du-compte) |
 | Contexte | [Contexte : origine d'un profil](#contexte--origine-dun-profil) |
 | Paquets | [Chapitre 5.3](../arc42/05-vue-blocs.md#53-niveau-3--code) : `watchtower` ne dépend que de `domain`, Jackson et SnakeYAML |
 | Cas d'utilisation | Non applicable : le client ne choisit ni profil ni stratégie |
 | Déploiement | Non applicable : le manifeste est un fichier local, le Compose n'en configure aucun |
-| Stockage | Non applicable : la longueur de l'instruction reste en mémoire, son texte n'est pas gardé |
+| Stockage | Non applicable : la longueur et le compte de l'instruction restent en mémoire, son texte n'est pas gardé |
 
 ## Contexte : origine d'un profil
 
@@ -140,6 +141,132 @@ sequenceDiagram
 
 Un message `system` remplacerait l'instruction intégrée d'un profil `EMBEDDED` ([essai](../../benchmarks/h20/rapport.md)) : la passerelle n'en envoie donc jamais à ce profil.
 
+## Activité : demande acceptée, refusée ou différée
+
+**Question** : Une demande tient-elle dans le contexte d'un profil ?
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant, `InputBound`, profil `EMBEDDED` · **Exigences** : PRS-07 à PRS-09
+
+```mermaid
+flowchart TD
+    debut(["Demande admise"]) --> compte{"Compte mesuré ?"}
+    compte -->|Oui| mesuree{"Compte + texte + gabarit + sortie<br/>dans le contexte ?"}
+    compte -->|Non| octets{"Octets de l'instruction + texte + gabarit + sortie<br/>dans le contexte ?"}
+    mesuree -->|Oui| inference(["Inférence"])
+    mesuree -->|Non| refus(["422 CONTEXT_LIMIT"])
+    octets -->|Oui| inference
+    octets -->|Non| sans{"Texte + gabarit + sortie<br/>dans le contexte ?"}
+    sans -->|Non| refus
+    sans -->|Oui| differe(["503 UNAVAILABLE, mesure lancée"])
+```
+
+Le texte compte toujours un jeton par octet, borne haute sûre. Seule l'instruction, la même à chaque demande, est comptée par le moteur. Une instruction courte, comme celle d'Alfred, suit la branche des octets et ne déclenche une mesure que pour un texte long.
+
+## Séquence : première demande d'un profil à longue instruction
+
+**Question** : Que reçoit une demande avant et après la mesure ?
+
+**Type** : `sequenceDiagram` (UML) · **Portée** : existant, génération ; le résumé suit la même règle, et son échauffement reprend dès la mesure faite · **Exigences** : PRS-08, PRS-09
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant client as Application
+    participant ollamaAdapter as «adapter» OllamaAdapter
+    participant instructionMeter as InstructionMeter
+    participant probe as «adapter» OllamaInstructionProbe
+    participant ollama as Ollama
+
+    client->>ollamaAdapter: Demande, par la route d'un profil à longue instruction
+    ollamaAdapter->>instructionMeter: Compte mesuré ?
+    alt Compte absent, la demande tiendrait sans l'instruction
+        ollamaAdapter->>instructionMeter: Demande la mesure
+        ollamaAdapter-->>client: 503 UNAVAILABLE, aucune inférence pour elle
+        Note over instructionMeter: Attend que la place active se libère
+        instructionMeter->>probe: Mesure
+        probe->>ollama: Condensé et version, texte fixe sans option ni troncature, puis condensé
+        alt Compte rapporté, condensé inchangé
+            ollama-->>probe: prompt_eval_count
+            probe-->>instructionMeter: Jetons de l'instruction
+        else Panne, échéance, compte absent, runtime remplacé ou instruction trop longue
+            probe-->>instructionMeter: Échec, rien n'est retenu
+        end
+        Note over instructionMeter: Rend la place active
+    else La demande tient, par le compte ou, sans lui, par les octets
+        ollamaAdapter->>ollama: Texte seul, sans system ni option
+        ollama-->>ollamaAdapter: Sortie
+        ollamaAdapter-->>client: 200
+    else La demande dépasse le contexte
+        ollamaAdapter-->>client: 422 CONTEXT_LIMIT, aucune inférence
+    end
+```
+
+La demande qui déclenche la mesure n'attend pas son résultat : elle tient la place active, et un chargement à froid peut durer plus que son échéance. La mesure interdit la troncature (`truncate: false`) : sans cela, Ollama coupe une instruction plus longue que le contexte et en rapporte un compte trop bas ([mesure](../../benchmarks/h43/rapport.md)).
+
+## États : compte d'une instruction
+
+**Question** : Par quels états passe le compte d'un profil ?
+
+**Type** : `stateDiagram-v2` (UML) · **Portée** : existant, `InstructionMeter` · **Exigences** : PRS-08, PRS-09
+
+```mermaid
+stateDiagram-v2
+    state "Absent" as absent
+    state "En mesure" as enMesure
+    state "Mesuré" as mesure
+    [*] --> absent
+    absent --> enMesure: demande qui en a besoin, ou préchauffage du résumé
+    enMesure --> mesure: compte rapporté, condensé inchangé
+    enMesure --> absent: panne, échéance, compte absent, runtime remplacé<br/>ou instruction trop longue
+    mesure --> [*]: arrêt du service
+```
+
+Le compte ne se périme pas : un autre condensé que celui du manifeste est refusé avant tout calcul de borne. Il ne survit pas à un redémarrage.
+
+## Classes du compte
+
+**Question** : Quels types portent la borne et la mesure ?
+
+**Type** : `classDiagram` (UML) · **Portée** : existant · **Exigences** : PRS-08, PRS-09
+
+```mermaid
+classDiagram
+    class InputBound {
+        <<record>>
+        contextTokens
+        outputTokens
+        +decide(sentBytes, turns, carriedBytes, carriedTokens) Room
+    }
+    class Room {
+        <<enumeration>>
+        FITS
+        EXCEEDS
+        NEEDS_COUNT
+    }
+    class InstructionCounts {
+        <<interface>>
+        +tokens(profile) OptionalInt
+        +request(profile)
+    }
+    class InstructionProbe {
+        <<interface>>
+        +count(profile, remaining) int
+    }
+    class InstructionMeter
+    class OllamaInstructionProbe {
+        <<adapter>>
+    }
+    class OllamaAdapter {
+        <<adapter>>
+    }
+    InputBound --> Room : rend
+    OllamaAdapter --> InputBound : applique
+    OllamaAdapter --> InstructionCounts : lit
+    InstructionCounts <|.. InstructionMeter : implémente
+    InstructionMeter --> InstructionProbe : mesure par
+    InstructionProbe <|.. OllamaInstructionProbe : implémente
+```
+
 ## Classes de la stratégie
 
 **Question** : Quels types portent la stratégie ?
@@ -221,4 +348,4 @@ La règle vit dans `ModelProfile` ; l'adaptateur l'applique sans tester lui-mêm
 
 ## Preuves
 
-[`ManifestReaderTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ManifestReaderTest.java), [`PromptStrategyTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/PromptStrategyTest.java), [`EmbeddedProfileContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbeddedProfileContractTest.java), [`ProfileIdentityTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ProfileIdentityTest.java), [`ManifestContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ManifestContractTest.java), [rapport H-20](../../benchmarks/h20/rapport.md), [rapport H-35](../../benchmarks/h35/rapport.md).
+[`ManifestReaderTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ManifestReaderTest.java), [`PromptStrategyTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/PromptStrategyTest.java), [`EmbeddedProfileContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbeddedProfileContractTest.java), [`ProfileIdentityTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ProfileIdentityTest.java), [`ManifestContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ManifestContractTest.java), [`InputBoundTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InputBoundTest.java), [`InstructionMeterTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InstructionMeterTest.java), [`OllamaInstructionProbeTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ollama/OllamaInstructionProbeTest.java), [`InstructionCountContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InstructionCountContractTest.java), [rapport H-20](../../benchmarks/h20/rapport.md), [rapport H-35](../../benchmarks/h35/rapport.md), [rapport H-43](../../benchmarks/h43/rapport.md).
