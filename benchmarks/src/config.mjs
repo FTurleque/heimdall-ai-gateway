@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { benchDir, sha256 } from './corpus.mjs';
 import { serverTimings } from './timing.mjs';
@@ -39,9 +40,12 @@ const readOpenAi = (body) => ({
 /** Jar of the gateway, relative to the repository. */
 export const quarkusJar = 'prototypes/quarkus-gateway/target/quarkus-app/quarkus-run.jar';
 
+/** Version of the gateway: the one of its contract. */
+export const gatewayVersion = /^ {2}version: (\S+)$/m.exec(readFileSync(join(repoDir, 'docs/api/heimdall.yaml'), 'utf8'))[1];
+
 function quarkus(id, { env, ...definition } = {}) {
   return {
-    id, version: '0.0.0-SNAPSHOT', port: ports.quarkus, ready: '/health/live', files: [quarkusJar],
+    id, version: gatewayVersion, port: ports.quarkus, ready: '/health/live', files: [quarkusJar],
     command: (context) => ({
       file: context.java, args: ['-jar', join(repoDir, quarkusJar)],
       env: {
