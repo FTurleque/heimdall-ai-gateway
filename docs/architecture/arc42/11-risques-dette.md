@@ -1,7 +1,7 @@
 # 11. Risques et dette technique
 
-> **Version** : 1.12.0  
-> **LastUpdate** : 2026-12-25  
+> **Version** : 1.12.1  
+> **LastUpdate** : 2026-12-26  
 > **But** : Prioriser les risques d'architecture et la dette technique assumée.
 
 États et preuves, signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux sont des estimations à valider par le propriétaire.
