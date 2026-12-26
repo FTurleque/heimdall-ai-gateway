@@ -60,6 +60,16 @@ export const undetermined = (error) => ({
   resultat: 'indéterminé', cause: REASONS.find(([pattern]) => pattern.test(error.message))?.[1] ?? 'essai interrompu', code: failureCode(error),
 });
 
+/** Runs a real trial; one that cannot run is published undetermined. The full message only reaches the console. */
+export async function attempt(measure) {
+  try {
+    return await measure();
+  } catch (error) {
+    console.error(error.message);
+    return undetermined(error);
+  }
+}
+
 /** Text of a given length in code points, made of short words, without a blank at its edges. */
 export function textOf(length) {
   const word = 'fait ';

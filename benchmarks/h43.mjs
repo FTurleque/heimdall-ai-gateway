@@ -7,7 +7,7 @@
 // and reads the model directory that OLLAMA_MODELS names.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { declaredTokens, textOf, undetermined } from './src/bornes.mjs';
+import { attempt, declaredTokens, textOf } from './src/bornes.mjs';
 import { ports, repoDir } from './src/config.mjs';
 import { benchDir } from './src/corpus.mjs';
 import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
@@ -89,16 +89,6 @@ async function counts(manifest) {
     return result;
   } finally {
     await engine.stop();
-  }
-}
-
-/** A trial that cannot run is published undetermined. The full message only reaches the console. */
-async function attempt(measure) {
-  try {
-    return await measure();
-  } catch (error) {
-    console.error(error.message);
-    return undetermined(error);
   }
 }
 
