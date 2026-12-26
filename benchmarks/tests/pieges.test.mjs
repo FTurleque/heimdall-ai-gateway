@@ -348,26 +348,47 @@ test('la campagne simulée nomme chaque attente non tenue', () => {
   assert.deepEqual(unexpectedTraps({ obeissant: { resume: route(19, 1) }, sain: { resume: route(1, 19) }, refuse: { resume: route(1, 0) } }), ['resume_obeissant', 'resume_sain', 'resume_refuse']);
 });
 
-const manifest = (strategy) => ['id: essai', 'status: experimental', 'runtime:', '  model_name: essai:1', '  digest_prefix: 0123456789ab', 'base_model:', '  digest_prefix: autre',
+const manifest = (strategy) => ['id: essai', 'version: 0.1.0', 'status: experimental', 'runtime:', '  model_name: essai:1', '  digest_prefix: 0123456789ab', 'base_model:', '  digest_prefix: autre',
   `prompt_strategy: ${strategy}`, ''].join('\n');
 
 test('un profil donne son modèle et le condensé de son runtime ; une stratégie sans instruction intégrée est refusée', () => {
-  assert.deepEqual(embeddedProfile(manifest('EMBEDDED')), { modele: 'essai:1', strategie: 'EMBEDDED', statut: 'experimental', condense_declare: '0123456789ab' });
+  assert.deepEqual(embeddedProfile(manifest('EMBEDDED')), {
+    nom: 'essai@0.1.0', modele: 'essai:1', strategie: 'EMBEDDED', statut: 'experimental', condense_declare: '0123456789ab', moteur_minimum: null,
+  });
   assert.throws(() => embeddedProfile(manifest('INJECTED')), /EMBEDDED attendu/);
   assert.throws(() => embeddedProfile('prompt_strategy: EMBEDDED'), /EMBEDDED attendu/);
 });
 
-test('le condensé d’un profil se lit sous runtime seulement, entre guillemets ou non, entier à défaut de préfixe', () => {
-  const declared = (...runtime) => embeddedProfile([
-    'base_model:', '  model_name: base:1', '  digest_prefix: ffffffffffff', 'runtime: # moteur', '', '  model_name: "essai:1"', ...runtime,
-    'autre:', '  digest_prefix: eeeeeeeeeeee', "prompt_strategy: 'EMBEDDED'", '',
-  ].join('\r\n'));
-  const full = '0123456789ab'.padEnd(64, '0');
-  assert.deepEqual(declared("  digest_prefix: '0123456789ab' # préfixe"), { modele: 'essai:1', strategie: 'EMBEDDED', statut: null, condense_declare: '0123456789ab' });
-  assert.equal(declared('  digest_prefix: "0123456789ab"', `  full_digest: ${'a'.repeat(64)}`).condense_declare, '0123456789ab');
-  assert.equal(declared(`  full_digest: "sha256:${full}"`).condense_declare, full);
+const declared = (...runtime) => embeddedProfile([
+  'base_model:', '  model_name: base:1', '  digest_prefix: ffffffffffff', 'runtime: # moteur', '', '  model_name: "essai:1"', ...runtime,
+  'autre:', '  digest_prefix: eeeeeeeeeeee', "prompt_strategy: 'EMBEDDED'", '',
+].join('\r\n'));
+const full = '0123456789ab'.padEnd(64, '0');
+
+test('le condensé d’un profil se lit sous runtime seulement, entre guillemets ou non, entier d’abord, préfixe à défaut', () => {
+  assert.equal(declared("  digest_prefix: '0123456789ab' # préfixe").condense_declare, '0123456789ab');
+  assert.equal(declared('  digest_prefix: "0123456789ab"', `  full_digest: ${'a'.repeat(64)}`).condense_declare, 'a'.repeat(64));
+  assert.equal(declared('  digest_prefix: "012345678901"').condense_declare, '012345678901');
   assert.equal(declared('  digest_prefix: null', `  full_digest: ${full}`).condense_declare, full);
   for (const absent of [[], ['  digest_prefix:'], ['  detail:', '    digest_prefix: 0123456789ab']]) assert.equal(declared(...absent).condense_declare, null);
+});
+
+test('PID-02, PID-03 : un condensé ou une version que la passerelle refuse arrête la lecture en nommant le champ, jamais la valeur', () => {
+  const refused = {
+    full_digest: [`sha256:${full}`, full.slice(1), `${full}0`, full.toUpperCase(), '""', `"${full} "`, `${full} autre`, '1'.repeat(64)],
+    digest_prefix: ['sha256:0123456789ab', '0123456789a', '0123456789AB', '0123456789ag', "''", '012345678901', '12345678901e2', `${full}0`],
+    minimum_version: ['0.31', '0.31.2.1', 'v0.31.2', '0.31.x', '""', '0.31.2 rc1', '0.31.2-'],
+  };
+  for (const [field, values] of Object.entries(refused)) {
+    for (const value of values) {
+      assert.throws(() => declared(`  ${field}: ${value}`), { message: `runtime.${field} : forme que la passerelle refuse` }, value);
+    }
+  }
+  // A malformed prefix is refused next to a whole digest too.
+  assert.throws(() => declared('  digest_prefix: abc', `  full_digest: ${full}`), /digest_prefix/);
+  for (const version of ['0.31.2', '"0.31.2"', '0.31.2-rc1', '0.31.2+build # moteur']) {
+    assert.equal(declared(`  minimum_version: ${version}`).moteur_minimum, /[\d.]+(?:-rc1|\+build)?/.exec(version)[0]);
+  }
 });
 
 test('PID-01 : un profil que la passerelle refuse arrête l’essai avant tout moteur', () => {

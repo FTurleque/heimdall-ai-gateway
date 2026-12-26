@@ -1,7 +1,8 @@
 // What the gateway sends to its engine and what the engine answers, read on the loopback between them (H-35).
 // An exchange holds a path, statuses, names of fields, counters and durations; never an instruction, a message or an output.
 import { createServer } from 'node:http';
-import { failureCode, postSummary } from './gateway.mjs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { failureCode, postSummary, readiness } from './gateway.mjs';
 
 /** Causes of an engine error that the bench recognises. Any other message is `autre`: it may quote a content. */
 const ERROR_CAUSES = [
@@ -121,6 +122,34 @@ export async function served(url, { path, token, body, flux = false, timeoutMs =
   } catch (error) {
     return done({ statut: null, issue: failureCode(error), profil: null });
   }
+}
+
+/**
+ * What the readiness probe answers over a whole duration: how many times each status came, `null` when none did.
+ */
+export async function readinessOver(url, { durationMs, pollMs }) {
+  const statuts = {};
+  const startedAt = performance.now();
+  do {
+    const { statut } = await readiness(url);
+    statuts[statut] = (statuts[statut] ?? 0) + 1;
+    await sleep(pollMs);
+  } while (performance.now() - startedAt < durationMs);
+  return { duree_ms: Math.round(performance.now() - startedAt), statuts };
+}
+
+/**
+ * What the log of the gateway says of a refused runtime: the number of its lines, whether each names the expected profile,
+ * and their causes. No line leaves this function.
+ *
+ * @param label `id@version` of the profile
+ */
+export function loggedRefusals(log, label) {
+  const lines = [...log.matchAll(/profile runtime refused: profile=(\S+) version=(\S+) cause=([A-Z_]+)/g)];
+  return {
+    lignes: lines.length, profil_attendu: lines.length > 0 && lines.every(([, id, version]) => `${id}@${version}` === label),
+    causes: [...new Set(lines.map(([, , , cause]) => cause))],
+  };
 }
 
 /**

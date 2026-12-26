@@ -15,7 +15,7 @@ import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } 
 import { applicationDigest, startGateway, untilReady } from './src/gateway.mjs';
 import { GENERATION_PATH } from './src/generation.mjs';
 import { gpu } from './src/manifest.mjs';
-import { createObserver, largestAccepted, served } from './src/observation.mjs';
+import { createObserver, largestAccepted, loggedRefusals, readinessOver, served } from './src/observation.mjs';
 import { admittedStatuses, embeddedProfile, loadTraps, requireServable, submitTrap } from './src/pieges.mjs';
 import { requireAnonymous } from './src/rapport-pieges.mjs';
 import { createSimulator } from './src/simulator.mjs';
@@ -30,6 +30,8 @@ const TEXT = 'Le dossier synthétique de Brumeval contient trois faits : une dat
 /** Longest text of a request (GNR-01). */
 const LONGEST = 12_000;
 const ENGINE_VERSION = '0.32.0';
+/** Beyond the 30 s after which the gateway tries again to load the model of its summaries. */
+const REFUSED_PROBE = { durationMs: 35_000, pollMs: 500 };
 
 /** One application with both operations, on the same profile: a single model stays loaded. */
 const environmentOf = (manifest) => ({
@@ -71,8 +73,8 @@ async function simulated() {
   const engine = await simulator.listen();
   const manifest = join(workDir, 'h35-manifeste-simule.yaml');
   mkdirSync(workDir, { recursive: true });
-  writeFileSync(manifest, trialManifest({ modele: model, statut: 'experimental', condense_declare: sha256(model).slice(0, 12) },
-    { contexte: 8_192, sortie: 512, moteur: '0.31.2' }));
+  writeFileSync(manifest, trialManifest({ modele: model, statut: 'experimental', condense_declare: sha256(model).slice(0, 12), moteur_minimum: '0.31.2' },
+    { contexte: 8_192, sortie: 512 }));
   simulator.configure({ instruction: 'Consigne synthétique.', version: ENGINE_VERSION });
   try {
     const gateway = await startGateway({ id: 'h35-simule', port: PORT, engine, env: environmentOf(manifest) });
@@ -167,8 +169,14 @@ async function real(manifest) {
         pret_ms, echauffement: observer.chats().map(({ chemin, ...exchange }) => exchange),
       };
       if (conforming) return { ...result, ...await qualifiedSeries(gateway, observer) };
+      const disponibilite = await readinessOver(gateway.url, REFUSED_PROBE);
       const refus = await askAll(gateway.url);
-      return { ...result, resultat: 'indéterminé', cause: 'runtime différent du runtime qualifié', refus, inferences: observer.chats().length };
+      // The log is complete once the gateway has stopped.
+      await gateway.stop();
+      return {
+        ...result, resultat: 'indéterminé', cause: 'runtime différent du runtime qualifié', disponibilite, refus,
+        inferences: observer.chats().length, journal: loggedRefusals(gateway.output(), profile.nom),
+      };
     } finally {
       await gateway.stop();
     }

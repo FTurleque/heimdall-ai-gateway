@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import {
   CAUSES, causeOf, COMMON_BOUNDS, declaredTokens, describeTrial, engineReference, textOf, trialManifest, undetermined, unexpectedBounds, usageEnvironment,
 } from '../src/bornes.mjs';
+import { embeddedProfile } from '../src/pieges.mjs';
 
 const usage = { alias: 'jarvis', usage: 'raisonnement', token: 'jeton-fictif-essai' };
 
@@ -29,10 +30,19 @@ test('le manifeste d’essai garde le modèle et porte ses propres bornes en jet
   assert.match(manifest, /^status: candidate$/m);
   assert.match(manifest, /^ {2}digest_prefix: "012345678901"$/m);
   assert.equal(manifest.includes('minimum_version'), false);
-  assert.match(trialManifest({}, { moteur: '0.31.2' }), /^ {2}minimum_version: 0\.31\.2$/m);
   assert.deepEqual(declaredTokens(manifest), { contexte: 16_384, sortie: 1_536 });
   assert.throws(() => declaredTokens('generation: {num_ctx: 8192}\n'), /sortie maximale/);
   assert.throws(() => declaredTokens('candidate_generation: {num_ctx: 1, num_predict: 1}\n'), /sortie maximale/);
+});
+
+test('le manifeste d’essai garde l’identité du profil publié, version minimale comprise', () => {
+  const published = (runtime) => embeddedProfile(['id: publie', 'version: 0.1.0', 'status: stable', 'prompt_strategy: EMBEDDED',
+    'runtime:', '  model_name: local:7b', ...runtime, ''].join('\n'));
+  for (const runtime of [['  digest_prefix: 0123456789ab'], [`  full_digest: ${'a'.repeat(64)}`, '  minimum_version: 0.31.2'],
+    ['  digest_prefix: 0123456789ab', '  minimum_version: 0.31.2-rc1']]) {
+    const profile = published(runtime);
+    assert.deepEqual(embeddedProfile(trialManifest(profile, { contexte: 16_384, sortie: 1_536 })), { ...profile, nom: 'essai@0' });
+  }
 });
 
 test('un texte a la longueur demandée, sans blanc à ses bords', () => {

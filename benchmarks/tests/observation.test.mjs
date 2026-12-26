@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { createObserver, endOfAnswer, errorCause, largestAccepted, served, shapeOf } from '../src/observation.mjs';
+import { createServer } from 'node:http';
+import { createObserver, endOfAnswer, errorCause, largestAccepted, loggedRefusals, readinessOver, served, shapeOf } from '../src/observation.mjs';
 import { createSimulator, SIMULATED_SUMMARY } from '../src/simulator.mjs';
 
 const simulator = createSimulator({ delayMs: 1 });
@@ -63,6 +64,27 @@ test('une panne de réseau donne son nom', async () => {
   assert.equal(statut, null);
   assert.equal(profil, null);
   assert.notEqual(issue, 'OK');
+});
+
+test('le journal donne la cause d’un refus et dit si le profil est celui attendu, sans aucune ligne', () => {
+  const line = (id, cause) => `2026-01-01 WARN  [io.hei] (vert-1) profile runtime refused: profile=${id} version=0.1.0 cause=${cause}\n`;
+  const log = `démarrage\n${line('essai', 'ANOTHER_DIGEST')}autre ligne\n`;
+  assert.deepEqual(loggedRefusals(log, 'essai@0.1.0'), { lignes: 1, profil_attendu: true, causes: ['ANOTHER_DIGEST'] });
+  assert.equal(loggedRefusals(log, 'essai@0.1.1').profil_attendu, false);
+  assert.deepEqual(loggedRefusals(log + line('voisin', 'ENGINE_TOO_OLD'), 'essai@0.1.0'), { lignes: 2, profil_attendu: false, causes: ['ANOTHER_DIGEST', 'ENGINE_TOO_OLD'] });
+  assert.deepEqual(loggedRefusals('démarrage\n', 'essai@0.1.0'), { lignes: 0, profil_attendu: false, causes: [] });
+});
+
+test('la disponibilité se compte par statut sur toute la durée', async () => {
+  const answers = [503, 503, 200];
+  const server = createServer((request, response) => { response.writeHead(answers.shift() ?? 200, { connection: 'close' }).end(); });
+  await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+  const { duree_ms: elapsed, statuts } = await readinessOver(`http://127.0.0.1:${server.address().port}`, { durationMs: 100, pollMs: 5 });
+  await new Promise((resolve) => { server.close(resolve); });
+  assert.ok(elapsed >= 100);
+  assert.equal(statuts[503], 2);
+  assert.ok(statuts[200] >= 1);
+  assert.deepEqual(Object.keys((await readinessOver('http://127.0.0.1:9', { durationMs: 1, pollMs: 1 })).statuts), ['null']);
 });
 
 test('la plus grande entrée admise se trouve par dichotomie', async () => {
