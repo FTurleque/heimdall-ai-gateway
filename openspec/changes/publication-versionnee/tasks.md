@@ -8,7 +8,7 @@
 
 ## 2. Version unique
 
-- [ ] 2.1 H-38 — Ajouter le contrôle `versions` à `scripts/foundation/verify.mjs`, avec ses tests négatifs (REL-01). Parties : Contrôles et CI. Fin : REL-01-S1 à S3 passent ; le défaut volontaire de REL-01-S2 fait échouer le contrôle. Preuve : `node --test scripts/foundation/tests/negative.test.mjs`
+- [ ] 2.1 H-38 — Ajouter le contrôle `versions` à `scripts/foundation/verify.mjs`, avec ses tests négatifs (REL-01). Parties : Contrôles et CI. Fin : REL-01-S1 à S4 passent ; le défaut volontaire de REL-01-S2 fait échouer le contrôle. Preuve : `node --test scripts/foundation/tests/negative.test.mjs`
 - [ ] 2.2 H-38 — Aligner la version du `pom.xml` sur celle du contrat et renommer l'artefact (REL-01). Dépend de : 2.1. Fin : `verify --only=versions` réussit ; le chemin du jar garde une seule définition dans le banc. Preuve : `mvn -f prototypes/quarkus-gateway/pom.xml verify`, `node --test "benchmarks/tests/*.test.mjs"`
 - [ ] 2.3 H-38 — Décrire la règle de version dans `docs/developer/versions.md` et `docs/developer/controles.md`. Preuve : `verify --only=links`
 
