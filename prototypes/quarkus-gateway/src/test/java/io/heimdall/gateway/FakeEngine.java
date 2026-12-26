@@ -80,6 +80,9 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         set("tags.calls", "0");
         // Runtimes of the synthetic profiles: digest the engine lists for both of them.
         set("runtime.digest", DIGEST);
+        // "1" keeps the list of the models, or the version, back until a test sets "0".
+        set("tags.hold", "0");
+        set("version.hold", "0");
         set("version.calls", "0");
         set("version", "0.32.0");
         set("version.status", "200");
@@ -159,11 +162,13 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         });
         server.createContext("/api/tags", exchange -> {
             increment("tags.calls");
+            holdBack("tags.hold");
             answer(exchange, "200", "{\"models\":[{\"name\":\"other\",\"digest\":\"" + OTHER_DIGEST + "\"},{\"name\":\""
                     + get("tags.model") + "\",\"model\":\"" + get("tags.model") + "\",\"digest\":\"" + get("tags.digest") + "\"}," + runtime("approved-model") + "," + runtime(EMBEDDED_MODEL) + "]}");
         });
         server.createContext("/api/version", exchange -> {
             increment("version.calls");
+            holdBack("version.hold");
             answer(exchange, get("version.status"),
                 get("version.answer").isEmpty() ? "{\"version\":\"" + get("version") + "\"}" : get("version.answer"));
         });

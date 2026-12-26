@@ -304,6 +304,20 @@ class GenerationContractTest {
         assertEquals(0, FakeEngine.calls());
     }
 
+    /** The reads of the digest and of the version end with the request, which gives its slot back. */
+    @Test
+    void PID_02_PID_03_endsARequestWhoseEngineKeepsItsDigestOrItsVersionBack() {
+        for (String held : List.of("tags.hold", "version.hold")) {
+            FakeEngine.set(held, "1");
+            refused(post(BOREALIS, body("integre", null, TEXT)), 504, "TIMEOUT").body("$", aMapWithSize(2))
+                    .header("Heimdall-Profile", nullValue());
+            assertEquals(0, gate.active(), held);
+            FakeEngine.set(held, "0");
+        }
+        assertEquals(0, FakeEngine.calls());
+        post(BOREALIS, body("integre", null, TEXT)).statusCode(200);
+    }
+
     /** A base model has no manifest: neither its digest nor the engine version is read. */
     @Test
     void PID_02_comparesNothingForABaseModel() {

@@ -8,10 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.heimdall.gateway.domain.AdmissionGate;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
+import jakarta.inject.Inject;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,9 @@ class EmbeddedProfileContractTest {
                     "heimdall.engine.instruction", "");
         }
     }
+
+    @Inject
+    AdmissionGate gate;
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -75,6 +80,16 @@ class EmbeddedProfileContractTest {
         assertEquals(0, FakeEngine.calls());
         FakeEngine.set("runtime.digest", FakeEngine.DIGEST);
         PromptStrategyContractTest.awaitReadiness(200);
+        PromptStrategyContractTest.summarize().statusCode(200);
+    }
+
+    @Test
+    void PID_02_endsASummaryWhoseEngineKeepsItsDigestBack() {
+        FakeEngine.set("tags.hold", "1");
+        PromptStrategyContractTest.summarize().statusCode(504).body("code", equalTo("TIMEOUT")).header("Heimdall-Profile", nullValue());
+        assertEquals(0, FakeEngine.calls());
+        assertEquals(0, gate.active());
+        FakeEngine.set("tags.hold", "0");
         PromptStrategyContractTest.summarize().statusCode(200);
     }
 
