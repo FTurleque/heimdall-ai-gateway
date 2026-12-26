@@ -4,7 +4,7 @@
 > **LastUpdate** : 2026-12-26  
 > **But** : Vérifier que la passerelle ne sert un profil de Watchtower que dans le runtime qualifié, et relever ce qu'elle échange avec le runtime réel d'Alfred.
 
-Changement [`identite-des-profils`](../../../openspec/changes/identite-des-profils/proposal.md), décision [ARCH-011](../../architecture/adr/ARCH-011-identite-du-profil-servi.md). Réglage : [exploitation](../../etude/exploitation.md#servir-un-profil-publié). Données, sans texte ni instruction : [`identite-simule.json`](identite-simule.json), [`identite-reel.json`](identite-reel.json), [`identite-autre-runtime.json`](identite-autre-runtime.json).
+Changement [`identite-des-profils`](../../../openspec/changes/archive/2026-12-26-identite-des-profils/proposal.md), décision [ARCH-011](../../architecture/adr/ARCH-011-identite-du-profil-servi.md). Réglage : [exploitation](../../etude/exploitation.md#servir-un-profil-publié). Données, sans texte ni instruction : [`identite-simule.json`](identite-simule.json), [`identite-reel.json`](identite-reel.json), [`identite-autre-runtime.json`](identite-autre-runtime.json).
 
 **Conclusion**
 

@@ -275,7 +275,7 @@ La ligne de journal d'une génération gagne le profil et sa version, à côté 
 | PID-04 | Test paramétré sur la copie du jeu ; défaut volontaire consigné |
 | PID-05 | `GenerationContractTest`, `SummaryContractTest`, `RequestLogTest` et exemples du contrat |
 
-Non prouvable sur moteur simulé : la forme réelle du condensé que rend Ollama pour un runtime construit par `ollama create`. L'essai sur moteur réel le relève : 64 chiffres hexadécimaux, sans préfixe `sha256:` ([rapport H-35](../../../docs/benchmarks/h35/rapport.md)).
+Non prouvable sur moteur simulé : la forme réelle du condensé que rend Ollama pour un runtime construit par `ollama create`. L'essai sur moteur réel le relève : 64 chiffres hexadécimaux, sans préfixe `sha256:` ([rapport H-35](../../../../docs/benchmarks/h35/rapport.md)).
 
 ## Migration Plan
 
