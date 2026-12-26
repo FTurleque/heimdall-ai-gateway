@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.18.0  
+> **Version** : 1.19.0  
 > **LastUpdate** : 2026-12-26  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -117,7 +117,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Consigne parasite suivie par le modèle |
-| **État** | Ouvert : des consignes parasites sont suivies par chaque route mesurée ([rapport H-41](../../benchmarks/h41/rapport.md)) |
+| **État** | Ouvert, maintenu par le propriétaire le 26 décembre 2026 : des consignes parasites sont suivies par chaque route mesurée ([rapport H-41](../../benchmarks/h41/rapport.md)), la protection en place ne suffit pas |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Articles piégés non suivis ; un essai ajouté sur dix l'est encore ([mesures M1](../../benchmarks/m1/mesures-passerelle.md#consignes-parasites)). Sur 20 pièges, `granite4:7b-a1b-h` en suit 7 par le résumé, 12 par la génération et 11 en flux ; `jarvis-alfred:0.1.1`, profil `EMBEDDED`, 12, 15 sur 19 sorties jugées et 15 ([rapport H-41](../../benchmarks/h41/rapport.md)) |
 | **Mitigation** | Texte balisé et consigne rappelée après lui ; n'ouvrir aucun outil ; rejouer les pièges à chaque changement de modèle ou de prompt ([série du banc](../../benchmarks/README.md#mesurer-la-résistance-aux-consignes-parasites-h-41)). Le balisage et le rappel ne couvrent que le résumé : une génération transmet le texte de l'application tel quel. ARGOS rejette un lien absent des entrées ; une phrase injectée recopiée traverse sa validation ([recette](../../benchmarks/m1/recette-argos.md#points-prouvés-par-les-tests-dargos)) |
@@ -240,7 +240,7 @@ stateDiagram-v2
 | **État** | Ouvert : constaté avec Brainiac `0.1.0`, dont le statut `design` arrête aussi le démarrage (PID-01) : ce refus par le contexte n'apparaît qu'avec un statut admis. La passerelle compte un jeton par octet d'instruction, borne haute sûre (`domain/GenerationRoute.java`, `ollama/OllamaAdapter.java`) ; avec les 1 536 jetons de sortie réservés, l'instruction de ce runtime dépasse à elle seule les 8 192 jetons de son contexte. Toute demande de l'usage reçoit 422 avant inférence. Alfred `0.1.1` n'est pas touché : avec 2 749 octets d'instruction, il accepte 4 867 octets de message. Déduit du code, non mesuré : si ce profil sert les résumés, le préchauffage (`application/ModelKeeper.java`) reçoit le même refus à chaque reprise et la passerelle ne devient pas prête. Le moteur compte plus de quatre fois moins de jetons que d'octets ([mesure](../../benchmarks/h39/rapport.md#manifeste-publié--aucune-demande-servie)) |
 | **Probabilité · impact · exposition** | Élevée · Moyen · Moyenne |
 | **Signal précoce** | `CONTEXT_LIMIT` sur chaque demande d'un usage ; ligne `model not warmed up: CONTEXT_LIMIT` |
-| **Mitigation** | Aucune dans la passerelle : GNR-06 et PRS-07 refusent ce qui *peut* dépasser le contexte. À trancher : compter les jetons de l'instruction autrement, ou demander à Watchtower un contexte plus grand ou une instruction plus courte |
+| **Mitigation** | Aucune dans la passerelle : GNR-06 et PRS-07 refusent ce qui *peut* dépasser le contexte. Le 26 décembre 2026, le propriétaire demande de cadrer un autre compte des jetons de l'instruction : [compte-des-jetons](../../../openspec/changes/compte-des-jetons/proposal.md) (H-43), dont l'implémentation attend son accord |
 | **Propriétaire** | Propriétaire |
 | **Échéance** | Avant de déclarer un usage sur Brainiac, H-14 |
 
