@@ -245,6 +245,14 @@ Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre l
 
 `OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-35](h35/rapport.md).
 
+## Compter les jetons d'une instruction (H-43)
+
+```powershell
+node benchmarks/h43.mjs comptes <manifeste>
+```
+
+Demande à un Ollama lancé sur `127.0.0.1:11500`, sans la passerelle, combien de jetons fait une instruction en cache, puis une instruction plus longue que le contexte. Remplace [`h43/comptes.json`](h43/comptes.json), sans texte ni sortie. `OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-43](h43/rapport.md).
+
 ## Comparer et essayer les vecteurs (M2)
 
 Trois scripts sont dans [`m2/`](m2/). Aucun ne télécharge : `comparer.mjs` et `essai-reel.mjs` emploient Docker, avec des images d'Ollama et des modèles déjà présents, montés en lecture seule puis copiés dans des conteneurs éphémères.
