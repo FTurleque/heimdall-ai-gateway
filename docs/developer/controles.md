@@ -165,6 +165,7 @@ L'analyse SonarCloud, activée sur le dépôt hors de ces workflows, commente ch
 - OWASP Dependency-Check analyse la passerelle, puis le client de référence, avec la même base. Le SBOM ne porte que la passerelle : le client n'est pas distribué.
 - Dependabot suit les deux modules Maven dans un même groupe, pour que leurs plugins montent ensemble.
 - Dependabot ne propose aucune montée de version pour LiteLLM et Portkey, figés par les mesures M0. Leurs correctifs de sécurité arrivent par les mises à jour de sécurité Dependabot, activées dans les réglages du dépôt. Il ne propose pas non plus Ollama, ni une version majeure de Java ou, pour le Compose, de Node ([images](../etude/exploitation.md#docker-compose--profil-isolé)).
+- Dependabot ne propose pas de version majeure de Quarkus : elle change aussi Jackson et l'analyseur YAML. La passerelle suit une version à support long ; le passage à Quarkus 4 se prépare et se lance à la main, avant la fin du support de la 3.40, fin septembre 2027 ([annonce](https://quarkus.io/blog/quarkus-4-0-released/)).
 
 Les rapports sont conservés 14 jours.
 
