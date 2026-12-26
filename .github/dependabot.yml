@@ -8,6 +8,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    # Another major version of Quarkus also replaces Jackson and the YAML parser: it is a migration, not an update.
+    # The gateway follows a long-term support line, so the move to the one of Quarkus 4 is started by hand.
+    ignore:
+      - dependency-name: "io.quarkus.platform:*"
+        update-types: ["version-update:semver-major"]
     groups:
       maven-minor-patch:
         patterns: ["*"]
