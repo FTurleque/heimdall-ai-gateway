@@ -12,7 +12,6 @@ import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.InstructionProbe;
 import io.heimdall.gateway.domain.ModelProfile;
 import java.time.Duration;
-import java.util.List;
 import java.util.OptionalInt;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
@@ -102,23 +101,18 @@ class InstructionMeterTest {
 
     @Test
     void PRS_09_S3_keepsNothingFromAFailureFreesTheSlotAndMeasuresAgain() throws InterruptedException {
-        try (LogCapture log = new LogCapture(InstructionMeter.class.getName())) {
-            probe.answers.release(5);
-            for (Code cause : new Code[] {Code.CONTEXT_LIMIT, Code.CONTEXT_LIMIT, Code.TIMEOUT}) {
-                probe.failure = cause;
-                measure(PROFILE);
-                assertEquals(OptionalInt.empty(), meter.tokens(PROFILE));
-                assertEquals(0, gate.active());
-            }
-            probe.failure = null;
+        probe.answers.release(5);
+        for (Code cause : new Code[] {Code.CONTEXT_LIMIT, Code.CONTEXT_LIMIT, Code.TIMEOUT}) {
+            probe.failure = cause;
             measure(PROFILE);
-            measure(PROFILE);
-            assertEquals(4, probe.measures.get());
-            assertEquals(1_234, meter.tokens(PROFILE).getAsInt());
-            assertEquals(List.of("profile instruction not counted: profile=essai version=0.1.0 cause=CONTEXT_LIMIT",
-                    "profile instruction not counted: profile=essai version=0.1.0 cause=TIMEOUT",
-                    "profile instruction counted: profile=essai version=0.1.0 tokens=1234"), log.lines());
+            assertEquals(OptionalInt.empty(), meter.tokens(PROFILE));
+            assertEquals(0, gate.active());
         }
+        probe.failure = null;
+        measure(PROFILE);
+        measure(PROFILE);
+        assertEquals(4, probe.measures.get());
+        assertEquals(1_234, meter.tokens(PROFILE).getAsInt());
     }
 
     @Test

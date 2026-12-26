@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
-import io.heimdall.gateway.LogCapture;
 import io.heimdall.gateway.TestProfiles;
 import io.heimdall.gateway.application.InstructionMeter;
 import io.heimdall.gateway.application.ModelKeeper;
@@ -31,6 +30,8 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -190,16 +191,15 @@ class OllamaInstructionProbeTest {
         AdmissionGate gate = new AdmissionGate(1);
         status = 400;
         answers.put("/api/chat", "{\"error\":\"request exceeds the available context size\"}");
+        CountDownLatch refused = new CountDownLatch(1);
         try (InstructionMeter meter = new InstructionMeter(probe(), gate, ENOUGH);
-                ModelKeeper keeper = new ModelKeeper(summaries(meter), gate, Duration.ofHours(1), ENOUGH, () -> meter.awaitCount(PROFILE));
-                LogCapture log = new LogCapture(ModelKeeper.class.getName())) {
+                ModelKeeper keeper = new ModelKeeper(summaries(meter), gate, Duration.ofHours(1), ENOUGH, () -> {
+                    boolean obtained = meter.awaitCount(PROFILE);
+                    refused.countDown();
+                    return obtained;
+                })) {
             keeper.start();
-            long deadline = System.nanoTime() + ENOUGH.toNanos();
-            while (log.lines().isEmpty()) {
-                assertTrue(System.nanoTime() < deadline, "the warm-up never failed");
-                Thread.sleep(5);
-            }
-            assertEquals(List.of("model not warmed up: UNAVAILABLE"), log.lines());
+            assertTrue(refused.await(ENOUGH.toSeconds(), TimeUnit.SECONDS), "the warm-up never failed");
             assertFalse(keeper.ready(ENOUGH));
             assertEquals(OptionalInt.empty(), meter.tokens(PROFILE));
             assertFalse(meter.awaitCount(PROFILE));

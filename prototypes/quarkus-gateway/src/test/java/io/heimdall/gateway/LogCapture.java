@@ -8,7 +8,7 @@ import java.util.logging.Logger;
 import java.util.logging.SimpleFormatter;
 
 /** Keeps the lines that one logger category writes, until it is closed. */
-public final class LogCapture extends Handler implements AutoCloseable {
+final class LogCapture extends Handler implements AutoCloseable {
 
     private static final SimpleFormatter FORMAT = new SimpleFormatter();
 
@@ -16,12 +16,12 @@ public final class LogCapture extends Handler implements AutoCloseable {
     private final Logger root = Logger.getLogger("");
     private final String category;
 
-    public LogCapture(String category) {
+    LogCapture(String category) {
         this.category = category;
         root.addHandler(this);
     }
 
-    public List<String> lines() {
+    List<String> lines() {
         return lines;
     }
 

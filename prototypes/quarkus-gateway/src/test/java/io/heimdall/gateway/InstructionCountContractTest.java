@@ -138,13 +138,20 @@ class InstructionCountContractTest {
 
     @Test
     void PRS_09_S3_measuresAgainAfterAFailure() throws InterruptedException {
-        FakeEngine.set("count.status", "500");
-        deferUntilMeasured("echec", 1);
-        FakeEngine.set("count.status", "200");
-        FakeEngine.set("count.answer", FakeEngine.COMPLETE);
-        deferUntilMeasured("echec", 2);
-        FakeEngine.set("count.answer", FakeEngine.counted(1_000));
-        deferUntilMeasured("echec", 3);
+        try (LogCapture log = new LogCapture(InstructionMeter.class.getName())) {
+            FakeEngine.set("count.status", "500");
+            deferUntilMeasured("echec", 1);
+            deferUntilMeasured("echec", 2);
+            FakeEngine.set("count.status", "200");
+            FakeEngine.set("count.answer", FakeEngine.COMPLETE);
+            deferUntilMeasured("echec", 3);
+            FakeEngine.set("count.answer", FakeEngine.counted(1_000));
+            deferUntilMeasured("echec", 4);
+            await(() -> log.lines().size() >= 3);
+            assertEquals(List.of("profile instruction not counted: profile=essai-echec version=0.1.0 cause=UNAVAILABLE",
+                    "profile instruction not counted: profile=essai-echec version=0.1.0 cause=BAD_RESPONSE",
+                    "profile instruction counted: profile=essai-echec version=0.1.0 tokens=1000"), log.lines());
+        }
         post("echec", ROOM).statusCode(200);
     }
 
