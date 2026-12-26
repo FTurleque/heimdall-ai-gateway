@@ -252,7 +252,7 @@ Une route vers un modèle de base ne passe par aucun de ces contrôles : elle n'
 - **D8 — Forme du condensé.** Entier : 64 chiffres hexadécimaux en minuscules. Préfixe : 12 à 64. Douze est la longueur de l'identifiant court d'Ollama et celle que déclare Alfred, soit 48 bits : assez pour distinguer les runtimes d'un poste. Un champ présent et mal formé est refusé, même quand l'autre suffit. Le condensé lu dans le moteur doit être entier : une valeur vide ou courte n'est jamais conforme.
 - **D9 — Versions comparées nombre à nombre.** Trois nombres, puis un suffixe facultatif (`-rc1`, `+build`). `0.31.10` dépasse `0.31.9`. À nombres égaux, un suffixe ne rend jamais la version supérieure à celle sans suffixe : `0.31.2-rc1` n'atteint pas `0.31.2`. Deux suffixes différents n'ont pas d'ordre connu : refus. Une version illisible n'est pas une conformité. Écarté : l'ordre lexical, qui placerait `0.31.10` avant `0.31.9`.
 - **D10 — Le résumé est vérifié à chaque demande.** Même règle que la génération. S'en tenir au rafraîchissement de `ModelKeeper` laisserait 30 s d'appels à un runtime remplacé.
-- **D11 — Le banc refuse avant de mesurer.** `h39.mjs` et `h41.mjs` s'arrêtent, avant tout moteur et toute écriture, sur un manifeste que la passerelle refuse. Un manifeste d'essai garde le statut et le condensé du profil publié. Conséquence : la série réelle de Brainiac `0.1.0`, au statut `design`, n'est pas rejouable ; ses mesures publiées restent celles d'une passerelle sans ce contrôle.
+- **D11 — Le banc refuse avant de mesurer.** `h35.mjs`, `h39.mjs` et `h41.mjs` s'arrêtent, avant tout moteur et toute écriture, sur un manifeste que la passerelle refuse pour son statut, pour son condensé (absent, ou `full_digest` ou `digest_prefix` mal formé) ou pour la forme de sa version minimale. Le banc lit ces champs par les règles de D8 et de D9, condensé entier d'abord. Il contrôle aussi la présence du modèle et la stratégie `EMBEDDED`, que ses séries exigent. Les autres champs, une clé en double et une ancre restent à la passerelle, qui ne démarre alors pas. Le condensé et la version du moteur présent se comparent dans la passerelle seule. Un manifeste d'essai garde le statut, le condensé et la version minimale du profil publié. Conséquence : la série réelle de Brainiac `0.1.0`, au statut `design`, n'est pas rejouable ; ses mesures publiées restent celles d'une passerelle sans ce contrôle.
 
 ## Sécurité et confidentialité
 
@@ -271,7 +271,7 @@ La ligne de journal d'une génération gagne le profil et sa version, à côté 
 | Exigence | Preuve |
 | --- | --- |
 | PID-01 | Tests de `ManifestReader`, de `ModelProfile` et de démarrage, de même nature que `GenerationStartupTest` |
-| PID-02, PID-03 | Tests de contrat sur moteur simulé, runtime remplacé sous le même nom, de même nature que `GenerationContractTest` ; essai sur Ollama réel avec `jarvis-alfred:0.1.1` |
+| PID-02, PID-03 | Tests de contrat sur moteur simulé, runtime remplacé sous le même nom, de même nature que `GenerationContractTest` ; lectures retardées au-delà de l'échéance (`RuntimeDeadlineTest`) ; essai sur Ollama réel avec `jarvis-alfred:0.1.1` |
 | PID-04 | Test paramétré sur la copie du jeu ; défaut volontaire consigné |
 | PID-05 | `GenerationContractTest`, `SummaryContractTest`, `RequestLogTest` et exemples du contrat |
 
@@ -286,6 +286,7 @@ Activation : régler la liste des statuts admis. Sans elle, une route vers un ma
 - [Préfixe de condensé de douze caractères] → suffisant contre un remplacement accidentel, pas contre un remplacement voulu ; D2 renvoie au condensé complet.
 - [Copie du jeu de contrat périmée] → le fichier de commit rend l'écart visible ; aucune alerte automatique.
 - [Runtime remplacé entre la vérification et l'inférence] → limite acceptée : Ollama appelle un modèle par son nom, jamais par son condensé. La fenêtre va de la lecture de `/api/tags` à l'envoi de `/api/chat`, qui se suivent ; la demande suivante est refusée.
+- [Modèle nommé sans étiquette] → cherché sous `:latest`, comme le fait Ollama, dans `/api/tags` et `/api/ps`, pour un profil, un modèle de base et un modèle vectoriel ; aucune autre étiquette ne convient (`EngineModelsTest`).
 - [R-12, profil `EMBEDDED` jamais prêt] → l'essai réel de la tâche 5.1 relève le `done_reason` de l'échauffement.
 - [Un ou deux appels de plus au moteur par demande vers un profil] → lectures sur la boucle locale, sans inférence ; aucun pour un modèle de base.
 
