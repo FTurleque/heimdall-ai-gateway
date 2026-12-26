@@ -1,7 +1,7 @@
 # Stratégie de prompt sur moteur réel (H-20)
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-17  
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-26  
 > **But** : Dire, sur un vrai moteur Ollama, si un message `system` envoyé par l'appelant remplace l'instruction intégrée d'un runtime, et si la passerelle applique la stratégie déclarée par le profil.
 
 Tâche 3.2 du changement [`strategie-de-prompt`](../../../openspec/changes/archive/2026-12-18-strategie-de-prompt/tasks.md), exigences PRS-02, PRS-03 et PRS-05, décision [ARCH-005](../../architecture/adr/ARCH-005-strategie-de-prompt-des-profils.md).
