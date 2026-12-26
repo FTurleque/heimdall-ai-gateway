@@ -1,5 +1,5 @@
 {
- "date": "2026-12-25T23:24:47.098Z",
+ "date": "2026-12-25T23:58:51.125Z",
  "commande": "node benchmarks/h35.mjs reel <manifeste>",
  "node": "v24.18.0",
  "passerelle_empreinte": "f884074e4dba9e8843564f5c23645f90fae49e99bfacf0a7e463e19ccedb5431",
@@ -11,7 +11,7 @@
   {
    "nom": "NVIDIA GeForce RTX 3060",
    "memoire_totale_mio": 12288,
-   "memoire_utilisee_mio": 839,
+   "memoire_utilisee_mio": 836,
    "pilote": "610.88"
   }
  ],
@@ -32,25 +32,38 @@
  "echauffement": [],
  "resultat": "indéterminé",
  "cause": "runtime différent du runtime qualifié",
+ "disponibilite": {
+  "duree_ms": 35305,
+  "statuts": {
+   "503": 65
+  }
+ },
  "refus": {
   "resume": {
    "statut": 503,
    "issue": "UNAVAILABLE",
    "profil": null,
-   "ms": 146
+   "ms": 50
   },
   "generation": {
    "statut": 503,
    "issue": "UNAVAILABLE",
    "profil": null,
-   "ms": 174
+   "ms": 117
   },
   "generation_flux": {
    "statut": 503,
    "issue": "UNAVAILABLE",
    "profil": null,
-   "ms": 136
+   "ms": 126
   }
  },
- "inferences": 0
+ "inferences": 0,
+ "journal": {
+  "lignes": 1,
+  "profil_attendu": true,
+  "causes": [
+   "ANOTHER_DIGEST"
+  ]
+ }
 }

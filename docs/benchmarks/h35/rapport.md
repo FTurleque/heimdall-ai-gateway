@@ -1,6 +1,6 @@
 # Identité d'un profil publié (H-35)
 
-> **Version** : 1.0.0  
+> **Version** : 1.1.0  
 > **LastUpdate** : 2026-12-26  
 > **But** : Vérifier que la passerelle ne sert un profil de Watchtower que dans le runtime qualifié, et relever ce qu'elle échange avec le runtime réel d'Alfred.
 
@@ -27,6 +27,7 @@ node benchmarks/h35.mjs reel <manifeste>            # OLLAMA_MODELS : dossier de
 - **Moteur** : Ollama 0.40.25 lancé par le banc sur `127.0.0.1:11500`, cloud désactivé, sans élagage. Aucun modèle téléchargé, créé ni modifié.
 - **Relais** : placé en boucle locale entre la passerelle et le moteur, il note la forme de chaque appel, le motif d'arrêt, les jetons et la cause d'une erreur.
 - **Plus grande entrée** : le relais retient les appels d'inférence, et une dichotomie cherche la longueur au-delà de laquelle la passerelle répond 422. L'entrée trouvée est ensuite servie par le moteur.
+- **Autre runtime** : `/health/ready` est interrogée deux fois par seconde pendant 35 s, plus que les 30 s entre deux chargements. Les trois demandes suivent. Le journal est lu après l'arrêt de la passerelle : seuls le nombre de lignes de refus, leur cause et l'accord avec le profil attendu sont gardés.
 - **Poste** : Windows, Node 24.18.0, GeForce RTX 3060 de 12 Gio, dont environ 0,8 Gio pris par d'autres programmes avant chaque essai. L'occupation pendant l'essai n'est pas relevée : les durées sont indicatives.
 
 ## Runtime qualifié
@@ -72,7 +73,17 @@ Le moteur interrompt lui-même une sortie qui répète un jeton et le signale pa
 
 ## Autre runtime du même nom
 
-L'Ollama du poste a un autre dossier de modèles, où `jarvis-alfred:0.1.1` désigne le condensé `a1e760b1efd9ece6c57de7a311bdad8550091cc6a05184541c9eb4f28f73d996`. Sur ce dossier, la passerelle démarre mais ne devient pas prête. Le résumé, la génération et le flux reçoivent 503 `UNAVAILABLE`, sans en-tête `Heimdall-Profile` ; le relais compte 0 inférence. Le journal nomme `alfred`, `0.1.1` et la cause `ANOTHER_DIGEST`. Le comportement de ce runtime reste **indéterminé** : il n'est pas appelé.
+L'Ollama du poste a un autre dossier de modèles, où `jarvis-alfred:0.1.1` désigne le condensé `a1e760b1efd9ece6c57de7a311bdad8550091cc6a05184541c9eb4f28f73d996`.
+
+| Relevé | Valeur |
+| --- | --- |
+| Démarrage | Réussi : le banc attend 200 de `/health/live` avant tout relevé |
+| `/health/ready` | 503 aux 65 relevés, pendant 35,3 s |
+| Résumé, génération, flux | 503 `UNAVAILABLE`, sans en-tête `Heimdall-Profile` |
+| Inférences comptées par le relais | 0 |
+| Journal | Une ligne de refus, au nom de `alfred@0.1.1`, cause `ANOTHER_DIGEST` |
+
+Le comportement de ce runtime reste **indéterminé** : il n'est pas appelé.
 
 ## Moteur simulé
 
@@ -82,6 +93,18 @@ L'Ollama du poste a un autre dossier de modèles, où `jarvis-alfred:0.1.1` dés
 | Runtime remplacé sous le même nom | 503 | 0 |
 | Runtime rétabli, sans redémarrage | 200, profil nommé | 3 |
 | Moteur `0.31.1` pour un minimum de `0.31.2` | 503 | 0 |
+
+## Échéance des lectures
+
+[`RuntimeDeadlineTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ollama/RuntimeDeadlineTest.java) donne 1 s à l'adaptateur. Le moteur simulé met 0,6 s à répondre à un appel, puis ne répond pas au suivant, `/api/tags` ou `/api/version`. Le résumé, la génération et le flux finissent en `TIMEOUT` sans inférence, et `ready()` rend faux, en moins de 1,45 s. Par HTTP, la demande reçoit 504 et sa place est rendue (`GenerationContractTest`, `EmbeddedProfileContractTest`).
+
+Défauts volontaires dans `RuntimeCheck`, le 26 décembre 2026, puis retirés : un délai neuf remplace le temps restant.
+
+| Défaut | Résultat du test |
+| --- | --- |
+| 5 s neuves pour lire le condensé | Échec, 4 cas sur 8, finis après 5,0 à 5,6 s |
+| 1 s neuve pour lire le condensé | Échec, 3 cas sur 8, finis après 1,6 s |
+| 1 s neuve pour lire la version | Échec, 4 cas sur 8, finis après 1,6 s |
 
 ## Jeu de contrat
 

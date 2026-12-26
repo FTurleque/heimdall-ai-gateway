@@ -241,7 +241,7 @@ node benchmarks/h35.mjs reel <manifeste>
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18097`, avec un même profil pour le résumé et pour un usage.
 
 - **Sans argument** : moteur simulé, runtime conforme, remplacé sous le même nom, rétabli, puis moteur trop ancien. Remplace [`h35/identite-simule.json`](h35/identite-simule.json) et échoue si un état diffère de celui attendu.
-- **`reel <manifeste>`** : le runtime d'un profil `EMBEDDED` au statut admis, sur un Ollama lancé sur `127.0.0.1:11500`, cloud désactivé, sans élagage. Un relais en boucle locale note la forme de chaque appel, le motif d'arrêt et la cause d'une erreur, sans message ni sortie. Le condensé lu choisit le fichier remplacé : [`identite-reel.json`](h35/identite-reel.json) pour le runtime déclaré, [`identite-autre-runtime.json`](h35/identite-autre-runtime.json) pour un autre, dont le refus est le résultat.
+- **`reel <manifeste>`** : le runtime d'un profil `EMBEDDED` au statut admis, sur un Ollama lancé sur `127.0.0.1:11500`, cloud désactivé, sans élagage. Un relais en boucle locale note la forme de chaque appel, le motif d'arrêt et la cause d'une erreur, sans message ni sortie. Le condensé lu choisit le fichier remplacé : [`identite-reel.json`](h35/identite-reel.json) pour le runtime déclaré, [`identite-autre-runtime.json`](h35/identite-autre-runtime.json) pour un autre, dont le refus est le résultat : `/health/ready` relevée pendant 35 s, trois demandes, et la cause écrite dans le journal.
 
 `OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-35](h35/rapport.md).
 
