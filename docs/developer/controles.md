@@ -7,9 +7,9 @@ GitHub Actions rejoue les commandes locales. [`controles.yml`](../../.github/wor
 | `scripts/foundation/verify` et ses tests négatifs | oui | oui | | oui |
 | `node --test "benchmarks/tests/*.test.mjs"` | oui | oui | | |
 | `node --test ".claude/hooks/tests/*.test.mjs"` : [garde-fous des assistants](../../.claude/README.md), job « Fondations » | oui | oui | | |
-| `mvn verify` : JUnit, ArchUnit, JaCoCo, SpotBugs | oui | oui | | oui |
+| `mvn verify` de la passerelle et du [client de référence](versions.md#client-de-référence) : JUnit, ArchUnit, JaCoCo, SpotBugs | oui | oui | | oui |
 | Image de la passerelle : construction, puis attente de l'état sain, job « Prototype » | oui | oui | | |
-| `mvn verify -Pmutation` : PIT sur `domain`, `application` et `watchtower` | oui | oui | oui | |
+| `mvn verify -Pmutation` : PIT sur `domain`, `application` et `watchtower` de la passerelle, et sur le client de référence | oui | oui | oui | |
 | `mvn package -Psbom` : CycloneDX | oui | | oui | oui |
 | Gitleaks | oui | oui | | oui |
 | Revue des dépendances modifiées par la PR | | oui | | |
@@ -24,7 +24,7 @@ Pas de serveur SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un 
 
 « Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype », « Mutation », « Dépendances » et « Secrets ». Ces noms sont ceux qu'exige la règle de la branche `main` : renommer un job impose de modifier la règle. Aucun secret n'est lu. Gitleaks lit `.gitleaks.toml` : la seule exception écarte les `apiTagsDigest` de `docs/benchmarks/m2/signature-vectorielle.json`, condensés publics de manifestes de modèles que la règle `generic-api-key` prend pour des clés.
 
-- « Prototype » exige au moins 85 % des lignes et 75 % des branches sur l'ensemble du code, et 85 % des branches dans `domain` et dans `application`, chacun pris séparément. Il construit ensuite l'[image](../../prototypes/quarkus-gateway/Dockerfile) et lui laisse environ 90 secondes pour devenir saine, sans réseau ni moteur : seule la vivacité est vérifiée, pas l'inférence. En cas d'échec, il affiche le journal du conteneur. L'image de base vient de Docker Hub, qui limite les téléchargements anonymes : un refus fait échouer le job, à relancer.
+- « Prototype » exige au moins 85 % des lignes et 75 % des branches sur l'ensemble du code, et 85 % des branches dans `domain` et dans `application`, chacun pris séparément. Pour le client de référence, il exige 85 % des lignes et des branches. Il construit ensuite l'[image](../../prototypes/quarkus-gateway/Dockerfile) et lui laisse environ 90 secondes pour devenir saine, sans réseau ni moteur : seule la vivacité est vérifiée, pas l'inférence. En cas d'échec, il affiche le journal du conteneur. L'image de base vient de Docker Hub, qui limite les téléchargements anonymes : un refus fait échouer le job, à relancer.
 - « Mutation » applique le [seuil de mutation](#périmètre-de-la-mutation).
 - « Dépendances » refuse une PR qui introduit une dépendance de vulnérabilité connue haute ou critique. Il compare les manifestes de la PR à ceux de `main` : une vulnérabilité déjà présente ne le fait pas échouer. Il lit le graphe de dépendances de GitHub, qui ne résout pas les dépendances transitives de Maven : OWASP Dependency-Check les couvre chaque semaine. Il ne s'exécute pas sur `main`.
 
@@ -46,6 +46,12 @@ La CI appelle `prototypes/quarkus-gateway/mvnw`. En local, `mvnw` donne la même
 ## Périmètre de la mutation
 
 PIT modifie le code de `domain`, `application` et `watchtower`, avec un seuil de 75 % de mutants détectés. Il n'exécute que les classes listées dans `targetTests` du [`pom.xml`](../../prototypes/quarkus-gateway/pom.xml) : les tests JUnit sans `@QuarkusTest`. `MutationScopeTest` échoue si l'un d'eux manque à la liste ; il écarte `ArchitectureTest` et lui-même, qui contrôlent la structure et non le comportement.
+
+Le client de référence a sa propre exécution, au même seuil, sur tout son paquet. Elle emploie quatre fils, parce qu'un mutant y fait souvent attendre une réponse, et dure moins de deux minutes sur le poste. Le job « Mutation » enchaîne les deux dans ses 20 minutes.
+
+## Versions du contrat, du service et du client
+
+`verify --only=versions` compare la version du contrat à celle de projet des deux `pom.xml` et nomme les deux valeurs et leurs fichiers quand elles diffèrent. Un fichier sans version lisible fait échouer le contrôle. [Règle de version](versions.md#règle-de-version).
 
 ## Documents contrôlés
 
@@ -156,6 +162,8 @@ L'analyse SonarCloud, activée sur le dépôt hors de ces workflows, commente ch
 
 - OWASP Dependency-Check échoue à partir d'un score CVSS de 7, et aussi quand sa base est absente ou ne peut pas être mise à jour. Le secret `NVD_API_KEY` est nécessaire en pratique : sans lui, la base NVD refuse les téléchargements (HTTP 429) et le travail échoue.
 - GitHub suspend les workflows planifiés d'un dépôt public après 60 jours sans activité. Les relancer : `gh workflow enable planifie.yml`.
+- OWASP Dependency-Check analyse la passerelle, puis le client de référence, avec la même base. Le SBOM ne porte que la passerelle : le client n'est pas distribué.
+- Dependabot suit les deux modules Maven dans un même groupe, pour que leurs plugins montent ensemble.
 - Dependabot ne propose aucune montée de version pour LiteLLM et Portkey, figés par les mesures M0. Leurs correctifs de sécurité arrivent par les mises à jour de sécurité Dependabot, activées dans les réglages du dépôt. Il ne propose pas non plus Ollama, ni une version majeure de Java ou, pour le Compose, de Node ([images](../etude/exploitation.md#docker-compose--profil-isolé)).
 
 Les rapports sont conservés 14 jours.

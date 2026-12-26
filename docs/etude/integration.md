@@ -1,4 +1,60 @@
-# Contrats observés et ordre de migration
+# Intégration des applications
+
+## Parcours d'intégrateur
+
+Chaque étape renvoie à la page qui porte la règle.
+
+1. **Choisir l'opération.** Résumé, vecteurs ou génération : le [contrat](../api/heimdall.yaml) décrit les demandes, les réponses et les refus. Relever sa version : c'est [le numéro à citer](../developer/versions.md#règle-de-version).
+2. **Obtenir un jeton.** L'exploitant déclare l'application, ses droits et son quota dans le [fichier des clients](exploitation.md#fichier-des-clients). Le jeton se range dans la configuration protégée de l'application ; l'exploitant peut le [remplacer sans coupure](exploitation.md#remplacer-le-jeton-dune-application).
+3. **Faire déclarer un usage**, pour une génération seulement. L'application donne à l'exploitant le nom de l'[usage](exploitation.md#usages-de-génération), la longueur de sortie et l'échéance dont elle a besoin ; il les règle comme [bornes de l'usage](exploitation.md#bornes-dun-usage). Un usage servi par un profil publié demande aussi que l'exploitant admette son statut, par la clé `heimdall.profiles.admitted-statuses` ([servir un profil publié](exploitation.md#servir-un-profil-publié)).
+4. **Essayer l'adaptateur sans GPU**, contre la vraie passerelle et un [moteur simulé](../benchmarks/essai-application.md).
+5. **Appeler.** En Java, [reprendre le client](#reprendre-le-client-java) ; sinon, suivre [Génération sur consigne](#génération-sur-consigne), [Vecteurs](#vecteurs--invariant-de-lecture-et-décriture) et le [délai par usage](#délai-du-client-par-usage). Pour savoir quel profil a répondu, lire l'en-tête `Heimdall-Profile` ([génération](#génération-sur-consigne)).
+6. **Traiter les refus.** Toute absence de réponse laisse l'application continuer sans IA. [Refus passagers](#refus-passagers-et-état-des-opérations) dit quoi faire de `BUSY`, de `QUOTA_EXHAUSTED` et de son `Retry-After`.
+7. **Prévoir le retour.** Un choix par configuration rétablit le fournisseur précédent ; pour des vecteurs, il rétablit aussi l'index ([adaptations minimales](#adaptations-minimales)).
+
+## Reprendre le client Java
+
+Le [client de référence](../developer/versions.md#client-de-référence) porte les règles d'appel de cette page : délai, demande unique, refus, fin d'un flux et espace vectoriel. Il demande Java 21 et Jackson. Il n'est publié dans aucun dépôt Maven : l'installer depuis ce dépôt, à la version qualifiée.
+
+```powershell
+mvn -f prototypes/java-client/pom.xml install
+```
+
+```xml
+<dependency>
+  <groupId>io.heimdall</groupId>
+  <artifactId>heimdall-client</artifactId>
+  <version><!-- version du contrat qualifié --></version>
+</dependency>
+```
+
+```java
+HeimdallClient client = HeimdallClient.builder(token)
+        .usageDeadline("fiche-reglementaire", Duration.ofSeconds(60))
+        .build();
+try {
+    TextAnswer answer = client.generate(GenerationRequest.ofText("fiche-reglementaire", text).withInstruction(instruction));
+    use(answer.text());
+} catch (HeimdallRefusal refusal) {
+    // The code is stable; retryAfter() says how long to send nothing.
+    withoutAi(refusal.code());
+} catch (HeimdallException absent) {
+    // Unreachable, unknown outcome, unexpected answer: never sent again.
+    withoutAi();
+}
+```
+
+| Sujet | Réglage |
+| --- | --- |
+| Adresse | `http://127.0.0.1:8085` par défaut. Un hôte hors de la boucle locale se nomme par `allowHost` : le jeton et le texte partent alors en clair sur `http`, à réserver à un réseau interne ([SEC-001](../architecture/adr/SEC-001-traitement-local-et-acces-distant.md)) |
+| Délai | `deadline` et `usageDeadline` reçoivent l'échéance de la passerelle ; le client y ajoute `margin`, 10 s par défaut |
+| Vecteurs | `embed` exige l'espace attendu : `ExpectedSpace.known(...)` avec l'identifiant rangé dans l'index, ou `firstReading()` pour un index à créer |
+| Flux | `stream` remet les fragments au fil de l'eau et ne rend la sortie qu'une fois complète |
+| Remplacement du jeton | Construire un nouveau client : il ne garde ni connexion ni ressource à fermer |
+
+**Revenir à son propre adaptateur** : garder les deux derrière l'interface de l'application, choisis par configuration, puis retirer la dépendance. Le client n'écrit rien et ne garde aucun état ; l'index vectoriel reste valide tant que son identifiant de signature est conservé.
+
+## Contrats observés et ordre de migration
 
 Lecture du code des clients aux [révisions relevées](../project/pratiques-de-reference.md). Aucun de ces dépôts n'est modifié. Les délais et limites sont leurs valeurs par défaut.
 

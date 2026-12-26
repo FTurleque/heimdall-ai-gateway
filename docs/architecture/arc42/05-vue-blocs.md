@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.16.1  
+> **Version** : 1.17.0  
 > **LastUpdate** : 2026-12-26  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -45,6 +45,10 @@ C4Container
 | **Interfaces consommées** | Ollama : `POST /api/chat`, `POST /api/generate`, `GET /api/ps`, `GET /api/status` ; pour les vecteurs, `POST /api/embed`, `GET /api/tags`, `GET /api/version` |
 | **Dépendances** | Configuration locale ; aucune base |
 | **Code source** | `prototypes/quarkus-gateway/` |
+
+### Client de référence
+
+Le client de référence est une bibliothèque Java, pas un conteneur : il s'exécute dans l'application qui le reprend. `prototypes/java-client/` en porte le code, dans le seul paquet `io.heimdall.client`. Il ne dépend d'aucun paquet de la passerelle, et la passerelle ne dépend pas de lui ([ARCH-012](../adr/ARCH-012-version-et-client-de-reference.md)). Aucune application ne l'emploie à ce jour. Types, paquets et version : [version et client de référence](../../developer/versions.md).
 
 ## 5.2 Niveau 2 — Composants
 
@@ -566,6 +570,7 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Élément | Preuve | Question ouverte |
 | --- | --- | --- |
 | Composants | Fichiers cités ci-dessus | — |
+| Client de référence | [`ContractExamplesTest`](../../../prototypes/java-client/src/test/java/io/heimdall/client/ContractExamplesTest.java), [`ArchitectureTest`](../../../prototypes/java-client/src/test/java/io/heimdall/client/ArchitectureTest.java), [essai contre la passerelle](../../benchmarks/essai-application.md) | Reprise par MINOS ou JARVIS (H-13, H-14) : non lancée |
 | Réception d'une demande | [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [`RequestLogTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestLogTest.java) | — |
 | Composants vectoriels | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé, puis [essai sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) | Refus d'une réponse incomplète d'un moteur réel : `Non déterminé` |
 | Composants de génération | [`GenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationContractTest.java), [`GenerateUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateUseCaseTest.java), [`GenerationRouteTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationRouteTest.java), [`GenerationSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationSettingsTest.java), [`ConversationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ConversationTest.java), [`GenerateStreamUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateStreamUseCaseTest.java), [`InteractiveGenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InteractiveGenerationContractTest.java), [`StreamDepartureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/StreamDepartureTest.java), [`GenerationStreamTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationStreamTest.java), moteur simulé, puis mesures sur Ollama : [réponse entière](../../benchmarks/h32/rapport.md), [flux](../../benchmarks/h34/rapport.md) | Qualité des sorties, second modèle chargé : `Non déterminé` |
