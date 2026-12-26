@@ -37,7 +37,7 @@ const SETTINGS = [
 
 async function main() {
   const interrupted = new AbortController();
-  process.once('SIGINT', () => interrupted.abort());
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => interrupted.abort());
   // A former request to stop does not concern this run.
   rmSync(STOP, { force: true });
   // Read from the start-up folder of the gateway.
