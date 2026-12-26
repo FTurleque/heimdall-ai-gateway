@@ -24,8 +24,8 @@ C4Component
 
     Container_Boundary(depot, "Dépôt heimdall-ai-gateway") {
         Component(contrat, "Contrat", "docs/api/heimdall.yaml", "Porte la version qui fait foi")
-        Component(service, "Service", "Module Maven quarkus-gateway", "Réalise le contrat, à la même version")
-        Component(client, "Client de référence", "Module Maven java-client", "Applique les règles d'appel du contrat")
+        Component(service, "Service", "Module Maven heimdall-gateway", "Réalise le contrat, à la même version")
+        Component(client, "Client de référence", "Module Maven heimdall-client", "Applique les règles d'appel du contrat")
         Component(verify, "Contrôle versions", "scripts/foundation/verify.mjs", "Compare le contrat et les deux pom.xml")
     }
 

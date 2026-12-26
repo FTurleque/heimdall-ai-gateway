@@ -47,7 +47,7 @@ La CI appelle `prototypes/quarkus-gateway/mvnw`. En local, `mvnw` donne la même
 
 PIT modifie le code de `domain`, `application` et `watchtower`, avec un seuil de 75 % de mutants détectés. Il n'exécute que les classes listées dans `targetTests` du [`pom.xml`](../../prototypes/quarkus-gateway/pom.xml) : les tests JUnit sans `@QuarkusTest`. `MutationScopeTest` échoue si l'un d'eux manque à la liste ; il écarte `ArchitectureTest` et lui-même, qui contrôlent la structure et non le comportement.
 
-Le client de référence a sa propre exécution, au même seuil, sur tout son paquet. Elle emploie quatre fils, parce qu'un mutant y fait souvent attendre une réponse, et dure moins de deux minutes sur le poste. Le job « Mutation » enchaîne les deux dans ses 20 minutes.
+Le client de référence a sa propre exécution, au même seuil, sur tout son paquet. Elle emploie quatre fils, parce qu'un mutant y fait souvent attendre une réponse, et la commande complète dure moins de trois minutes sur le poste. Le job « Mutation » enchaîne les deux dans ses 20 minutes.
 
 ## Versions du contrat, du service et du client
 

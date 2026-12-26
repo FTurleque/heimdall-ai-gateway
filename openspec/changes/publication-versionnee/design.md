@@ -166,7 +166,7 @@ Le client ne dépend d'aucun paquet du service, et le service ne dépend pas du 
 - **D5 — Une connexion neuve par appel, et un corps qui ne part qu'une fois.** Le `HttpClient` du JDK 21 renvoie seul une demande `GET` dont la connexion se ferme avant le premier octet de réponse, même neuve, et toute demande sous `jdk.httpclient.enableAllMethodRetry` ; aucun réglage du client ne l'interdit. Le corps refuse donc d'être lu une seconde fois (`SingleSend`), avant qu'un octet parte. Une connexion gardée ferait, elle, échouer un appel sur une fermeture normale du serveur. Coût : une connexion TCP par appel, négligeable devant une inférence en boucle locale.
 - **D6 — Le délai se déclare comme l'échéance de la passerelle, et le client ajoute sa marge.** L'appelant ne peut pas régler par mégarde un délai plus court que l'usage. Écarté : un délai brut, qui laisse ce calcul à chaque application.
 - **D7 — Le flux est pris en charge.** Fin par événement, `TIMEOUT` après des fragments et rupture sans événement final font partie des règles qu'une application ne devrait pas réécrire. Le texte complet n'est rendu qu'après `done`.
-- **D8 — Un hôte hors boucle locale se nomme** (`allowHost`), comme SEC-001 le demande : le jeton et le texte partent sinon en clair vers une adresse mal réglée. Aucune redirection n'est suivie.
+- **D8 — Un hôte hors boucle locale se nomme** (`allowHost`), par analogie avec SEC-001, qui vise la passerelle et son moteur et non ses clients : le jeton et le texte partent sinon en clair vers une adresse mal réglée. Aucune redirection n'est suivie.
 - **D9 — Code laissé sous `prototypes/`.** Le déplacer toucherait plus d'une quarantaine de fichiers par leurs liens ; ce serait un changement à part.
 
 ## Sécurité et confidentialité
