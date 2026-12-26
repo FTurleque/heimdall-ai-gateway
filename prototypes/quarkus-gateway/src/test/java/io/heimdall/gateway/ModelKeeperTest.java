@@ -11,6 +11,8 @@ import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.OutputSchema;
 import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -25,6 +27,7 @@ class ModelKeeperTest {
     private static final Duration WARM_UP = Duration.ofSeconds(5);
 
     private final AdmissionGate gate = new AdmissionGate(1);
+    private volatile ModelKeeper.Preparation preparation = () -> { };
 
     private class StubEngine implements InferencePort {
 
@@ -77,6 +80,32 @@ class ModelKeeperTest {
             engine.answers.release();
             await(() -> keeper.ready(Duration.ofSeconds(1)));
             assertEquals(0, gate.active());
+        }
+    }
+
+    /** The preparation runs on a loaded model, before each warm-up and outside the active slot, and no longer once ready. */
+    @Test
+    void preparesEachWarmUpOutsideTheActiveSlot() throws InterruptedException {
+        StubEngine engine = new StubEngine();
+        engine.failure = GatewayFailure.Code.TIMEOUT;
+        engine.answers.release();
+        AtomicInteger prepared = new AtomicInteger();
+        List<String> misplaced = new CopyOnWriteArrayList<>();
+        preparation = () -> {
+            if (engine.loads.get() != prepared.incrementAndGet() || engine.inferences.get() != prepared.get() - 1 || gate.active() != 0) {
+                misplaced.add("preparation " + prepared.get());
+            }
+        };
+        try (ModelKeeper keeper = keeper(engine)) {
+            keeper.start();
+            await(() -> engine.inferences.get() >= 2);
+            engine.failure = null;
+            await(() -> keeper.ready(Duration.ofSeconds(1)));
+            int before = prepared.get();
+            int loads = engine.loads.get();
+            await(() -> engine.loads.get() >= loads + 2);
+            assertEquals(before, prepared.get());
+            assertEquals(List.of(), misplaced);
         }
     }
 
@@ -195,7 +224,7 @@ class ModelKeeperTest {
     }
 
     private ModelKeeper keeper(StubEngine engine) {
-        return new ModelKeeper(engine, gate, PERIOD, WARM_UP);
+        return new ModelKeeper(engine, gate, PERIOD, WARM_UP, preparation);
     }
 
     private static void await(BooleanSupplier condition) throws InterruptedException {

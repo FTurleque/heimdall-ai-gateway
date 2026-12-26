@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * Model the server calls for one usage of one application, the owner of its system instruction and its bounds.
@@ -22,12 +23,6 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
 
     /** Longest output of a usage that declares none, in code points. */
     public static final int COMMON_OUTPUT_LENGTH = 4_000;
-
-    /** Margin for the chat template around an instruction and one turn. */
-    static final int TEMPLATE_TOKENS = 64;
-
-    /** Margin for the chat template around each further turn of a conversation. */
-    static final int TURN_TOKENS = TEMPLATE_TOKENS / 2;
 
     public GenerationRoute {
         if (model == null || model.isBlank() || strategy == null || outputTokens <= 0 || outputTokens >= contextTokens) {
@@ -97,23 +92,21 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
         if ((instruction != null) != (strategy == PromptStrategy.INJECTED)) {
             throw new GatewayFailure(GatewayFailure.Code.INVALID_INPUT);
         }
-        requireRoom(request, 0);
+        if (room(request, 0, OptionalInt.empty()) != InputBound.Room.FITS) {
+            throw new GatewayFailure(GatewayFailure.Code.CONTEXT_LIMIT);
+        }
     }
 
     /**
-     * Refuses a request that may exceed the context. A token covers at least one UTF-8 byte: the byte count is a
-     * proven upper bound.
+     * Tells whether a request fits the context, whatever the engine makes of its bytes.
      *
-     * @param runtimeInstructionBytes UTF-8 length of the instruction the runtime carries, 0 when it carries none
-     * @throws GatewayFailure CONTEXT_LIMIT
+     * @param carriedBytes UTF-8 length of the instruction the runtime carries, 0 when it carries none
+     * @param carriedTokens tokens the engine counts for that instruction, empty when it was not asked
      */
-    public void requireRoom(GenerationRequest request, int runtimeInstructionBytes) {
+    public InputBound.Room room(GenerationRequest request, int carriedBytes, OptionalInt carriedTokens) {
         List<ChatMessage> turns = request.turns();
-        long upperBound = (long) utf8Length(request.instruction()) + utf8Length(turns) + runtimeInstructionBytes
-                + TEMPLATE_TOKENS + (long) TURN_TOKENS * (turns.size() - 1) + outputTokens;
-        if (upperBound > contextTokens) {
-            throw new GatewayFailure(GatewayFailure.Code.CONTEXT_LIMIT);
-        }
+        return new InputBound(contextTokens, outputTokens)
+                .decide(utf8Length(request.instruction()) + utf8Length(turns), turns.size(), carriedBytes, carriedTokens);
     }
 
     /**

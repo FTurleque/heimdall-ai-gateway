@@ -15,6 +15,14 @@ import java.time.Duration;
  */
 public final class ModelKeeper implements AutoCloseable {
 
+    /** What the warm-up needs once the model is loaded. It must not hold the active slot when it returns. */
+    @FunctionalInterface
+    public interface Preparation {
+
+        /** @throws InterruptedException when the service stops */
+        void run() throws InterruptedException;
+    }
+
     /** Synthetic text of the warm-up inference. No client content is involved. */
     public static final String WARM_UP_TEXT = "Texte d'essai interne de la passerelle. La médiathèque fictive de "
             + "Valbrume ouvre une salle d'étude au printemps. Elle propose vingt places et un accès gratuit. "
@@ -29,15 +37,17 @@ public final class ModelKeeper implements AutoCloseable {
     private final AdmissionGate gate;
     private final Duration period;
     private final Duration warmUpTimeout;
+    private final Preparation preparation;
     private final Thread worker = Thread.ofVirtual().name("model-keeper").unstarted(this::run);
     private volatile boolean warm;
     private boolean failing;
 
-    public ModelKeeper(InferencePort inference, AdmissionGate gate, Duration period, Duration warmUpTimeout) {
+    public ModelKeeper(InferencePort inference, AdmissionGate gate, Duration period, Duration warmUpTimeout, Preparation preparation) {
         this.inference = inference;
         this.gate = gate;
         this.period = period;
         this.warmUpTimeout = warmUpTimeout;
+        this.preparation = preparation;
     }
 
     public void start() {
@@ -65,6 +75,7 @@ public final class ModelKeeper implements AutoCloseable {
         try {
             inference.load();
             if (!warm) {
+                preparation.run();
                 warmUp();
             }
             if (failing) {

@@ -102,7 +102,7 @@ class PromptStrategyTest {
     private OllamaAdapter adapter(ModelProfile profile, String instruction, ObjectMapper json) {
         return new OllamaAdapter(new OllamaAdapter.Settings(URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
                 Set.of(), profile, Optional.ofNullable(instruction), "<article>{text}</article>", 42, Duration.ofMinutes(5),
-                Duration.ofMinutes(5)), json);
+                Duration.ofMinutes(5)), json, TestProfiles.NO_COUNTS);
     }
 
     /** Loads as the model keeper does, then summarises. */
@@ -149,7 +149,7 @@ class PromptStrategyTest {
         adapter.load();
         GatewayFailure refusal = assertThrows(GatewayFailure.class,
                 () -> adapter.summarize("a".repeat(100), null, Duration.ofSeconds(5)));
-        assertEquals(GatewayFailure.Code.CONTEXT_LIMIT, refusal.code());
+        assertEquals(GatewayFailure.Code.UNAVAILABLE, refusal.code(), "the count of the engine could let it through");
         assertEquals(0, calls.get());
     }
 

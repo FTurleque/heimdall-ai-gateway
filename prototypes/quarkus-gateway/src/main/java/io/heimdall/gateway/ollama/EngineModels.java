@@ -1,6 +1,8 @@
 package io.heimdall.gateway.ollama;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.heimdall.gateway.domain.GatewayFailure;
+import io.heimdall.gateway.domain.GatewayFailure.Code;
 import java.time.Duration;
 import java.util.Optional;
 
@@ -15,6 +17,17 @@ final class EngineModels {
 
     EngineModels(EngineHttp http) {
         this.http = http;
+    }
+
+    /**
+     * A local model name can point to a remote one: only an engine with its cloud disabled keeps content here.
+     *
+     * @throws GatewayFailure UNAVAILABLE for an engine that does not state it
+     */
+    void requireCloudDisabled(Duration remaining) throws InterruptedException {
+        if (!http.tree(http.get("/api/status", remaining, MAX_BYTES)).path("cloud").path("disabled").asBoolean(false)) {
+            throw new GatewayFailure(Code.UNAVAILABLE);
+        }
     }
 
     /** Digest of the manifest of a model as the engine lists it, empty when the engine does not hold the model. */

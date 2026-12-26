@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.TestProfiles;
+import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientLimits;
 import io.heimdall.gateway.domain.GatewayFailure;
@@ -235,7 +236,8 @@ class GenerationSettingsTest {
     private static OllamaAdapter adapter() throws IOException {
         GatewayFactory factory = new GatewayFactory();
         GatewayConfig config = config(Map.of(), Map.of());
-        return factory.ollama(config, factory.modelProfile(config), new ObjectMapper());
+        ObjectMapper json = new ObjectMapper();
+        return factory.ollama(config, factory.modelProfile(config), json, factory.instructionMeter(config, new AdmissionGate(1), json));
     }
 
     private static GatewayConfig config(Map<String, String> settings, Map<String, String> variables) throws IOException {

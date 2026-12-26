@@ -80,7 +80,7 @@ class RuntimeDeadlineTest {
         server.createContext("/", this::answer);
         server.start();
         adapter = new OllamaAdapter(new OllamaAdapter.Settings(URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
-                Set.of(), PROFILE, Optional.empty(), "{text}", 42, ENOUGH, ENOUGH), new ObjectMapper());
+                Set.of(), PROFILE, Optional.empty(), "{text}", 42, ENOUGH, ENOUGH), new ObjectMapper(), TestProfiles.NO_COUNTS);
         adapter.load();
         assertTrue(adapter.ready(ENOUGH), "control");
         for (String operation : List.of("summary", "generation", "stream")) {

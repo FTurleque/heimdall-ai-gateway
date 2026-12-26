@@ -364,8 +364,10 @@ class GenerationContractTest {
     @Test
     void GNR_06_countsTheInstructionOfAnEmbeddedRuntimeInTheContext() {
         FakeEngine.set("show." + FakeEngine.EMBEDDED_MODEL, "{\"system\":\"" + "i".repeat(2_000) + "\"}");
+        // The engine cannot count the instruction: its bytes stand.
+        FakeEngine.set("count.status", "500");
         // 2,000 bytes fit the 4,096 tokens of the profile; 2,000 more of its own instruction do not.
-        refused(post(BOREALIS, body("integre", null, "a".repeat(2_000))), 422, "CONTEXT_LIMIT");
+        refused(post(BOREALIS, body("integre", null, "a".repeat(2_000))), 503, "UNAVAILABLE");
         assertEquals(0, FakeEngine.calls());
     }
 

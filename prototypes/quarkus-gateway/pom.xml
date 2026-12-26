@@ -231,6 +231,9 @@
                 <param>io.heimdall.gateway.GenerateUseCaseTest</param>
                 <param>io.heimdall.gateway.GenerateStreamUseCaseTest</param>
                 <param>io.heimdall.gateway.ConversationTest</param>
+                <param>io.heimdall.gateway.InputBoundTest</param>
+                <param>io.heimdall.gateway.InstructionMeterTest</param>
+                <param>io.heimdall.gateway.ollama.OllamaInstructionProbeTest</param>
                 <param>io.heimdall.gateway.RequestMetricsTest</param>
                 <param>io.heimdall.gateway.AvailabilityTest</param>
                 <param>io.heimdall.gateway.rest.GenerationStreamTest</param>

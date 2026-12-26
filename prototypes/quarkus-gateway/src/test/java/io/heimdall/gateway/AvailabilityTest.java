@@ -111,7 +111,7 @@ class AvailabilityTest {
 
     private final Engine engine = new Engine();
     private final AdmissionGate gate = new AdmissionGate(1);
-    private final ModelKeeper keeper = new ModelKeeper(engine, gate, Duration.ofMillis(5), Duration.ofSeconds(5));
+    private final ModelKeeper keeper = new ModelKeeper(engine, gate, Duration.ofMillis(5), Duration.ofSeconds(5), () -> { });
 
     @BeforeEach
     void warmUp() throws InterruptedException {

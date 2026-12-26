@@ -1,16 +1,31 @@
 package io.heimdall.gateway;
 
 import io.heimdall.gateway.domain.EngineVersion;
+import io.heimdall.gateway.domain.InstructionCounts;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.PromptStrategy;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /** Synthetic published profiles, qualified with the digest of {@link FakeEngine}. */
 public final class TestProfiles {
 
     /** Digest the synthetic manifests of {@code profiles/} declare: the one the simulated engine lists. */
     public static final String DIGEST = "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f";
+
+    /** Counts of an engine that never counted any instruction. */
+    public static final InstructionCounts NO_COUNTS = new InstructionCounts() {
+        @Override
+        public OptionalInt tokens(ModelProfile profile) {
+            return OptionalInt.empty();
+        }
+
+        @Override
+        public void request(ModelProfile profile) {
+            // Nothing measures here.
+        }
+    };
 
     private TestProfiles() {
     }
