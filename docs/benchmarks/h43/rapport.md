@@ -1,10 +1,10 @@
 # Compte des jetons d'une instruction par Ollama (H-43)
 
-> **Version** : 1.1.0  
+> **Version** : 1.1.1  
 > **LastUpdate** : 2026-12-26  
 > **But** : Établir ce que vaut le compte de jetons rapporté par Ollama quand l'instruction est en cache et quand elle dépasse le contexte, puis ce que la passerelle en fait.
 
-Changement [`compte-des-jetons`](../../../openspec/changes/compte-des-jetons/proposal.md), tâches 1.2 et 4.1. Données : [`comptes.json`](comptes.json) et [`reel.json`](reel.json) (codes, comptes et durées seulement).
+Changement [`compte-des-jetons`](../../../openspec/changes/archive/2026-12-26-compte-des-jetons/proposal.md), tâches 1.2 et 4.1. Données : [`comptes.json`](comptes.json) et [`reel.json`](reel.json) (codes, comptes et durées seulement).
 
 **Conclusion** : le compte est entier quand l'instruction est en cache. Il ne l'est pas quand elle dépasse le contexte : Ollama la tronque, répond 200 et rapporte environ la moitié du contexte. Avec `truncate: false`, il refuse par 400 au lieu de tronquer. Par la passerelle, un usage servi par Brainiac dans un contexte de 8 192 accepte jusqu'à 4 917 octets de texte une fois l'instruction comptée.
 

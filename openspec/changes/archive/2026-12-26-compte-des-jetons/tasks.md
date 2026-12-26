@@ -3,7 +3,7 @@
 ## 1. Préalables
 
 - [x] 1.1 H-43 — **(manuelle, propriétaire)** Autoriser l'implémentation et accepter que la première demande d'un usage à longue instruction reçoive 503 (design, D4 et D5). Preuve : décision datée dans `docs/project/STATUS.md`
-- [x] 1.2 H-43 — Vérifier sur Ollama réel que `prompt_eval_count` est rendu entier quand l'instruction est déjà en cache, et ce qu'il vaut quand elle dépasse le contexte (PRS-08). Dépend de : 1.1. Parties : Banc de mesure. Fin : comptes relevés sans texte, ou essai publié indéterminé avec sa raison ; un compte incomplet arrête le changement et revient au propriétaire. Preuve : [rapport](../../../docs/benchmarks/h43/rapport.md) ; compte incomplet au-delà du contexte
+- [x] 1.2 H-43 — Vérifier sur Ollama réel que `prompt_eval_count` est rendu entier quand l'instruction est déjà en cache, et ce qu'il vaut quand elle dépasse le contexte (PRS-08). Dépend de : 1.1. Parties : Banc de mesure. Fin : comptes relevés sans texte, ou essai publié indéterminé avec sa raison ; un compte incomplet arrête le changement et revient au propriétaire. Preuve : [rapport](../../../../docs/benchmarks/h43/rapport.md) ; compte incomplet au-delà du contexte
 - [x] 1.3 H-43 — **(manuelle, propriétaire)** Retenir ou écarter la parade D7. Dépend de : 1.2. Aucun code avant cette décision. Preuve : décision datée dans `docs/project/STATUS.md`
 
 ## 2. Règle de la borne
@@ -19,7 +19,7 @@
 
 ## 4. Essai et documentation
 
-- [x] 4.1 H-43 — Essayer sur Ollama réel un usage servi par Brainiac avec un contexte déclaré de 8 192 (PRS-08, PRS-09). Dépend de : 3.3. Parties : Banc de mesure. Fin : compte mesuré, nombre de 503 avant la mesure et de 200 après, condensé réel du runtime ; aucun texte. Preuve : [rapport](../../../docs/benchmarks/h43/rapport.md#par-la-passerelle)
+- [x] 4.1 H-43 — Essayer sur Ollama réel un usage servi par Brainiac avec un contexte déclaré de 8 192 (PRS-08, PRS-09). Dépend de : 3.3. Parties : Banc de mesure. Fin : compte mesuré, nombre de 503 avant la mesure et de 200 après, condensé réel du runtime ; aucun texte. Preuve : [rapport](../../../../docs/benchmarks/h43/rapport.md#par-la-passerelle)
 - [x] 4.2 H-43 — Décrire la mesure, sa ligne de journal et la première réponse 503 dans `docs/etude/exploitation.md` et `docs/etude/integration.md`. Dépend de : 3.3. Preuve : `verify --only=links,privacy`
 - [x] 4.3 H-43 — Mettre à jour R-18 dans `docs/architecture/risks/register.md` et `docs/architecture/arc42/11-risques-dette.md` d'après 4.1. Fin : état fondé sur la mesure, jamais sur le seul moteur simulé. Preuve : rapport de 4.1
 

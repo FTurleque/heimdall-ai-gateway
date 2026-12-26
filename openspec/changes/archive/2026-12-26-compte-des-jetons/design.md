@@ -10,7 +10,7 @@
 
 [Existant vérifié] La réponse finale d'Ollama porte `prompt_eval_count`. Six demandes de suite sur la même instruction rapportent chacune de 1 720 à 1 761 jetons (`docs/benchmarks/h39/bornes-reel.json`) : le compte ne tombe pas quand l'instruction a déjà servi. La passerelle ne lit pas ce champ.
 
-Exigences : `openspec/changes/compte-des-jetons/specs/prompt-strategy/spec.md`. Décisions en vigueur : ARCH-005, ARCH-008 et ARCH-011 (acceptés).
+Exigences : `openspec/specs/prompt-strategy/spec.md`. Décisions en vigueur : ARCH-005, ARCH-008 et ARCH-011 (acceptés).
 
 ## Goals / Non-Goals
 
@@ -212,7 +212,7 @@ Un profil à instruction courte, comme Alfred, suit la branche des octets et ne 
 - **D4 — Mesure à la demande pour un usage, au préchauffage pour le résumé.** Mesurer chaque profil au démarrage chargerait des modèles que personne n'emploie et pourrait évincer celui des résumés (R-17). Le résumé charge déjà son modèle : sans mesure, un profil à longue instruction ne serait jamais prêt. Son préchauffage est tenté d'abord ; refusé faute de compte, il attend la mesure qu'il a demandée, puis reprend. Une mesure échouée n'est relancée qu'à la période suivante.
 - **D5 — 503 tant que la mesure manque** (PRS-09). 422 dirait à l'application que sa demande est trop longue, ce qui est faux.
 - **D6 — Le compte reste en mémoire.** Un redémarrage coûte une mesure ; aucun fichier ne s'ajoute.
-- **D7 — La mesure demande au moteur de refuser au lieu de tronquer** (PRS-08-S5) [Décision du propriétaire, 26 décembre 2026]. Le corps porte `truncate: false` ; un 400 est un échec de mesure, donc aucun compte n'est retenu et l'application garde 503. Constaté sur Ollama 0.40.25 ([mesure](../../../docs/benchmarks/h43/rapport.md)). Ce champ n'est ni un message `system`, ni un `template`, ni une option de génération : ARCH-005 (accepté) ne l'interdit pas. Écarté : reconnaître un compte tronqué à sa valeur, qu'une instruction entière peut aussi avoir. Contrepartie : une instruction réellement trop longue donne 503 à chaque demande, et une mesure à chaque fois ; la ligne de journal de l'échec en donne la cause.
+- **D7 — La mesure demande au moteur de refuser au lieu de tronquer** (PRS-08-S5) [Décision du propriétaire, 26 décembre 2026]. Le corps porte `truncate: false` ; un 400 est un échec de mesure, donc aucun compte n'est retenu et l'application garde 503. Constaté sur Ollama 0.40.25 ([mesure](../../../../docs/benchmarks/h43/rapport.md)). Ce champ n'est ni un message `system`, ni un `template`, ni une option de génération : ARCH-005 (accepté) ne l'interdit pas. Écarté : reconnaître un compte tronqué à sa valeur, qu'une instruction entière peut aussi avoir. Contrepartie : une instruction réellement trop longue donne 503 à chaque demande, et une mesure à chaque fois ; la ligne de journal de l'échec en donne la cause.
 
 ## Sécurité et confidentialité
 
@@ -247,7 +247,7 @@ Aucun réglage à changer. Pour revenir en arrière, réinstaller la version pr�
 - [Le moteur rapporte un compte trop bas] → 64 jetons de gabarit et le texte fixe de la mesure restent en marge ; l'essai réel compare le compte mesuré à celui de demandes de longueurs connues ; sans compte, la borne en octets s'applique.
 - [La première demande d'un usage reçoit 503] → documenté pour l'exploitant, qui peut envoyer une demande d'essai après le démarrage.
 - [La mesure occupe le moteur] → une fois par profil et par démarrage, au plus `heimdall.engine.load-timeout`.
-- [Une instruction plus longue que le contexte réel] → le moteur la tronque, répond 200 et rapporte environ la moitié du contexte ([mesure](../../../docs/benchmarks/h43/rapport.md)). Sans parade, la borne accepterait des demandes sur une instruction coupée : D7.
+- [Une instruction plus longue que le contexte réel] → le moteur la tronque, répond 200 et rapporte environ la moitié du contexte ([mesure](../../../../docs/benchmarks/h43/rapport.md)). Sans parade, la borne accepterait des demandes sur une instruction coupée : D7.
 
 ## Open Questions
 
