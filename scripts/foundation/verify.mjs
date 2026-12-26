@@ -14,7 +14,7 @@ const PROPERTIES = 'prototypes/quarkus-gateway/src/main/resources/application.pr
 const OPERATIONS = 'docs/etude/exploitation.md';
 const CONTRACT = 'docs/api/heimdall.yaml';
 /** Maven modules that carry the version of the contract (ARCH-012). */
-const VERSIONED_MODULES = ['prototypes/quarkus-gateway/pom.xml'];
+const VERSIONED_MODULES = ['prototypes/quarkus-gateway/pom.xml', 'prototypes/java-client/pom.xml'];
 const VARIABLES_HEADING = 'Variables de la passerelle';
 
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');

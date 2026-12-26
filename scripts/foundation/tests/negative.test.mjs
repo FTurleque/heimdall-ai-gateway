@@ -94,6 +94,7 @@ const CASES = [
   ['variable seulement dans une ligne commentée du fichier', 'configuration', PROPERTIES, replace(/^heimdall\.admission\.max-wait=/m, '# $&'), /- HEIMDALL_MAX_WAIT \(heimdall\.admission\.max-wait\) : inconnue de /],
   ['aucune variable relevée', 'configuration', PROPERTIES, (text) => text.replaceAll('${HEIMDALL_', '${AUTRE_'), /- aucune variable HEIMDALL_\* relevée dans /],
   ['version du service différente', 'versions', SERVICE_POM, replace(PROJECT_VERSION, '  <version>99.0.0</version>'), /- prototypes\/quarkus-gateway\/pom\.xml : version 99\.0\.0, différente de \d+\.\d+\.\d+ dans docs\/api\/heimdall\.yaml/],
+  ['version du client différente', 'versions', 'prototypes/java-client/pom.xml', replace(PROJECT_VERSION, '  <version>99.0.0</version>'), /prototypes\/java-client\/pom\.xml : version 99\.0\.0, différente de \d+\.\d+\.\d+ dans docs\/api\/heimdall\.yaml/],
   ['version du contrat différente', 'versions', CONTRACT, replace(/^ {2}version: .+$/m, '  version: 99.0.0'), /prototypes\/quarkus-gateway\/pom\.xml : version \d+\.\d+\.\d+, différente de 99\.0\.0 dans docs\/api\/heimdall\.yaml/],
   ['service sans version propre', 'versions', SERVICE_POM, replace(PROJECT_VERSION, ''), /quarkus-gateway\/pom\.xml : aucune version lisible/],
   ['version héritée d’un parent', 'versions', SERVICE_POM, (text) => {
