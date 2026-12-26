@@ -4,6 +4,9 @@ import { createServer } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { failureCode, postSummary, readiness } from './gateway.mjs';
 
+/** Calls the gateway makes to its engine: the only ones the relay forwards. */
+const ENGINE_PATHS = ['/api/chat', '/api/embed', '/api/generate', '/api/ps', '/api/show', '/api/status', '/api/tags', '/api/version'];
+
 /** Causes of an engine error that the bench recognises. Any other message is `autre`: it may quote a content. */
 const ERROR_CAUSES = [
   [/grammar/i, 'grammaire du schéma'],
@@ -40,7 +43,8 @@ export function endOfAnswer(text) {
 }
 
 /**
- * Relay on the loopback in front of an engine. It forwards each call as it is and keeps the exchanges.
+ * Relay on the loopback in front of an engine. It forwards the calls of the gateway as they are and keeps the exchanges.
+ * Any other path is refused with 404, so that the address called never holds a text of the request.
  *
  * @param engine address of the engine
  * @param options.onError receives the message of an engine error, for the console of the workstation only
@@ -49,10 +53,10 @@ export function createObserver(engine, { onError = () => {} } = {}) {
   const exchanges = [];
   let blocked = false;
 
-  const forward = async (request, response, body, exchange) => {
+  const forward = async (path, request, response, body, exchange) => {
     const gone = new AbortController();
     response.on('close', () => gone.abort());
-    const answer = await fetch(engine + request.url, {
+    const answer = await fetch(engine + path, {
       method: request.method, signal: gone.signal, headers: { 'content-type': 'application/json' }, ...(body.length ? { body } : {}),
     });
     exchange.statut = answer.status;
@@ -71,18 +75,22 @@ export function createObserver(engine, { onError = () => {} } = {}) {
 
   const server = createServer(async (request, response) => {
     const startedAt = performance.now();
-    const chat = request.url === '/api/chat';
-    const exchange = { chemin: request.url, statut: null };
+    const path = ENGINE_PATHS.find((known) => known === request.url);
+    const chat = path === '/api/chat';
+    const exchange = { chemin: path ?? 'autre', statut: null };
     try {
       const chunks = [];
       for await (const chunk of request) chunks.push(chunk);
       const body = Buffer.concat(chunks);
       if (chat) exchange.forme = shapeOf(JSON.parse(body.toString('utf8')));
-      if (chat && blocked) {
+      if (!path) {
+        exchange.statut = 404;
+        response.writeHead(404, { 'content-type': 'application/json' });
+      } else if (chat && blocked) {
         exchange.retenu = true;
         response.writeHead(503, { 'content-type': 'application/json' });
       } else {
-        await forward(request, response, body, exchange);
+        await forward(path, request, response, body, exchange);
       }
     } catch (error) {
       exchange.coupure = failureCode(error);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { createServer } from 'node:http';
+import { createServer, get } from 'node:http';
 import { createObserver, endOfAnswer, errorCause, largestAccepted, loggedRefusals, readinessOver, served, shapeOf } from '../src/observation.mjs';
 import { createSimulator, SIMULATED_SUMMARY } from '../src/simulator.mjs';
 
@@ -30,6 +30,18 @@ test('le relais rend la réponse du moteur et ne garde ni message ni sortie', as
   }
   const kept = JSON.stringify(observer.exchanges());
   for (const text of ['été', SIMULATED_SUMMARY.slice(0, 12)]) assert.equal(kept.includes(text), false);
+});
+
+test('le relais refuse un chemin inconnu du moteur, dont une adresse entière', async () => {
+  const { port } = new URL(url);
+  for (const path of ['/api/pull', '/api/tags?x=1', 'http://127.0.0.1:1/api/tags']) {
+    const status = await new Promise((resolve, reject) => {
+      get({ host: '127.0.0.1', port, path }, (response) => { response.resume(); resolve(response.statusCode); }).once('error', reject);
+    });
+    assert.equal(status, 404);
+    const { chemin, statut } = observer.exchanges().at(-1);
+    assert.deepEqual({ chemin, statut }, { chemin: 'autre', statut: 404 });
+  }
 });
 
 test('le relais transmet les états du moteur, dont l’instruction du runtime, sans les garder', async () => {
