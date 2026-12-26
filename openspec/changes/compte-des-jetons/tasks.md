@@ -27,7 +27,7 @@
 
 - [x] 5.1 H-43 — Mettre à jour `docs/project/TRACEABILITY.md`. Fin : chaque exigence a sa preuve ou son manque nommé. Preuve : `verify --only=traceability`
 - [x] 5.2 H-43 — Reporter chaque ligne de « Vues du changement » à sa destination. Fin : version et date des en-têtes incrémentées. Preuve : `verify --only=mermaid,links`
-- [ ] 5.3 H-43 — Exécuter `scripts/foundation/verify`. Fin : sortie 0
+- [x] 5.3 H-43 — Exécuter `scripts/foundation/verify`. Fin : sortie 0
 
 ## Workflow follow-up
 

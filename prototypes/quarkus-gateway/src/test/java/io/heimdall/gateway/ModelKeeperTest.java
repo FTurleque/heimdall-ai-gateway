@@ -38,11 +38,13 @@ class ModelKeeperTest {
         volatile boolean loaded = true;
         volatile String text;
         volatile int activeDuringInference;
+        volatile int loadsAtLastInference;
 
         @Override
         public Answer summarize(String content, OutputSchema schema, Duration remaining) throws InterruptedException {
             text = content;
             activeDuringInference = gate.active();
+            loadsAtLastInference = loads.get();
             inferences.incrementAndGet();
             answers.acquire();
             answers.release();
@@ -104,6 +106,7 @@ class ModelKeeperTest {
             await(() -> keeper.ready(Duration.ofSeconds(1)));
             await(() -> engine.loads.get() >= 5);
             assertEquals(4, engine.inferences.get());
+            assertEquals(3, engine.loadsAtLastInference, "the last warm-up follows its recovery, without a new period");
             assertEquals(List.of(0, 0, 0), active);
         }
     }
