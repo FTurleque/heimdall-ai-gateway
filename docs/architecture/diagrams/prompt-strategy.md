@@ -1,10 +1,10 @@
 # Vues — stratégie de prompt
 
-> **Version** : 1.2.0  
+> **Version** : 1.2.1  
 > **LastUpdate** : 2026-12-26  
 > **But** : Détailler, en UML, qui possède l'instruction système d'un modèle, quel runtime la passerelle accepte et ce qu'elle lui envoie.
 
-Capacité : [`prompt-strategy`](../../../openspec/specs/prompt-strategy/spec.md) (PRS-01 à PRS-09, PRS-08 et PRS-09 au changement `compte-des-jetons`) et `profile-identity` (PID-01 à PID-05, changement `identite-des-profils`). Partie : Profils et instruction. Décisions : [ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md), [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md) et [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md), acceptées.
+Capacité : [`prompt-strategy`](../../../openspec/specs/prompt-strategy/spec.md) (PRS-01 à PRS-09) et `profile-identity` (PID-01 à PID-05, changement `identite-des-profils`). Partie : Profils et instruction. Décisions : [ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md), [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md) et [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md), acceptées.
 
 | Vue | Où |
 | --- | --- |
