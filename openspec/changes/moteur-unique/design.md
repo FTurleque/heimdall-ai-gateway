@@ -243,6 +243,7 @@ Une application dont un usage reste direct garde son moteur : c'est le cas de JA
 - **D5 — Le quota d'une réindexation se règle par application**, par `heimdall.clients.<alias>.hourly-quota`, le temps de l'opération. [Existant vérifié] Une indexation complète de MINOS compte de l'ordre de 25 000 documents : en lots de 32, elle dépasse 600 demandes par heure.
 - **D7 — Un profil de Watchtower est une ressource du moteur, pas d'une application** (MOT-06). [Existant vérifié] La passerelle lit le manifeste d'un profil et applique sa stratégie de prompt (ARCH-005 et ARCH-006, acceptés) ; JARVIS lit le même catalogue par son propre routeur. Le moteur étant unique, le profil y est créé une fois et la route d'ARGOS comme celle de JARVIS peuvent le désigner. Écarté : déplacer la fabrication des profils dans HEIMDALL, qui mêlerait le cycle de qualification d'un modèle au service des demandes.
 - **D6 — L'administration des modèles reste directe.** Télécharger, créer ou décharger un modèle est un geste de l'exploitant sur le moteur ; la passerelle n'offre aucune opération d'administration. Le service de téléchargement d'ARGOS et les scripts de Watchtower visent le moteur unique ou s'arrêtent.
+- **D8 — Le profil de référence admet le seul statut `experimental`** (PID-01). [Décision] Propriétaire, 26 décembre 2026 : `heimdall.profiles.admitted-statuses=experimental`, le statut d'Alfred `0.1.1`. Un profil d'un autre statut demande un réglage explicite de l'exploitant.
 
 ## Sécurité et confidentialité
 
