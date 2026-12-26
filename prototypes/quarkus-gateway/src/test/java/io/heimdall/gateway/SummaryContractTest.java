@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -63,7 +64,7 @@ class SummaryContractTest {
     @Test
     void returnsACompleteSummary() {
         post(ARGOS, Map.of("text", SECRET_TEXT)).statusCode(200).body("summary", equalTo("Trois faits conservés."))
-                .body("requestId", notNullValue()).header("Server-Timing", notNullValue());
+                .body("requestId", notNullValue()).header("Server-Timing", notNullValue()).header("Heimdall-Profile", nullValue());
         assertEquals(1, FakeEngine.calls());
         assertTrue(FakeEngine.get("body").contains("\"stream\":false"));
         assertTrue(FakeEngine.get("body").contains("approved-model"));

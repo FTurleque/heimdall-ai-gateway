@@ -21,9 +21,11 @@ import io.heimdall.gateway.domain.GenerationPort;
 import io.heimdall.gateway.domain.GenerationRequest;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
+import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.StreamEnd;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -108,6 +110,18 @@ class GenerateUseCaseTest {
         assertSame(ANALYSE, engine.route);
         useCase.execute(JARVIS, request("fiche", null, "Texte."), System.nanoTime());
         assertSame(INTEGRE, engine.route);
+    }
+
+    @Test
+    void PID_05_givesTheProfileOfAUsageTheApplicationDeclaresOnly() {
+        ModelProfile profile = TestProfiles.embedded("essai", "essai:0.1.0", 4_096, 256);
+        GenerationRoutes published = new GenerationRoutes(Map.of("argos",
+                Map.of("publie", GenerationRoute.of(profile, Duration.ofSeconds(5), 4_000), "fiche", FICHE)));
+        GenerateUseCase served = new GenerateUseCase(policy, published, admitter, engine);
+        assertEquals(Optional.of(profile), served.profile(ARGOS, "publie"));
+        assertEquals(Optional.empty(), served.profile(ARGOS, "fiche"), "a base model has no profile");
+        assertEquals(Optional.empty(), served.profile(JARVIS, "publie"));
+        assertEquals(Optional.empty(), served.profile(ARGOS, "inconnu"));
     }
 
     @Test

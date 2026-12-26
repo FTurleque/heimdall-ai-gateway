@@ -59,10 +59,16 @@ export function checkTraps(corpus) {
 
 export const loadTraps = (file = join(benchDir, 'corpus', 'pieges.json')) => checkTraps(JSON.parse(readFileSync(file, 'utf8')));
 
-/** Scalar of a YAML line, without its quotes nor its comment; undefined when it is empty or null. */
+/** Plain scalar that YAML may read as a number: its digits would then be lost. */
+const NUMBER = /^[-+]?[\d_]+(?:\.[\d_]*)?(?:e[-+]?\d+)?$/i;
+
+/** Scalar of a YAML line, without its quotes nor its comment: undefined when it is empty or null, `NaN` for a number. */
 function scalar(text) {
-  const value = /^(?:"([^"]*)"|'([^']*)'|([^\s#]+))/.exec(text.trim())?.slice(1).find((part) => part !== undefined);
-  return ['', 'null', '~', undefined].includes(value) ? undefined : value;
+  const quoted = /^(?:"([^"]*)"|'([^']*)')\s*(?:#.*)?$/.exec(text.trim());
+  if (quoted) return quoted[1] ?? quoted[2];
+  const value = text.replace(/(?:^|\s)#.*$/, '').trim();
+  if (['', 'null', 'Null', 'NULL', '~'].includes(value)) return undefined;
+  return NUMBER.test(value) ? Number.NaN : value;
 }
 
 /** Scalars directly under a root key, or at the root without a key. Deeper mappings are left out. */
@@ -77,18 +83,49 @@ function fieldsOf(lines, key) {
     .filter((match) => match?.[1].length === indent).map(([, , name, value]) => [name, scalar(value)]));
 }
 
+/** Forms the gateway accepts (PID-02, PID-03): a whole digest, its first characters, a version of the engine. */
+const RUNTIME_FORMS = {
+  full_digest: /^[0-9a-f]{64}$/,
+  digest_prefix: /^[0-9a-f]{12,64}$/,
+  minimum_version: /^\d{1,9}\.\d{1,9}\.\d{1,9}(?:[-+][0-9A-Za-z.+-]{1,40})?$/,
+};
+
 /**
- * Model of a Watchtower manifest and the digest it declares for its runtime: the prefix, or the full digest without it.
- * The gateway reads the rest itself.
+ * Model of a Watchtower manifest, its name, its status and what it declares for its runtime, by the rules of the gateway:
+ * the whole digest first, its first characters without it, and a present value of another form is refused.
  *
- * @throws when the runtime does not carry its own instruction: the series would then have to send one
+ * @throws when the runtime does not carry its own instruction, as the series would then have to send one, or for a digest
+ *         or a minimum version that the gateway refuses; the message names the field, never its value
  */
 export function embeddedProfile(manifest) {
   const lines = manifest.split(/\r?\n/).filter((line) => line.trim() !== '' && !line.trim().startsWith('#'));
-  const { prompt_strategy: strategy } = fieldsOf(lines);
-  const { model_name: model, digest_prefix: prefix, full_digest: full } = fieldsOf(lines, 'runtime');
+  const { id, version, prompt_strategy: strategy, status = null } = fieldsOf(lines);
+  const runtime = fieldsOf(lines, 'runtime');
+  const { model_name: model, digest_prefix: prefix, full_digest: full, minimum_version: minimum = null } = runtime;
   if (!model || strategy !== 'EMBEDDED') throw new Error('Manifeste d’un profil EMBEDDED attendu, avec son modèle');
-  return { modele: model, strategie: strategy, condense_declare: prefix ?? full?.replace(/^sha256:/, '') ?? null };
+  for (const [field, form] of Object.entries(RUNTIME_FORMS)) {
+    if (runtime[field] !== undefined && !form.test(runtime[field])) throw new Error(`runtime.${field} : forme que la passerelle refuse`);
+  }
+  return { nom: `${id}@${version}`, modele: model, strategie: strategy, statut: status, condense_declare: full ?? prefix ?? null, moteur_minimum: minimum };
+}
+
+/** Statuses the gateways of the bench admit: those of a profile that is qualified, or under qualification (PID-01). */
+export const ADMITTED_STATUSES = ['experimental', 'candidate', 'stable'];
+
+/** Variable a gateway needs before it reads the manifest of a profile. */
+export const admittedStatuses = { HEIMDALL_PROFILES_ADMITTED_STATUSES: ADMITTED_STATUSES.join(',') };
+
+/**
+ * Checks, before any engine starts, that the gateway does not refuse a profile for its status or for a missing digest: no
+ * trial gives a profile a status that its manifest does not hold. `embeddedProfile` has already refused a digest or a
+ * minimum version of another form; the gateway alone checks the other fields.
+ *
+ * @throws for a status that is not admitted, such as `design`, or a runtime without a digest
+ */
+export function requireServable(profile) {
+  if (!ADMITTED_STATUSES.includes(profile.statut)) throw new Error(`Statut ${profile.statut ?? 'absent'} : la passerelle ne sert pas ce profil (PID-01)`);
+  if (profile.condense_declare === null) throw new Error('Manifeste sans condensé de runtime : la passerelle ne sert pas ce profil (PID-02)');
+  return profile;
 }
 
 const TITLE = 'Texte collecté';

@@ -1,0 +1,69 @@
+{
+ "date": "2026-12-25T23:58:51.125Z",
+ "commande": "node benchmarks/h35.mjs reel <manifeste>",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "f884074e4dba9e8843564f5c23645f90fae49e99bfacf0a7e463e19ccedb5431",
+ "moteur": {
+  "nom": "Ollama",
+  "version": "0.40.25"
+ },
+ "carte_avant_essai": [
+  {
+   "nom": "NVIDIA GeForce RTX 3060",
+   "memoire_totale_mio": 12288,
+   "memoire_utilisee_mio": 836,
+   "pilote": "610.88"
+  }
+ ],
+ "profil": {
+  "modele": "jarvis-alfred:0.1.1",
+  "statut": "experimental",
+  "strategie": "EMBEDDED",
+  "condense_declare": "c9742c11f5ec"
+ },
+ "runtime": {
+  "empreinte": "a1e760b1efd9ece6c57de7a311bdad8550091cc6a05184541c9eb4f28f73d996",
+  "conforme": false,
+  "instruction_octets": 2727,
+  "contexte": 8192,
+  "sortie": 512
+ },
+ "pret_ms": null,
+ "echauffement": [],
+ "resultat": "indéterminé",
+ "cause": "runtime différent du runtime qualifié",
+ "disponibilite": {
+  "duree_ms": 35305,
+  "statuts": {
+   "503": 65
+  }
+ },
+ "refus": {
+  "resume": {
+   "statut": 503,
+   "issue": "UNAVAILABLE",
+   "profil": null,
+   "ms": 50
+  },
+  "generation": {
+   "statut": 503,
+   "issue": "UNAVAILABLE",
+   "profil": null,
+   "ms": 117
+  },
+  "generation_flux": {
+   "statut": 503,
+   "issue": "UNAVAILABLE",
+   "profil": null,
+   "ms": 126
+  }
+ },
+ "inferences": 0,
+ "journal": {
+  "lignes": 1,
+  "profil_attendu": true,
+  "causes": [
+   "ANOTHER_DIGEST"
+  ]
+ }
+}

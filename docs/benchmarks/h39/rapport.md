@@ -1,7 +1,7 @@
 # Bornes d'un usage de raisonnement (H-39)
 
-> **Version** : 1.0.1  
-> **LastUpdate** : 2026-12-25  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-26  
 > **But** : Vérifier qu'une échéance et une longueur réglées pour un usage servent des sorties que les bornes communes refusent, et ce que cela coûte aux autres applications.
 
 Changement [`bornes-par-usage`](../../../openspec/changes/archive/2026-12-25-bornes-par-usage/proposal.md), décision [ARCH-010](../../architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Réglage : [exploitation](../../etude/exploitation.md#bornes-dun-usage). Données : [`bornes-simule.json`](bornes-simule.json) et [`bornes-reel.json`](bornes-reel.json) (codes, durées et longueurs seulement).
@@ -11,6 +11,7 @@ Changement [`bornes-par-usage`](../../../openspec/changes/archive/2026-12-25-bor
 - **Bornes communes** (30 s, 4 000 points de code) : Brainiac sert 2 demandes sur 12 ; les 10 autres finissent en `TIMEOUT`.
 - **Bornes réglées pour l'usage** (240 s, 8 000 points de code) : 10 servies sur 12, aucun `TIMEOUT`. Les 2 `BAD_RESPONSE` viennent de la borne de jetons du profil, pas de la longueur.
 - **Manifeste publié de Brainiac** : aucune demande servie, quelles que soient ces bornes. La passerelle les refuse par `CONTEXT_LIMIT` avant l'inférence. Les deux séries ci-dessus emploient un manifeste d'essai.
+- **Statut** : Brainiac `0.1.0` porte le statut `design`, que la passerelle refuse au démarrage (PID-01, [H-35](../h35/rapport.md)). Ces mesures viennent d'une passerelle sans ce contrôle ; la série réelle demande un profil au statut admis.
 - **Choix des bornes** : il revient au propriétaire. Les valeurs de l'essai ne sont pas une recommandation, et les valeurs par défaut de la passerelle restent 30 s et 4 000 points de code.
 
 ## Méthode
@@ -52,7 +53,7 @@ Les 12 demandes reçoivent 422 `CONTEXT_LIMIT` en moins de 130 ms. La passerelle
 
 Le moteur compte de 1 720 à 1 761 jetons pour l'instruction et la demande : avec la sortie réservée, au plus 3 297 sur 8 192. Le refus vient donc de la borne haute, conforme à GNR-06 et PRS-07, pas d'un vrai dépassement. Le réglage à retenir est ouvert : [R-18](../../architecture/risks/register.md#r-18).
 
-Pour atteindre le moteur, le banc écrit un manifeste d'essai : même modèle, même stratégie, même sortie réservée, contexte déclaré de 16 384. Ce nombre ne sert qu'au contrôle de la passerelle, qui n'envoie aucune option à un profil `EMBEDDED` : le moteur garde 8 192 jetons.
+Pour atteindre le moteur, les mesures emploient un manifeste d'essai : même modèle, même stratégie, même sortie réservée, contexte déclaré de 16 384. Il ne porte ni statut, ni condensé, ni version minimale : la passerelle mesurée ne les lit pas. Le script présent y copie aussi ces trois champs du profil publié, sans lesquels la passerelle ne démarre pas ou ne compare rien ; il n'a produit aucune mesure réelle de ce rapport. Ce nombre ne sert qu'au contrôle de la passerelle, qui n'envoie aucune option à un profil `EMBEDDED` : le moteur garde 8 192 jetons.
 
 ## Moteur seul
 

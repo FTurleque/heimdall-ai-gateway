@@ -1,0 +1,39 @@
+# Cas synthétique du jeu de contrat des manifestes (ADR-0011). Aucun profil réel.
+schema_version: 1
+id: essai-contrat
+version: 0.1.0
+status: experimental
+type: generation
+runtime:
+  provider: ollama
+  model_name: essai-contrat:0.1.0
+prompt_strategy: EMBEDDED
+generation:
+  num_ctx: 4096
+  num_predict: 256
+essai:
+  n0:
+    n1:
+      n2:
+        n3:
+          n4:
+            n5:
+              n6:
+                n7:
+                  n8:
+                    n9:
+                      n10:
+                        n11:
+                          n12:
+                            n13:
+                              n14:
+                                n15:
+                                  n16:
+                                    n17:
+                                      n18:
+                                        n19:
+                                          n20:
+                                            n21:
+                                              n22:
+                                                n23:
+                                                  fin: 1

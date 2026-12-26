@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HEIMDALL — pilote local proposé
-  version: 0.8.0
+  version: 0.9.0
 servers:
   - url: http://127.0.0.1:8085
 paths:
@@ -32,6 +32,9 @@ paths:
       responses:
         '200':
           description: Réponse complète
+          headers:
+            Heimdall-Profile:
+              $ref: '#/components/headers/ProfileName'
           content:
             application/json:
               schema:
@@ -100,7 +103,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Failure'
         '503':
-          description: Moteur ou modèle indisponible, ou cloud du moteur non désactivé
+          description: >-
+            Moteur ou modèle indisponible, cloud du moteur non désactivé, ou, pour un profil publié, runtime différent du
+            runtime qualifié ou moteur plus ancien que sa version minimale (PID-02, PID-03). Aucune inférence.
           content:
             application/json:
               schema:
@@ -299,6 +304,9 @@ paths:
             borne de jetons, blanche, illisible ou plus longue que la longueur réglée pour l'usage, UNAVAILABLE pour
             une panne du moteur, TIMEOUT à l'échéance de l'usage ; les fragments déjà reçus ne forment alors pas une sortie. La
             place d'admission est tenue jusqu'à la fin du flux, et rendue dès que le client part (DLG-07).
+          headers:
+            Heimdall-Profile:
+              $ref: '#/components/headers/ProfileName'
           content:
             application/json:
               schema:
@@ -402,7 +410,8 @@ paths:
         '503':
           description: >-
             UNAVAILABLE : moteur indisponible, modèle de l'usage absent du moteur, modèle dont l'instruction contredit
-            la stratégie déclarée, ou cloud du moteur non désactivé (GNR-04, GNR-09).
+            la stratégie déclarée, runtime différent du runtime qualifié du profil, moteur plus ancien que sa version
+            minimale, ou cloud du moteur non désactivé (GNR-04, GNR-09, PID-02, PID-03).
           content:
             application/json:
               schema:
@@ -505,6 +514,14 @@ paths:
                 generation: unavailable
 components:
   headers:
+    ProfileName:
+      description: >-
+        Profil publié qui a servi la réponse, sous la forme identifiant@version (PID-05). Présent sur une réponse 200, flux
+        compris, quand la route du serveur désigne un profil ; absent pour un modèle de base et sur tout refus. Il ne
+        nomme ni le modèle du moteur ni son condensé.
+      schema:
+        $ref: '#/components/schemas/ProfileName'
+      example: profil-synthetique@0.1.0
     RetryAfter:
       description: >-
         Secondes qui restent avant la fin de l'heure ouverte de l'application, arrondies à la seconde supérieure. Seul un
@@ -518,6 +535,10 @@ components:
       type: http
       scheme: bearer
   schemas:
+    ProfileName:
+      description: Identifiant et version d'un profil publié.
+      type: string
+      pattern: '^[^@\s]+@[^@\s]+$'
     Input:
       type: object
       additionalProperties: false

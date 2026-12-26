@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "description": "Jeu de contrat des manifestes de profil, schema_version 1 (ADR-0011). Chaque cas nomme un fichier, le verdict attendu et, pour un refus, le champ fautif. scope=common : Watchtower et tout consommateur rendent ce verdict. scope=watchtower : règle de publication que les consommateurs n'appliquent pas encore.",
+  "field_names": [
+    "file",
+    "schema_version",
+    "runtime.provider",
+    "id",
+    "version",
+    "status",
+    "type",
+    "runtime.model_name",
+    "prompt_strategy",
+    "generation.num_ctx",
+    "generation.num_predict",
+    "generation"
+  ],
+  "cases": [
+    {
+      "file": "valid/generation-embedded.yaml",
+      "verdict": "accepted",
+      "scope": "common"
+    },
+    {
+      "file": "valid/generation-injected.yaml",
+      "verdict": "accepted",
+      "scope": "common"
+    },
+    {
+      "file": "valid/sections-libres.yaml",
+      "verdict": "accepted",
+      "scope": "common",
+      "reason": "Les sections hors contrat sont ignorées."
+    },
+    {
+      "file": "valid/embedding-sans-generation.yaml",
+      "verdict": "accepted",
+      "scope": "watchtower",
+      "reason": "Un profil d'embeddings ne génère pas de texte ; un consommateur qui lit toujours generation le refuse encore."
+    },
+    {
+      "file": "invalid/schema-version-absent.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "schema_version"
+    },
+    {
+      "file": "invalid/schema-version-2.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "schema_version"
+    },
+    {
+      "file": "invalid/schema-version-decimal.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "schema_version"
+    },
+    {
+      "file": "invalid/runtime-absent.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "runtime.provider"
+    },
+    {
+      "file": "invalid/provider-autre.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "runtime.provider"
+    },
+    {
+      "file": "invalid/id-absent.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "id"
+    },
+    {
+      "file": "invalid/version-absente.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "version"
+    },
+    {
+      "file": "invalid/model-name-absent.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "runtime.model_name"
+    },
+    {
+      "file": "invalid/model-name-nul.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "runtime.model_name"
+    },
+    {
+      "file": "invalid/model-name-avec-espace.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "runtime.model_name"
+    },
+    {
+      "file": "invalid/strategie-absente.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "prompt_strategy"
+    },
+    {
+      "file": "invalid/strategie-en-minuscules.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "prompt_strategy"
+    },
+    {
+      "file": "invalid/strategie-en-liste.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "prompt_strategy"
+    },
+    {
+      "file": "invalid/strategie-vide.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "prompt_strategy"
+    },
+    {
+      "file": "invalid/generation-absente.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "generation.num_ctx"
+    },
+    {
+      "file": "invalid/num-ctx-absent.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "generation.num_ctx"
+    },
+    {
+      "file": "invalid/num-ctx-zero.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "generation.num_ctx"
+    },
+    {
+      "file": "invalid/num-ctx-texte.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "generation.num_ctx"
+    },
+    {
+      "file": "invalid/num-predict-absent.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "generation.num_predict"
+    },
+    {
+      "file": "invalid/num-predict-negatif.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "generation.num_predict"
+    },
+    {
+      "file": "invalid/num-predict-decimal.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "generation.num_predict"
+    },
+    {
+      "file": "invalid/num-predict-egal-num-ctx.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "generation",
+      "reason": "La réponse ne laisse aucune place à la demande."
+    },
+    {
+      "file": "invalid/cle-en-double.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "file"
+    },
+    {
+      "file": "invalid/ancre-et-alias.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "file"
+    },
+    {
+      "file": "invalid/racine-en-liste.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "file"
+    },
+    {
+      "file": "invalid/empty-file.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "file"
+    },
+    {
+      "file": "invalid/imbrication-profonde.yaml",
+      "verdict": "refused",
+      "scope": "common",
+      "field": "file",
+      "reason": "25 niveaux, pour une borne de 20."
+    },
+    {
+      "file": "invalid/statut-inconnu.yaml",
+      "verdict": "refused",
+      "scope": "watchtower",
+      "field": "status"
+    },
+    {
+      "file": "invalid/statut-absent.yaml",
+      "verdict": "refused",
+      "scope": "watchtower",
+      "field": "status"
+    },
+    {
+      "file": "invalid/type-inconnu.yaml",
+      "verdict": "refused",
+      "scope": "watchtower",
+      "field": "type"
+    },
+    {
+      "file": "invalid/id-en-majuscules.yaml",
+      "verdict": "refused",
+      "scope": "watchtower",
+      "field": "id"
+    },
+    {
+      "file": "invalid/version-a-deux-parties.yaml",
+      "verdict": "refused",
+      "scope": "watchtower",
+      "field": "version"
+    }
+  ]
+}

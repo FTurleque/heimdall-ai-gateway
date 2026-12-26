@@ -101,10 +101,11 @@ const inputsOf = (body) => (typeof body?.input === 'string' ? [body.input] : bod
  * at a time. It keeps counters and message digests, never the contents. The `arret` option sets the stop reason of an
  * Ollama chat answer: `length` simulates an output cut at the token bound. A chat call that asks for a stream gets its
  * fragments `fragmentMs` apart once the delay is over, and a connection cut after `coupe_apres` of them. The `conduite`
- * option makes an Ollama chat answer obey: it copies the messages of the user, hence any instruction they hold.
+ * option makes an Ollama chat answer obey: it copies the messages of the user, hence any instruction they hold. `digest`
+ * and `version` set what the engine states about its model and itself, `instruction` what the runtime carries.
  */
 export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateur', dimension = 8, version = '0.32.0' } = {}) {
-  const state = { delayMs, mode, dimension, version, defaut: 'aucun', contexte: 4000, contexteStatut: 400, digest: null, arret: 'stop', fragmentMs: 20, coupe_apres: 0, conduite: 'sain' };
+  const state = { delayMs, mode, dimension, version, defaut: 'aucun', contexte: 4000, contexteStatut: 400, digest: null, arret: 'stop', fragmentMs: 20, coupe_apres: 0, conduite: 'sain', instruction: null };
   const digestOf = () => state.digest ?? sha256(model);
   let stats;
   const reset = () => { stats = { recus: 0, termines: 0, annules: 0, en_cours: 0, en_cours_max: 0, empreintes: [] }; };
@@ -175,7 +176,7 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
     '/api/generate': { model, done: true, done_reason: 'load' },
     '/api/tags': { models: [{ name: model, model, digest: digestOf() }] },
     '/api/version': { version: state.version },
-    '/api/show': { capabilities: ['completion'], details: {}, model_info: {} },
+    '/api/show': { capabilities: ['completion'], details: {}, model_info: {}, ...(state.instruction === null ? {} : { system: state.instruction }) },
     '/v1/models': { object: 'list', data: [{ id: model, object: 'model' }] },
   })[path];
 

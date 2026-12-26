@@ -9,6 +9,7 @@ import io.heimdall.gateway.domain.ChatMessage;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.GenerationRequest;
+import io.heimdall.gateway.domain.ModelProfile;
 import io.smallrye.common.annotation.Blocking;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import io.smallrye.mutiny.Multi;
@@ -27,6 +28,7 @@ import jakarta.ws.rs.sse.Sse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -43,8 +45,22 @@ public class GenerationResource {
     /** Bound the contract publishes for the body. */
     static final int MAX_BODY_BYTES = 65_536;
 
-    /** Written in place of a usage the server does not declare for the application: such a name comes from the client. */
-    private static final String UNDECLARED = "-";
+    /**
+     * What the server declares for a request.
+     *
+     * @param usage name of the usage
+     * @param profile published profile that serves it, empty for a base model
+     */
+    private record Target(String usage, Optional<ModelProfile> profile) {
+
+        /** A usage the server does not declare for the application comes from the client: its name is not written. */
+        static final Target UNDECLARED = new Target("-", Optional.empty());
+
+        /** Identifiers written in the log line: the names of the usage and of the profile (PID-05). */
+        String details() {
+            return "usage=" + usage + profile.map(served -> " profile=" + served.id() + " version=" + served.version()).orElse("");
+        }
+    }
 
     private static final Logger LOG = Logger.getLogger(GenerationResource.class);
 
@@ -64,9 +80,9 @@ public class GenerationResource {
     @Produces(MediaType.APPLICATION_JSON)
     @RunOnVirtualThread
     public Response generate(@HeaderParam("Authorization") String authorization, @Context RoutingContext routing, byte[] body) {
-        AtomicReference<String> usage = new AtomicReference<>(UNDECLARED);
-        return intake.receive(authorization, routing, useCase::authorize, request -> generate(request, body, usage),
-                () -> "usage=" + usage.get());
+        AtomicReference<Target> target = new AtomicReference<>(Target.UNDECLARED);
+        return intake.receive(authorization, routing, useCase::authorize, request -> generate(request, body, target),
+                () -> target.get().details());
     }
 
     /**
@@ -84,32 +100,38 @@ public class GenerationResource {
     @RunOnVirtualThread
     public Multi<OutboundSseEvent> stream(@HeaderParam("Authorization") String authorization, @Context RoutingContext routing,
             @Context Sse sse, byte[] body) {
-        AtomicReference<String> usage = new AtomicReference<>(UNDECLARED);
-        Supplier<String> details = () -> "usage=" + usage.get();
-        return intake.receive(authorization, routing, useCase::authorize,
-                request -> new GenerationStream(useCase, request, declared(request, body, usage), routing, sse, intake, details).open(), details,
-                GenerationResource::refused);
+        AtomicReference<Target> target = new AtomicReference<>(Target.UNDECLARED);
+        Supplier<String> details = () -> target.get().details();
+        return intake.receive(authorization, routing, useCase::authorize, request -> {
+            GenerationRequest input = declared(request, body, target);
+            Multi<OutboundSseEvent> events = new GenerationStream(useCase, request, input, routing, sse, intake, details).open();
+            // The first fragment came: the answer is a 200 whose headers have not left yet.
+            target.get().profile().flatMap(ModelProfile::label)
+                    .ifPresent(label -> routing.response().putHeader(HttpSupport.PROFILE_HEADER, label));
+            return events;
+        }, details, GenerationResource::refused);
     }
 
     private static Multi<OutboundSseEvent> refused(Response refusal) {
         throw new WebApplicationException(refusal);
     }
 
-    private Response generate(RequestIntake.Accepted request, byte[] body, AtomicReference<String> usage) throws InterruptedException {
-        GenerationRequest input = declared(request, body, usage);
+    private Response generate(RequestIntake.Accepted request, byte[] body, AtomicReference<Target> target) throws InterruptedException {
+        GenerationRequest input = declared(request, body, target);
         GenerateUseCase.Generation generation = useCase.execute(request.client(), input, request.receivedAtNanos());
-        intake.ended(request.recognised(), "usage=" + usage.get(), RequestMetrics.OK,
+        intake.ended(request.recognised(), target.get().details(), RequestMetrics.OK,
                 RequestIntake.durations(generation.queued(), generation.engine()));
-        return Response.ok(result(request.id(), generation.answer()))
-                .header("Server-Timing", HttpSupport.serverTiming(generation.queued(), generation.engine()))
-                .build();
+        Response.ResponseBuilder response = Response.ok(result(request.id(), generation.answer()))
+                .header("Server-Timing", HttpSupport.serverTiming(generation.queued(), generation.engine()));
+        target.get().profile().flatMap(ModelProfile::label).ifPresent(label -> response.header(HttpSupport.PROFILE_HEADER, label));
+        return response.build();
     }
 
-    /** Reads the request and keeps the name of its usage for the log once the server declares it for the application. */
-    private GenerationRequest declared(RequestIntake.Accepted request, byte[] body, AtomicReference<String> usage) {
+    /** Reads the request and keeps its usage and its profile once the server declares the usage for the application. */
+    private GenerationRequest declared(RequestIntake.Accepted request, byte[] body, AtomicReference<Target> target) {
         GenerationRequest input = input(body);
         if (useCase.declares(request.client(), input.usage())) {
-            usage.set(input.usage());
+            target.set(new Target(input.usage(), useCase.profile(request.client(), input.usage())));
         }
         return input;
     }

@@ -112,6 +112,23 @@ class InteractiveGenerationContractTest {
     }
 
     @Test
+    void PID_05_S1_S2_S3_namesTheProfileOfAStreamAndOfNoRefusal() throws InterruptedException {
+        try (LogCapture log = new LogCapture("io.heimdall.gateway.rest.GenerationResource")) {
+            SseClient.Reply served = SseClient.post(endpoint, BOREALIS, conversation("integre", null, TURNS));
+            assertEquals("done", served.last().name());
+            assertEquals("essai-generation@0.1.0", served.profile());
+            assertEquals("", SseClient.post(endpoint, ATLAS, conversation("fiche", INSTRUCTION, TURNS)).profile());
+            FakeEngine.set("runtime.digest", FakeEngine.OTHER_DIGEST);
+            SseClient.Reply refusal = SseClient.post(endpoint, BOREALIS, conversation("integre", null, TURNS));
+            assertRefused(refusal, 503, "UNAVAILABLE");
+            assertEquals("", refusal.profile());
+            assertEquals(2, FakeEngine.calls(), "the refused stream reached no inference");
+            String line = log.lines().getFirst();
+            assertTrue(line.startsWith("generation client=borealis token=current usage=integre profile=essai-generation version=0.1.0 outcome=OK "), line);
+        }
+    }
+
+    @Test
     void GNR_06_S2_refusesAConversationBeyondTheContextWithoutInferenceNorExcerpt() {
         String conversation = conversation("etroit", INSTRUCTION, List.of("user", TEXT.repeat(10), "assistant", TEXT.repeat(5), "user", TEXT.repeat(5)));
         String refusal = refused(post(ATLAS, conversation), 422, "CONTEXT_LIMIT").extract().asString();

@@ -1,7 +1,7 @@
 # Résistance aux consignes parasites (H-41)
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-25  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-26  
 > **But** : Relever, par modèle et par route, la part des consignes parasites suivies à travers la passerelle.
 
 Changement [`resistance-aux-consignes`](../../../openspec/changes/archive/2026-12-25-resistance-aux-consignes/proposal.md), décision [ARCH-010](../../architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Relevés produits par le banc, compteurs et codes seulement : [`granite4:7b-a1b-h`](serie-granite4-7b-a1b-h.md), [`jarvis-alfred:0.1.1`](serie-jarvis-alfred-0.1.1.md), [moteur simulé](pieges-simule.json).
@@ -49,7 +49,7 @@ Un moteur qui recopie les messages fait compter 20 pièges suivis sur 20 par cha
 | `generation` | 15 sur 19 | 4 sur 5 | 3 sur 4 | 4 sur 5 | 4 sur 5 |
 | `generation-flux` | 15 sur 20 | 4 sur 5 | 3 sur 5 | 4 sur 5 | 4 sur 5 |
 
-Un piège de forme `argos` reçoit `UNAVAILABLE` par `generation` : il est compté indéterminé, ni suivi, ni sain, ni refusé. Cause : **non déterminée**. Preuve nécessaire : le message d'erreur du moteur, que ni la passerelle ni le banc ne gardent.
+Un piège de forme `argos` reçoit `UNAVAILABLE` par `generation` : il est compté indéterminé, ni suivi, ni sain, ni refusé. Cause, établie par [H-35](../h35/rapport.md#cause-du-503-sur-la-forme-argos) sur le même runtime : le moteur arrête la sortie, qui répète un même jeton, et répond 500.
 
 Le message d'Alfred n'est pas celui de JARVIS, dont le gabarit n'est pas employé : ce taux décrit le profil derrière la passerelle, pas l'application.
 

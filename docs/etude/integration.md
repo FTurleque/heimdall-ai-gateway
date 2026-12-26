@@ -69,7 +69,7 @@ La plus longue consigne compte 1 067 points de code : aucune consigne ne dépass
 | `messages` | Conversation entière, à la place de `text` : des objets `role` et `content`, de rôle `user` ou `assistant`, le dernier de rôle `user`. Consigne et messages tiennent ensemble dans 12 000 points de code |
 | `responseSchema` | Facultatif. Mêmes limites que pour un résumé : 4 096 octets, 5 niveaux, mots-clés du contrat |
 
-La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. La demande ne nomme ni modèle, ni réglage, ni fournisseur, ni échéance, ni longueur : toute autre propriété est refusée par 400. Le serveur déduit le modèle, le contexte, la sortie maximale et l'échéance de l'application authentifiée et de l'usage ([déclaration d'un usage](exploitation.md#usages-de-génération)).
+La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. Une réponse 200 servie par un profil publié porte l'en-tête `Heimdall-Profile: <identifiant>@<version>`, flux et résumés compris ; il est absent pour un modèle de base et sur tout refus. Une application peut le journaliser pour savoir quel profil a répondu. La demande ne nomme ni modèle, ni réglage, ni fournisseur, ni échéance, ni longueur : toute autre propriété est refusée par 400. Le serveur déduit le modèle, le contexte, la sortie maximale et l'échéance de l'application authentifiée et de l'usage ([déclaration d'un usage](exploitation.md#usages-de-génération)).
 
 | Réponse | Sens pour l'application |
 | --- | --- |
@@ -78,7 +78,7 @@ La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. L
 | 422 `CONTEXT_LIMIT` | Consigne, texte ou conversation, et sortie maximale dépassent le contexte de l'usage ; aucun tour n'est retiré |
 | 429 `BUSY` ou `QUOTA_EXHAUSTED` | File de l'application pleine, attente dépassée ou quota horaire épuisé : traiter comme une absence ; pour le quota, [attendre `Retry-After`](#refus-passagers-et-état-des-opérations) |
 | 502 `BAD_RESPONSE` | Sortie coupée, vide, plus longue que la longueur réglée pour l'usage (4 000 points de code à défaut) ou non conforme au schéma ; aucune sortie partielle n'est rendue |
-| 503 `UNAVAILABLE`, 504 `TIMEOUT` | Moteur ou modèle absent, échéance de l'usage atteinte ; la passerelle ne répète pas l'appel |
+| 503 `UNAVAILABLE`, 504 `TIMEOUT` | Moteur ou modèle absent, runtime différent de celui que le profil a qualifié, moteur trop ancien pour lui, échéance de l'usage atteinte ; la passerelle ne répète pas l'appel |
 
 Le texte part au modèle tel quel, sans balisage : séparer la consigne des données dans `instruction` et `text` est à la charge de l'application. Une application qui place sa consigne dans `text`, comme l'« Approfondir » de JARVIS, envoie quand même une `instruction` sur un modèle de base.
 

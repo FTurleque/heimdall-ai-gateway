@@ -6,26 +6,33 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.heimdall.gateway.TestProfiles;
 import io.heimdall.gateway.domain.Client;
 import io.heimdall.gateway.domain.ClientLimits;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
+import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.PromptStrategy;
 import io.heimdall.gateway.ollama.OllamaAdapter;
 import io.smallrye.config.EnvConfigSource;
 import io.smallrye.config.PropertiesConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Usages of each application, read from the settings of the operator: one route per usage (GNR-03, GNR-04). */
 class GenerationSettingsTest {
@@ -35,10 +42,16 @@ class GenerationSettingsTest {
     private static final String TOTAL_CEILING = "heimdall.generation.max-total-ceiling";
     private static final String LENGTH_CEILING = "heimdall.generation.max-output-length-ceiling";
     private static final String MANIFEST = "src/test/resources/profiles/embedded-generation.yaml";
+    private static final String STATUSES = "heimdall.profiles.admitted-statuses";
+    private static final Optional<ModelProfile> PROFILE = Optional.of(
+            TestProfiles.published("essai-generation", "modele-integre", PromptStrategy.EMBEDDED, 4_096, 256, "0.31.2"));
     private static final Map<String, String> CLIENTS = Map.of("heimdall.clients.argos.token", "fictif-argos",
             "heimdall.clients.argos.operations", "summary,generation", "heimdall.clients.jarvis.token", "fictif-jarvis",
             "heimdall.clients.jarvis.operations", "generation", "heimdall.clients.minos.token", "fictif-minos",
             "heimdall.clients.minos.operations", "vectors");
+
+    @TempDir
+    Path folder;
 
     @Test
     void GNR_03_S3_readsTwoUsagesOfOneApplicationAsTwoModelsAndTwoBounds() throws IOException {
@@ -46,8 +59,8 @@ class GenerationSettingsTest {
                 ARGOS + "fiche-reglementaire.output-tokens", "300", ARGOS + "analyse.model", "autre:1b",
                 ARGOS + "analyse.context-tokens", "4096", ARGOS + "analyse.output-tokens", "128"), Map.of());
         // The bounds a usage leaves out are those of the engine in the shipped configuration.
-        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 300, COMMON_TOTAL, 4_000), routes.route(client("argos"), "fiche-reglementaire"));
-        assertEquals(new GenerationRoute("autre:1b", PromptStrategy.INJECTED, 4_096, 128, COMMON_TOTAL, 4_000), routes.route(client("argos"), "analyse"));
+        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 300, COMMON_TOTAL, 4_000, Optional.empty()), routes.route(client("argos"), "fiche-reglementaire"));
+        assertEquals(new GenerationRoute("autre:1b", PromptStrategy.INJECTED, 4_096, 128, COMMON_TOTAL, 4_000, Optional.empty()), routes.route(client("argos"), "analyse"));
     }
 
     @Test
@@ -61,8 +74,9 @@ class GenerationSettingsTest {
 
     @Test
     void takesTheModelTheStrategyAndTheBoundsOfAManifest() throws IOException {
-        GenerationRoutes routes = routes(Map.of("heimdall.clients.jarvis.generation.approfondir.profile-manifest", MANIFEST), Map.of());
-        assertEquals(new GenerationRoute("modele-integre", PromptStrategy.EMBEDDED, 4_096, 256, COMMON_TOTAL, 4_000), routes.route(client("jarvis"), "approfondir"));
+        GenerationRoutes routes = routes(Map.of("heimdall.clients.jarvis.generation.approfondir.profile-manifest", MANIFEST, STATUSES, "experimental"),
+                Map.of());
+        assertEquals(new GenerationRoute("modele-integre", PromptStrategy.EMBEDDED, 4_096, 256, COMMON_TOTAL, 4_000, PROFILE), routes.route(client("jarvis"), "approfondir"));
     }
 
     @Test
@@ -79,7 +93,7 @@ class GenerationSettingsTest {
     void readsARouteFromVariables() throws IOException {
         GenerationRoutes routes = routes(Map.of(), Map.of("HEIMDALL_CLIENTS_ARGOS_GENERATION_FICHE_MODEL", "local:7b",
                 "HEIMDALL_CLIENTS_ARGOS_GENERATION_FICHE_OUTPUT_TOKENS", "200"));
-        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 200, COMMON_TOTAL, 4_000), routes.route(client("argos"), "fiche"));
+        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 200, COMMON_TOTAL, 4_000, Optional.empty()), routes.route(client("argos"), "fiche"));
     }
 
     @ParameterizedTest
@@ -88,13 +102,67 @@ class GenerationSettingsTest {
             "profile-manifest,src/test/resources/profiles/absent.yaml,,", "model,local:7b,output-tokens,0",
             "model,local:7b,output-tokens,16384", "model,local:7b,context-tokens,400", "model,distant:cloud,,"})
     void stopsTheStartOnAnIncompleteRouteAndNamesIt(String first, String firstValue, String second, String secondValue) throws IOException {
-        Map<String, String> settings = new HashMap<>(Map.of(ARGOS + "fiche." + first, firstValue));
+        Map<String, String> settings = new HashMap<>(Map.of(ARGOS + "fiche." + first, firstValue, STATUSES, "experimental"));
         if (second != null) {
             settings.put(ARGOS + "fiche." + second, secondValue);
         }
         GatewayConfig config = config(settings, Map.of());
         IllegalStateException refusal = assertThrows(IllegalStateException.class, () -> new GatewayFactory().generationRoutes(config, adapter()));
         assertTrue(refusal.getMessage().startsWith(ARGOS + "fiche: "), refusal.getMessage());
+    }
+
+    @Test
+    void PID_01_S2_stopsTheStartOnAStatusOutsideTheListAndNamesTheRouteTheProfileAndTheStatus() throws IOException {
+        GatewayConfig config = config(Map.of(ARGOS + "fiche.profile-manifest", MANIFEST, STATUSES, "stable,candidate"), Map.of());
+        String message = assertThrows(IllegalStateException.class, () -> new GatewayFactory().generationRoutes(config, adapter())).getMessage();
+        assertEquals(ARGOS + "fiche: The status experimental of the profile essai-generation 0.1.0 is not admitted by " + STATUSES, message);
+    }
+
+    @Test
+    void PID_01_stopsTheStartOnAManifestWithoutTheKeyAndNamesIt() throws IOException {
+        for (Map<String, String> settings : List.of(Map.of(ARGOS + "fiche.profile-manifest", MANIFEST),
+                Map.of(ARGOS + "fiche.profile-manifest", MANIFEST, STATUSES, ""))) {
+            GatewayConfig config = config(settings, Map.of());
+            String message = assertThrows(IllegalStateException.class, () -> new GatewayFactory().generationRoutes(config, adapter())).getMessage();
+            assertTrue(message.startsWith(ARGOS + "fiche: ") && message.contains(STATUSES), message);
+        }
+    }
+
+    /** Refused even when no route names a manifest: the list would be wrong the day one does. */
+    @ParameterizedTest
+    @ValueSource(strings = {"design", "retired", "experimental,design", "stable,retired", "inconnu"})
+    void PID_01_S3_stopsTheStartOnAListThatAdmitsAStatusNeverServed(String statuses) throws IOException {
+        GatewayConfig config = config(Map.of(STATUSES, statuses), Map.of());
+        String message = assertThrows(IllegalStateException.class, () -> new GatewayFactory().modelProfile(config)).getMessage();
+        assertTrue(message.startsWith(STATUSES + ": "), message);
+    }
+
+    @Test
+    void PID_01_S4_appliesTheSameRulesToTheManifestOfTheSummary() throws IOException {
+        String key = "heimdall.engine.profile-manifest";
+        Map<String, String> summary = Map.of(key, "src/test/resources/profiles/embedded.yaml", "heimdall.engine.instruction", "");
+        Map<String, String> admitted = new HashMap<>(summary);
+        admitted.put(STATUSES, " experimental , stable ");
+        assertEquals(Optional.of("essai-embedded@0.1.0"), new GatewayFactory().modelProfile(config(admitted, Map.of())).label());
+        Path design = Files.writeString(folder.resolve("design.yaml"), Files.readString(Path.of("src/test/resources/profiles/embedded.yaml"))
+                .replace("status: experimental", "status: design"));
+        Map<String, String> refused = new HashMap<>(admitted);
+        refused.put(key, design.toString());
+        GatewayConfig config = config(refused, Map.of());
+        String message = assertThrows(IllegalStateException.class, () -> new GatewayFactory().modelProfile(config)).getMessage();
+        assertEquals(key + ": The status design of the profile essai-embedded 0.1.0 is not admitted by " + STATUSES, message);
+        GatewayConfig without = config(summary, Map.of());
+        String missing = assertThrows(IllegalStateException.class, () -> new GatewayFactory().modelProfile(without)).getMessage();
+        assertTrue(missing.startsWith(key + ": ") && missing.contains(STATUSES), missing);
+    }
+
+    @Test
+    void PID_02_S3_stopsTheStartOnAManifestWithoutADigestAndNamesTheField() throws IOException {
+        Path manifest = Files.writeString(folder.resolve("sans-condense.yaml"), Files.readString(Path.of(MANIFEST))
+                .replaceAll("(?m)^  full_digest:.*\\R", ""));
+        GatewayConfig config = config(Map.of(ARGOS + "fiche.profile-manifest", manifest.toString(), STATUSES, "experimental"), Map.of());
+        assertEquals(ARGOS + "fiche: MANIFEST_INVALID: runtime.digest_prefix",
+                assertThrows(IllegalStateException.class, () -> new GatewayFactory().generationRoutes(config, adapter())).getMessage());
     }
 
     @Test
@@ -112,8 +180,8 @@ class GenerationSettingsTest {
         String usage = "HEIMDALL_CLIENTS_ARGOS_GENERATION_FICHE_";
         GenerationRoutes routes = routes(Map.of(), Map.of("HEIMDALL_GENERATION_MAX_TOTAL_CEILING", "120S",
                 "HEIMDALL_GENERATION_MAX_OUTPUT_LENGTH_CEILING", "8000", usage + "PROFILE_MANIFEST", MANIFEST, usage + "MAX_TOTAL", "60S",
-                usage + "MAX_OUTPUT_LENGTH", "6000"));
-        assertEquals(new GenerationRoute("modele-integre", PromptStrategy.EMBEDDED, 4_096, 256, Duration.ofSeconds(60), 6_000),
+                "HEIMDALL_PROFILES_ADMITTED_STATUSES", "experimental", usage + "MAX_OUTPUT_LENGTH", "6000"));
+        assertEquals(new GenerationRoute("modele-integre", PromptStrategy.EMBEDDED, 4_096, 256, Duration.ofSeconds(60), 6_000, PROFILE),
                 routes.route(client("argos"), "fiche"));
     }
 

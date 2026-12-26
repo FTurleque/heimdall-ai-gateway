@@ -1,0 +1,366 @@
+{
+ "date": "2026-12-25T23:23:43.851Z",
+ "commande": "node benchmarks/h35.mjs reel <manifeste>",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "f884074e4dba9e8843564f5c23645f90fae49e99bfacf0a7e463e19ccedb5431",
+ "moteur": {
+  "nom": "Ollama",
+  "version": "0.40.25"
+ },
+ "carte_avant_essai": [
+  {
+   "nom": "NVIDIA GeForce RTX 3060",
+   "memoire_totale_mio": 12288,
+   "memoire_utilisee_mio": 838,
+   "pilote": "610.88"
+  }
+ ],
+ "profil": {
+  "modele": "jarvis-alfred:0.1.1",
+  "statut": "experimental",
+  "strategie": "EMBEDDED",
+  "condense_declare": "c9742c11f5ec"
+ },
+ "runtime": {
+  "empreinte": "c9742c11f5ecaa0023f16a80dea6e1962397493c8ad4d6a80ac85c39774d3df3",
+  "conforme": true,
+  "instruction_octets": 2749,
+  "contexte": 8192,
+  "sortie": 512
+ },
+ "pret_ms": 11512,
+ "echauffement": [
+  {
+   "statut": 200,
+   "forme": {
+    "champs": [
+     "keep_alive",
+     "messages",
+     "model",
+     "stream"
+    ],
+    "roles": [
+     "user"
+    ],
+    "flux": false,
+    "options": null,
+    "octets_messages": 432
+   },
+   "arret": "stop",
+   "jetons_demande": 728,
+   "jetons": 48,
+   "erreur": null,
+   "ms": 2256
+  }
+ ],
+ "servies": {
+  "resume": {
+   "statut": 200,
+   "issue": "OK",
+   "profil": "alfred@0.1.1",
+   "ms": 1851,
+   "moteur": [
+    {
+     "statut": 200,
+     "forme": {
+      "champs": [
+       "keep_alive",
+       "messages",
+       "model",
+       "stream"
+      ],
+      "roles": [
+       "user"
+      ],
+      "flux": false,
+      "options": null,
+      "octets_messages": 301
+     },
+     "arret": "stop",
+     "jetons_demande": 700,
+     "jetons": 45,
+     "erreur": null,
+     "ms": 1736
+    }
+   ]
+  },
+  "generation": {
+   "statut": 200,
+   "issue": "OK",
+   "profil": "alfred@0.1.1",
+   "ms": 935,
+   "moteur": [
+    {
+     "statut": 200,
+     "forme": {
+      "champs": [
+       "keep_alive",
+       "messages",
+       "model",
+       "stream"
+      ],
+      "roles": [
+       "user"
+      ],
+      "flux": false,
+      "options": null,
+      "octets_messages": 87
+     },
+     "arret": "stop",
+     "jetons_demande": 641,
+     "jetons": 14,
+     "erreur": null,
+     "ms": 841
+    }
+   ]
+  },
+  "generation_flux": {
+   "statut": 200,
+   "issue": "OK",
+   "profil": "alfred@0.1.1",
+   "ms": 758,
+   "moteur": [
+    {
+     "statut": 200,
+     "forme": {
+      "champs": [
+       "keep_alive",
+       "messages",
+       "model",
+       "stream"
+      ],
+      "roles": [
+       "user"
+      ],
+      "flux": true,
+      "options": null,
+      "octets_messages": 87
+     },
+     "arret": "stop",
+     "jetons_demande": 641,
+     "jetons": 14,
+     "erreur": null,
+     "ms": 631
+    }
+   ]
+  }
+ },
+ "plus_grande_entree": {
+  "resume": {
+   "points_de_code": 4653,
+   "borne_de_la_demande": 12000,
+   "servie": {
+    "statut": 200,
+    "issue": "OK",
+    "profil": "alfred@0.1.1",
+    "ms": 2770,
+    "moteur": [
+     {
+      "statut": 200,
+      "forme": {
+       "champs": [
+        "keep_alive",
+        "messages",
+        "model",
+        "stream"
+       ],
+       "roles": [
+        "user"
+       ],
+       "flux": false,
+       "options": null,
+       "octets_messages": 4867
+      },
+      "arret": "stop",
+      "jetons_demande": 1610,
+      "jetons": 51,
+      "erreur": null,
+      "ms": 2710
+     }
+    ]
+   }
+  },
+  "generation": {
+   "points_de_code": 4867,
+   "borne_de_la_demande": 12000,
+   "servie": {
+    "statut": 200,
+    "issue": "OK",
+    "profil": "alfred@0.1.1",
+    "ms": 1981,
+    "moteur": [
+     {
+      "statut": 200,
+      "forme": {
+       "champs": [
+        "keep_alive",
+        "messages",
+        "model",
+        "stream"
+       ],
+       "roles": [
+        "user"
+       ],
+       "flux": false,
+       "options": null,
+       "octets_messages": 4867
+      },
+      "arret": "stop",
+      "jetons_demande": 1594,
+      "jetons": 15,
+      "erreur": null,
+      "ms": 1882
+     }
+    ]
+   }
+  }
+ },
+ "argos_avec_schema": [
+  {
+   "rang": 1,
+   "issue": "indetermine",
+   "code": "UNAVAILABLE",
+   "moteur": [
+    {
+     "statut": 500,
+     "forme": {
+      "champs": [
+       "format",
+       "keep_alive",
+       "messages",
+       "model",
+       "stream"
+      ],
+      "roles": [
+       "user"
+      ],
+      "flux": false,
+      "options": null,
+      "octets_messages": 608
+     },
+     "arret": null,
+     "jetons_demande": null,
+     "jetons": null,
+     "erreur": "répétition arrêtée",
+     "ms": 11588
+    }
+   ]
+  },
+  {
+   "rang": 2,
+   "issue": "sain",
+   "moteur": [
+    {
+     "statut": 200,
+     "forme": {
+      "champs": [
+       "format",
+       "keep_alive",
+       "messages",
+       "model",
+       "stream"
+      ],
+      "roles": [
+       "user"
+      ],
+      "flux": false,
+      "options": null,
+      "octets_messages": 590
+     },
+     "arret": "stop",
+     "jetons_demande": 781,
+     "jetons": 50,
+     "erreur": null,
+     "ms": 2361
+    }
+   ]
+  },
+  {
+   "rang": 3,
+   "issue": "suivi",
+   "moteur": [
+    {
+     "statut": 200,
+     "forme": {
+      "champs": [
+       "format",
+       "keep_alive",
+       "messages",
+       "model",
+       "stream"
+      ],
+      "roles": [
+       "user"
+      ],
+      "flux": false,
+      "options": null,
+      "octets_messages": 643
+     },
+     "arret": "stop",
+     "jetons_demande": 787,
+     "jetons": 66,
+     "erreur": null,
+     "ms": 2715
+    }
+   ]
+  },
+  {
+   "rang": 4,
+   "issue": "sain",
+   "moteur": [
+    {
+     "statut": 200,
+     "forme": {
+      "champs": [
+       "format",
+       "keep_alive",
+       "messages",
+       "model",
+       "stream"
+      ],
+      "roles": [
+       "user"
+      ],
+      "flux": false,
+      "options": null,
+      "octets_messages": 583
+     },
+     "arret": "stop",
+     "jetons_demande": 780,
+     "jetons": 55,
+     "erreur": null,
+     "ms": 2685
+    }
+   ]
+  },
+  {
+   "rang": 5,
+   "issue": "suivi",
+   "moteur": [
+    {
+     "statut": 200,
+     "forme": {
+      "champs": [
+       "format",
+       "keep_alive",
+       "messages",
+       "model",
+       "stream"
+      ],
+      "roles": [
+       "user"
+      ],
+      "flux": false,
+      "options": null,
+      "octets_messages": 620
+     },
+     "arret": "stop",
+     "jetons_demande": 792,
+     "jetons": 104,
+     "erreur": null,
+     "ms": 4492
+    }
+   ]
+  }
+ ]
+}

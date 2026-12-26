@@ -1,7 +1,7 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.13.0  
-> **LastUpdate** : 2026-12-25  
+> **Version** : 1.14.0  
+> **LastUpdate** : 2026-12-26  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
 Les scénarios 6.1 à 6.5 et 6.7 à 6.10 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est réalisé et [essayé sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; ses participants portent les noms du [chapitre 3](03-contexte-perimetre.md), et les composants qui l'exécutent sont ceux de la vue « Vecteurs » du [chapitre 5](05-vue-blocs.md#vecteurs). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
@@ -159,7 +159,7 @@ sequenceDiagram
     ollamaAdapter->>ollama: GET /api/status
     availability->>modelKeeper: Demande la disponibilité du résumé
     modelKeeper->>ollamaAdapter: Vérifie le modèle
-    ollamaAdapter->>ollama: POST /api/show puis GET /api/ps
+    ollamaAdapter->>ollama: GET /api/tags et /api/version pour un profil, POST /api/show puis GET /api/ps
     alt Échauffement réussi, modèle chargé et cloud désactivé
         ollama-->>ollamaAdapter: Liste contenant le modèle
         healthResource-->>exploitant: 200, état des opérations
@@ -329,7 +329,11 @@ sequenceDiagram
                 resource-->>application: 429 QUOTA_EXHAUSTED ou BUSY
             else Place obtenue
                 useCase->>adapter: Demande la sortie pour la route
-                adapter->>ollama: GET /api/status, POST /api/show
+                adapter->>ollama: GET /api/status
+                opt Route vers un profil publié
+                    adapter->>ollama: GET /api/tags, puis /api/version si une version minimale est déclarée
+                end
+                adapter->>ollama: POST /api/show
                 adapter->>ollama: POST /api/chat, modèle de l'usage
                 alt Sortie complète, dans la longueur de l'usage
                     ollama-->>adapter: Arrêt normal
@@ -339,7 +343,7 @@ sequenceDiagram
                     ollama-->>adapter: Sortie refusée
                     useCase->>admitter: Rend la place
                     resource-->>application: 502 BAD_RESPONSE
-                else Panne, modèle absent ou échéance de l'usage
+                else Panne, modèle absent, runtime non qualifié ou échéance de l'usage
                     ollama--xadapter: Échec
                     useCase->>admitter: Rend la place
                     resource-->>application: 503 ou 504, sans répétition
@@ -349,7 +353,7 @@ sequenceDiagram
     end
 ```
 
-Tout refus antérieur à la place ne consomme ni quota ni inférence, et toute place prise est rendue, quelle que soit l'issue. L'échéance court depuis la réception, attente comprise ; elle vient de la route de l'usage, ou de la valeur commune de 30 s. L'attente en file, elle, reste de 10 s pour tous : derrière un usage long, la demande d'une autre application reçoit `BUSY`. Une conversation porte tous ses tours à chaque demande, dans `messages` à la place de `text` : des messages `user` et `assistant`, le dernier de rôle `user`. La passerelle n'en garde aucun ; la borne de 12 000 points de code et le contrôle du contexte portent sur la consigne et tous les tours, et rien n'est tronqué. La route `INJECTED` envoie la consigne dans un seul message `system` ; la route `EMBEDDED` n'en envoie aucun et refuse une consigne par 400. Avant chaque appel, `OllamaAdapter` lit dans `/api/show` si le runtime du modèle porte une instruction : un runtime qui contredit la stratégie de la route, ou un modèle absent, rend 503. L'instruction intégrée d'un profil `EMBEDDED` compte dans le contexte : ce dépassement rend 422 après la place, seul refus de ce code à la suivre. Un usage non déclaré et un usage inexistant reçoivent la même réponse. Le journal porte l'alias, l'usage quand le serveur le déclare pour l'application, l'issue et les durées ; jamais la consigne, le texte ni la sortie.
+Un runtime différent de celui du profil, ou un moteur trop ancien, reçoit 503 avant `/api/show` et sans inférence (PID-02, PID-03). Tout refus antérieur à la place ne consomme ni quota ni inférence, et toute place prise est rendue, quelle que soit l'issue. L'échéance court depuis la réception, attente comprise ; elle vient de la route de l'usage, ou de la valeur commune de 30 s. L'attente en file, elle, reste de 10 s pour tous : derrière un usage long, la demande d'une autre application reçoit `BUSY`. Une conversation porte tous ses tours à chaque demande, dans `messages` à la place de `text` : des messages `user` et `assistant`, le dernier de rôle `user`. La passerelle n'en garde aucun ; la borne de 12 000 points de code et le contrôle du contexte portent sur la consigne et tous les tours, et rien n'est tronqué. La route `INJECTED` envoie la consigne dans un seul message `system` ; la route `EMBEDDED` n'en envoie aucun et refuse une consigne par 400. Avant chaque appel, `OllamaAdapter` lit dans `/api/show` si le runtime du modèle porte une instruction : un runtime qui contredit la stratégie de la route, ou un modèle absent, rend 503. L'instruction intégrée d'un profil `EMBEDDED` compte dans le contexte : ce dépassement rend 422 après la place, seul refus de ce code à la suivre. Un usage non déclaré et un usage inexistant reçoivent la même réponse. Le journal porte l'alias, l'usage quand le serveur le déclare pour l'application, l'issue et les durées ; jamais la consigne, le texte ni la sortie.
 
 ## 6.10 Générer au fil de l'eau
 

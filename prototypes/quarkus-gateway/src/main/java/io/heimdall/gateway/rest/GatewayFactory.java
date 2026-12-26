@@ -19,6 +19,7 @@ import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.ModelProfile;
+import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.TokenRank;
 import io.heimdall.gateway.domain.VectorPolicy;
 import io.heimdall.gateway.ollama.OllamaAdapter;
@@ -46,6 +47,9 @@ public class GatewayFactory {
     /** Key of {@link GatewayConfig.Generation#maxOutputLengthCeiling()}. */
     static final String MAX_OUTPUT_LENGTH_CEILING = "heimdall.generation.max-output-length-ceiling";
 
+    /** Key of {@link GatewayConfig.Profiles#admittedStatuses()}. */
+    static final String ADMITTED_STATUSES = "heimdall.profiles.admitted-statuses";
+
     @Produces
     @Singleton
     AdmissionGate admissionGate(GatewayConfig config) {
@@ -66,15 +70,51 @@ public class GatewayFactory {
                 config.admission().maxTotal());
     }
 
-    /** Refuses at start-up an invalid manifest (PRS-01) and a second owner of the instruction (PRS-04). */
+    /**
+     * Refuses at start-up an invalid manifest (PRS-01), a profile whose status is not admitted (PID-01) and a second owner
+     * of the instruction (PRS-04).
+     */
     @Produces
     @Singleton
     ModelProfile modelProfile(GatewayConfig config) {
+        admittedStatuses(config);
         GatewayConfig.Engine engine = config.engine();
-        ModelProfile profile = engine.profileManifest().map(manifest -> ManifestReader.read(Path.of(manifest)))
+        ModelProfile profile = engine.profileManifest().map(manifest -> summaryProfile(manifest, config))
                 .orElseGet(() -> ModelProfile.base(engine.model(), engine.contextTokens(), engine.outputTokens()));
         profile.requireInstructionOwner(SummarizeUseCase.OPERATION, engine.instruction().isPresent());
         return profile;
+    }
+
+    private static ModelProfile summaryProfile(String manifest, GatewayConfig config) {
+        try {
+            return published(manifest, config);
+        } catch (IllegalStateException refused) {
+            throw new IllegalStateException("heimdall.engine.profile-manifest: " + refused.getMessage(), refused);
+        }
+    }
+
+    /** Reads the manifest of a route. A refusal names the key at fault or the field, never a value of the file. */
+    private static ModelProfile published(String manifest, GatewayConfig config) {
+        Set<ProfileStatus> admitted = admittedStatuses(config);
+        if (admitted.isEmpty()) {
+            throw new IllegalStateException("a profile manifest is served only once " + ADMITTED_STATUSES + " names its status");
+        }
+        ModelProfile profile = ManifestReader.readServed(Path.of(manifest));
+        try {
+            profile.requireAdmitted(admitted);
+        } catch (IllegalStateException refused) {
+            throw new IllegalStateException(refused.getMessage() + " by " + ADMITTED_STATUSES, refused);
+        }
+        return profile;
+    }
+
+    /** Statuses the operator admits, none when the key is absent. A meaningless list is refused even without a manifest. */
+    private static Set<ProfileStatus> admittedStatuses(GatewayConfig config) {
+        try {
+            return config.profiles().admittedStatuses().map(ProfileStatus::admitted).orElse(Set.of());
+        } catch (IllegalArgumentException refused) {
+            throw new IllegalStateException(ADMITTED_STATUSES + ": " + refused.getMessage(), refused);
+        }
     }
 
     /** One adapter for the summary and the generation: both reach the same engine. */
@@ -140,7 +180,7 @@ public class GatewayFactory {
 
     /**
      * Reads the usages of each application. Refuses at start-up a route that names neither a model nor a manifest, or
-     * both, a manifest whose bounds the configuration repeats, a cloud model, a usage outside the form of the contract,
+     * both, a manifest whose bounds the configuration repeats or whose status is not admitted (PID-01), a cloud model, a usage outside the form of the contract,
      * and a total time or an output length that is not above zero or exceeds the ceiling of the server (BRN-03).
      */
     @Produces
@@ -216,7 +256,7 @@ public class GatewayFactory {
         if (usage.profileManifest().isPresent() && ownBounds) {
             throw new IllegalStateException(".context-tokens and .output-tokens come from the manifest and cannot be set with it");
         }
-        return usage.profileManifest().map(manifest -> GenerationRoute.of(ManifestReader.read(Path.of(manifest)),
+        return usage.profileManifest().map(manifest -> GenerationRoute.of(published(manifest, config),
                         maxTotal, GenerationRoute.COMMON_OUTPUT_LENGTH))
                 .orElseGet(() -> GenerationRoute.base(usage.model().orElseThrow(),
                         usage.contextTokens().orElse(engine.contextTokens()), usage.outputTokens().orElse(engine.outputTokens()),

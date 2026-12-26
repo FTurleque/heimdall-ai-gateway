@@ -1,14 +1,14 @@
 # Vues — stratégie de prompt
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-24  
-> **But** : Détailler, en UML, qui possède l'instruction système d'un modèle et ce que la passerelle envoie.
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-26  
+> **But** : Détailler, en UML, qui possède l'instruction système d'un modèle, quel runtime la passerelle accepte et ce qu'elle lui envoie.
 
-Capacité : [`prompt-strategy`](../../../openspec/specs/prompt-strategy/spec.md) (PRS-01 à PRS-07). Partie : Profils et instruction. Décisions : [ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md) et [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md), acceptées.
+Capacité : [`prompt-strategy`](../../../openspec/specs/prompt-strategy/spec.md) (PRS-01 à PRS-07) et `profile-identity` (PID-01 à PID-05, changement `identite-des-profils`). Partie : Profils et instruction. Décisions : [ARCH-005](../adr/ARCH-005-strategie-de-prompt-des-profils.md), [ARCH-006](../adr/ARCH-006-lecture-des-manifestes-de-watchtower.md) et [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md), acceptées.
 
 | Vue | Où |
 | --- | --- |
-| Composants (C4) | [Chapitre 5, résumés](../arc42/05-vue-blocs.md#résumés-disponibilité-et-transport) : ManifestReader, ModelProfile, OllamaAdapter |
+| Composants (C4) | [Chapitre 5, résumés](../arc42/05-vue-blocs.md#résumés-disponibilité-et-transport) : ManifestReader, ModelProfile, RuntimeCheck, OllamaAdapter |
 | Séquence avec refus | [Séquence : appel d'un profil](#séquence--appel-dun-profil) |
 | Classes | [Classes de la stratégie](#classes-de-la-stratégie) |
 | États | [États : runtime d'un profil](#états--runtime-dun-profil) |
@@ -47,52 +47,64 @@ HEIMDALL lit un fichier : il n'appelle jamais Watchtower. Sans manifeste, il app
 
 **Question** : Le démarrage est-il permis ?
 
-**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant · **Exigences** : PRS-01, PRS-04
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant · **Exigences** : PRS-01, PRS-04, PID-01, PID-02
 
 ```mermaid
 flowchart TD
-    debut(["Démarrage"]) --> manifeste{"Manifeste configuré ?"}
+    debut(["Démarrage"]) --> liste{"Liste des statuts absente,<br/>ou sans design ni retired ?"}
+    liste -->|Non| cle["Arrêt : clé nommée"]
+    liste -->|Oui| manifeste{"Manifeste configuré ?"}
     manifeste -->|Non| base["Modèle de base, INJECTED"]
-    manifeste -->|Oui| fichier{"64 Kio et 20 niveaux au plus,<br/>sans ancre ni alias ?"}
+    manifeste -->|Oui| reglee{"Liste des statuts réglée ?"}
+    reglee -->|Non| cle
+    reglee -->|Oui| fichier{"64 Kio et 20 niveaux au plus,<br/>sans ancre ni alias ?"}
     fichier -->|Non| invalide["Arrêt : MANIFEST_INVALID<br/>et nom du champ"]
     fichier -->|Oui| champs{"Champs requis et<br/>stratégie connue ?"}
     champs -->|Non| invalide
-    champs -->|Oui| profil["Profil du manifeste"]
+    champs -->|Oui| condense{"Condensé de runtime déclaré ?"}
+    condense -->|Non| invalide
+    condense -->|Oui| statut{"Statut admis ?"}
+    statut -->|Non| cle
+    statut -->|Oui| profil["Profil du manifeste"]
     base --> proprietaire{"Un seul propriétaire<br/>de l'instruction ?"}
     profil --> proprietaire
     proprietaire -->|Non| double["Arrêt : opération et profil nommés"]
     proprietaire -->|Oui| fin(["Service démarré"])
 ```
 
-Un profil `EMBEDDED` exige l'absence d'instruction configurée, `INJECTED` exige sa présence. Le message d'un manifeste invalide ne cite aucune valeur du fichier. Celui d'un double propriétaire nomme le profil. Aucun ne cite l'instruction.
+Les mêmes contrôles valent pour le résumé et pour chaque usage de génération ; un usage n'a pas de propriétaire à vérifier au démarrage, sa consigne vient de la demande. Un profil `EMBEDDED` exige l'absence d'instruction configurée, `INJECTED` exige sa présence. Le message d'un manifeste invalide ne cite aucune valeur du fichier. Celui d'un double propriétaire nomme le profil. Aucun ne cite l'instruction.
 
 ## États : runtime d'un profil
 
 **Question** : Quand un profil est-il appelable ?
 
-**Type** : `stateDiagram-v2` (UML) · **Portée** : existant, `OllamaAdapter` · **Exigences** : PRS-02, PRS-03
+**Type** : `stateDiagram-v2` (UML) · **Portée** : existant, `OllamaAdapter` et `RuntimeCheck` · **Exigences** : PRS-02, PRS-03, PID-02, PID-03
 
 ```mermaid
 stateDiagram-v2
     state "Runtime non inspecté" as inconnu
     state "Conforme à la stratégie" as conforme
     state "Contraire à la stratégie" as contraire
+    state "Runtime non qualifié" as refuse
     [*] --> inconnu
-    inconnu --> conforme: /api/show conforme
+    inconnu --> conforme: condensé, version et /api/show conformes
+    inconnu --> refuse: condensé différent ou moteur trop ancien
+    conforme --> refuse: runtime remplacé sous le même nom
+    refuse --> conforme: runtime rétabli
     inconnu --> contraire: /api/show contraire
-    conforme --> contraire: runtime remplacé
+    conforme --> contraire: instruction du runtime changée
     contraire --> conforme: runtime rétabli
     conforme --> inconnu: description illisible
     contraire --> inconnu: description illisible
 ```
 
-Seul l'état « conforme » laisse partir une demande ; les deux autres répondent 503. L'inspection a lieu au chargement et à chaque sonde, pas à chaque demande : un runtime remplacé entre deux inspections n'est pas vu avant la suivante.
+Seul l'état « conforme » laisse partir une demande ; les autres répondent 503. Le condensé et la version d'un profil publié se comparent à chaque demande, au chargement et à chaque sonde. L'instruction que porte le runtime du résumé se lit au chargement et à chaque sonde ; celle d'une route de génération, à chaque demande. Un modèle de base n'a ni condensé ni version à comparer : l'état « non qualifié » ne le concerne pas.
 
 ## Séquence : appel d'un profil
 
 **Question** : Que vérifie la passerelle avant d'appeler un profil ?
 
-**Type** : `sequenceDiagram` (UML) · **Portée** : existant · **Exigences** : PRS-02, PRS-03, PRS-05, PRS-07
+**Type** : `sequenceDiagram` (UML) · **Portée** : existant, résumé ; une génération suit le même ordre, avec `/api/show` à chaque demande · **Exigences** : PRS-02, PRS-03, PRS-05, PRS-07, PID-02, PID-03, PID-05
 
 ```mermaid
 sequenceDiagram
@@ -104,6 +116,8 @@ sequenceDiagram
     participant ollama as Ollama
 
     modelKeeper->>ollamaAdapter: Demande le chargement
+    ollamaAdapter->>ollama: GET /api/tags, puis /api/version si une version minimale est déclarée
+    ollamaAdapter->>modelProfile: Le condensé et la version conviennent-ils ?
     ollamaAdapter->>ollama: POST /api/show
     ollama-->>ollamaAdapter: Description du runtime
     ollamaAdapter->>ollamaAdapter: Garde la longueur de l'instruction
@@ -111,7 +125,11 @@ sequenceDiagram
     ollamaAdapter->>modelProfile: Le runtime convient-il ?
     alt Runtime contraire ou non inspecté
         ollamaAdapter-->>summarizeUseCase: UNAVAILABLE, aucune inférence
-    else Profil EMBEDDED
+    else Condensé différent ou moteur trop ancien
+        ollamaAdapter->>ollama: GET /api/tags, /api/version
+        ollamaAdapter-->>summarizeUseCase: UNAVAILABLE, aucune inférence
+    else Profil EMBEDDED, runtime qualifié
+        ollamaAdapter->>ollama: GET /api/tags, /api/version
         ollamaAdapter->>ollama: Texte seul, sans system ni options
         ollama-->>ollamaAdapter: Réponse
     else Modèle INJECTED
@@ -126,13 +144,14 @@ Un message `system` remplacerait l'instruction intégrée d'un profil `EMBEDDED`
 
 **Question** : Quels types portent la stratégie ?
 
-**Type** : `classDiagram` (UML) · **Portée** : existant · **Exigences** : PRS-01, PRS-04, PRS-05
+**Type** : `classDiagram` (UML) · **Portée** : existant · **Exigences** : PRS-01, PRS-04, PRS-05, PID-01 à PID-03
 
 ```mermaid
 classDiagram
     class ManifestReader {
         <<adapter>>
         +read(manifest)$ ModelProfile
+        +readServed(manifest)$ ModelProfile
     }
     class ModelProfile {
         <<record>>
@@ -146,6 +165,33 @@ classDiagram
         +messages(instruction, user) List~ChatMessage~
         +sendsOptions() boolean
         +acceptsRuntime(carriesInstruction) boolean
+        +requireAdmitted(admittedStatuses)
+        +label() String
+    }
+    class Qualification {
+        <<record>>
+        status
+        runtimeDigest
+        minimumEngineVersion
+        +runsDigest(digest) boolean
+        +runsEngine(version) boolean
+    }
+    class ProfileStatus {
+        <<enumeration>>
+        DESIGN
+        EXPERIMENTAL
+        CANDIDATE
+        STABLE
+        DEPRECATED
+        RETIRED
+    }
+    class EngineVersion {
+        <<record>>
+        +parse(text)$ EngineVersion
+        +atLeast(minimum) boolean
+    }
+    class RuntimeCheck {
+        +require(profile, deadline)
     }
     class PromptStrategy {
         <<enumeration>>
@@ -163,11 +209,16 @@ classDiagram
     ManifestReader ..> ModelProfile : produit
     ModelProfile --> PromptStrategy : déclare
     ModelProfile ..> ChatMessage : construit
+    ModelProfile --> Qualification : porte, ou aucune
+    Qualification --> ProfileStatus : déclare
+    Qualification --> EngineVersion : exige au moins
+    OllamaAdapter --> RuntimeCheck : fait vérifier le runtime
+    RuntimeCheck ..> Qualification : applique
     OllamaAdapter --> ModelProfile : applique
 ```
 
-La règle vit dans `ModelProfile` ; l'adaptateur l'applique sans tester lui-même le nom d'un profil.
+La règle vit dans `ModelProfile` ; l'adaptateur l'applique sans tester lui-même le nom d'un profil. `read` rend le verdict commun avec Watchtower ; `readServed` exige en plus le condensé du runtime.
 
 ## Preuves
 
-[`ManifestReaderTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ManifestReaderTest.java), [`PromptStrategyTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/PromptStrategyTest.java), [`EmbeddedProfileContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbeddedProfileContractTest.java), [rapport H-20](../../benchmarks/h20/rapport.md).
+[`ManifestReaderTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ManifestReaderTest.java), [`PromptStrategyTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/PromptStrategyTest.java), [`EmbeddedProfileContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbeddedProfileContractTest.java), [`ProfileIdentityTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ProfileIdentityTest.java), [`ManifestContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ManifestContractTest.java), [rapport H-20](../../benchmarks/h20/rapport.md), [rapport H-35](../../benchmarks/h35/rapport.md).

@@ -10,9 +10,10 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { repoDir, workDir } from './src/config.mjs';
 import { sha256 } from './src/corpus.mjs';
-import { modelsDirectory, requireFreeMemory, startEngineProcess } from './src/engine.mjs';
+import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
 import { GATEWAY_APP_DIR, postSummary, readiness, startGateway } from './src/gateway.mjs';
 import { personalData } from './src/manifest.mjs';
+import { admittedStatuses } from './src/pieges.mjs';
 import { resolveExecutable } from './src/processes.mjs';
 
 const OUT = join(repoDir, 'docs', 'benchmarks', 'h20');
@@ -136,11 +137,12 @@ async function gateway(engine, id, env) {
 }
 
 async function callThroughTheGateway(engine) {
+  const { digest } = await requireModel(engine, RUNTIME);
   const manifest = join(WORK, 'essai-embedded.yaml');
-  writeFileSync(manifest, ['schema_version: 1', 'id: essai-embedded', 'version: 0.1.0', 'runtime:', '  provider: ollama',
-    `  model_name: ${RUNTIME}`, 'prompt_strategy: EMBEDDED', 'generation:', `  num_ctx: ${GENERATION.num_ctx}`,
+  writeFileSync(manifest, ['schema_version: 1', 'id: essai-embedded', 'version: 0.1.0', 'status: experimental', 'runtime:',
+    '  provider: ollama', `  model_name: ${RUNTIME}`, `  full_digest: "${digest}"`, 'prompt_strategy: EMBEDDED', 'generation:', `  num_ctx: ${GENERATION.num_ctx}`,
     `  num_predict: ${GENERATION.num_predict}`, ''].join('\n'));
-  const embedded = { HEIMDALL_ENGINE_PROFILE_MANIFEST: manifest, HEIMDALL_ENGINE_INSTRUCTION: '' };
+  const embedded = { ...admittedStatuses, HEIMDALL_ENGINE_PROFILE_MANIFEST: manifest, HEIMDALL_ENGINE_INSTRUCTION: '' };
   return {
     embedded: await gateway(engine, 'h20-passerelle-embedded', embedded),
     injected_sur_runtime_a_instruction: await gateway(engine, 'h20-passerelle-injected', { HEIMDALL_ENGINE_MODEL: RUNTIME }),

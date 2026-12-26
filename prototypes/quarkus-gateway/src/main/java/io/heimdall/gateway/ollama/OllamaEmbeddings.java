@@ -1,5 +1,7 @@
 package io.heimdall.gateway.ollama;
 
+import static io.heimdall.gateway.ollama.Deadlines.until;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.domain.EmbeddingPort;
@@ -13,7 +15,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -44,22 +45,24 @@ public final class OllamaEmbeddings implements EmbeddingPort {
 
     private final Settings settings;
     private final EngineHttp http;
+    private final EngineModels models;
 
     public OllamaEmbeddings(Settings settings, ObjectMapper json) {
         EngineAddress.check(settings.engine(), settings.model(), settings.allowedHosts());
         this.settings = settings;
         this.http = new EngineHttp(settings.engine(), json);
+        this.models = new EngineModels(http);
     }
 
     @Override
     public EngineIdentity identity(Duration remaining) throws InterruptedException {
-        long deadline = System.nanoTime() + remaining.toNanos();
+        long deadline = Deadlines.in(remaining);
         // A local model name can point to a remote one: only an engine with its cloud disabled keeps content here.
         if (!http.tree(http.get("/api/status", until(deadline), MAX_STATE_BYTES)).path("cloud").path("disabled").asBoolean(false)) {
             throw new GatewayFailure(Code.UNAVAILABLE);
         }
-        String digest = digest(until(deadline)).orElseThrow(() -> new GatewayFailure(Code.UNAVAILABLE));
-        String version = http.tree(http.get("/api/version", until(deadline), MAX_STATE_BYTES)).path("version").asText("");
+        String digest = models.digest(settings.model(), until(deadline)).orElseThrow(() -> new GatewayFailure(Code.UNAVAILABLE));
+        String version = models.version(until(deadline));
         try {
             return new EngineIdentity(PRODUCT, version, HEX_DIGEST.matcher(digest).matches() ? "sha256:" + digest : digest);
         } catch (IllegalArgumentException e) {
@@ -69,17 +72,7 @@ public final class OllamaEmbeddings implements EmbeddingPort {
 
     @Override
     public boolean holdsModel(Duration remaining) throws InterruptedException {
-        return digest(until(System.nanoTime() + remaining.toNanos())).isPresent();
-    }
-
-    /** Manifest digest of the approved model, empty when the engine does not hold it. */
-    private Optional<String> digest(Duration remaining) throws InterruptedException {
-        for (JsonNode model : http.tree(http.get("/api/tags", remaining, MAX_STATE_BYTES)).path("models")) {
-            if (settings.model().equals(model.path("name").asText()) || settings.model().equals(model.path("model").asText())) {
-                return Optional.of(model.path("digest").asText(""));
-            }
-        }
-        return Optional.empty();
+        return models.digest(settings.model(), remaining).isPresent();
     }
 
     @Override
@@ -126,13 +119,5 @@ public final class OllamaEmbeddings implements EmbeddingPort {
         } catch (GatewayFailure unreadable) {
             return false;
         }
-    }
-
-    private static Duration until(long deadline) {
-        long left = deadline - System.nanoTime();
-        if (left <= 0) {
-            throw new GatewayFailure(Code.TIMEOUT);
-        }
-        return Duration.ofNanos(left);
     }
 }

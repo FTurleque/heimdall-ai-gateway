@@ -3,6 +3,7 @@ package io.heimdall.gateway;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.PromptStrategy;
 import java.time.Duration;
+import java.util.Optional;
 
 /** Routes with common bounds, for tests that judge neither the total time nor the output length of a usage. */
 public final class TestRoutes {
@@ -22,6 +23,7 @@ public final class TestRoutes {
     }
 
     static GenerationRoute route(String model, PromptStrategy strategy, int contextTokens, int outputTokens) {
-        return new GenerationRoute(model, strategy, contextTokens, outputTokens, MAX_TOTAL, GenerationRoute.COMMON_OUTPUT_LENGTH);
+        return new GenerationRoute(model, strategy, contextTokens, outputTokens, MAX_TOTAL, GenerationRoute.COMMON_OUTPUT_LENGTH,
+                Optional.empty());
     }
 }

@@ -21,6 +21,8 @@ public interface GatewayConfig {
 
     Generation generation();
 
+    Profiles profiles();
+
     /** Vector model and engine versions. Without it, every vector request is refused. */
     Optional<Vectors> vectors();
 
@@ -102,6 +104,16 @@ public interface GatewayConfig {
 
         /** Largest {@link Usage#maxOutputLength()}. */
         int maxOutputLengthCeiling();
+    }
+
+    /** Published profiles the server serves. */
+    interface Profiles {
+
+        /**
+         * Statuses of the profiles served, separated by commas: {@code experimental}, {@code candidate}, {@code stable} or
+         * {@code deprecated}. Without it, no route can name a manifest (PID-01).
+         */
+        Optional<Set<String>> admittedStatuses();
     }
 
     /** One calling application. */

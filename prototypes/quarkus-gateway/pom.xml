@@ -220,6 +220,8 @@
                 <param>io.heimdall.gateway.ModelKeeperTest</param>
                 <param>io.heimdall.gateway.PromptStrategyTest</param>
                 <param>io.heimdall.gateway.ManifestReaderTest</param>
+                <param>io.heimdall.gateway.ManifestContractTest</param>
+                <param>io.heimdall.gateway.ProfileIdentityTest</param>
                 <param>io.heimdall.gateway.EmbedUseCaseTest</param>
                 <param>io.heimdall.gateway.VectorBatchTest</param>
                 <param>io.heimdall.gateway.VectorSignatureTest</param>
@@ -234,6 +236,8 @@
                 <param>io.heimdall.gateway.rest.RequestIntakeTest</param>
                 <param>io.heimdall.gateway.ollama.StrippedLengthTest</param>
                 <param>io.heimdall.gateway.ollama.EngineBytesTest</param>
+                <param>io.heimdall.gateway.ollama.EngineModelsTest</param>
+                <param>io.heimdall.gateway.ollama.RuntimeDeadlineTest</param>
                 <param>io.heimdall.gateway.rest.GenerationSettingsTest</param>
                 <param>io.heimdall.gateway.rest.ContractBoundsTest</param>
                 <param>io.heimdall.gateway.rest.LifecycleTest</param>
