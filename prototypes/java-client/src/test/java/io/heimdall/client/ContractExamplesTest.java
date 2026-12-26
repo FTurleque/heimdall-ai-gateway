@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -64,6 +65,8 @@ class ContractExamplesTest {
     private static final Call STREAM = client -> client.stream(GenerationRequest.ofText("fiche-synthetique", "Bonjour."), fragment -> { });
     private static final Call METRICS = HeimdallClient::metrics;
     private static final Call EMBED = client -> client.embed(List.of("Texte synthétique."), ExpectedSpace.firstReading());
+    /** Calls whose answer may be a refusal, by operation of the contract. */
+    private static final Map<String, Call> CALLS = Map.of("summarize", SUMMARIZE, "generate", GENERATE, "embed", EMBED, "metrics", METRICS);
 
     @Test
     void REL_03_S1_readsEveryExampleOfAnswerAndOfRefusal() throws IOException, InterruptedException {
@@ -280,8 +283,9 @@ class ContractExamplesTest {
             readStream((value.textValue().stripTrailing() + "\n\n").split("(?<=\n\n)"), List.of("La bibliothèque ouvre ", "samedi."), REQUEST_ID);
         } else if (value.has("code")) {
             assertEquals(STATUS.get(ErrorCode.valueOf(value.get("code").textValue())), example.status());
-            readRefusal("embed", EMBED, value);
-            assertEquals("embed", example.operation());
+            Call call = CALLS.get(example.operation());
+            assertNotNull(call, "No operation of the client reads the refusal of " + example.operation());
+            readRefusal(example.operation(), call, value);
         } else {
             switch (example.operation()) {
                 case "summarize" -> readOutput("contract", "summarize", value, "summary");

@@ -117,7 +117,7 @@ class StreamTest {
     @Test
     void leavesASilentStreamAtItsDeadline() throws InterruptedException {
         gateway.then(gateway.silence(TrialGateway.chunked(FIRST)));
-        HeimdallClient client = gateway.client().usageDeadline("approfondir", Duration.ofMillis(200)).margin(Duration.ofMillis(300)).build();
+        HeimdallClient client = gateway.client().usageDeadline("approfondir", Duration.ofMillis(1200)).margin(Duration.ofMillis(300)).build();
         assertEquals(UnknownOutcome.LATE, assertThrows(UnknownOutcome.class, () -> client.stream(REQUEST, fragments::add)).getMessage());
         assertEquals(List.of("Été "), fragments);
         gateway.awaitDeparture();

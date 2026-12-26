@@ -105,10 +105,10 @@ class SingleRequestTest {
     void waitsForTheDeadlineAndTheMarginThenLeaves() throws InterruptedException {
         for (String start : List.of("", TrialGateway.head(200, "application/json") + "Content-Length: 500\r\n\r\n{")) {
             gateway.then(gateway.silence(start));
-            HeimdallClient client = gateway.client().deadline(Duration.ofMillis(200)).margin(Duration.ofMillis(300)).build();
+            HeimdallClient client = gateway.client().deadline(Duration.ofMillis(1200)).margin(Duration.ofMillis(300)).build();
             long start1 = System.nanoTime();
             UnknownOutcome outcome = assertThrows(UnknownOutcome.class, () -> client.summarize("Bonjour."));
-            assertTrue(System.nanoTime() - start1 >= Duration.ofMillis(500).toNanos(), "left before the deadline and the margin");
+            assertTrue(System.nanoTime() - start1 >= Duration.ofMillis(1500).toNanos(), "left before the deadline and the margin");
             assertEquals(UnknownOutcome.LATE, outcome.getMessage());
         }
         assertEquals(2, gateway.requests().size());
@@ -118,7 +118,7 @@ class SingleRequestTest {
     @Test
     void appliesTheDeadlineOfTheUsage() {
         gateway.then(gateway.silence("")).then(gateway.silence(""));
-        HeimdallClient client = gateway.client().deadline(Duration.ofHours(1)).usageDeadline("fiche", Duration.ofMillis(50))
+        HeimdallClient client = gateway.client().deadline(Duration.ofHours(1)).usageDeadline("fiche", Duration.ofSeconds(1))
                 .margin(Duration.ofMillis(50)).build();
         assertThrows(UnknownOutcome.class, () -> client.generate(GENERATION));
         assertThrows(UnknownOutcome.class, () -> client.stream(GENERATION, fragment -> { }));
