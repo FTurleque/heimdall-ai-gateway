@@ -1,0 +1,90 @@
+{
+ "date": "2026-12-26T14:29:42.653Z",
+ "commande": "node benchmarks/h43.mjs reel <manifeste>",
+ "node": "v24.18.0",
+ "moteur": {
+  "nom": "Ollama",
+  "version": "0.40.25"
+ },
+ "modele": {
+  "nom": "jarvis-brainiac:0.1.0",
+  "empreinte": "26c771e715cc32f3c04a148643ae32771596422546feb310860094a07273b727",
+  "statut_declare": "design",
+  "runtime_declare": false
+ },
+ "jetons": {
+  "contexte": 8192,
+  "sortie": 1536,
+  "instruction_octets": 8066
+ },
+ "passerelle_empreinte": "e0afbe8c1da0b85fb9d296890ef986837c202ab061e787b4a998f11cd3bdc707",
+ "bornes_de_l_essai": {
+  "echeance_ms": 240000,
+  "longueur": 8000
+ },
+ "meme_profil": {
+  "prete_ms": 124354,
+  "jetons_comptes": 1675,
+  "octets_restants": 4917,
+  "differees": 0,
+  "demandes": [
+   {
+    "octets": 222,
+    "issue": "OK",
+    "statut": 200,
+    "ms": 37236,
+    "points_de_code": 403
+   },
+   {
+    "octets": 4917,
+    "issue": "OK",
+    "statut": 200,
+    "ms": 158619,
+    "points_de_code": 1259
+   },
+   {
+    "octets": 4918,
+    "issue": "CONTEXT_LIMIT",
+    "statut": 422,
+    "ms": 510,
+    "points_de_code": null
+   }
+  ]
+ },
+ "autre_profil": {
+  "prete_ms": 31818,
+  "jetons_comptes": 1675,
+  "octets_restants": 4917,
+  "differees": 1,
+  "demandes": [
+   {
+    "octets": 222,
+    "issue": "UNAVAILABLE",
+    "statut": 503,
+    "ms": 198,
+    "points_de_code": null
+   },
+   {
+    "octets": 222,
+    "issue": "OK",
+    "statut": 200,
+    "ms": 38601,
+    "points_de_code": 359
+   },
+   {
+    "octets": 4917,
+    "issue": "OK",
+    "statut": 200,
+    "ms": 25078,
+    "points_de_code": 1213
+   },
+   {
+    "octets": 4918,
+    "issue": "CONTEXT_LIMIT",
+    "statut": 422,
+    "ms": 119,
+    "points_de_code": null
+   }
+  ]
+ }
+}

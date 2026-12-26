@@ -249,9 +249,10 @@ Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre l
 
 ```powershell
 node benchmarks/h43.mjs comptes <manifeste>
+node benchmarks/h43.mjs reel <manifeste>
 ```
 
-Demande à un Ollama lancé sur `127.0.0.1:11500`, sans la passerelle, combien de jetons fait une instruction en cache, puis une instruction plus longue que le contexte. Remplace [`h43/comptes.json`](h43/comptes.json), sans texte ni sortie. `OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-43](h43/rapport.md).
+`comptes` demande à un Ollama lancé sur `127.0.0.1:11500`, sans la passerelle, combien de jetons fait une instruction en cache, puis une instruction plus longue que le contexte. `reel` ajoute la passerelle sur `127.0.0.1:18099` et vérifie les réponses avant la mesure, à la borne exacte et un octet au-delà ; prévoir un quart d'heure et `mvn package`. Chaque mode remplace son fichier, [`h43/comptes.json`](h43/comptes.json) ou [`h43/reel.json`](h43/reel.json), sans texte ni sortie. `OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-43](h43/rapport.md).
 
 ## Comparer et essayer les vecteurs (M2)
 

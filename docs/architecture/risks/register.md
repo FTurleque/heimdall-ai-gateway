@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.20.0  
+> **Version** : 1.21.0  
 > **LastUpdate** : 2026-12-26  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -236,11 +236,11 @@ stateDiagram-v2
 
 | Attribut | Valeur |
 | --- | --- |
-| **Risque** | Profil `EMBEDDED` à longue instruction refusé en entier par `CONTEXT_LIMIT` |
-| **État** | Ouvert : constaté avec Brainiac `0.1.0`, dont le statut `design` arrête aussi le démarrage (PID-01) : ce refus par le contexte n'apparaît qu'avec un statut admis. La passerelle compte un jeton par octet d'instruction, borne haute sûre (`domain/GenerationRoute.java`, `ollama/OllamaAdapter.java`) ; avec les 1 536 jetons de sortie réservés, l'instruction de ce runtime dépasse à elle seule les 8 192 jetons de son contexte. Toute demande de l'usage reçoit 422 avant inférence. Alfred `0.1.1` n'est pas touché : avec 2 749 octets d'instruction, il accepte 4 867 octets de message. Déduit du code, non mesuré : si ce profil sert les résumés, le préchauffage (`application/ModelKeeper.java`) reçoit le même refus à chaque reprise et la passerelle ne devient pas prête. Le moteur compte plus de quatre fois moins de jetons que d'octets ([mesure](../../benchmarks/h39/rapport.md#manifeste-publié--aucune-demande-servie)) |
-| **Probabilité · impact · exposition** | Élevée · Moyen · Moyenne |
-| **Signal précoce** | `CONTEXT_LIMIT` sur chaque demande d'un usage ; ligne `model not warmed up: CONTEXT_LIMIT` |
-| **Mitigation** | Aucune dans la passerelle : GNR-06 et PRS-07 refusent ce qui *peut* dépasser le contexte. Le 26 décembre 2026, le propriétaire demande de cadrer un autre compte des jetons de l'instruction : [compte-des-jetons](../../../openspec/changes/compte-des-jetons/proposal.md) (H-43). Le code attend sa décision sur un compte trop bas au-delà du contexte ([mesure](../../benchmarks/h43/rapport.md)) |
+| **Risque** | Profil `EMBEDDED` à longue instruction refusé ou différé |
+| **État** | Ouvert, réduit : la passerelle fait compter l'instruction par le moteur (`application/InstructionMeter.java`, `domain/InputBound.java`). Avec Brainiac `0.1.0` dans son contexte de 8 192, 1 675 jetons comptés pour 8 066 octets, et un texte servi jusqu'à 4 917 octets ([essai](../../benchmarks/h43/rapport.md#par-la-passerelle)). Restent : un 503 par profil après chaque démarrage, un 503 permanent si l'instruction dépasse le contexte, et un compte trop bas si une version d'Ollama ignore `truncate: false`. Le statut `design` de Brainiac arrête toujours le démarrage (PID-01), et son runtime qualifié n'est pas essayé |
+| **Probabilité · impact · exposition** | Faible · Moyen · Faible |
+| **Signal précoce** | Ligne `profile instruction not counted`, avec sa cause ; 503 répétés sur un usage |
+| **Mitigation** | Compte par le moteur, sans troncature permise (PRS-08, PRS-09). Envoyer une demande d'essai après un démarrage ([exploitation](../../etude/exploitation.md#profil-à-longue-instruction)). Rejouer `benchmarks/h43.mjs comptes` à chaque montée de version d'Ollama |
 | **Propriétaire** | Propriétaire |
 | **Échéance** | Avant de déclarer un usage sur Brainiac, H-14 |
 
