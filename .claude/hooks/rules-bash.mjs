@@ -14,7 +14,7 @@
 // first line of defence.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { ADR_DIRECTORY, PROTECTED_BRANCHES, authorizedAdrs, isAssistantConfiguration, isCampaignPath, isSecretFile, repoRelative } from './_common.mjs';
+import { ADR_DIRECTORY, PROTECTED_BRANCHES, approvedPlan, authorizedAdrs, isAssistantConfiguration, isCampaignPath, isSecretFile, plansChange, repoRelative } from './_common.mjs';
 
 /** Words that run the command after them, with their options that take a value. */
 const WRAPPERS = new Map([
@@ -325,7 +325,14 @@ function judgeGh(words, verdict) {
   }
 }
 
-function judgeOpenspec(words, verdict) {
+/** Change that `openspec archive` names, when the approved campaign of the current worktree delivers it. */
+function archivesPlannedChange(words, start, directories) {
+  const names = words.slice(start + 1).filter((word) => !word.startsWith('-'));
+  if (names.length !== 2) return false;
+  return plansChange(approvedPlan(directories.at(-1)), names[1]);
+}
+
+function judgeOpenspec(words, verdict, directories) {
   const start = words.indexOf('openspec');
   const sub = words.slice(start + 1).find((word) => !word.startsWith('-'));
   if (sub === 'init') {
@@ -334,7 +341,7 @@ function judgeOpenspec(words, verdict) {
     if (scope === 'global') verdict.confirm('openspec init --scope global change les skills du poste, hors dépôt. Confirmer.');
     else verdict.refuse('`openspec init` hors du scope global refusé : il crée des dossiers d\'assistants dans le dépôt. Utiliser `openspec init --tools claude --scope global` sur demande du propriétaire.');
   }
-  if (sub === 'archive') verdict.confirm('openspec archive déplace le changement et fige son historique : ne l\'exécuter que sur demande explicite du propriétaire.');
+  if (sub === 'archive' && !archivesPlannedChange(words, start, directories)) verdict.confirm('openspec archive déplace le changement et fige son historique : ne l\'exécuter que sur demande explicite du propriétaire.');
 }
 
 /** Named values (lower-case names) and positional arguments of a PowerShell command. */
@@ -645,7 +652,7 @@ function judgeSimple(command, cwd, verdict, deps, powershell, raw, depth) {
   if (program === 'git') judgeGit(unwrapped.map((word, i) => (i === 0 ? 'git' : word)), cwd, verdict, deps, raw);
   else if (program === 'gh') judgeGh(unwrapped, verdict);
   else if (program === 'archgate' && unwrapped[1] === 'init') verdict.confirm('archgate init crée des dossiers de gouvernance dans le dépôt. Confirmer.');
-  if (unwrapped.includes('openspec') && (program === 'openspec' || ['npm', 'npx', 'pnpm', 'yarn', 'node'].includes(program))) judgeOpenspec(unwrapped, verdict);
+  if (unwrapped.includes('openspec') && (program === 'openspec' || ['npm', 'npx', 'pnpm', 'yarn', 'node'].includes(program))) judgeOpenspec(unwrapped, verdict, deps.directories);
   if (HTTP_PROGRAMS.has(program)) judgeNetwork(unwrapped, http.urls, verdict);
   if (['nc', 'ncat', 'netcat'].includes(program)) verdict.confirm(`${program} ouvre une connexion réseau brute. Confirmer la destination.`);
   if (runsInlineCode(program, unwrapped.slice(1))) verdict.confirm(`${program} évalue du code passé en ligne de commande, que le hook ne lit pas. Confirmer.`);

@@ -330,6 +330,58 @@ test('Edit: writing the approval of a campaign asks the owner, a draft passes', 
   assert.equal(edit('docs/project/sprints/x.json', { content: '{"approved": true}' }), null);
 });
 
+/** A temporary checkout whose campaign `x` is approved in its worktree. */
+function approvedCampaign(t, folder = 'fury-x', plan = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'heimdall-hooks-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const tree = path.join(root, '.claude/worktrees', folder);
+  const manifest = path.join(tree, CAMPAIGNS, 'x.json');
+  fs.mkdirSync(path.dirname(manifest), { recursive: true });
+  fs.mkdirSync(path.join(tree, ADR), { recursive: true });
+  const content = { campaign: 'x', approved: true, delivery: 'merge', authorized_files: [`${ADR}/ARCH-099-essai.md`, '.claude/settings.json'], sprints: [{ id: 's', changes: [{ id: 'prevu' }] }], ...plan };
+  fs.writeFileSync(manifest, JSON.stringify(content));
+  const change = (relative, input) => evaluateEdit({ tool_name: 'Edit', cwd: root, tool_input: { file_path: path.join(tree, relative), ...input } }, { environment: env(), root });
+  return { root, tree, change };
+}
+
+test('Edit: an approved campaign opens the ADR it lists, in its own worktrees only', (t) => {
+  const accept = { content: '**Statut : Accepté (2026-12-26).** Texte.' };
+  const listed = `${ADR}/ARCH-099-essai.md`;
+  for (const folder of ['fury-x', 'fury-x-c2']) assert.equal(approvedCampaign(t, folder).change(listed, accept), null, folder);
+  const { root, change } = approvedCampaign(t);
+  assert.equal(verdict(change(`${ADR}/ARCH-098-autre.md`, accept)), 'ask');
+  assert.equal(verdict(change('.claude/settings.json', { content: '{}' })), 'ask');
+  assert.equal(verdict(evaluateEdit({ tool_name: 'Write', cwd: root, tool_input: { file_path: path.join(root, listed), ...accept } }, { environment: env(), root })), 'ask');
+  for (const [folder, plan] of [['fury-y', {}], ['fury-x', { approved: false }], ['fury-x', { authorized_files: undefined }], ['autre', {}]]) {
+    assert.equal(verdict(approvedCampaign(t, folder, plan).change(listed, accept)), 'ask', folder);
+  }
+});
+
+test('Edit: the approval to confirm names the protected files it opens', (t) => {
+  const { change } = approvedCampaign(t);
+  const result = change(`${CAMPAIGNS}/x.json`, { content: JSON.stringify({ approved: true, authorized_files: [`${ADR}/ARCH-099-essai.md`] }) });
+  assert.equal(verdict(result), 'ask');
+  assert.match(result.reason, /ARCH-099-essai\.md/);
+});
+
+test('Shell: archiving a change passes in the worktree of the approved campaign that delivers it', (t) => {
+  const judge = (tree, root, command) => {
+    const previous = process.env.CLAUDE_PROJECT_DIR;
+    process.env.CLAUDE_PROJECT_DIR = root;
+    try { return verdict(evaluateCommand({ tool_name: 'Bash', tool_input: { command }, cwd: root }, { branch: () => 'fury/x', environment: env() })); } finally {
+      if (previous === undefined) delete process.env.CLAUDE_PROJECT_DIR; else process.env.CLAUDE_PROJECT_DIR = previous;
+    }
+  };
+  const { root, tree } = approvedCampaign(t);
+  const enter = `cd "${tree.replace(/\\/g, '/')}"`;
+  assert.equal(judge(tree, root, `(${enter} && openspec archive prevu --yes)`), null);
+  assert.equal(judge(tree, root, `${enter} && openspec archive autre --yes`), 'ask');
+  assert.equal(judge(tree, root, 'openspec archive prevu --yes'), 'ask');
+  assert.equal(judge(tree, root, `${enter} && openspec archive`), 'ask');
+  const local = approvedCampaign(t, 'fury-x', { delivery: 'local' });
+  assert.equal(judge(local.tree, local.root, `cd "${local.tree.replace(/\\/g, '/')}" && openspec archive prevu --yes`), 'ask');
+});
+
 test('Shell: writing a campaign manifest is confirmed, copying a confirmed one passes', () => {
   const manifest = `${CAMPAIGNS}/x.json`;
   const worktree = '.claude/worktrees/fury-x-s1';

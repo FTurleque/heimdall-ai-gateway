@@ -33,6 +33,36 @@ export function grantsApproval(text) {
   }
 }
 
+/**
+ * Plan the owner approved for the FURY campaign that runs in the worktree of `location`, or null.
+ * The worktree is `.claude/worktrees/fury-<campaign>`, or `fury-<campaign>-c<rank>` for one change: the manifest of
+ * another campaign gives nothing, and the approval ends with the worktree.
+ */
+export function approvedPlan(location, root = projectRoot()) {
+  const inside = path.relative(root, location).split(path.sep).join('/');
+  const folder = /^\.claude\/worktrees\/(fury-[^/]+)/.exec(inside)?.[1];
+  if (!folder) return null;
+  const campaign = folder.slice('fury-'.length).replace(/-c\d+$/, '');
+  const catalog = path.join(root, '.claude/worktrees', folder, 'docs/project/sprints/campaigns');
+  let names = [];
+  try { names = fs.readdirSync(catalog); } catch { return null; /* no manifest: nothing was approved */ }
+  for (const name of names.filter((file) => file.endsWith('.json'))) {
+    try {
+      const plan = JSON.parse(fs.readFileSync(path.join(catalog, name), 'utf8'));
+      if (plan?.approved === true && plan.campaign === campaign) return plan;
+    } catch {
+      // unreadable manifest: it approves nothing
+    }
+  }
+  return null;
+}
+
+/** Protected files that an approved plan names in `authorized_files`: exact paths, no pattern. */
+export const authorizedFiles = (plan) => (Array.isArray(plan?.authorized_files) ? plan.authorized_files.filter((file) => typeof file === 'string') : []);
+
+/** True when an approved plan delivers this OpenSpec change. */
+export const plansChange = (plan, name) => plan?.delivery === 'merge' && (plan.sprints ?? []).some((sprint) => (sprint.changes ?? []).some((change) => change.id === name));
+
 export function readEvent() {
   try {
     return JSON.parse(fs.readFileSync(0, 'utf8'));
