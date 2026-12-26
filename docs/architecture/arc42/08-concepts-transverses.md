@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.17.1  
+> **Version** : 1.18.0  
 > **LastUpdate** : 2026-12-26  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -44,7 +44,8 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : `POST /v1/generations`, décrite dans le même contrat et exposée par `rest/GenerationResource.java`. La demande porte `usage`, `instruction`, `text` ou `messages`, et `responseSchema`, sans autre propriété : ni modèle, ni réglage, ni fournisseur. `messages` porte une conversation entière, de rôles `user` et `assistant`, que la passerelle ne conserve pas. La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. Avec l'en-tête `Accept: text/event-stream`, la réponse est un flux d'événements `fragment`, clos par un seul événement `done` ou `error` (`rest/GenerationStream.java`) ; le format du flux se choisit par cet en-tête, jamais par une propriété de la demande. Un nom d'usage suit `^[a-z0-9]+(-[a-z0-9]+)*$`, sur 64 caractères au plus. Pour un client sans le droit `generation` ou sans l'usage nommé, elle répond 403 ; Compose et le déploiement n'en configurent pas.
 - **Réalisé** : `GET /v1/metrics` rend les compteurs, dans un schéma fermé. `GET /health/ready` garde ses deux statuts, qui ne portent que sur le résumé, et son corps donne l'état de chaque opération.
 - **Réalisé** : l'en-tête `Heimdall-Profile` nomme, `identifiant@version`, le profil publié qui a servi une réponse 200, flux compris (PID-05). Il est absent pour un modèle de base et sur tout refus ; les corps de réponse ne changent pas.
-- **Limite** : règle de dépréciation `Non déterminé`.
+- **Réalisé** : le contrat, la passerelle et le client de référence portent la même version ; `verify --only=versions` échoue quand l'une diffère ([règle](../../developer/versions.md#règle-de-version), [ARCH-012](../adr/ARCH-012-version-et-client-de-reference.md)).
+- **Limite** : règle de dépréciation `Non déterminé`. Aucune compatibilité n'est promise tant que le contrat est en `0.x`.
 
 ## 8.5 Erreurs
 
@@ -61,6 +62,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : connexion au moteur 2 s, attente 10 s, durée totale 30 s, qu'un usage de génération remplace par la sienne. Aucune répétition ni disjoncteur. Une issue inconnue n'est pas rejouée. Le chargement du modèle, hors demande, accorde 5 min et se répète toutes les 30 s.
 - **Réalisé** : corps d'une demande reçu en 10 s au plus (`heimdall.admission.body-timeout`), avec une fermeture journalisée ; le délai de Quarkus entre deux octets, qui ferme sans journal, est de 15 s (`quarkus.http.read-timeout`) ; connexion sans trafic fermée après 5 min (`quarkus.http.idle-timeout`). Ce second délai court pendant l'inférence : la passerelle ne démarre pas si `heimdall.admission.max-total` ou `heimdall.generation.max-total-ceiling` l'atteint, ni si le délai du corps atteint celui de Quarkus (`rest/Lifecycle.java`, [mesure](../../benchmarks/h25/rapport.md)).
 - **Limite** : aucun délai de grâce à l'arrêt (`quarkus.shutdown.timeout` n'est pas réglé). Un arrêt de la passerelle coupe la demande en cours ; un usage long y est exposé plus longtemps.
+- **Réalisé** : le client de référence envoie chaque demande une fois et distingue un refus, dont l'effet est connu, d'une issue inconnue ; il empêche aussi le `HttpClient` du JDK de renvoyer seul une demande (`SingleSend`, dans `prototypes/java-client/`). Il attend l'échéance de la passerelle, plus une marge.
 
 ## 8.7 Configuration
 
@@ -128,7 +130,7 @@ Le quota se vérifie avant l'attente : une demande refusée n'occupe jamais une 
 ## 8.13 Tests
 
 - **Réalisé** : tests unitaires, de contrat sur faux moteur, ArchUnit, JaCoCo, SpotBugs et PIT. Détail : [contrôles](../../developer/controles.md).
-- **Limite** : PIT ne modifie que `domain`, `application` et `watchtower` ; `rest` et `ollama` sont hors mutation.
+- **Limite** : PIT ne modifie que `domain`, `application` et `watchtower` ; `rest` et `ollama` sont hors mutation. Le client de référence est muté en entier.
 
 ## 8.14 Déploiement et retour arrière
 
@@ -147,4 +149,5 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 | Vecteurs | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs`, sur moteur simulé ; [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
 | Bornes par usage | `UsageBoundsContractTest`, `UsageBoundsStartupTest`, `CeilingStartupTest`, `EngineBytesTest`, `benchmarks/tests/bornes.test.mjs`, sur moteur simulé ; [rapport H-39](../../benchmarks/h39/rapport.md) |
 | Générations | `GenerationContractTest`, `GenerateUseCaseTest`, `GenerationRouteTest`, `GenerationSettingsTest`, `ContractBoundsTest`, `ConversationTest`, `GenerateStreamUseCaseTest`, `InteractiveGenerationContractTest`, `StreamDepartureTest`, `benchmarks/tests/generation.test.mjs`, `benchmarks/tests/flux.test.mjs`, sur moteur simulé ; [rapport H-32](../../benchmarks/h32/rapport.md) et [rapport H-34](../../benchmarks/h34/rapport.md) sur moteur simulé et sur Ollama ; qualité des sorties : `Non déterminé` |
+| Client de référence et version | `ContractExamplesTest`, `SingleRequestTest`, `StreamTest`, `VectorSpaceTest`, `RequestTest` de `prototypes/java-client/`, `scripts/foundation/tests/negative.test.mjs` ; [essai contre la passerelle](../../benchmarks/essai-application.md), moteur simulé |
 | Absence de contenu journalisé | `SummaryContractTest`, `GenerationContractTest`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [contrôles M0](../../benchmarks/m0/controls.json) |

@@ -263,6 +263,14 @@ node docs/benchmarks/m2/essai-reel.mjs --nomic-volume=<volume Docker> --models-d
 
 Sans `--out`, `comparer.mjs` et `essai-reel.mjs` remplacent leur relevé publié dans `m2/`. L'en-tête de chaque script décrit ses autres options ; chaque rapport donne la commande exacte de sa mesure.
 
+## Essayer une application sans GPU (H-38)
+
+```powershell
+node benchmarks/essai-application.mjs
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script sert la passerelle sur `127.0.0.1:18098`, devant un moteur simulé, jusqu'à son arrêt. Ce n'est pas une mesure. Procédure, jetons et pannes à provoquer : [essayer une application](essai-application.md).
+
 ## Modules communs
 
 Les scripts d'entrée (`benchmarks/*.mjs` et `docs/benchmarks/m2/*.mjs`) partagent les mécanismes de `benchmarks/src/`. Un module de `src/` n'importe jamais un script d'entrée.

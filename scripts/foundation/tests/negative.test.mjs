@@ -29,11 +29,18 @@ before(() => {
 });
 after(() => fs.rmSync(COPY, { recursive: true, force: true }));
 
-const CHECKS = ['schema', 'changes', 'registry', 'rules', 'mermaid', 'links', 'traceability', 'openapi', 'configuration', 'images', 'privacy', 'eol'];
+const CHECKS = ['schema', 'changes', 'registry', 'rules', 'mermaid', 'links', 'traceability', 'openapi', 'configuration', 'versions', 'images', 'privacy', 'eol'];
 
 test('la copie intacte passe', () => {
   const { code, output } = verify(CHECKS.join(','));
   assert.equal(code, 0, output);
+});
+
+test('versions nomme la version lue', () => {
+  const { code, output } = verify('versions');
+  assert.equal(code, 0, output);
+  const [, version] = /^ {2}version: (\S+)$/m.exec(fs.readFileSync(path.join(COPY, CONTRACT), 'utf8'));
+  assert.match(output, new RegExp(`OK\\s+versions : ${version.replaceAll('.', String.raw`\.`)}, `));
 });
 
 const ADR1 = 'docs/architecture/adr/ARCH-003-reprise-jusqu-a-m1.md';
@@ -46,6 +53,10 @@ const DOCKERFILE = 'prototypes/quarkus-gateway/Dockerfile';
 const COMPOSE = 'prototypes/quarkus-gateway/deploiement/compose.yaml';
 const PROPERTIES = 'prototypes/quarkus-gateway/src/main/resources/application.properties';
 const OPERATIONS = 'docs/etude/exploitation.md';
+const CONTRACT = 'docs/api/heimdall.yaml';
+const SERVICE_POM = 'prototypes/quarkus-gateway/pom.xml';
+/** Version of the project itself: two spaces of indentation, unlike those of a parent, a plugin or a dependency. */
+const PROJECT_VERSION = /^ {2}<version>[^<]+<\/version>$/m;
 const MAX_WAIT_MISSING = /- HEIMDALL_MAX_WAIT \(heimdall\.admission\.max-wait\) : absente de la section/;
 
 /**
@@ -82,6 +93,19 @@ const CASES = [
   ['variable de la page inconnue du fichier', 'configuration', OPERATIONS, replace(/^(\| `HEIMDALL_PORT`.*\n)/m, '$1| `HEIMDALL_FICTIVE` | `heimdall.fictive` | — | — |\n'), /- HEIMDALL_FICTIVE \(heimdall\.fictive\) : inconnue de /],
   ['variable seulement dans une ligne commentée du fichier', 'configuration', PROPERTIES, replace(/^heimdall\.admission\.max-wait=/m, '# $&'), /- HEIMDALL_MAX_WAIT \(heimdall\.admission\.max-wait\) : inconnue de /],
   ['aucune variable relevée', 'configuration', PROPERTIES, (text) => text.replaceAll('${HEIMDALL_', '${AUTRE_'), /- aucune variable HEIMDALL_\* relevée dans /],
+  ['version du service différente', 'versions', SERVICE_POM, replace(PROJECT_VERSION, '  <version>99.0.0</version>'), /- prototypes\/quarkus-gateway\/pom\.xml : version 99\.0\.0, différente de \d+\.\d+\.\d+ dans docs\/api\/heimdall\.yaml/],
+  ['version du client différente', 'versions', 'prototypes/java-client/pom.xml', replace(PROJECT_VERSION, '  <version>99.0.0</version>'), /prototypes\/java-client\/pom\.xml : version 99\.0\.0, différente de \d+\.\d+\.\d+ dans docs\/api\/heimdall\.yaml/],
+  ['version du contrat différente', 'versions', CONTRACT, replace(/^ {2}version: .+$/m, '  version: 99.0.0'), /prototypes\/quarkus-gateway\/pom\.xml : version \d+\.\d+\.\d+, différente de 99\.0\.0 dans docs\/api\/heimdall\.yaml/],
+  ['service sans version propre', 'versions', SERVICE_POM, replace(PROJECT_VERSION, ''), /quarkus-gateway\/pom\.xml : aucune version lisible/],
+  ['version héritée d’un parent', 'versions', SERVICE_POM, (text) => {
+    const [version] = PROJECT_VERSION.exec(text);
+    return text.replace(version, `  <parent><groupId>g</groupId><artifactId>a</artifactId>${version.trim()}</parent>`);
+  }, /quarkus-gateway\/pom\.xml : aucune version lisible/],
+  ['version du service en commentaire', 'versions', SERVICE_POM, replace(PROJECT_VERSION, '<!--$&-->'), /quarkus-gateway\/pom\.xml : aucune version lisible/],
+  ['version du service laissée à une variable', 'versions', SERVICE_POM, replace(PROJECT_VERSION, '  <version>${revision}</version>'), /quarkus-gateway\/pom\.xml : aucune version lisible/],
+  ['pom.xml illisible', 'versions', SERVICE_POM, replace('</project>', ''), /quarkus-gateway\/pom\.xml : aucune version lisible/],
+  ['contrat sans version', 'versions', CONTRACT, replace(/^ {2}version: .+$/m, ''), /heimdall\.yaml : aucune version lisible/],
+  ['version du contrat lue comme un nombre', 'versions', CONTRACT, replace(/^ {2}version: .+$/m, '  version: 0.9'), /heimdall\.yaml : aucune version lisible/],
   ['chemin personnel publié', 'privacy', 'docs/project/STATUS.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
   ['chemin personnel dans un skill', 'privacy', '.claude/skills/heimdall-verification/SKILL.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
 ];

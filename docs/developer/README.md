@@ -5,6 +5,7 @@
 | Spécifier un changement | [OpenSpec](openspec.md) |
 | Prendre ou contrôler une décision | [Archgate](archgate.md) |
 | Décrire l'architecture | [arc42](arc42.md) |
+| Changer de version, comprendre le client de référence | [Version et client](versions.md) |
 | Savoir quel contrôle s'exécute, et quand | [Contrôles](controles.md) |
 | Rejouer les mesures | [Banc de mesure](../benchmarks/README.md) |
 | Utiliser les assistants (agents, commandes, hooks) | [Configuration Claude Code](../../.claude/README.md) |

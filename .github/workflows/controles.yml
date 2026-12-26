@@ -80,6 +80,8 @@ jobs:
           cache: maven
       - name: Construire et vérifier le prototype
         run: ./prototypes/quarkus-gateway/mvnw -B -f prototypes/quarkus-gateway/pom.xml verify
+      - name: Construire et vérifier le client de référence
+        run: ./prototypes/quarkus-gateway/mvnw -B -f prototypes/java-client/pom.xml verify
       - name: Construire l'image de la passerelle
         run: docker build --tag heimdall-gateway:controle prototypes/quarkus-gateway
       - name: Attendre que l'image soit saine
@@ -105,6 +107,9 @@ jobs:
             prototypes/quarkus-gateway/target/surefire-reports/
             prototypes/quarkus-gateway/target/site/jacoco/
             prototypes/quarkus-gateway/target/spotbugsXml.xml
+            prototypes/java-client/target/surefire-reports/
+            prototypes/java-client/target/site/jacoco/
+            prototypes/java-client/target/spotbugsXml.xml
           if-no-files-found: error
           retention-days: 14
 
@@ -123,12 +128,16 @@ jobs:
           cache: maven
       - name: Exécuter les tests de mutation
         run: ./prototypes/quarkus-gateway/mvnw -B -f prototypes/quarkus-gateway/pom.xml verify -Pmutation
+      - name: Exécuter les tests de mutation du client de référence
+        run: ./prototypes/quarkus-gateway/mvnw -B -f prototypes/java-client/pom.xml verify -Pmutation
       - name: Conserver le rapport
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rapport-mutation
-          path: prototypes/quarkus-gateway/target/pit-reports/
+          path: |
+            prototypes/quarkus-gateway/target/pit-reports/
+            prototypes/java-client/target/pit-reports/
           if-no-files-found: error
           retention-days: 14
 

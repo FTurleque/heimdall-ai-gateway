@@ -7,7 +7,7 @@ Permet à une application de désigner la version de la passerelle qu'elle a qua
 ## ADDED Requirements
 
 ### Requirement: REL-01 — Version du service égale à celle du contrat
-Le contrôle des fondations SHALL échouer quand la version du `pom.xml` du service diffère de la version du contrat `docs/api/heimdall.yaml`.
+Le contrôle des fondations SHALL échouer quand la version du `pom.xml` du service, ou celle du `pom.xml` du client de référence, diffère de la version du contrat `docs/api/heimdall.yaml`.
 
 #### Scenario: REL-01-S1 — versions égales
 - **GIVEN** un contrat et un `pom.xml` de même version
@@ -20,15 +20,20 @@ Le contrôle des fondations SHALL échouer quand la version du `pom.xml` du serv
 - **THEN** le contrôle échoue en nommant les deux versions et leurs fichiers
 
 #### Scenario: REL-01-S3 — version illisible
-- **WHEN** l'un des deux fichiers ne porte pas de version lisible
+- **WHEN** l'un des fichiers comparés ne porte pas de version lisible
 - **THEN** le contrôle échoue ; il ne rend pas un succès sans avoir rien comparé
+
+#### Scenario: REL-01-S4 — client d'une autre version
+- **GIVEN** un `pom.xml` du client de référence dont la version a été changée pour l'essai
+- **WHEN** `scripts/foundation/verify` s'exécute
+- **THEN** le contrôle échoue en nommant les deux versions et leurs fichiers
 
 ### Requirement: REL-03 — Client de référence conforme au contrat
 Le client Java de référence SHALL lire chaque exemple de réponse et de refus de `docs/api/exemples.json`, rendre chaque refus sous son code stable, et SHALL NOT répéter une demande.
 
 #### Scenario: REL-03-S1 — exemples du contrat
 - **GIVEN** un serveur d'essai qui rend, tour à tour, chaque exemple de réponse et de refus du contrat
-- **WHEN** le client appelle chaque opération
+- **WHEN** le client appelle chaque opération du contrat qui rend un corps, la génération sous ses deux formes
 - **THEN** chaque réponse est lue, et chaque refus est rendu avec son code
 - **AND** le test compte au moins un exemple lu par opération
 

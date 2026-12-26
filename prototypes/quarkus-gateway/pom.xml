@@ -3,10 +3,11 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.heimdall</groupId>
-  <artifactId>quarkus-gateway-prototype</artifactId>
-  <version>0.0.0-SNAPSHOT</version>
-  <name>HEIMDALL - M0 Quarkus prototype</name>
-  <description>Measurement prototype of the proposed summary contract. Not a product release.</description>
+  <artifactId>heimdall-gateway</artifactId>
+  <!-- Version of docs/api/heimdall.yaml: verify, check "versions", compares both. -->
+  <version>0.9.0</version>
+  <name>HEIMDALL - Gateway</name>
+  <description>Local gateway between several applications and Ollama.</description>
   <licenses>
     <license>
       <name>Tous droits réservés</name>

@@ -19,7 +19,8 @@ context: |
   exploiter ça ? ». L'utilité de la passerelle face à un Ollama direct est un risque accepté (R-01) :
   tout ajout dit quelle application en a besoin.
 
-  Socle : Java 21 et Quarkus, un module Maven et cinq paquets (ARCH-007) ; banc de mesure et outillage
+  Socle : Java 21 et Quarkus, un module Maven et cinq paquets (ARCH-007) ; client Java
+  de référence dans un module à part (ARCH-012) ; banc de mesure et outillage
   en Node.js. Poste de référence : PC Windows sans NAS ; profil Docker Compose qualifié ; Synology
   facultatif. Les versions se lisent dans pom.xml, tools/foundation/ et docs/developer/controles.md,
   jamais ici.
@@ -47,8 +48,9 @@ context: |
   | Mesures | application (RequestMetrics, Admission), rest (MetricsResource) | service-observability | arc42 §5.2, §8.8, docs/architecture/diagrams/service-observability.md |
   | Assemblage et configuration | rest (GatewayFactory, GatewayConfig, Lifecycle), application.properties | — | arc42 §5.2, §8.7 |
   | Déploiement | Dockerfile, deploiement/ | gateway-deployment | arc42 §7, docs/etude/exploitation.md |
+  | Client de référence | prototypes/java-client/ | gateway-release | docs/developer/versions.md, docs/etude/integration.md |
   | Banc de mesure | benchmarks/ | gateway-evaluation, delegation-evaluation | docs/benchmarks/README.md |
-  | Contrôles et CI | scripts/foundation/, tools/foundation/, .github/ | — | docs/developer/controles.md |
+  | Contrôles et CI | scripts/foundation/, tools/foundation/, .github/ | gateway-release | docs/developer/controles.md |
   | Garde-fous des assistants | .claude/ | — | .claude/README.md |
   Hors du système : Ollama, ARGOS, MINOS, JARVIS et Watchtower. L'adaptateur d'un client vit dans le
   dépôt du client. Vues d'ensemble : arc42 §3 contexte, §5 blocs, §6 exécution, §7 déploiement. Le banc
