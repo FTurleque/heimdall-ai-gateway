@@ -1,7 +1,7 @@
 # Vues — résumé local
 
-> **Version** : 1.1.1  
-> **LastUpdate** : 2026-12-25  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-26  
 > **But** : Détailler, en UML, la validation, l'admission, le moteur et la réponse d'un résumé.
 
 Capacité : [`local-summary`](../../../openspec/specs/local-summary/spec.md). Parties : Résumé, Identité et admission, Moteur et disponibilité.
@@ -64,14 +64,15 @@ flowchart TD
     place -->|Oui| neutralise["Neutralise les balises du texte"]
     neutralise --> runtime{"Runtime conforme<br/>à la stratégie ?"}
     runtime -->|Non| indisponible["503 UNAVAILABLE"]
-    runtime -->|Oui| contexte{"Borne en octets<br/>dans le contexte ?"}
+    runtime -->|Oui| contexte{"Borne haute<br/>dans le contexte ?"}
     contexte -->|Non| limite["422 CONTEXT_LIMIT"]
+    contexte -->|"Seul le compte de<br/>l'instruction manque"| indisponible
     contexte -->|Oui| cloud{"Cloud du moteur<br/>déclaré désactivé ?"}
     cloud -->|Non| indisponible
     cloud -->|Oui| envoi(["Envoi à /api/chat"])
 ```
 
-Le texte suit la règle `InputText`, commune aux vecteurs : longueur en points de code et blancs au sens du contrat. Tout refus précède l'envoi du texte. Un jeton couvre au moins un octet : la borne en octets majore donc le nombre de jetons, et un texte accepté n'est jamais tronqué par le contexte.
+Le texte suit la règle `InputText`, commune aux vecteurs : longueur en points de code et blancs au sens du contrat. Tout refus précède l'envoi du texte. Un jeton couvre au moins un octet : la borne en octets majore donc le nombre de jetons, et un texte accepté n'est jamais tronqué par le contexte. L'instruction d'un profil `EMBEDDED` compte en jetons une fois mesurée par le moteur ([règle](prompt-strategy.md#activité--demande-acceptée-refusée-ou-différée)).
 
 ## Activité : contrôle de la sortie
 

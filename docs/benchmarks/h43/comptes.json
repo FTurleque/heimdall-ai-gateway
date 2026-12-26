@@ -1,0 +1,217 @@
+{
+ "date": "2026-12-26T13:42:54.979Z",
+ "commande": "node benchmarks/h43.mjs comptes <manifeste>",
+ "node": "v24.18.0",
+ "moteur": {
+  "nom": "Ollama",
+  "version": "0.40.25"
+ },
+ "modele": {
+  "nom": "jarvis-brainiac:0.1.0",
+  "empreinte": "26c771e715cc32f3c04a148643ae32771596422546feb310860094a07273b727",
+  "runtime_declare": false
+ },
+ "jetons": {
+  "contexte": 8192,
+  "sortie": 1536,
+  "instruction_octets": 8066
+ },
+ "cache": [
+  {
+   "cas": "sonde, modèle chargé par elle",
+   "octets": 2,
+   "statut": 200,
+   "jetons_demande": 1675,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 31895
+  },
+  {
+   "cas": "sonde, instruction en cache",
+   "octets": 2,
+   "statut": 200,
+   "jetons_demande": 1675,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 210
+  },
+  {
+   "cas": "autre texte",
+   "octets": 222,
+   "statut": 200,
+   "jetons_demande": 1726,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 607
+  },
+  {
+   "cas": "sonde après un autre texte",
+   "octets": 2,
+   "statut": 200,
+   "jetons_demande": 1675,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 732
+  },
+  {
+   "cas": "second texte",
+   "octets": 186,
+   "statut": 200,
+   "jetons_demande": 1720,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 629
+  },
+  {
+   "cas": "second texte répété",
+   "octets": 186,
+   "statut": 200,
+   "jetons_demande": 1720,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 357
+  },
+  {
+   "cas": "sonde sans option",
+   "octets": 2,
+   "statut": 200,
+   "jetons_demande": 1675,
+   "jetons": 14,
+   "arret": "stop",
+   "ms": 1116
+  }
+ ],
+ "contexte_court": [
+  {
+   "contexte_demande": 2048,
+   "contexte_charge": 2048,
+   "instruction_octets": 5000,
+   "statut": 200,
+   "jetons_demande": 1017,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 37744
+  },
+  {
+   "contexte_demande": 2048,
+   "contexte_charge": 2048,
+   "instruction_octets": 15000,
+   "statut": 200,
+   "jetons_demande": 1027,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 12914
+  },
+  {
+   "contexte_demande": 2048,
+   "contexte_charge": 2048,
+   "instruction_octets": 40000,
+   "statut": 200,
+   "jetons_demande": 1027,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 293
+  },
+  {
+   "contexte_demande": 4096,
+   "contexte_charge": 4096,
+   "instruction_octets": 5000,
+   "statut": 200,
+   "jetons_demande": 1017,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 51877
+  },
+  {
+   "contexte_demande": 4096,
+   "contexte_charge": 4096,
+   "instruction_octets": 15000,
+   "statut": 200,
+   "jetons_demande": 3017,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 45428
+  },
+  {
+   "contexte_demande": 4096,
+   "contexte_charge": 4096,
+   "instruction_octets": 40000,
+   "statut": 200,
+   "jetons_demande": 2051,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 15926
+  }
+ ],
+ "refus_de_tronquer": [
+  {
+   "cas": "instruction du profil",
+   "contexte_charge": 8192,
+   "statut": 200,
+   "jetons_demande": 1675,
+   "jetons": 14,
+   "arret": "stop",
+   "ms": 623
+  },
+  {
+   "contexte_demande": 2048,
+   "contexte_charge": 2048,
+   "instruction_octets": 5000,
+   "statut": 200,
+   "jetons_demande": 1017,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 655
+  },
+  {
+   "contexte_demande": 2048,
+   "contexte_charge": 2048,
+   "instruction_octets": 15000,
+   "statut": 400,
+   "jetons_demande": null,
+   "jetons": null,
+   "arret": null,
+   "ms": 37
+  },
+  {
+   "contexte_demande": 2048,
+   "contexte_charge": 2048,
+   "instruction_octets": 40000,
+   "statut": 400,
+   "jetons_demande": null,
+   "jetons": null,
+   "arret": null,
+   "ms": 47
+  },
+  {
+   "contexte_demande": 4096,
+   "contexte_charge": 4096,
+   "instruction_octets": 5000,
+   "statut": 200,
+   "jetons_demande": 1017,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 3149
+  },
+  {
+   "contexte_demande": 4096,
+   "contexte_charge": 4096,
+   "instruction_octets": 15000,
+   "statut": 200,
+   "jetons_demande": 3017,
+   "jetons": 1,
+   "arret": "length",
+   "ms": 236
+  },
+  {
+   "contexte_demande": 4096,
+   "contexte_charge": 4096,
+   "instruction_octets": 40000,
+   "statut": 400,
+   "jetons_demande": null,
+   "jetons": null,
+   "arret": null,
+   "ms": 48
+  }
+ ]
+}

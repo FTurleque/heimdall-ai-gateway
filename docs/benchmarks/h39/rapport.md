@@ -51,7 +51,7 @@ Les 12 demandes reçoivent 422 `CONTEXT_LIMIT` en moins de 130 ms. La passerelle
 | Gabarit | 64 |
 | **Total, sans le texte** | **9 666**, pour un contexte de 8 192 |
 
-Le moteur compte de 1 720 à 1 761 jetons pour l'instruction et la demande : avec la sortie réservée, au plus 3 297 sur 8 192. Le refus vient donc de la borne haute, conforme à GNR-06 et PRS-07, pas d'un vrai dépassement. Le réglage à retenir est ouvert : [R-18](../../architecture/risks/register.md#r-18).
+Le moteur compte de 1 720 à 1 761 jetons pour l'instruction et la demande : avec la sortie réservée, au plus 3 297 sur 8 192. Le refus vient donc de la borne haute, conforme à GNR-06 et PRS-07, pas d'un vrai dépassement. La passerelle fait compter cette instruction par le moteur (H-43) ([rapport](../h43/rapport.md)).
 
 Pour atteindre le moteur, les mesures emploient un manifeste d'essai : même modèle, même stratégie, même sortie réservée, contexte déclaré de 16 384. Il ne porte ni statut, ni condensé, ni version minimale : la passerelle mesurée ne les lit pas. Le script présent y copie aussi ces trois champs du profil publié, sans lesquels la passerelle ne démarre pas ou ne compare rien ; il n'a produit aucune mesure réelle de ce rapport. Ce nombre ne sert qu'au contrôle de la passerelle, qui n'envoie aucune option à un profil `EMBEDDED` : le moteur garde 8 192 jetons.
 

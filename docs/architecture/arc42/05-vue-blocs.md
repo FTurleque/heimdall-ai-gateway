@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.17.0  
+> **Version** : 1.18.0  
 > **LastUpdate** : 2026-12-26  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -115,6 +115,9 @@ C4Component
         Component(modelProfile, "ModelProfile", "Java", "Désigne le modèle appelé, le propriétaire de son instruction et le runtime qualifié")
         Component(runtimeCheck, "RuntimeCheck", "Java", "Compare le runtime du moteur à celui du profil avant chaque appel")
         Component(manifestReader, "«adapter» ManifestReader", "Jackson YAML", "Lit le manifeste d'un profil de Watchtower")
+        Component(inputBound, "InputBound", "Java", "Décide si une demande tient dans le contexte")
+        Component(instructionMeter, "InstructionMeter", "Java", "Fait compter une fois l'instruction d'un profil et garde ce compte")
+        Component(ollamaInstructionProbe, "«adapter» OllamaInstructionProbe", "Client HTTP du JDK", "Mesure une instruction par un texte fixe")
     }
 
     System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
@@ -145,6 +148,12 @@ C4Component
     Rel(ollamaAdapter, modelProfile, "Construit les messages selon la stratégie")
     Rel(manifestReader, modelProfile, "Produit")
     Rel(summaryResource, modelProfile, "Journalise profil, version et stratégie")
+    Rel(ollamaAdapter, inputBound, "Demande si le texte tient")
+    Rel(ollamaAdapter, instructionMeter, "Lit un compte ou demande sa mesure")
+    Rel(modelKeeper, instructionMeter, "Attend le compte qui manque à l'échauffement")
+    Rel(instructionMeter, admissionGate, "Occupe la place active")
+    Rel(instructionMeter, ollamaInstructionProbe, "Lance une mesure")
+    Rel(ollamaInstructionProbe, engineHttp, "Transmet l'appel")
 
     UpdateRelStyle(summarizeUseCase, admitter, $offsetX="-50", $offsetY="45")
     UpdateRelStyle(summarizeUseCase, inferencePort, $offsetX="-50", $offsetY="45")
@@ -317,7 +326,7 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 | AdmissionGate | Client | `domain/AdmissionGate.java` |
 | InferencePort | JDK | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
 | GenerationRoutes | Client, GenerationRoute | `domain/GenerationRoutes.java`, forme d'un nom d'usage |
-| GenerationRoute | PromptStrategy, ModelProfile, ChatMessage | `domain/GenerationRoute.java`, demande dans `domain/GenerationRequest.java` |
+| GenerationRoute | PromptStrategy, ModelProfile, ChatMessage, InputBound | `domain/GenerationRoute.java`, demande dans `domain/GenerationRequest.java` |
 | GenerationPort | FragmentSink | `domain/GenerationPort.java`, réponse typée dans `domain/Answer.java`, fin d'une sortie en flux dans `domain/StreamEnd.java` |
 | FragmentSink | JDK | `domain/FragmentSink.java` |
 | EmbeddingPort | JDK | `domain/EmbeddingPort.java`, identité lue dans `domain/EngineIdentity.java` |
@@ -325,8 +334,11 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 | VectorBatch | JDK | `domain/VectorBatch.java` |
 | VectorSignature | JDK | `domain/VectorSignature.java` |
 | OutputSchema | JDK | `domain/OutputSchema.java` |
-| ModelKeeper | InferencePort, AdmissionGate | `application/ModelKeeper.java` |
-| OllamaAdapter | InferencePort, GenerationPort, FragmentSink, ModelProfile, RuntimeCheck, Blank, EngineHttp | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java`, lignes d'une réponse en flux dans `ollama/EngineLines.java`, longueur d'une sortie reçue par fragments dans `ollama/StrippedLength.java` |
+| ModelKeeper | InferencePort, AdmissionGate, InstructionMeter par une étape de reprise | `application/ModelKeeper.java` |
+| InputBound | JDK | `domain/InputBound.java` |
+| InstructionMeter | InstructionCounts, InstructionProbe, AdmissionGate | `application/InstructionMeter.java`, ports dans `domain/InstructionCounts.java` et `domain/InstructionProbe.java` |
+| OllamaInstructionProbe | InstructionProbe, RuntimeCheck, EngineHttp | `ollama/OllamaInstructionProbe.java` |
+| OllamaAdapter | InferencePort, GenerationPort, FragmentSink, ModelProfile, InputBound, InstructionCounts, RuntimeCheck, Blank, EngineHttp | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java`, lignes d'une réponse en flux dans `ollama/EngineLines.java`, longueur d'une sortie reçue par fragments dans `ollama/StrippedLength.java` |
 | RuntimeCheck | ModelProfile, EngineHttp | `ollama/RuntimeCheck.java`, lecture des condensés et de la version dans `ollama/EngineModels.java`, commune aux vecteurs : un modèle nommé sans étiquette y est cherché sous `:latest` ; temps restant dans `ollama/Deadlines.java` |
 | OllamaEmbeddings | EmbeddingPort, EngineHttp | `ollama/OllamaEmbeddings.java` |
 | EngineHttp | Ollama | `ollama/EngineHttp.java` |
@@ -575,6 +587,7 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Composants vectoriels | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé, puis [essai sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) | Refus d'une réponse incomplète d'un moteur réel : `Non déterminé` |
 | Composants de génération | [`GenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationContractTest.java), [`GenerateUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateUseCaseTest.java), [`GenerationRouteTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationRouteTest.java), [`GenerationSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationSettingsTest.java), [`ConversationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ConversationTest.java), [`GenerateStreamUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateStreamUseCaseTest.java), [`InteractiveGenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InteractiveGenerationContractTest.java), [`StreamDepartureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/StreamDepartureTest.java), [`GenerationStreamTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationStreamTest.java), moteur simulé, puis mesures sur Ollama : [réponse entière](../../benchmarks/h32/rapport.md), [flux](../../benchmarks/h34/rapport.md) | Qualité des sorties, second modèle chargé : `Non déterminé` |
 | Identité d'un profil | [`ProfileIdentityTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ProfileIdentityTest.java), [`ManifestContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ManifestContractTest.java), [`ProfileStatusStartupTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ProfileStatusStartupTest.java), [`RuntimeDeadlineTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ollama/RuntimeDeadlineTest.java), [essai avec le runtime d'Alfred](../../benchmarks/h35/rapport.md) | Runtime remplacé entre la vérification et l'appel : non vu avant la demande suivante |
+| Compte des jetons d'une instruction | [`InputBoundTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InputBoundTest.java), [`InstructionMeterTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InstructionMeterTest.java), [`InstructionCountContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InstructionCountContractTest.java), [essai avec Brainiac](../../benchmarks/h43/rapport.md) | Runtime qualifié par Watchtower : `Non déterminé` |
 | Isolation des applications | [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [`ClientIsolationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationTest.java), [`ClientSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/ClientSettingsTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java) | — |
 | Remplacement d'un jeton | [`ClientPolicyTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientPolicyTest.java), [`ClientSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/ClientSettingsTest.java), [`TokenRotationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/TokenRotationContractTest.java), [procédure rejouée](../../benchmarks/h40/rapport.md), moteur simulé | — |
 | Compteurs publiés, état par opération | [`RequestMetricsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestMetricsTest.java), [`MetricsContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/MetricsContractTest.java), [`RequestIntakeTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/RequestIntakeTest.java), [`AvailabilityTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AvailabilityTest.java), [charge mixte](../../benchmarks/h37/rapport.md) | Mesures sous Compose : `Non déterminé` |

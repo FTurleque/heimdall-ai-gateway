@@ -31,7 +31,7 @@ class EnginePolicyTest {
 
     private static OllamaAdapter adapter(String url, String model, String template, String... allowedHosts) {
         return new OllamaAdapter(new OllamaAdapter.Settings(URI.create(url), Set.of(allowedHosts), ModelProfile.base(model, 8192, 400),
-                Optional.of("instruction"), template, 42, Duration.ofMinutes(5), Duration.ofMinutes(5)), new ObjectMapper());
+                Optional.of("instruction"), template, 42, Duration.ofMinutes(5), Duration.ofMinutes(5)), new ObjectMapper(), TestProfiles.NO_COUNTS);
     }
 
     @Test
@@ -101,7 +101,7 @@ class EnginePolicyTest {
                 }
             }
         };
-        try (ModelKeeper keeper = new ModelKeeper(engine, new AdmissionGate(1), Duration.ofMillis(5), Duration.ofSeconds(1))) {
+        try (ModelKeeper keeper = new ModelKeeper(engine, new AdmissionGate(1), Duration.ofMillis(5), Duration.ofSeconds(1), () -> false)) {
             keeper.start();
             assertTrue(recovered.await(5, TimeUnit.SECONDS));
         }

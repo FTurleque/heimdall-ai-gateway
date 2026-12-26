@@ -8,17 +8,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.heimdall.gateway.domain.ChatMessage;
 import io.heimdall.gateway.domain.Client;
-import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
+import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GenerationRequest;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
+import io.heimdall.gateway.domain.InputBound.Room;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.PromptStrategy;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -89,8 +91,10 @@ class GenerationRouteTest {
     void countsTheInstructionOfTheRuntimeInTheContext() {
         GenerationRoute narrow = TestRoutes.embedded("essai-embedded:0.1.0", 1_000, 100);
         GenerationRequest request = request(null, "b".repeat(800));
-        assertDoesNotThrow(() -> narrow.requireRoom(request, 36));
-        assertEquals(Code.CONTEXT_LIMIT, assertThrows(GatewayFailure.class, () -> narrow.requireRoom(request, 37)).code());
+        assertEquals(Room.FITS, narrow.room(request, 36, OptionalInt.empty()));
+        assertEquals(Room.NEEDS_COUNT, narrow.room(request, 37, OptionalInt.empty()));
+        assertEquals(Room.FITS, narrow.room(request, 5_000, OptionalInt.of(36)));
+        assertEquals(Room.EXCEEDS, narrow.room(request, 5_000, OptionalInt.of(37)));
     }
 
     @Test

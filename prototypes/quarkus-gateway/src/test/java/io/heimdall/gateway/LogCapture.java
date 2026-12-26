@@ -7,7 +7,10 @@ import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 import java.util.logging.SimpleFormatter;
 
-/** Keeps the lines that one logger category writes, until it is closed. */
+/**
+ * Keeps the lines that one logger category writes, until it is closed. Only for a {@code @QuarkusTest}: without the log
+ * manager of Quarkus, as under PIT, it receives nothing.
+ */
 final class LogCapture extends Handler implements AutoCloseable {
 
     private static final SimpleFormatter FORMAT = new SimpleFormatter();

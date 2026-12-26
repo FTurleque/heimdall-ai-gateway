@@ -86,7 +86,7 @@ class EngineModelsTest {
     void isReadyWhenTheModelOfTheSummariesIsLoadedUnderTheDefaultTag(String loaded, boolean expected) {
         listed.set(loaded);
         OllamaAdapter adapter = new OllamaAdapter(new OllamaAdapter.Settings(engine(), Set.of(), ModelProfile.base("local", 8_192, 400),
-                Optional.of("Consigne synthétique."), "{text}", 42, ENOUGH, ENOUGH), new ObjectMapper());
+                Optional.of("Consigne synthétique."), "{text}", 42, ENOUGH, ENOUGH), new ObjectMapper(), TestProfiles.NO_COUNTS);
         assertEquals(expected, adapter.ready(ENOUGH));
     }
 

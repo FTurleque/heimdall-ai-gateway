@@ -11,6 +11,8 @@ import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.OutputSchema;
 import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -25,6 +27,7 @@ class ModelKeeperTest {
     private static final Duration WARM_UP = Duration.ofSeconds(5);
 
     private final AdmissionGate gate = new AdmissionGate(1);
+    private volatile ModelKeeper.Recovery recovery = () -> false;
 
     private class StubEngine implements InferencePort {
 
@@ -35,11 +38,13 @@ class ModelKeeperTest {
         volatile boolean loaded = true;
         volatile String text;
         volatile int activeDuringInference;
+        volatile int loadsAtLastInference;
 
         @Override
         public Answer summarize(String content, OutputSchema schema, Duration remaining) throws InterruptedException {
             text = content;
             activeDuringInference = gate.active();
+            loadsAtLastInference = loads.get();
             inferences.incrementAndGet();
             answers.acquire();
             answers.release();
@@ -77,6 +82,32 @@ class ModelKeeperTest {
             engine.answers.release();
             await(() -> keeper.ready(Duration.ofSeconds(1)));
             assertEquals(0, gate.active());
+        }
+    }
+
+    /** A refused warm-up is tried again at once when its recovery succeeds, without the active slot, and only then. */
+    @Test
+    void retriesAtOnceOnlyAfterARecovery() throws InterruptedException {
+        StubEngine engine = new StubEngine();
+        engine.failure = GatewayFailure.Code.UNAVAILABLE;
+        engine.answers.release();
+        AtomicInteger recoveries = new AtomicInteger();
+        List<Integer> active = new CopyOnWriteArrayList<>();
+        recovery = () -> {
+            active.add(gate.active());
+            if (recoveries.incrementAndGet() < 3) {
+                return false;
+            }
+            engine.failure = null;
+            return true;
+        };
+        try (ModelKeeper keeper = keeper(engine)) {
+            keeper.start();
+            await(() -> keeper.ready(Duration.ofSeconds(1)));
+            await(() -> engine.loads.get() >= 5);
+            assertEquals(4, engine.inferences.get());
+            assertEquals(3, engine.loadsAtLastInference, "the last warm-up follows its recovery, without a new period");
+            assertEquals(List.of(0, 0, 0), active);
         }
     }
 
@@ -195,7 +226,7 @@ class ModelKeeperTest {
     }
 
     private ModelKeeper keeper(StubEngine engine) {
-        return new ModelKeeper(engine, gate, PERIOD, WARM_UP);
+        return new ModelKeeper(engine, gate, PERIOD, WARM_UP, recovery);
     }
 
     private static void await(BooleanSupplier condition) throws InterruptedException {

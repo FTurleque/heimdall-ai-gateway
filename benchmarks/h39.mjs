@@ -9,7 +9,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { causeOf, COMMON_BOUNDS, declaredTokens, describeTrial, engineReference, textOf, trialManifest, undetermined, unexpectedBounds, usageEnvironment } from './src/bornes.mjs';
+import { attempt, causeOf, COMMON_BOUNDS, declaredTokens, describeTrial, engineReference, textOf, trialManifest, unexpectedBounds, usageEnvironment } from './src/bornes.mjs';
 import { parameters, ports, repoDir, workDir } from './src/config.mjs';
 import { benchDir, sha256 } from './src/corpus.mjs';
 import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
@@ -205,16 +205,6 @@ async function real(corpus, manifest) {
   } finally {
     rmSync(trial, { force: true });
     await engine.stop();
-  }
-}
-
-/** Runs the real trial; a trial that cannot run is published undetermined. The full message only reaches the console. */
-async function attempt(measure) {
-  try {
-    return await measure();
-  } catch (error) {
-    console.error(error.message);
-    return undetermined(error);
   }
 }
 

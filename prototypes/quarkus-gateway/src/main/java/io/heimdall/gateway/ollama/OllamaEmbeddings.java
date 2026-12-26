@@ -35,7 +35,6 @@ public final class OllamaEmbeddings implements EmbeddingPort {
     }
 
     private static final String PRODUCT = "ollama";
-    private static final int MAX_STATE_BYTES = 1 << 20;
     /** A batch of 32 texts of 1 024 numbers each stays far below this bound. */
     private static final int MAX_VECTORS_BYTES = 8 << 20;
     private static final Pattern HEX_DIGEST = Pattern.compile("[0-9a-f]{64}");
@@ -57,10 +56,7 @@ public final class OllamaEmbeddings implements EmbeddingPort {
     @Override
     public EngineIdentity identity(Duration remaining) throws InterruptedException {
         long deadline = Deadlines.in(remaining);
-        // A local model name can point to a remote one: only an engine with its cloud disabled keeps content here.
-        if (!http.tree(http.get("/api/status", until(deadline), MAX_STATE_BYTES)).path("cloud").path("disabled").asBoolean(false)) {
-            throw new GatewayFailure(Code.UNAVAILABLE);
-        }
+        models.requireCloudDisabled(until(deadline));
         String digest = models.digest(settings.model(), until(deadline)).orElseThrow(() -> new GatewayFailure(Code.UNAVAILABLE));
         String version = models.version(until(deadline));
         try {

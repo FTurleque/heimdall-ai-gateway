@@ -5,6 +5,7 @@ import io.heimdall.gateway.application.Admitter;
 import io.heimdall.gateway.application.Availability;
 import io.heimdall.gateway.application.EmbedUseCase;
 import io.heimdall.gateway.application.GenerateUseCase;
+import io.heimdall.gateway.application.InstructionMeter;
 import io.heimdall.gateway.application.ModelKeeper;
 import io.heimdall.gateway.application.RequestMetrics;
 import io.heimdall.gateway.application.SummarizeUseCase;
@@ -24,6 +25,7 @@ import io.heimdall.gateway.domain.TokenRank;
 import io.heimdall.gateway.domain.VectorPolicy;
 import io.heimdall.gateway.ollama.OllamaAdapter;
 import io.heimdall.gateway.ollama.OllamaEmbeddings;
+import io.heimdall.gateway.ollama.OllamaInstructionProbe;
 import io.heimdall.gateway.watchtower.ManifestReader;
 import io.smallrye.config.ConfigValue;
 import jakarta.enterprise.inject.Produces;
@@ -120,16 +122,27 @@ public class GatewayFactory {
     /** One adapter for the summary and the generation: both reach the same engine. */
     @Produces
     @Singleton
-    OllamaAdapter ollama(GatewayConfig config, ModelProfile profile, ObjectMapper json) {
+    OllamaAdapter ollama(GatewayConfig config, ModelProfile profile, ObjectMapper json, InstructionMeter instructions) {
         GatewayConfig.Engine engine = config.engine();
         return new OllamaAdapter(new OllamaAdapter.Settings(engine.url(), engine.allowedHosts().orElse(Set.of()), profile,
-                engine.instruction(), engine.messageTemplate(), engine.seed(), engine.keepAlive(), engine.loadTimeout()), json);
+                engine.instruction(), engine.messageTemplate(), engine.seed(), engine.keepAlive(), engine.loadTimeout()), json, instructions);
+    }
+
+    /** One instance for every operation: a profile that serves several of them is counted once. */
+    @Produces
+    @Singleton
+    InstructionMeter instructionMeter(GatewayConfig config, AdmissionGate gate, ObjectMapper json) {
+        GatewayConfig.Engine engine = config.engine();
+        return new InstructionMeter(new OllamaInstructionProbe(new OllamaInstructionProbe.Settings(engine.url(),
+                engine.allowedHosts().orElse(Set.of()), engine.keepAlive()), json), gate, engine.loadTimeout());
     }
 
     @Produces
     @Singleton
-    ModelKeeper modelKeeper(GatewayConfig config, AdmissionGate gate, InferencePort inference) {
-        return new ModelKeeper(inference, gate, config.engine().refreshPeriod(), config.engine().loadTimeout());
+    ModelKeeper modelKeeper(GatewayConfig config, AdmissionGate gate, InferencePort inference, InstructionMeter instructions,
+            ModelProfile profile) {
+        return new ModelKeeper(inference, gate, config.engine().refreshPeriod(), config.engine().loadTimeout(),
+                () -> instructions.awaitCount(profile));
     }
 
     /** Refuses at start-up the reserved alias, meaningless limits, common ones included, and a token blank, unresolved or declared twice (JET-03). */

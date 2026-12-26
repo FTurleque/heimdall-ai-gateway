@@ -43,6 +43,12 @@ Pour un profil `EMBEDDED`, la borne d'entrée SHALL compter l'instruction par le
 - **WHEN** la mesure se termine
 - **THEN** le compte obtenu n'est pas retenu
 
+#### Scenario: PRS-08-S5 — instruction plus longue que le contexte
+- **GIVEN** un moteur qui refuse une demande trop longue quand elle interdit la troncature
+- **WHEN** le service mesure une instruction qui dépasse le contexte du runtime
+- **THEN** la demande de mesure interdit la troncature
+- **AND** aucun compte n'est retenu
+
 ### Requirement: PRS-09 — Mesure manquante signalée comme temporaire
 Quand l'instruction d'un profil `EMBEDDED` n'est pas mesurée et qu'une demande dépasse le contexte avec l'instruction comptée en octets, mais pas sans elle, le service SHALL répondre 503 `UNAVAILABLE` sans inférence pour cette demande, et SHALL lancer la mesure si aucune n'est en cours.
 

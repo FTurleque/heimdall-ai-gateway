@@ -64,6 +64,12 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         set("stream.break", "0");
         // "1" keeps the engine silent after its first line, until a test sets "0".
         set("stream.hold", "0");
+        // Measures of the instruction of a profile, apart from the calls of requests. "1" keeps their answer back.
+        set("counts", "0");
+        set("count.status", "200");
+        set("count.answer", counted(1_000));
+        set("count.hold", "0");
+        set("count.body", "");
         set("embed.calls", "0");
         set("embed.status", "200");
         set("embed.answer", "");
@@ -109,6 +115,16 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         return Integer.parseInt(get("loads"));
     }
 
+    /** Measures of an instruction received. */
+    static int counts() {
+        return Integer.parseInt(get("counts"));
+    }
+
+    /** Answer to a measure; its output was cut at the bound of the runtime. */
+    static String counted(int tokens) {
+        return "{\"message\":{\"content\":\"Ok\"},\"done\":true,\"done_reason\":\"length\",\"prompt_eval_count\":" + tokens + "}";
+    }
+
     /** Vector calls received, a text search included. */
     static int embedCalls() {
         return Integer.parseInt(get("embed.calls"));
@@ -145,6 +161,13 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
             // Answered at once and apart: the warm-up happens once, whatever the behaviour a test asks for.
             if (request.contains(ModelKeeper.WARM_UP_TEXT)) {
                 answer(exchange, "200", COMPLETE);
+                return;
+            }
+            if (request.contains("\"truncate\":false")) {
+                increment("counts");
+                set("count.body", request);
+                holdBack("count.hold");
+                answer(exchange, get("count.status"), get("count.answer"));
                 return;
             }
             increment("calls");

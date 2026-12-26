@@ -30,8 +30,8 @@ export function usageEnvironment({ alias, usage, token, route, bounds }) {
  * accepts, and the context the gateway checks a request against. The gateway sends no option to an EMBEDDED runtime: the
  * engine keeps the context the runtime was built with.
  */
-export const trialManifest = ({ modele, statut, condense_declare: digest, moteur_minimum: moteur }, { contexte, sortie }) => `${[
-  'schema_version: 1', 'id: essai', 'version: "0"', `status: ${statut}`, 'runtime:', '  provider: ollama', `  model_name: ${JSON.stringify(modele)}`,
+export const trialManifest = ({ modele, statut, condense_declare: digest, moteur_minimum: moteur }, { contexte, sortie, id = 'essai' }) => `${[
+  'schema_version: 1', `id: ${id}`, 'version: "0"', `status: ${statut}`, 'runtime:', '  provider: ollama', `  model_name: ${JSON.stringify(modele)}`,
   `  digest_prefix: "${digest}"`,
   ...(moteur ? [`  minimum_version: "${moteur}"`] : []),
   'prompt_strategy: EMBEDDED', `generation: {num_ctx: ${contexte}, num_predict: ${sortie}}`,
@@ -59,6 +59,16 @@ const REASONS = [
 export const undetermined = (error) => ({
   resultat: 'indéterminé', cause: REASONS.find(([pattern]) => pattern.test(error.message))?.[1] ?? 'essai interrompu', code: failureCode(error),
 });
+
+/** Runs a real trial; one that cannot run is published undetermined. The full message only reaches the console. */
+export async function attempt(measure) {
+  try {
+    return await measure();
+  } catch (error) {
+    console.error(error.message);
+    return undetermined(error);
+  }
+}
 
 /** Text of a given length in code points, made of short words, without a blank at its edges. */
 export function textOf(length) {

@@ -6,12 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.heimdall.gateway.domain.ChatMessage;
-import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
+import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GenerationRequest;
 import io.heimdall.gateway.domain.GenerationRoute;
+import io.heimdall.gateway.domain.InputBound.Room;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
 /** What a route accepts of a conversation and what it sends of it (DLG-01, DLG-02). Messages are synthetic. */
@@ -99,8 +101,8 @@ class ConversationTest {
         assertEquals(Code.CONTEXT_LIMIT, refusal(narrow, conversation("a".repeat(36), user("b".repeat(300)), assistant("é".repeat(100)),
                 user("c".repeat(237)))));
         GenerationRequest request = conversation("a".repeat(36), user("b".repeat(300)), assistant("é".repeat(100)), user("c".repeat(200)));
-        assertDoesNotThrow(() -> narrow.requireRoom(request, 36));
-        assertEquals(Code.CONTEXT_LIMIT, assertThrows(GatewayFailure.class, () -> narrow.requireRoom(request, 37)).code());
+        assertEquals(Room.FITS, narrow.room(request, 36, OptionalInt.empty()));
+        assertEquals(Room.NEEDS_COUNT, narrow.room(request, 37, OptionalInt.empty()));
     }
 
     @Test
