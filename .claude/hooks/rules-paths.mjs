@@ -4,14 +4,15 @@
 // written text.
 // Asks: an edit that rewrites an ADR whose decision is frozen (Accepté, Rejeté, Remplacé, Déprécié) or that
 // declares a status `Accepté` (the owner's decision for an ADR is the identifier listed in
-// `HEIMDALL_ADR_DECISION`, set in the untracked `.claude/settings.local.json`, which removes the question),
+// `HEIMDALL_ADR_DECISION`, set in the untracked `.claude/settings.local.json`, or the path of the ADR listed in
+// `authorized_files` of the approved FURY campaign of the worktree; both remove the question),
 // editing archived OpenSpec changes and the assistants' own security configuration, writing the owner's approval
 // into a FURY campaign manifest.
 // Reminds (PostToolUse): arc42 and ADR triggers, M2 and M3 markers before the gates open, non-loopback hosts in
 // configuration, secret-looking assignments, hook tests.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ADR_DIRECTORY, FROZEN_STATUSES, adrStatus, authorizedAdrs, grantsApproval, h10State, isAssistantConfiguration, isCampaignPath, isSecretFile, projectRoot, repoRelative } from './_common.mjs';
+import { ADR_DIRECTORY, FROZEN_STATUSES, adrStatus, approvedPlan, authorizedAdrs, authorizedFiles, grantsApproval, h10State, isAssistantConfiguration, isCampaignPath, isSecretFile, projectRoot, repoRelative } from './_common.mjs';
 
 const ADR_FILE = new RegExp(`^${ADR_DIRECTORY.replace(/\//g, '\\/')}\\/([A-Z]+-\\d{3})-[^/]+\\.md$`);
 const GENERATED = /(^|\/)(target|node_modules)\/|^\.cache\/|^benchmarks\/work\//;
@@ -74,6 +75,13 @@ function judgeAdr(relative, input, before, environment) {
   return null;
 }
 
+/** Protected files that the approval opens, for the owner to read before confirming. */
+function listAuthorizedFiles(text) {
+  let files = [];
+  try { files = authorizedFiles(JSON.parse(text)); } catch { return ''; /* the text is not JSON: nothing to list */ }
+  return files.length ? ` Il autorise aussi, sans autre demande, la modification de : ${files.join(', ')}.` : '';
+}
+
 /**
  * Judges a Edit, Write, MultiEdit or NotebookEdit PreToolUse event.
  * @returns {{decision: 'deny'|'ask', reason: string}|null}
@@ -89,7 +97,8 @@ export function evaluateEdit(event, { environment = process.env, root = projectR
     return { decision: 'deny', reason: `Écriture refusée : ${relative} est une sortie générée (ignorée par Git). Modifier la source ou relancer l'outil qui la produit.` };
   }
   const before = readIfExists(path.resolve(event?.cwd || root, input.file_path ?? input.notebook_path));
-  const adr = judgeAdr(relative, input, before, environment);
+  const plan = approvedPlan(path.resolve(event?.cwd || root, input.file_path ?? input.notebook_path), root);
+  const adr = authorizedFiles(plan).includes(relative) ? null : judgeAdr(relative, input, before, environment);
   if (adr) return adr;
   const text = addedText(input);
   for (const [pattern, label] of WRITTEN_PATTERNS) {
@@ -104,7 +113,7 @@ export function evaluateEdit(event, { environment = process.env, root = projectR
   // A final content that cannot be computed may carry the approval.
   const after = isCampaignPath(relative) ? contentAfter(input, before) : '';
   if (after === null || (after && grantsApproval(after))) {
-    return { decision: 'ask', reason: `${relative} porte l'accord du propriétaire sur une campagne FURY (« approved » à true), qui vaut validation du push et de la fusion. Confirmer que cet accord a été donné.` };
+    return { decision: 'ask', reason: `${relative} porte l'accord du propriétaire sur une campagne FURY (« approved » à true), qui vaut validation du push et de la fusion. Confirmer que cet accord a été donné.${listAuthorizedFiles(after)}` };
   }
   return null;
 }
