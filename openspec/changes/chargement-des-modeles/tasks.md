@@ -25,7 +25,7 @@
 ## 5. Essai sur moteur réel
 
 - [x] 5.1 H-44 — Rejouer les séries de H-33 (`node benchmarks/h33.mjs chargement`) sur la passerelle modifiée : premier accès, changements de modèle, charge commune et sonde. Parties : Banc de mesure. Dépend de : 3.2. Fin : demandes servies et sondes à 200 comparées au relevé de H-33 ; Alfred et les vecteurs finissent par répondre 200 sans chargement manuel, ou l'écart est publié ; la première lecture du disque, si elle n'est pas provoquée, reste indéterminée. Preuve : [rapport H-44](../../../docs/benchmarks/h44/rapport.md)
-- [ ] 5.2 H-44 — Rejouer la recette du profil Compose. Dépend de : 3.2. Fin : mêmes statuts, ou écart expliqué ; non exécutée, elle est publiée indéterminée. Preuve : même rapport
+- [x] 5.2 H-44 — Rejouer la recette du profil Compose. Dépend de : 3.2. Fin : mêmes statuts, ou écart expliqué ; non exécutée, elle est publiée indéterminée. Preuve : [rapport H-44](../../../docs/benchmarks/h44/rapport.md#profil-compose)
 
 ## 6. Clôture
 

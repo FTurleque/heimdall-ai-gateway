@@ -11,7 +11,8 @@ Changement `chargement-des-modeles`, exigences CHM-01 à CHM-03 et Disponibilit�
 - **Chargement plus long que l'échéance** : il aboutit, et une demande suivante est servie. Le moteur n'en abandonne aucun.
 - **Maintien** : aucune génération à chaud ne retrouve Alfred évincé, et aucune demande ne dépasse son échéance pendant la charge commune.
 - **Charge commune** : 45 demandes servies sur 101 avec un modèle chargé au plus, 40 sur 102 avec trois ; 46 sur 102 et 68 sur 122 dans une première série. Le gain sur H-33 se confirme, mais la majorité reste refusée dans trois des quatre mesures : ARCH-015 prévoit alors une réévaluation.
-- **Disponibilité** : `/health/ready` rend 200 à toutes les sondes.
+- **Disponibilité** : `/health/ready` rend 200 à toutes les sondes de la charge commune.
+- **Compose** : mêmes statuts que la qualification M1.
 
 ## Méthode
 
@@ -19,6 +20,7 @@ Changement `chargement-des-modeles`, exigences CHM-01 à CHM-03 et Disponibilit�
 mvn -f prototypes/quarkus-gateway/pom.xml package            # JDK 21
 node benchmarks/h33.mjs chargement <manifeste>               # OLLAMA_MODELS : dossier qui réunit les trois modèles
 node benchmarks/h33.mjs echeance <manifeste>
+node benchmarks/h10.mjs compose h44
 ```
 
 Clients, modèles, textes et réglages de H-33 : Ollama 0.40.26 lancé par le banc sur `127.0.0.1:11500`, une demande à la fois, GeForce RTX 3060 de 12 Gio, poste partagé. Les relevés portent l'empreinte de la passerelle mesurée.
@@ -88,6 +90,16 @@ Attente et moteur ne portent que sur les demandes servies ; le temps du moteur c
 ## Chargement sans texte
 
 `POST /api/embed` avec une liste vide rend 200 et charge le modèle de vecteurs : il figure ensuite dans `/api/ps`, sous Ollama 0.40.26. Les autres versions sont indéterminées.
+
+## Profil Compose
+
+`node benchmarks/h10.mjs compose h44`, moteur Ollama 0.40.21 en conteneur, relevé [`qualification-compose.json`](qualification-compose.json). Statuts identiques à ceux de la [qualification M1](../m1/qualification-compose.md) :
+
+- **Recettes** : T02, T03, T10 et DPL-01 réussis ; T01 rend 24 réponses 200 sur 24 ; pannes injectées, 502 ou 503 comme attendu ; aucun secret dans les journaux.
+- **Volumes neufs** : passerelle prête en 149 s, dont 80 s de chargement et 59 s d'échauffement, puis première demande servie en 0,9 s.
+- **Moteur arrêté puis relancé** : 503 pendant l'arrêt, prête 4,6 s après le retour.
+
+Ce profil ne sert que des résumés : vecteurs et génération y sont indéterminés.
 
 ## Limites
 
