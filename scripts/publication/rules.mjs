@@ -58,7 +58,7 @@ export function checkProblems(names, runs, commit) {
     if (named.length === 0) return [`contrôle « ${name} » absent de GitHub Actions sur ${commit}`];
     // The identifier grows with each run; a queued run has no start time to compare.
     if (!named.every(({ id }) => Number.isSafeInteger(id))) return [`contrôle « ${name} » illisible sur ${commit}`];
-    const problem = runProblem(named.reduce((last, run) => (run.id > last.id ? run : last)));
+    const problem = runProblem(named.reduce((last, run) => (run.id > last.id ? run : last), named[0]));
     return problem ? [`contrôle « ${name} » ${problem} sur ${commit}`] : [];
   });
 }

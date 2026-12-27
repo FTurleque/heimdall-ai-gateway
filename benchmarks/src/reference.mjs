@@ -154,7 +154,7 @@ export function describeLoad(results) {
 
 /** The same figures by application, then by application and operation. */
 export function describeClients(results) {
-  const by = (keyOf) => Object.fromEntries([...new Set(results.map(keyOf))].sort()
+  const by = (keyOf) => Object.fromEntries([...new Set(results.map(keyOf))].sort((left, right) => left.localeCompare(right, 'en'))
     .map((key) => [key, describeLoad(results.filter((result) => keyOf(result) === key))]));
   return { par_client: by(({ client }) => client), par_operation: by(({ client, operation }) => `${client} ${operation}`) };
 }

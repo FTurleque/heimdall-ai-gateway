@@ -16,28 +16,38 @@ function permissionProblems(name, permissions) {
   });
 }
 
+function jobProblems(name, job) {
+  const problems = permissionProblems(name, job.permissions);
+  if (REQUIRED_CHECKS.includes(job.name ?? name)) problems.push(`${name} : nom d'un contrôle obligatoire`);
+  if (job.if !== undefined || job['continue-on-error'] !== undefined) problems.push(`${name} : condition ou échec toléré`);
+  for (const step of job.steps ?? []) {
+    if (/\$\{\{/.test(step.run ?? '')) problems.push(`${name} : expression dans un script`);
+    if (step.if !== undefined || step['continue-on-error'] !== undefined) problems.push(`${name} : étape conditionnelle ou échec toléré`);
+  }
+  return problems;
+}
+
+/** The publishing job starts only after every other job succeeded. */
+function orderProblems(jobs) {
+  const others = jobs.map(([name]) => name).filter((name) => name !== PUBLISHER);
+  const needs = new Set([jobs.find(([name]) => name === PUBLISHER)?.[1].needs ?? []].flat());
+  return others.length === 0 || others.some((name) => !needs.has(name)) ? [`${PUBLISHER} n'attend pas les autres jobs`] : [];
+}
+
+/** Every action used is pinned to a commit, with its version as a comment. */
+function actionProblems(jobs, text) {
+  const used = jobs.flatMap(([, job]) => [job.uses, ...(job.steps ?? []).map((step) => step.uses)]).filter((action) => action !== undefined);
+  const pinned = new Set(text.split('\n').map((line) => /^(?:- )?uses: ([\w.-]+(?:\/[\w.-]+)+@[0-9a-f]{40}) # v\d+\.\d+\.\d+$/.exec(line.trim())?.[1]));
+  return used.filter((action) => !pinned.has(action)).map((action) => `action non figée ou sans version : ${action}`);
+}
+
 /** `workflow` is the parsed file, `text` its source: a version comment exists only in the source. */
 export function workflowProblems(workflow, text) {
   const problems = [];
   if (!same(workflow.on, { push: { tags: ['v*'] } })) problems.push('déclencheur différent de l\'étiquette v*');
   if (!same(workflow.permissions, { contents: 'read' })) problems.push('droits par défaut différents de contents: read');
   const jobs = Object.entries(workflow.jobs ?? {});
-  for (const [name, job] of jobs) {
-    problems.push(...permissionProblems(name, job.permissions));
-    if (REQUIRED_CHECKS.includes(job.name ?? name)) problems.push(`${name} : nom d'un contrôle obligatoire`);
-    if (job.if !== undefined || job['continue-on-error'] !== undefined) problems.push(`${name} : condition ou échec toléré`);
-    for (const step of job.steps ?? []) {
-      if (/\$\{\{/.test(step.run ?? '')) problems.push(`${name} : expression dans un script`);
-      if (step.if !== undefined || step['continue-on-error'] !== undefined) problems.push(`${name} : étape conditionnelle ou échec toléré`);
-    }
-  }
-  const others = jobs.map(([name]) => name).filter((name) => name !== PUBLISHER);
-  const needs = [workflow.jobs?.[PUBLISHER]?.needs ?? []].flat();
-  if (others.length === 0 || others.some((name) => !needs.includes(name))) problems.push(`${PUBLISHER} n'attend pas les autres jobs`);
-
-  const used = jobs.flatMap(([, job]) => [job.uses, ...(job.steps ?? []).map((step) => step.uses)]).filter((action) => action !== undefined);
-  const pinned = [...text.matchAll(/^\s*(?:- )?uses: ([\w.-]+(?:\/[\w.-]+)+@[0-9a-f]{40}) # v\d+\.\d+\.\d+$/gm)].map((match) => match[1]);
-  for (const action of used) if (!pinned.includes(action)) problems.push(`action non figée ou sans version : ${action}`);
+  problems.push(...jobs.flatMap(([name, job]) => jobProblems(name, job)), ...orderProblems(jobs), ...actionProblems(jobs, text));
   if (/\bsecrets\b/.test(text)) problems.push('secret autre que le jeton du dépôt');
   if (/\blatest\b/.test(text)) problems.push('étiquette flottante latest');
   return problems;

@@ -14,7 +14,7 @@ export function compareVectors(reference, candidate, threshold = THRESHOLD) {
   const gaps = reference.map((vector, index) => vector.reduce((worst, value, k) => Math.max(worst, Math.abs(value - candidate[index][k])), 0));
   return {
     textes: cosines.length, cosinus_par_texte: cosines.map((value) => Number(value.toFixed(6))),
-    cosinus_minimal: Number(Math.min(...cosines).toFixed(6)), textes_sous_le_seuil: cosines.filter((value) => !(value >= threshold)).length,
+    cosinus_minimal: Number(Math.min(...cosines).toFixed(6)), textes_sous_le_seuil: cosines.length - cosines.filter((value) => value >= threshold).length,
     vecteurs_identiques: gaps.filter((gap) => gap === 0).length, ecart_maximal: Number(Math.max(...gaps).toPrecision(4)),
   };
 }

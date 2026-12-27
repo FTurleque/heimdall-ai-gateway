@@ -43,8 +43,8 @@ export function pomReader(JSDOM, readPom) {
       if (name === 'project.groupId') return coordinates.group;
       return chain.map(({ project }) => text(children(project, 'properties')[0], name)).find(Boolean);
     };
-    const resolve = (value) => {
-      let resolved = value ?? '';
+    const resolve = (value = '') => {
+      let resolved = value;
       for (let depth = 0; depth < 10 && resolved.includes('${'); depth++) resolved = resolved.replace(/\$\{([^}]+)\}/g, (whole, name) => property(name) ?? whole);
       return resolved;
     };
@@ -76,17 +76,29 @@ export function embeddedLibraries(list) {
   return list.split(/\r?\n/).filter(Boolean).map((line) => {
     const [group, artifact, classifier, type, version, ...rest] = line.split(':');
     if (!version || rest.length || type !== 'jar') throw new Error(`bibliothèque embarquée illisible : ${line}`);
-    return { group, artifact, version, file: `${group}.${artifact}-${version}${classifier ? `-${classifier}` : ''}.jar` };
+    const suffix = classifier ? `-${classifier}` : '';
+    return { group, artifact, version, file: `${group}.${artifact}-${version}${suffix}.jar` };
   });
+}
+
+/** Groups of lines that blank lines separate. The indentation of the first line of a group is dropped. */
+function stanzasOf(text) {
+  const stanzas = [[]];
+  for (const line of text.split(/\r?\n/)) {
+    const current = stanzas.at(-1);
+    if (line.trim()) current.push(current.length ? line : line.trimStart());
+    else if (current.length) stanzas.push([]);
+  }
+  return stanzas;
 }
 
 /** Licences of a Debian copyright file: the one of `Files: *` and the others, when the file is machine readable. */
 export function debianLicences(copyright) {
   if (!/^Format:.*copyright-format/m.test(copyright)) return { main: UNKNOWN, others: [] };
-  const stanzas = copyright.split(/\r?\n[ \t]*(?:\r?\n[ \t]*)+/).map((stanza) => {
+  const stanzas = stanzasOf(copyright).map((lines) => {
     const fields = {};
     let name;
-    for (const line of stanza.split(/\r?\n/)) {
+    for (const line of lines) {
       const field = /^([A-Za-z-]+):\s*(.*)$/.exec(line);
       if (field) { name = field[1].toLowerCase(); fields[name] = [field[2]]; } else if (name && /^\s/.test(line)) fields[name].push(line.trim());
     }
