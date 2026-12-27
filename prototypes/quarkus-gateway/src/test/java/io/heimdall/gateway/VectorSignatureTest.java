@@ -7,7 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.heimdall.gateway.domain.EngineIdentity;
 import io.heimdall.gateway.domain.VectorPolicy;
+import io.heimdall.gateway.domain.VectorProfile;
 import io.heimdall.gateway.domain.VectorSignature;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +51,7 @@ class VectorSignatureTest {
 
     @Test
     void namesTheReferenceVersionOfAnEquivalentEngineAndTheOwnVersionOfAnotherOne() {
-        VectorPolicy policy = new VectorPolicy("embed:latest", "0.32.0", Set.of("0.40.21"));
+        VectorPolicy policy = VectorPolicy.base("embed:latest", "0.32.0", Set.of("0.40.21"));
         assertEquals("ollama/0.32.0", policy.engine(new EngineIdentity("ollama", "0.32.0", MODEL)));
         assertEquals("ollama/0.32.0", policy.engine(new EngineIdentity("ollama", "0.40.21", MODEL)));
         assertEquals("ollama/0.40.22", policy.engine(new EngineIdentity("ollama", "0.40.22", MODEL)));
@@ -57,9 +59,12 @@ class VectorSignatureTest {
 
     @Test
     void refusesAnIncompletePolicyAndAnUnreadableIdentity() {
-        assertThrows(IllegalArgumentException.class, () -> new VectorPolicy(" ", "0.32.0", Set.of()));
-        assertThrows(IllegalArgumentException.class, () -> new VectorPolicy("embed:latest", "", Set.of()));
-        assertThrows(IllegalArgumentException.class, () -> new VectorPolicy("embed:latest", "0.32.0", Set.of("a b")));
+        VectorProfile profile = TestProfiles.embedding(3, null);
+        assertEquals("embed:latest", VectorPolicy.of(profile, "0.32.0", Set.of()).model());
+        assertThrows(IllegalArgumentException.class, () -> new VectorPolicy("other:latest", "0.32.0", Set.of(), Optional.of(profile)));
+        assertThrows(IllegalArgumentException.class, () -> VectorPolicy.base(" ", "0.32.0", Set.of()));
+        assertThrows(IllegalArgumentException.class, () -> VectorPolicy.base("embed:latest", "", Set.of()));
+        assertThrows(IllegalArgumentException.class, () -> VectorPolicy.base("embed:latest", "0.32.0", Set.of("a b")));
         assertThrows(IllegalArgumentException.class, () -> new EngineIdentity("ollama", "0.32.0", "0a109f"));
         assertThrows(IllegalArgumentException.class, () -> new EngineIdentity("Ollama", "0.32.0", MODEL));
         assertThrows(IllegalArgumentException.class, () -> new EngineIdentity("ollama", "", MODEL));

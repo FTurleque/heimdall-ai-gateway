@@ -40,6 +40,8 @@ class AvailabilityTest {
         private volatile boolean loaded = true;
         private boolean holdsTheVectorModel = true;
         private boolean silent;
+        /** Identity of the engine, or null when no question about it is expected. */
+        private EngineIdentity identity;
         private boolean interrupted;
         /** Thread of the last question about the vector model. */
         private volatile Thread reader;
@@ -97,7 +99,13 @@ class AvailabilityTest {
 
         @Override
         public EngineIdentity identity(Duration remaining) {
-            throw new AssertionError("the state asks for the model only");
+            if (identity == null) {
+                throw new AssertionError("the state asks for the model only");
+            }
+            if (silent) {
+                throw new GatewayFailure(GatewayFailure.Code.TIMEOUT);
+            }
+            return identity;
         }
 
         @Override
@@ -141,6 +149,22 @@ class AvailabilityTest {
     void tellsVectorsUnavailableWhenTheEngineDoesNotHoldTheirModel() {
         engine.holdsTheVectorModel = false;
         assertEquals(new States(true, false, true), availability(true, USAGES).states());
+    }
+
+    @Test
+    void VEC_12_tellsTheVectorsOfAProfileReadyOnlyOnTheRuntimeItWasQualifiedWith() {
+        VectorPolicy policy = VectorPolicy.of(TestProfiles.embedding(2, "0.32.0"), "0.32.0", Set.of());
+        Availability availability = availability(Optional.of(policy), USAGES);
+        engine.identity = new EngineIdentity("ollama", "0.32.0", "sha256:" + TestProfiles.DIGEST);
+        assertEquals(new States(true, true, true), availability.states());
+        engine.identity = new EngineIdentity("ollama", "0.31.9", "sha256:" + TestProfiles.DIGEST);
+        assertEquals(new States(true, false, true), availability.states());
+        engine.identity = new EngineIdentity("ollama", "0.32.0", "sha256:" + "b".repeat(64));
+        assertEquals(new States(true, false, true), availability.states());
+        engine.identity = new EngineIdentity("ollama", "0.32.0", "sha256:" + TestProfiles.DIGEST);
+        engine.silent = true;
+        assertEquals(new States(true, false, true), availability.states());
+        assertEquals(0, engine.searches.get());
     }
 
     @Test
@@ -213,10 +237,13 @@ class AvailabilityTest {
     }
 
     private Availability availability(boolean vectorPolicy, GenerationRoutes routes) {
-        VectorPolicy policy = new VectorPolicy("embed:latest", "0.32.0", Set.of());
+        return availability(vectorPolicy ? Optional.of(VectorPolicy.base("embed:latest", "0.32.0", Set.of())) : Optional.empty(), routes);
+    }
+
+    private Availability availability(Optional<VectorPolicy> policy, GenerationRoutes routes) {
         EmbedUseCase vectors = new EmbedUseCase(TestClients.policy(Map.of()),
                 TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5)),
-                vectorPolicy ? Optional.of(new EmbedUseCase.Engine(policy, engine)) : Optional.empty());
+                policy.map(approved -> new EmbedUseCase.Engine(approved, engine)));
         return new Availability(engine, keeper, vectors, routes);
     }
 }

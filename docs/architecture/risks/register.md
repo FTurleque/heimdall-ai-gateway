@@ -1,10 +1,10 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.21.0  
-> **LastUpdate** : 2026-12-26  
+> **Version** : 1.23.0  
+> **LastUpdate** : 2026-12-27  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
-Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 et R-14 à R-18 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
+Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 et R-14 à R-19 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
 
 Trois états, chacun avec sa preuve ou sa raison :
 
@@ -153,7 +153,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Mise à jour d'Ollama qui change l'espace vectoriel |
-| **État** | Ouvert : les versions en service chez MINOS et JARVIS sont mesurées compatibles avec la référence ([comparaison du 18 décembre 2026](../../benchmarks/m2/compatibilite-versions-minos-jarvis.md)), pour `nomic-embed-text` seul, sur un seul poste et un corpus synthétique. Les index existants, les autres modèles et les versions postérieures à la référence restent indéterminés |
+| **État** | Ouvert : les versions en service chez MINOS et JARVIS sont mesurées compatibles avec la référence ([comparaison du 18 décembre 2026](../../benchmarks/m2/compatibilite-versions-minos-jarvis.md)), pour `nomic-embed-text` seul, sur un seul poste et un corpus synthétique. Ollama 0.40.26, native sous Windows, atteint le seuil face à la référence 0.40.21 sous Linux : 22 vecteurs identiques sur carte, cosinus minimal de 1 à six décimales sur processeur ([mesure du 27 décembre 2026](../../benchmarks/h33/rapport.md#vecteurs-selon-la-version)). Elle n'est pas déclarée équivalente : le propriétaire décide. Les index existants, les autres modèles et les autres versions postérieures à la référence restent indéterminés |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
 | **Signal précoce** | Version du moteur différente de la référence ; cosinus des textes témoins sous 0,999 ([mesure](../../benchmarks/m2/signature-vectorielle.md)) |
 | **Mitigation** | Version de référence du moteur dans la signature ; qualifier une version avant de la déployer ([DATA-001](../adr/DATA-001-compatibilite-vectorielle.md)) |
@@ -203,8 +203,8 @@ stateDiagram-v2
 | **Risque** | Premier chargement du modèle vectoriel plus long que l'échéance d'une demande |
 | **État** | Ouvert : la passerelle ne précharge pas ce modèle, qui se charge à la première demande. Le statut de `/health/ready` ne porte que sur le modèle des résumés ; son corps dit `vectors` prêt quand le moteur tient le modèle, chargé ou non |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
-| **Signal précoce** | `TIMEOUT` (504) sur les premières demandes de `/v1/vectors` d'un moteur neuf : sur un conteneur GPU neuf, une demande d'un texte refusée après 30,06 s et une autre servie en 24,7 s, parmi les cinq premières à froid ([essai, E3](../../benchmarks/m2/essai-reel-vecteurs.md)) |
-| **Mitigation** | Après un démarrage du moteur, envoyer une demande d'un seul texte synthétique, à renouveler si elle finit en 504, avant d'ouvrir le service aux clients : procédure non essayée. Le moteur décide seul de garder ce modèle : la passerelle ne lui demande aucune durée de maintien. Un déchargement ordinaire coûte moins : au plus 6,6 s pour un lot maximal à froid sur GPU. Précharger ce modèle dans la passerelle n'est pas décidé |
+| **Signal précoce** | `TIMEOUT` (504) sur les premières demandes de `/v1/vectors` d'un moteur neuf : sur un conteneur GPU neuf, une demande d'un texte refusée après 30,06 s et une autre servie en 24,7 s, parmi les cinq premières à froid ([essai, E3](../../benchmarks/m2/essai-reel-vecteurs.md)). Sur le poste, Ollama 0.40.26 : chargement de 58,7 s, que la coupure à 30 s annule ; huit demandes de suite finissent en 504 ([rapport H-36](../../benchmarks/h36/rapport.md#premier-chargement)) |
+| **Mitigation** | Après un démarrage du moteur, charger le modèle directement dans le moteur, sans l'échéance de la passerelle, puis envoyer des demandes d'essai jusqu'à un 200 avant d'ouvrir le service : procédure suivie par le banc de H-36. Renouveler la demande par la passerelle seule ne suffit pas quand le chargement dépasse 30 s. Le moteur décide seul de garder ce modèle : la passerelle ne lui demande aucune durée de maintien. Un déchargement ordinaire coûte moins : au plus 6,6 s pour un lot maximal à froid sur GPU. Précharger ce modèle dans la passerelle n'est pas décidé |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Première mise en service des vecteurs, H-13 ou H-14 |
 
@@ -213,10 +213,10 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Chargement à froid du modèle d'un usage de génération plus long que l'échéance d'une demande |
-| **État** | Ouvert : la passerelle ne précharge que le modèle des résumés. Le modèle d'un usage se charge à sa première demande, dans l'échéance de l'usage, 30 s à défaut ; au-delà, la demande rend 504 `TIMEOUT` et l'appel au moteur est coupé (`ollama/OllamaAdapter.java`, `application/GenerateUseCase.java`). Non mesuré : la [série réelle de H-32](../../benchmarks/h32/rapport.md#limites) n'emploie que le modèle des résumés, déjà chargé |
+| **État** | Ouvert : la passerelle ne précharge que le modèle des résumés. Le modèle d'un usage se charge à sa première demande, dans l'échéance de l'usage, 30 s à défaut ; au-delà, la demande rend 504 `TIMEOUT` et l'appel au moteur est coupé (`ollama/OllamaAdapter.java`, `application/GenerateUseCase.java`). Mesuré sur le poste avec `alfred@0.1.3` : 17,2 s quand les poids ont déjà été lus ; à la première lecture du disque, 135,9 s hors de la passerelle et quatre 504 de suite par elle ([rapport H-33](../../benchmarks/h33/rapport.md#premier-accès)) |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | `TIMEOUT` (504) sur les premières demandes d'un usage dont le modèle n'est pas en mémoire, dans le journal `generation client=… usage=… outcome=TIMEOUT` |
-| **Mitigation** | Aucune dans la passerelle. `Hypothèse à valider` : le moteur poursuit le chargement après la coupure de l'appel, et une demande suivante est servie. Preuve nécessaire : durée de chargement à froid de chaque modèle d'usage sur le poste cible, et issue de la demande qui suit un 504, mesurées par H-33 |
+| **Mitigation** | Aucune dans la passerelle. Le moteur abandonne le chargement à la coupure de l'appel et le reprend au début : renouveler la demande ne suffit pas. Après un démarrage du poste, charger le modèle de chaque usage hors de la passerelle avant d'ouvrir le service ([exploitation](../../etude/exploitation.md#clients-du-profil-de-référence)). Le chargement des autres modèles d'usage n'est pas mesuré |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Qualification du moteur unique, H-33 |
 
@@ -225,10 +225,10 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Modèle des résumés évincé de la mémoire par le modèle d'un usage de génération |
-| **État** | Ouvert : chaque usage peut nommer un modèle différent, et le moteur décide seul des modèles qu'il garde. `/health/ready` cherche le modèle des résumés dans `/api/ps` (`ollama/OllamaAdapter.java`) : sans lui, la sonde rend 503 jusqu'au rechargement par `application/ModelKeeper.java`, qui se répète toutes les 30 s. Non mesuré : aucun second modèle n'est chargé par la [série réelle de H-32](../../benchmarks/h32/rapport.md#limites) |
+| **État** | Ouvert : chaque usage peut nommer un modèle différent, et le moteur décide seul des modèles qu'il garde. `/health/ready` cherche le modèle des résumés dans `/api/ps` (`ollama/OllamaAdapter.java`) : sans lui, la sonde rend 503 jusqu'au rechargement par `application/ModelKeeper.java`, qui se répète toutes les 30 s. Mesuré sur une carte de 12 Gio : le modèle des résumés et Alfred ne sont jamais chargés ensemble, même avec trois modèles permis. Sous charge commune, `/health/ready` rend 200 à 4 sondes sur 142 avec un modèle chargé au plus, 14 sur 140 avec trois. Le rechargement périodique évince à son tour le modèle de l'usage : une génération juste après une autre finit en 504 ([rapport H-33](../../benchmarks/h33/rapport.md#changements-de-modèle)) |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | `/health/ready` qui passe à 503 après une génération ; ligne de journal du changement d'état du chargement ; modèle des résumés absent de `/api/ps` |
-| **Mitigation** | Déclarer pour les usages le modèle des résumés, avec le même `context-tokens`, tant que la mémoire n'est pas mesurée. `Hypothèse à valider` : faute de mémoire, Ollama décharge un modèle pour en charger un autre, et un même modèle demandé avec deux contextes est rechargé à chaque alternance. Preuve nécessaire : contenu de `/api/ps` et statut de `/health/ready` après l'alternance de deux modèles, puis de deux contextes, sur le poste cible, mesurés par H-33. Lié à [R-02](#r-02) et à [R-10](#r-10) |
+| **Mitigation** | Déclarer pour les usages le modèle des résumés, avec le même `context-tokens` : un même modèle demandé avec deux contextes est rechargé à chaque alternance, en 4 à 7 s ([mesure](../../benchmarks/h33/rapport.md#deux-contextes)). Pour un profil d'un autre modèle, aucune mitigation dans la passerelle : le rechargement hors de la file relève d'une décision du propriétaire. Lié à [R-02](#r-02) et à [R-10](#r-10) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Qualification du moteur unique, H-33 |
 
@@ -243,6 +243,18 @@ stateDiagram-v2
 | **Mitigation** | Compte par le moteur, sans troncature permise (PRS-08, PRS-09). Envoyer une demande d'essai après un démarrage ([exploitation](../../etude/exploitation.md#profil-à-longue-instruction)). Rejouer `benchmarks/h43.mjs comptes` à chaque montée de version d'Ollama |
 | **Propriétaire** | Propriétaire |
 | **Échéance** | Avant de déclarer un usage sur Brainiac, H-14 |
+
+## R-19
+
+| Attribut | Valeur |
+| --- | --- |
+| **Risque** | Conteneur du poste qui atteint le moteur natif sans passer par la passerelle |
+| **État** | Ouvert : depuis un conteneur Docker Desktop, `host.docker.internal` atteint un Ollama qui n'écoute que sur `127.0.0.1`, et une inférence sans jeton y est servie ([essai du 27 décembre 2026](../../benchmarks/h33/rapport.md#accès-depuis-un-conteneur), sur le port 11500 du banc). Le port 11434 du poste n'est pas visé par l'essai |
+| **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
+| **Signal précoce** | Appels dans le journal d'Ollama sans demande correspondante dans celui de la passerelle ; adresse du moteur dans la configuration d'une application |
+| **Mitigation** | Aucune technique : droits, file et quotas de la passerelle ne s'appliquent pas à un appel direct. Retirer l'adresse du moteur de la configuration des applications, ce que prévoit [`moteur-unique`](../../../openspec/changes/moteur-unique/tasks.md). Une règle de pare-feu ou un moteur isolé dans Compose relève d'une décision du propriétaire |
+| **Propriétaire** | Exploitant |
+| **Échéance** | Avant la bascule de la première application vers le moteur unique, H-33 |
 
 ## D-01
 

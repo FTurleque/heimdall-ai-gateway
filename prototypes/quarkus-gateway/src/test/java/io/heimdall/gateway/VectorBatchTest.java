@@ -8,6 +8,7 @@ import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.VectorBatch;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
 class VectorBatchTest {
@@ -15,21 +16,43 @@ class VectorBatchTest {
     private static final List<Double> A = List.of(0.6, 0.8, 0.0);
     private static final List<Double> B = List.of(0.0, 0.6, 0.8);
 
+    /** Refused whether or not a profile declares the dimension of its first vector. */
     private static void refuses(List<List<Double>> vectors, int expected) {
-        GatewayFailure failure = assertThrows(GatewayFailure.class, () -> VectorBatch.checked(vectors, expected));
+        refuses(vectors, expected, OptionalInt.empty());
+        refuses(vectors, expected, OptionalInt.of(A.size()));
+    }
+
+    private static void refuses(List<List<Double>> vectors, int expected, OptionalInt declared) {
+        GatewayFailure failure = assertThrows(GatewayFailure.class, () -> VectorBatch.checked(vectors, expected, declared));
         assertEquals(Code.BAD_RESPONSE, failure.code());
     }
 
     @Test
+    void VEC_10_S1_S2_acceptsTheDeclaredDimensionOnly() {
+        assertEquals(3, VectorBatch.checked(List.of(A, B), 2, OptionalInt.of(3)).dimension());
+        List<Double> longer = List.of(0.5, 0.5, 0.5, 0.5);
+        refuses(List.of(longer, longer), 2, OptionalInt.of(3));
+        refuses(List.of(List.of(0.6, 0.8)), 1, OptionalInt.of(3));
+        // Without a declared dimension, the one of the engine is taken (VEC-10-S3).
+        assertEquals(4, VectorBatch.checked(List.of(longer, longer), 2, OptionalInt.empty()).dimension());
+    }
+
+    @Test
+    void VEC_11_S4_aProfileDeclaresAtLeastOneDimension() {
+        assertEquals(1, TestProfiles.embedding(1, null).dimension());
+        assertThrows(IllegalArgumentException.class, () -> TestProfiles.embedding(0, null));
+    }
+
+    @Test
     void acceptsOneUnitVectorPerTextOfTheSameDimension() {
-        VectorBatch batch = VectorBatch.checked(List.of(A, B, A), 3);
+        VectorBatch batch = VectorBatch.checked(List.of(A, B, A), 3, OptionalInt.empty());
         assertEquals(3, batch.dimension());
         assertEquals(List.of(A, B, A), batch.vectors());
     }
 
     @Test
     void acceptsTheRoundingOfAnEngine() {
-        assertEquals(1, VectorBatch.checked(List.of(List.of(0.6000004, 0.7999996, 0.0)), 1).vectors().size());
+        assertEquals(1, VectorBatch.checked(List.of(List.of(0.6000004, 0.7999996, 0.0)), 1, OptionalInt.empty()).vectors().size());
     }
 
     @Test

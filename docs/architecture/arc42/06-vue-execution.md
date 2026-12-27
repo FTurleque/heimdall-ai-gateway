@@ -1,7 +1,7 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.15.0  
-> **LastUpdate** : 2026-12-26  
+> **Version** : 1.16.0  
+> **LastUpdate** : 2026-12-27  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
 Les scénarios 6.1 à 6.5 et 6.7 à 6.10 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est réalisé et [essayé sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; ses participants portent les noms du [chapitre 3](03-contexte-perimetre.md), et les composants qui l'exécutent sont ceux de la vue « Vecteurs » du [chapitre 5](05-vue-blocs.md#vecteurs). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
@@ -183,7 +183,7 @@ En file, la demande est retirée ; elle reste comptée dans le quota de son appl
 
 ## 6.6 Calculer des vecteurs
 
-**Déclencheur** : une application envoie un lot de textes. **Effet** : un vecteur par texte et la signature de leur espace, ou aucun vecteur. **Reprise** : aucune répétition. **État** : `EmbedUseCase` enchaîne ces étapes ; sans politique vectorielle configurée, la réponse est 503 `UNAVAILABLE` sans appel au moteur. Contrat : [OpenAPI](../../api/heimdall.yaml). Composition de la signature : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
+**Déclencheur** : une application envoie un lot de textes. **Effet** : un vecteur par texte et la signature de leur espace, ou aucun vecteur. **Reprise** : aucune répétition. **État** : `EmbedUseCase` enchaîne ces étapes ; sans politique vectorielle configurée, la réponse est 503 `UNAVAILABLE` sans appel au moteur. Quand la politique nomme un manifeste, le modèle doit avoir le condensé et le moteur la version minimale que ce manifeste déclare ([ARCH-013](../adr/ARCH-013-profil-de-vecteurs.md)). Contrat : [OpenAPI](../../api/heimdall.yaml). Composition de la signature : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
 
 **Type** : `sequenceDiagram` · **Portée** : lot accepté, [essayé sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md)
 
@@ -196,6 +196,9 @@ sequenceDiagram
 
     minos->>heimdall: POST /v1/vectors, lot de textes
     heimdall->>ollama: GET /api/tags et GET /api/version
+    opt Politique tirée d'un profil, condensé ou version hors du profil
+        heimdall-->>minos: 503 UNAVAILABLE, fin sans inférence
+    end
     heimdall->>ollama: POST /api/embed, truncate=false
     alt Un texte dépasse le contexte
         ollama-->>heimdall: Erreur sans position
@@ -214,7 +217,7 @@ sequenceDiagram
             minos->>minos: Compare signature.id à celui de son index
         else Modèle ou moteur remplacé
             heimdall-->>minos: 503 UNAVAILABLE
-        else Résultat incomplet
+        else Résultat incomplet ou autre dimension que celle du profil
             heimdall-->>minos: 502 BAD_RESPONSE
         end
     end

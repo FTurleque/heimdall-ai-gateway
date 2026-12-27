@@ -1,0 +1,760 @@
+{
+ "date": "2026-12-27T04:24:44.008Z",
+ "commande": "node benchmarks/h33.mjs",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "3528747b6473e3ea0f1509c101c896ac0bf7ad5196d7f4d8f8a123699b047699",
+ "moteur": "simulé",
+ "refus": {
+  "demandes": [
+   {
+    "client": "argos",
+    "operation": "vectors",
+    "issue": "FORBIDDEN",
+    "statut": 403,
+    "profil": null,
+    "attente_ms": null,
+    "moteur_ms": null,
+    "ms": 38
+   },
+   {
+    "client": "minos",
+    "operation": "summary",
+    "issue": "FORBIDDEN",
+    "statut": 403,
+    "profil": null,
+    "attente_ms": null,
+    "moteur_ms": null,
+    "ms": 19
+   },
+   {
+    "client": "minos",
+    "operation": "generation",
+    "issue": "FORBIDDEN",
+    "statut": 403,
+    "profil": null,
+    "attente_ms": null,
+    "moteur_ms": null,
+    "ms": 30
+   },
+   {
+    "client": "jarvis",
+    "operation": "summary",
+    "issue": "FORBIDDEN",
+    "statut": 403,
+    "profil": null,
+    "attente_ms": null,
+    "moteur_ms": null,
+    "ms": 8
+   }
+  ],
+  "inferences": 0
+ },
+ "permises": [
+  {
+   "client": "argos",
+   "operation": "summary",
+   "issue": "OK",
+   "statut": 200,
+   "profil": null,
+   "attente_ms": 2,
+   "moteur_ms": 67,
+   "ms": 104
+  },
+  {
+   "client": "argos",
+   "operation": "generation",
+   "issue": "OK",
+   "statut": 200,
+   "profil": "essai@0",
+   "attente_ms": 0,
+   "moteur_ms": 105,
+   "ms": 138
+  },
+  {
+   "client": "minos",
+   "operation": "vectors",
+   "issue": "OK",
+   "statut": 200,
+   "profil": null,
+   "attente_ms": 0,
+   "moteur_ms": 195,
+   "ms": 286
+  },
+  {
+   "client": "jarvis",
+   "operation": "vectors",
+   "issue": "OK",
+   "statut": 200,
+   "profil": null,
+   "attente_ms": 0,
+   "moteur_ms": 227,
+   "ms": 235
+  },
+  {
+   "client": "jarvis",
+   "operation": "generation",
+   "issue": "OK",
+   "statut": 200,
+   "profil": "essai@0",
+   "attente_ms": 0,
+   "moteur_ms": 102,
+   "ms": 118
+  }
+ ],
+ "partage": {
+  "ensemble_sans_chargement": [
+   {
+    "client": "argos",
+    "operation": "generation",
+    "issue": "OK",
+    "statut": 200,
+    "profil": "essai@0",
+    "attente_ms": 0,
+    "moteur_ms": 85,
+    "ms": 98
+   },
+   {
+    "client": "jarvis",
+    "operation": "generation",
+    "issue": "OK",
+    "statut": 200,
+    "profil": "essai@0",
+    "attente_ms": 84,
+    "moteur_ms": 95,
+    "ms": 190
+   }
+  ],
+  "ensemble": [
+   {
+    "client": "argos",
+    "operation": "generation",
+    "issue": "OK",
+    "statut": 200,
+    "profil": "essai@0",
+    "attente_ms": 89,
+    "moteur_ms": 77,
+    "ms": 183
+   },
+   {
+    "client": "jarvis",
+    "operation": "generation",
+    "issue": "OK",
+    "statut": 200,
+    "profil": "essai@0",
+    "attente_ms": 0,
+    "moteur_ms": 90,
+    "ms": 105
+   }
+  ],
+  "liste": {
+   "exemplaires": [
+    "profil-simule:0"
+   ],
+   "autres_versions": 0
+  },
+  "absent": {
+   "client": "jarvis",
+   "operation": "generation",
+   "issue": "UNAVAILABLE",
+   "statut": 503,
+   "profil": null,
+   "attente_ms": null,
+   "moteur_ms": null,
+   "ms": 35
+  },
+  "apres": [
+   {
+    "client": "argos",
+    "operation": "generation",
+    "issue": "OK",
+    "statut": 200,
+    "profil": "essai@0",
+    "attente_ms": 0,
+    "moteur_ms": 87,
+    "ms": 93
+   },
+   {
+    "client": "jarvis",
+    "operation": "generation",
+    "issue": "OK",
+    "statut": 200,
+    "profil": "essai@0",
+    "attente_ms": 0,
+    "moteur_ms": 77,
+    "ms": 93
+   },
+   {
+    "client": "minos",
+    "operation": "vectors",
+    "issue": "OK",
+    "statut": 200,
+    "profil": null,
+    "attente_ms": 0,
+    "moteur_ms": 125,
+    "ms": 140
+   },
+   {
+    "client": "argos",
+    "operation": "summary",
+    "issue": "OK",
+    "statut": 200,
+    "profil": null,
+    "attente_ms": 0,
+    "moteur_ms": 62,
+    "ms": 78
+   }
+  ]
+ },
+ "charge": {
+  "composition": {
+   "duree_ms": 3000,
+   "pause_ms": 50,
+   "boucles": [
+    {
+     "client": "argos",
+     "operation": "summary",
+     "connexions": 1,
+     "textes": 1,
+     "caracteres": 1957
+    },
+    {
+     "client": "argos",
+     "operation": "generation",
+     "connexions": 1,
+     "textes": 1,
+     "caracteres": null
+    },
+    {
+     "client": "minos",
+     "operation": "vectors",
+     "connexions": 2,
+     "textes": 16,
+     "caracteres": 18920
+    },
+    {
+     "client": "jarvis",
+     "operation": "vectors",
+     "connexions": 1,
+     "textes": 1,
+     "caracteres": null
+    },
+    {
+     "client": "jarvis",
+     "operation": "generation",
+     "connexions": 1,
+     "textes": 1,
+     "caracteres": null
+    }
+   ]
+  },
+  "par_client": {
+   "argos": {
+    "demandes": 12,
+    "servies": 12,
+    "refus": {},
+    "attente_ms": {
+     "p50": 433,
+     "p95": 510,
+     "max": 510
+    },
+    "moteur_ms": {
+     "p50": 63,
+     "p95": 104,
+     "max": 104
+    },
+    "total_ms": {
+     "p50": 510,
+     "p95": 599,
+     "max": 599
+    },
+    "duree_des_refus_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   },
+   "jarvis": {
+    "demandes": 12,
+    "servies": 12,
+    "refus": {},
+    "attente_ms": {
+     "p50": 413,
+     "p95": 480,
+     "max": 480
+    },
+    "moteur_ms": {
+     "p50": 99,
+     "p95": 157,
+     "max": 157
+    },
+    "total_ms": {
+     "p50": 526,
+     "p95": 586,
+     "max": 586
+    },
+    "duree_des_refus_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   },
+   "minos": {
+    "demandes": 11,
+    "servies": 11,
+    "refus": {},
+    "attente_ms": {
+     "p50": 387,
+     "p95": 510,
+     "max": 510
+    },
+    "moteur_ms": {
+     "p50": 123,
+     "p95": 138,
+     "max": 138
+    },
+    "total_ms": {
+     "p50": 531,
+     "p95": 667,
+     "max": 667
+    },
+    "duree_des_refus_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   }
+  },
+  "par_operation": {
+   "argos generation": {
+    "demandes": 6,
+    "servies": 6,
+    "refus": {},
+    "attente_ms": {
+     "p50": 378,
+     "p95": 508,
+     "max": 508
+    },
+    "moteur_ms": {
+     "p50": 72,
+     "p95": 104,
+     "max": 104
+    },
+    "total_ms": {
+     "p50": 470,
+     "p95": 599,
+     "max": 599
+    },
+    "duree_des_refus_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   },
+   "argos summary": {
+    "demandes": 6,
+    "servies": 6,
+    "refus": {},
+    "attente_ms": {
+     "p50": 433,
+     "p95": 510,
+     "max": 510
+    },
+    "moteur_ms": {
+     "p50": 51,
+     "p95": 63,
+     "max": 63
+    },
+    "total_ms": {
+     "p50": 510,
+     "p95": 583,
+     "max": 583
+    },
+    "duree_des_refus_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   },
+   "jarvis generation": {
+    "demandes": 6,
+    "servies": 6,
+    "refus": {},
+    "attente_ms": {
+     "p50": 415,
+     "p95": 480,
+     "max": 480
+    },
+    "moteur_ms": {
+     "p50": 78,
+     "p95": 103,
+     "max": 103
+    },
+    "total_ms": {
+     "p50": 526,
+     "p95": 550,
+     "max": 550
+    },
+    "duree_des_refus_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   },
+   "jarvis vectors": {
+    "demandes": 6,
+    "servies": 6,
+    "refus": {},
+    "attente_ms": {
+     "p50": 341,
+     "p95": 428,
+     "max": 428
+    },
+    "moteur_ms": {
+     "p50": 124,
+     "p95": 157,
+     "max": 157
+    },
+    "total_ms": {
+     "p50": 489,
+     "p95": 586,
+     "max": 586
+    },
+    "duree_des_refus_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   },
+   "minos vectors": {
+    "demandes": 11,
+    "servies": 11,
+    "refus": {},
+    "attente_ms": {
+     "p50": 387,
+     "p95": 510,
+     "max": 510
+    },
+    "moteur_ms": {
+     "p50": 123,
+     "p95": 138,
+     "max": 138
+    },
+    "total_ms": {
+     "p50": 531,
+     "p95": 667,
+     "max": 667
+    },
+    "duree_des_refus_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    }
+   }
+  },
+  "disponibilite": {
+   "duree_ms": 3168,
+   "statuts": {
+    "200": 9
+   }
+  },
+  "ecarts_avec_les_compteurs": [],
+  "chargements_par_la_passerelle": {
+   "appels": 0,
+   "ms_max": null
+  },
+  "carte_mio": {
+   "min": 781,
+   "max": 781
+  }
+ },
+ "changements": [
+  {
+   "de": null,
+   "vers": "summary",
+   "modele_deja_charge": true,
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 73,
+    "attente_ms": 0,
+    "moteur_ms": 64
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 46,
+    "attente_ms": 0,
+    "moteur_ms": 40
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "simulateur",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "vecteurs-simule:latest",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "profil-simule:0",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    }
+   ],
+   "sonde": 200
+  },
+  {
+   "de": "summary",
+   "vers": "vectors",
+   "modele_deja_charge": true,
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 161,
+    "attente_ms": 0,
+    "moteur_ms": 141
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 138,
+    "attente_ms": 0,
+    "moteur_ms": 131
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "simulateur",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "vecteurs-simule:latest",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "profil-simule:0",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    }
+   ],
+   "sonde": 200
+  },
+  {
+   "de": "vectors",
+   "vers": "generation",
+   "modele_deja_charge": true,
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 97,
+    "attente_ms": 0,
+    "moteur_ms": 91
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 108,
+    "attente_ms": 0,
+    "moteur_ms": 93
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "simulateur",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "vecteurs-simule:latest",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "profil-simule:0",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    }
+   ],
+   "sonde": 200
+  },
+  {
+   "de": "generation",
+   "vers": "summary",
+   "modele_deja_charge": true,
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 87,
+    "attente_ms": 0,
+    "moteur_ms": 68
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 72,
+    "attente_ms": 0,
+    "moteur_ms": 57
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "simulateur",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "vecteurs-simule:latest",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "profil-simule:0",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    }
+   ],
+   "sonde": 200
+  },
+  {
+   "de": "summary",
+   "vers": "generation",
+   "modele_deja_charge": true,
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 113,
+    "attente_ms": 0,
+    "moteur_ms": 93
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 108,
+    "attente_ms": 0,
+    "moteur_ms": 93
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "simulateur",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "vecteurs-simule:latest",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "profil-simule:0",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    }
+   ],
+   "sonde": 200
+  },
+  {
+   "de": "generation",
+   "vers": "vectors",
+   "modele_deja_charge": true,
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 159,
+    "attente_ms": 0,
+    "moteur_ms": 140
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 139,
+    "attente_ms": 0,
+    "moteur_ms": 129
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "simulateur",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "vecteurs-simule:latest",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "profil-simule:0",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    }
+   ],
+   "sonde": 200
+  },
+  {
+   "de": "vectors",
+   "vers": "summary",
+   "modele_deja_charge": true,
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 81,
+    "attente_ms": 0,
+    "moteur_ms": 62
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 77,
+    "attente_ms": 0,
+    "moteur_ms": 61
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "simulateur",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "vecteurs-simule:latest",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    },
+    {
+     "modele": "profil-simule:0",
+     "memoire_mio": null,
+     "dont_carte_mio": null,
+     "contexte": null
+    }
+   ],
+   "sonde": 200
+  }
+ ],
+ "ecarts": []
+}

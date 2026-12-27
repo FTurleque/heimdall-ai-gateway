@@ -12,7 +12,33 @@ Une application cite un seul numéro : la version du [contrat](../api/heimdall.y
 
 Changer les trois dans le même commit. `verify --only=versions` compare les trois valeurs et échoue si l'une diffère ou ne se lit pas. Une version se lit `x.y.z`, écrite en toutes lettres : une variable Maven, ou la version d'un parent, d'un plugin ou d'une dépendance, ne compte pas. Le banc lit la version de la passerelle dans le contrat ; les relevés publiés gardent celle de leur date.
 
-La version ne promet aucune compatibilité tant que le contrat est en `0.x`. Aucune étiquette, aucun jar ni aucune image n'est publié : `publication-artefacts` (H-42) en décidera.
+La version ne promet aucune compatibilité tant que le contrat est en `0.x`. Aucune version n'est publiée à ce jour.
+
+## Publier une version
+
+Le propriétaire publie en poussant une étiquette, et lui seul ([ARCH-014](../architecture/adr/ARCH-014-publication-des-artefacts.md)). Le reste est automatique : [règles et déroulement](controles.md#publication-dune-version).
+
+1. Choisir un commit de fusion de `main` dont les contrôles ont réussi, et lire le dernier résultat des [contrôles planifiés](controles.md#contrôles-planifiés), que la publication n'exige pas.
+2. Étiqueter ce commit avec la version du contrat, puis pousser la seule étiquette :
+
+   ```powershell
+   git tag v<version> <commit>
+   git push origin v<version>
+   ```
+
+3. Suivre l'exécution : `gh run list --workflow publication.yml`. Un refus écrit ses motifs et ne publie rien.
+4. À la première publication, ouvrir le paquet `heimdall-gateway` sur GitHub et contrôler sa visibilité : selon GitHub, un paquet neuf est privé, même envoyé depuis un dépôt public. Le rendre public est un réglage du paquet, que le workflow ne change pas.
+
+| Publié | Où |
+| --- | --- |
+| `heimdall-gateway-<version>.tar.gz` : le dossier `quarkus-app`, construit sous Linux x86-64 | Version GitHub `v<version>` |
+| `heimdall-client-<version>.jar` | Version GitHub |
+| `SHA256SUMS`, `LICENSE` et `licences.md`, [relevé des composants embarqués](../benchmarks/h42/rapport.md) | Version GitHub |
+| `ghcr.io/fturleque/heimdall-gateway:<version>`, linux/amd64 | Registre de GitHub ; son empreinte est dans le texte de la version |
+
+Un numéro publié ne se réutilise pas. Si le premier job échoue, corriger puis étiqueter de nouveau. Si le second échoue après l'envoi de l'image, relancer ce seul job dans les sept jours : il reprend les mêmes artefacts. Une nouvelle exécution complète refuse le numéro, déjà porté par l'image.
+
+**Réglages du dépôt à vérifier avant la première étiquette** : une règle sur les étiquettes `v*` qui en réserve la création au propriétaire et en interdit le déplacement et la suppression ; les versions GitHub immuables ; aucun autre compte avec le droit d'écriture. Au 27 décembre 2026, la seule règle du dépôt porte sur la branche `main`.
 
 **Type** : `C4Component` · **Portée** : ce qui produit et ce qui consomme une version
 

@@ -4,10 +4,8 @@ import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.ModelProfile.Qualification;
-import java.lang.System.Logger.Level;
-import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import io.heimdall.gateway.domain.RuntimeStates;
+import io.heimdall.gateway.domain.RuntimeStates.State;
 
 /**
  * Compares the runtime of a published profile with the one it was qualified with, before each call (PID-02, PID-03). A
@@ -18,15 +16,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 final class RuntimeCheck {
 
-    /** Result of the last check of a profile. */
-    private enum State {
-        CONFORMING, ANOTHER_DIGEST, ENGINE_TOO_OLD
-    }
-
-    private static final System.Logger LOG = System.getLogger(RuntimeCheck.class.getName());
-
     private final EngineModels models;
-    private final Map<ModelProfile, State> states = new ConcurrentHashMap<>();
+    private final RuntimeStates states = new RuntimeStates(System.getLogger(RuntimeCheck.class.getName()));
 
     RuntimeCheck(EngineModels models) {
         this.models = models;
@@ -49,22 +40,6 @@ final class RuntimeCheck {
         } else if (qualified.minimumEngineVersion().isPresent() && !qualified.runsEngine(models.version(Deadlines.until(deadline)))) {
             state = State.ENGINE_TOO_OLD;
         }
-        report(profile, state);
-        if (state != State.CONFORMING) {
-            throw new GatewayFailure(Code.UNAVAILABLE);
-        }
-    }
-
-    /** Logs changes of state only, with the profile and the cause, never a digest nor the name of the runtime. */
-    private void report(ModelProfile profile, State state) {
-        State previous = states.put(profile, state);
-        if (state == previous || previous == null && state == State.CONFORMING) {
-            return;
-        }
-        if (state == State.CONFORMING) {
-            LOG.log(Level.INFO, "profile runtime accepted again: profile={0} version={1}", profile.id(), profile.version());
-        } else {
-            LOG.log(Level.WARNING, "profile runtime refused: profile={0} version={1} cause={2}", profile.id(), profile.version(), state);
-        }
+        states.require(profile, profile.id(), profile.version(), state);
     }
 }

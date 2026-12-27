@@ -1,0 +1,308 @@
+{
+ "date": "2026-12-27T03:11:15.355Z",
+ "commande": "node benchmarks/h36.mjs reel",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "3528747b6473e3ea0f1509c101c896ac0bf7ad5196d7f4d8f8a123699b047699",
+ "moteur": {
+  "nom": "Ollama",
+  "version": "0.40.26"
+ },
+ "carte_avant_essai": [
+  {
+   "nom": "NVIDIA GeForce RTX 3060",
+   "memoire_totale_mio": 12288,
+   "memoire_utilisee_mio": 831,
+   "pilote": "610.88"
+  }
+ ],
+ "modele": {
+  "nom": "nomic-embed-text:latest",
+  "condense": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+  "condense_attendu": true,
+  "dimension_declaree": 768
+ },
+ "chargement_hors_passerelle_ms": 58712,
+ "lot": {
+  "textes": 4,
+  "demandes_jugees": 3
+ },
+ "essais": {
+  "cle": {
+   "premiere_demande": {
+    "statut": 504,
+    "issue": "TIMEOUT",
+    "profil": null,
+    "vecteurs": 0,
+    "signature": null,
+    "ms": 30183
+   },
+   "demandes": [
+    {
+     "statut": 200,
+     "issue": "OK",
+     "profil": null,
+     "vecteurs": 4,
+     "signature": {
+      "id": "sha256:7e0e78a299f241431b5b1319a3a4cd61bcfee6f2060ae36c46873a30db45fcd7",
+      "format": 1,
+      "model": "sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "dimension": 768,
+      "normalization": "l2",
+      "preparation": "raw-1",
+      "engine": "ollama/0.40.26"
+     },
+     "ms": 8244
+    },
+    {
+     "statut": 200,
+     "issue": "OK",
+     "profil": null,
+     "vecteurs": 4,
+     "signature": {
+      "id": "sha256:7e0e78a299f241431b5b1319a3a4cd61bcfee6f2060ae36c46873a30db45fcd7",
+      "format": 1,
+      "model": "sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "dimension": 768,
+      "normalization": "l2",
+      "preparation": "raw-1",
+      "engine": "ollama/0.40.26"
+     },
+     "ms": 2715
+    },
+    {
+     "statut": 200,
+     "issue": "OK",
+     "profil": null,
+     "vecteurs": 4,
+     "signature": {
+      "id": "sha256:7e0e78a299f241431b5b1319a3a4cd61bcfee6f2060ae36c46873a30db45fcd7",
+      "format": 1,
+      "model": "sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "dimension": 768,
+      "normalization": "l2",
+      "preparation": "raw-1",
+      "engine": "ollama/0.40.26"
+     },
+     "ms": 1235
+    }
+   ],
+   "etat": "ready",
+   "appels_vecteurs": 4,
+   "journal": {
+    "lignes": 0,
+    "profil_attendu": false,
+    "causes": []
+   }
+  },
+  "manifeste": {
+   "premiere_demande": {
+    "statut": 200,
+    "issue": "OK",
+    "profil": null,
+    "vecteurs": 4,
+    "signature": {
+     "id": "sha256:7e0e78a299f241431b5b1319a3a4cd61bcfee6f2060ae36c46873a30db45fcd7",
+     "format": 1,
+     "model": "sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+     "dimension": 768,
+     "normalization": "l2",
+     "preparation": "raw-1",
+     "engine": "ollama/0.40.26"
+    },
+    "ms": 841
+   },
+   "demandes": [
+    {
+     "statut": 200,
+     "issue": "OK",
+     "profil": null,
+     "vecteurs": 4,
+     "signature": {
+      "id": "sha256:7e0e78a299f241431b5b1319a3a4cd61bcfee6f2060ae36c46873a30db45fcd7",
+      "format": 1,
+      "model": "sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "dimension": 768,
+      "normalization": "l2",
+      "preparation": "raw-1",
+      "engine": "ollama/0.40.26"
+     },
+     "ms": 542
+    },
+    {
+     "statut": 200,
+     "issue": "OK",
+     "profil": null,
+     "vecteurs": 4,
+     "signature": {
+      "id": "sha256:7e0e78a299f241431b5b1319a3a4cd61bcfee6f2060ae36c46873a30db45fcd7",
+      "format": 1,
+      "model": "sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "dimension": 768,
+      "normalization": "l2",
+      "preparation": "raw-1",
+      "engine": "ollama/0.40.26"
+     },
+     "ms": 627
+    },
+    {
+     "statut": 200,
+     "issue": "OK",
+     "profil": null,
+     "vecteurs": 4,
+     "signature": {
+      "id": "sha256:7e0e78a299f241431b5b1319a3a4cd61bcfee6f2060ae36c46873a30db45fcd7",
+      "format": 1,
+      "model": "sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "dimension": 768,
+      "normalization": "l2",
+      "preparation": "raw-1",
+      "engine": "ollama/0.40.26"
+     },
+     "ms": 599
+    }
+   ],
+   "etat": "ready",
+   "appels_vecteurs": 4,
+   "journal": {
+    "lignes": 0,
+    "profil_attendu": false,
+    "causes": []
+   }
+  },
+  "autre_condense": {
+   "premiere_demande": {
+    "statut": 503,
+    "issue": "UNAVAILABLE",
+    "profil": null,
+    "vecteurs": 0,
+    "signature": null,
+    "ms": 352
+   },
+   "demandes": [
+    {
+     "statut": 503,
+     "issue": "UNAVAILABLE",
+     "profil": null,
+     "vecteurs": 0,
+     "signature": null,
+     "ms": 184
+    },
+    {
+     "statut": 503,
+     "issue": "UNAVAILABLE",
+     "profil": null,
+     "vecteurs": 0,
+     "signature": null,
+     "ms": 193
+    },
+    {
+     "statut": 503,
+     "issue": "UNAVAILABLE",
+     "profil": null,
+     "vecteurs": 0,
+     "signature": null,
+     "ms": 178
+    }
+   ],
+   "etat": "unavailable",
+   "appels_vecteurs": 0,
+   "journal": {
+    "lignes": 1,
+    "profil_attendu": true,
+    "causes": [
+     "ANOTHER_DIGEST"
+    ]
+   }
+  },
+  "version_minimale_superieure": {
+   "premiere_demande": {
+    "statut": 503,
+    "issue": "UNAVAILABLE",
+    "profil": null,
+    "vecteurs": 0,
+    "signature": null,
+    "ms": 648
+   },
+   "demandes": [
+    {
+     "statut": 503,
+     "issue": "UNAVAILABLE",
+     "profil": null,
+     "vecteurs": 0,
+     "signature": null,
+     "ms": 264
+    },
+    {
+     "statut": 503,
+     "issue": "UNAVAILABLE",
+     "profil": null,
+     "vecteurs": 0,
+     "signature": null,
+     "ms": 182
+    },
+    {
+     "statut": 503,
+     "issue": "UNAVAILABLE",
+     "profil": null,
+     "vecteurs": 0,
+     "signature": null,
+     "ms": 186
+    }
+   ],
+   "etat": "unavailable",
+   "appels_vecteurs": 0,
+   "journal": {
+    "lignes": 1,
+    "profil_attendu": true,
+    "causes": [
+     "ENGINE_TOO_OLD"
+    ]
+   }
+  },
+  "autre_dimension": {
+   "premiere_demande": {
+    "statut": 502,
+    "issue": "BAD_RESPONSE",
+    "profil": null,
+    "vecteurs": 0,
+    "signature": null,
+    "ms": 642
+   },
+   "demandes": [
+    {
+     "statut": 502,
+     "issue": "BAD_RESPONSE",
+     "profil": null,
+     "vecteurs": 0,
+     "signature": null,
+     "ms": 430
+    },
+    {
+     "statut": 502,
+     "issue": "BAD_RESPONSE",
+     "profil": null,
+     "vecteurs": 0,
+     "signature": null,
+     "ms": 367
+    },
+    {
+     "statut": 502,
+     "issue": "BAD_RESPONSE",
+     "profil": null,
+     "vecteurs": 0,
+     "signature": null,
+     "ms": 314
+    }
+   ],
+   "etat": "ready",
+   "appels_vecteurs": 4,
+   "journal": {
+    "lignes": 0,
+    "profil_attendu": false,
+    "causes": []
+   }
+  }
+ },
+ "vecteurs_identiques": true,
+ "ecarts": []
+}

@@ -10,6 +10,7 @@ import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.ModelProfile.Qualification;
 import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.VectorProfile;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,7 +27,7 @@ import org.yaml.snakeyaml.reader.UnicodeReader;
 
 /**
  * Reads the fields the service needs from a profile manifest published by JARVIS Watchtower (ARCH-005, ARCH-006,
- * ARCH-011). A refusal names the field at fault, never a value of the file.
+ * ARCH-011, ARCH-013). A refusal names the field at fault, never a value of the file.
  */
 public final class ManifestReader {
 
@@ -39,6 +40,8 @@ public final class ManifestReader {
 
     private static final int SCHEMA_VERSION = 1;
     private static final String PROVIDER = "ollama";
+    /** Type of a profile that computes vectors and generates no text. */
+    private static final String EMBEDDING = "embedding";
     /** Identifiers, versions and model names end up in logs: printable characters only. */
     private static final Pattern NAME = Pattern.compile("[\\p{Alnum}._:/-]{1,128}");
     private static final YAMLFactory FACTORY = YAMLFactory.builder()
@@ -56,18 +59,87 @@ public final class ManifestReader {
      */
     public static ModelProfile readServed(Path manifest) {
         ModelProfile profile = read(manifest);
-        if (profile.qualification().flatMap(Qualification::runtimeDigest).isEmpty()) {
-            throw invalid("runtime.digest_prefix");
-        }
+        requireDigest(profile.qualification());
         return profile;
     }
 
     /**
-     * Reads a manifest by the rules shared with Watchtower, which do not require a digest.
+     * Reads the manifest of the embedding profile the vector policy serves: it declares the digest of its runtime (VEC-12).
+     *
+     * @throws IllegalStateException {@value #MANIFEST_INVALID} and the name of the field at fault
+     */
+    public static VectorProfile readServedEmbedding(Path manifest) {
+        VectorProfile profile = readEmbedding(manifest);
+        requireDigest(Optional.of(profile.qualification()));
+        return profile;
+    }
+
+    private static void requireDigest(Optional<Qualification> qualification) {
+        if (qualification.flatMap(Qualification::runtimeDigest).isEmpty()) {
+            throw invalid("runtime.digest_prefix");
+        }
+    }
+
+    /**
+     * Reads the manifest of a profile that generates text by the rules shared with Watchtower, which do not require a
+     * digest. An embedding profile is refused, whatever other fields it declares.
      *
      * @throws IllegalStateException {@value #MANIFEST_INVALID} and the name of the field at fault
      */
     public static ModelProfile read(Path manifest) {
+        JsonNode root = supported(manifest);
+        Identity identity = Identity.of(root);
+        if (EMBEDDING.equals(text(root.path("type")))) {
+            throw invalid("type");
+        }
+        String model = model(root);
+        PromptStrategy strategy = strategy(root.path("prompt_strategy"));
+        int contextTokens = positive(root.path("generation").path("num_ctx"), "generation.num_ctx");
+        int outputTokens = positive(root.path("generation").path("num_predict"), "generation.num_predict");
+        Qualification qualification = qualification(root, identity);
+        try {
+            return new ModelProfile(identity.id(), identity.version(), model, strategy, contextTokens, outputTokens, Optional.of(qualification));
+        } catch (IllegalArgumentException e) {
+            throw invalid("generation");
+        }
+    }
+
+    /**
+     * Reads the manifest of an embedding profile, which declares a dimension and needs neither a prompt strategy nor token
+     * bounds (VEC-11). A digest is not required.
+     *
+     * @throws IllegalStateException {@value #MANIFEST_INVALID} and the name of the field at fault
+     */
+    public static VectorProfile readEmbedding(Path manifest) {
+        JsonNode root = supported(manifest);
+        Identity identity = Identity.of(root);
+        if (!EMBEDDING.equals(text(root.path("type")))) {
+            throw invalid("type, " + EMBEDDING + " expected");
+        }
+        String model = model(root);
+        int dimension = positive(root.path("vector_dimension"), "vector_dimension");
+        return new VectorProfile(identity.id(), identity.version(), model, dimension, qualification(root, identity));
+    }
+
+    /** What names a profile, whatever its type. */
+    private record Identity(String id, String version, ProfileStatus status) {
+
+        static Identity of(JsonNode root) {
+            return new Identity(name(root.path("id"), "id"), name(root.path("version"), "version"),
+                    ProfileStatus.of(root.path("status").textValue()).orElseThrow(() -> invalid("status")));
+        }
+    }
+
+    private static String model(JsonNode root) {
+        return name(root.path("runtime").path("model_name"), "runtime.model_name");
+    }
+
+    private static Qualification qualification(JsonNode root, Identity identity) {
+        return new Qualification(identity.status(), digest(root.path("runtime")), minimumVersion(root.path("runtime")));
+    }
+
+    /** Parses a manifest whose format and engine the service supports. */
+    private static JsonNode supported(Path manifest) {
         JsonNode root = parse(manifest);
         if (root.path("schema_version").asInt(-1) != SCHEMA_VERSION || !root.path("schema_version").isIntegralNumber()) {
             throw invalid("schema_version");
@@ -75,19 +147,7 @@ public final class ManifestReader {
         if (!PROVIDER.equals(text(root.path("runtime").path("provider")))) {
             throw invalid("runtime.provider");
         }
-        String id = name(root.path("id"), "id");
-        String version = name(root.path("version"), "version");
-        ProfileStatus status = ProfileStatus.of(root.path("status").textValue()).orElseThrow(() -> invalid("status"));
-        String model = name(root.path("runtime").path("model_name"), "runtime.model_name");
-        PromptStrategy strategy = strategy(root.path("prompt_strategy"));
-        int contextTokens = positive(root.path("generation").path("num_ctx"), "generation.num_ctx");
-        int outputTokens = positive(root.path("generation").path("num_predict"), "generation.num_predict");
-        Qualification qualification = new Qualification(status, digest(root.path("runtime")), minimumVersion(root.path("runtime")));
-        try {
-            return new ModelProfile(id, version, model, strategy, contextTokens, outputTokens, Optional.of(qualification));
-        } catch (IllegalArgumentException e) {
-            throw invalid("generation");
-        }
+        return root;
     }
 
     private static JsonNode parse(Path manifest) {

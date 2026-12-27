@@ -16,7 +16,8 @@ public final class Availability {
      * Operations the service can run now.
      *
      * @param summary the approved model is loaded and warmed up
-     * @param vectors the policy sets a vector model and the engine holds it; its first request may still have to load it
+     * @param vectors the policy sets a vector model and the engine holds it, as its profile declares it when the policy names
+     *         a manifest; its first request may still have to load it
      * @param generation the policy declares a usage and the engine answers; the model of a usage is not looked up, so that
      *         nothing of the usages shows
      */

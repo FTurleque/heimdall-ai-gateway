@@ -83,7 +83,7 @@ class EmbedUseCaseTest {
     private final ScriptedEngine engine = new ScriptedEngine();
     private final AdmissionGate gate = new AdmissionGate(1);
     private final ClientPolicy clients = TestClients.policy(Map.of("token", MINOS));
-    private final VectorPolicy policy = new VectorPolicy("embed:latest", "0.32.0", Set.of("0.40.21"));
+    private final VectorPolicy policy = VectorPolicy.base("embed:latest", "0.32.0", Set.of("0.40.21"));
     private final EmbedUseCase useCase = new EmbedUseCase(clients, TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5)),
                 Optional.of(new EmbedUseCase.Engine(policy, engine)));
 
@@ -272,6 +272,66 @@ class EmbedUseCaseTest {
             assertEquals(List.of("identity", "embed1"), engine.journal);
             assertEquals(0, gate.active());
         }
+    }
+
+    private EmbedUseCase profiled(int dimension, String minimumVersion) {
+        engine.identities.clear();
+        engine.identities.add(engineIdentity("0.32.0", "sha256:" + TestProfiles.DIGEST));
+        VectorPolicy published = VectorPolicy.of(TestProfiles.embedding(dimension, minimumVersion), "0.32.0", Set.of());
+        return new EmbedUseCase(clients, TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5)),
+                Optional.of(new EmbedUseCase.Engine(published, engine)));
+    }
+
+    private Code refusal(EmbedUseCase profiled) {
+        Code code = assertThrows(GatewayFailure.class, () -> profiled.execute(MINOS, List.of("a"), System.nanoTime())).code();
+        assertEquals(0, gate.active() + gate.queued());
+        return code;
+    }
+
+    @Test
+    void VEC_10_S1_servesTheDimensionTheProfileDeclares() throws InterruptedException {
+        EmbedUseCase.Embedding embedding = profiled(2, "0.32.0").execute(MINOS, List.of("a"), System.nanoTime());
+        assertEquals(2, embedding.signature().dimension());
+        assertEquals(List.of("identity", "embed1", "identity"), engine.journal);
+    }
+
+    @Test
+    void VEC_10_S2_refusesAnotherDimensionAndGivesTheSlotBack() {
+        for (int declared : new int[] {1, 3}) {
+            assertEquals(Code.BAD_RESPONSE, refusal(profiled(declared, null)));
+        }
+    }
+
+    @Test
+    void VEC_12_S3_refusesAnotherDigestWithoutInferenceThenServesTheRestoredOne() throws InterruptedException {
+        EmbedUseCase profiled = profiled(2, null);
+        engine.identities.set(0, engineIdentity("0.32.0", DIGEST_B));
+        assertEquals(Code.UNAVAILABLE, refusal(profiled));
+        assertEquals(List.of("identity"), engine.journal);
+        engine.identities.set(0, engineIdentity("0.32.0", "sha256:" + TestProfiles.DIGEST));
+        assertEquals(1, profiled.execute(MINOS, List.of("a"), System.nanoTime()).vectors().size());
+    }
+
+    @Test
+    void VEC_12_S4_refusesAnOlderEngineWithoutInference() {
+        assertEquals(Code.UNAVAILABLE, refusal(profiled(2, "0.32.1")));
+        assertEquals(List.of("identity"), engine.journal);
+    }
+
+    @Test
+    void VEC_12_refusesAProfiledModelReplacedDuringTheBatch() {
+        EmbedUseCase profiled = profiled(2, null);
+        engine.identities.add(engineIdentity("0.32.0", DIGEST_B));
+        assertEquals(Code.UNAVAILABLE, refusal(profiled));
+        assertEquals(List.of("identity", "embed1", "identity"), engine.journal);
+    }
+
+    @Test
+    void namesTheProfileOfThePolicyOnly() {
+        assertEquals(Optional.of(TestProfiles.embedding(2, null)), profiled(2, null).profile());
+        assertEquals(Optional.empty(), useCase.profile());
+        assertEquals(Optional.empty(), new EmbedUseCase(clients, TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5)),
+                Optional.empty()).profile());
     }
 
     @Test

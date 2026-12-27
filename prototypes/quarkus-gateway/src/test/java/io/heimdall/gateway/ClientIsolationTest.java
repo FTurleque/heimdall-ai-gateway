@@ -84,7 +84,7 @@ class ClientIsolationTest {
     private final Admitter admitter = new Admitter(gate, new ClientQuota(() -> now), new RequestMetrics(Instant.EPOCH), MAX_WAIT, MAX_TOTAL);
     private final SummarizeUseCase summaries = new SummarizeUseCase(TestClients.policy(Map.of()), admitter, engine);
     private final EmbedUseCase vectors = new EmbedUseCase(TestClients.policy(Map.of()), admitter,
-            Optional.of(new EmbedUseCase.Engine(new VectorPolicy("embed:latest", "0.32.0", Set.of()), engine)));
+            Optional.of(new EmbedUseCase.Engine(VectorPolicy.base("embed:latest", "0.32.0", Set.of()), engine)));
 
     @Test
     void T07_refusesTheExhaustedApplicationAndServesTheOther() throws InterruptedException {

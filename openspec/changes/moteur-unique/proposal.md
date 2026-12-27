@@ -12,11 +12,9 @@ Les opérations existent ou sont cadrées (`local-summary`, `local-embeddings`, 
 
 ## What Changes
 
-- Décrire et qualifier le profil de référence : un Ollama natif en boucle locale, une passerelle native, trois applications en conteneurs qui la joignent par `host.docker.internal`.
-- Déclarer un client par application, avec ses seules opérations, sa file et son quota.
+- Basculer les trois applications sur le profil de référence que livre `profil-de-reference`.
 - Faire passer les sept tâches d'ARGOS par HEIMDALL : trois par les résumés, quatre par la génération.
-- Installer une seule fois les profils de Watchtower dans le moteur unique, et les offrir à toute application par sa route.
-- Qualifier ensemble les trois applications sur le moteur réel : charge mixte, changement de modèle, passerelle arrêtée, retour par configuration.
+- Qualifier ensemble les trois applications sur le moteur réel : charge de leurs demandes réelles, passerelle arrêtée, retour par configuration.
 - Fixer l'ordre de retrait des moteurs embarqués, chacun décidé dans le dépôt de son application.
 
 ## Capabilities
@@ -31,6 +29,7 @@ Aucune. `gateway-deployment` (DPL-01 à DPL-03) décrit le profil Compose, qui r
 
 ## Hors périmètre
 
+- Le profil de référence, les droits des clients, le partage d'un profil et la charge de clients synthétiques (MOT-02, MOT-06, MOT-07) : `profil-de-reference`.
 - L'opération de génération elle-même : changement `generation-locale` (H-32).
 - Les vecteurs de MINOS et de JARVIS, leurs index et leur signature : changements `qualification-minos` (H-13) et `qualification-jarvis` (H-14).
 - Un moteur sur le NAS, ou joint par le réseau local : `profil-nas` (H-15) et une évolution de SEC-001.
@@ -48,5 +47,5 @@ Aucune. `gateway-deployment` (DPL-01 à DPL-03) décrit le profil Compose, qui r
 - **Contrats et clients** : aucun champ ajouté ; chaque application reçoit un jeton et une adresse de passerelle
 - **ADR** : ARCH-009 (accepté) ; DATA-001 (proposé) pour la qualification d'une version du moteur ; SEC-001 et ARCH-008 (acceptés) s'appliquent. Dans les dépôts des applications : BE-0052 (proposé) et BE-0029 (accepté) d'ARGOS, BE-0089 (accepté) de MINOS sont à réviser par leur propriétaire
 - **Dépendances et licences** : aucune ; les modèles requis sont ceux que les applications emploient déjà, à installer dans le moteur unique avec l'accord du propriétaire
-- **Tâches du backlog** : H-33. Dépend de H-32 (`generation-locale`) ; se coordonne avec H-13 et H-14
+- **Tâches du backlog** : H-33. Dépend de H-32 (livré) et de `profil-de-reference` ; se coordonne avec H-13 et H-14
 - **Documentation durable** : `docs/etude/exploitation.md`, `docs/etude/integration.md`, `docs/architecture/arc42/07-vue-deploiement.md`

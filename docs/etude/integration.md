@@ -14,7 +14,7 @@ Chaque étape renvoie à la page qui porte la règle.
 
 ## Reprendre le client Java
 
-Le [client de référence](../developer/versions.md#client-de-référence) porte les règles d'appel de cette page : délai, demande unique, refus, fin d'un flux et espace vectoriel. Il demande Java 21 et Jackson. Il n'est publié dans aucun dépôt Maven : l'installer depuis ce dépôt, à la version qualifiée.
+Le [client de référence](../developer/versions.md#client-de-référence) porte les règles d'appel de cette page : délai, demande unique, refus, fin d'un flux et espace vectoriel. Il demande Java 21 et Jackson. Il n'est publié dans aucun dépôt Maven, et aucune [version](../developer/versions.md#publier-une-version) ne porte encore son jar : l'installer depuis ce dépôt, à la version qualifiée.
 
 ```powershell
 mvn -f prototypes/java-client/pom.xml install
@@ -242,7 +242,7 @@ Aucune application n'emploie encore ces deux signaux : H-13 et H-14 les reprendr
 
 Associer à l'index la signature du modèle (digest immuable), la dimension, la normalisation, la préparation des entrées, la version de référence du moteur, la version de découpage et la distance utilisée ([DATA-001](../architecture/adr/DATA-001-compatibilite-vectorielle.md), proposé). Les requêtes et documents d'un index doivent rester compatibles. Ni une dimension ni un condensé de modèle identiques ne suffisent : deux versions d'Ollama peuvent produire des espaces différents ([mesure](../benchmarks/m2/signature-vectorielle.md)). Une version du moteur se qualifie à la main sur des textes témoins avant d'être tenue pour équivalente.
 
-Une application prépare ses documents et ses requêtes de la même façon : sur certains modèles, la forme Unicode, les espaces ou les fins de ligne changent le vecteur. L'opération vectorielle proposée, `POST /v1/vectors`, est décrite dans le [contrat](../api/heimdall.yaml) et réalisée dans la passerelle. Elle est essayée sur un Ollama réel, avec deux modèles ([essai](../benchmarks/m2/essai-reel-vecteurs.md)), et n'est appelée par aucune application. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative) ni client portant l'opération `vectors`, elle répond 503 ; Compose et le déploiement ne les configurent pas.
+Une application prépare ses documents et ses requêtes de la même façon : sur certains modèles, la forme Unicode, les espaces ou les fins de ligne changent le vecteur. L'opération vectorielle proposée, `POST /v1/vectors`, est décrite dans le [contrat](../api/heimdall.yaml) et réalisée dans la passerelle. Elle est essayée sur un Ollama réel, avec deux modèles ([essai](../benchmarks/m2/essai-reel-vecteurs.md)), et n'est appelée par aucune application. Sans politique vectorielle (`heimdall.vectors.reference-version`, avec `heimdall.vectors.model` ou `heimdall.vectors.profile-manifest`) ni client portant l'opération `vectors`, elle répond 503 ; Compose et le déploiement ne les configurent pas.
 
 **Profil qualifié** : un moteur sur GPU, avec 32 textes au plus par lot et une échéance de 30 s ([décision du 18 décembre 2026](../benchmarks/m2/essai-reel-vecteurs.md#décisions-du-propriétaire)). Modèle chargé, un lot maximal y dure au plus 6,6 s ; la première demande d'un moteur neuf peut dépasser l'échéance et recevoir 504 ([durées](../benchmarks/m2/essai-reel-vecteurs.md#durées-dun-lot)). Le processeur seul n'est pas qualifié : un lot maximal y demande de 61 s à 233 s et reçoit 504. Une application prévoit deux cas :
 
@@ -254,7 +254,23 @@ Une application prépare ses documents et ses requêtes de la même façon : sur
 3. À signature inchangée, comparer les dix premiers résultats sur des requêtes de référence, expliquer chaque différence. À signature différente, créer un index parallèle, réindexer et mesurer la pertinence sur les mêmes questions annotées.
 4. Geler brièvement les écritures ou rattraper leur journal avant bascule atomique du couple lecteur/index. Conserver l'ancien couple et rejouer les écritures intervenues avant tout retour. Ne jamais mélanger deux espaces vectoriels dans une même recherche.
 
-Reste à faire avant de servir un index réel :
+### Profil d'embeddings
 
-- Configurer la politique vectorielle et un client portant l'opération `vectors` dans le déploiement, puis qualifier la version d'Ollama déployée.
+La politique vectorielle peut nommer un manifeste de Watchtower à la place d'un modèle ([ARCH-013](../architecture/adr/ARCH-013-profil-de-vecteurs.md)). L'application ne voit aucune différence : même contrat, même signature pour le même modèle ([essai](../benchmarks/h36/rapport.md)), et pas d'en-tête `Heimdall-Profile`.
+
+| Point | Relevé du 27 décembre 2026 |
+| --- | --- |
+| Champ de la dimension | `vector_dimension`, entier positif à la racine du manifeste, avec `type: embedding` |
+| Source | Cas `valid/embedding-sans-generation.yaml` du [jeu de contrat](../../prototypes/quarkus-gateway/src/test/resources/contract/ORIGINE.md) copié de Watchtower |
+| Condensé dans ce cas | Absent : la lecture commune accepte le cas, la passerelle refuse de le servir |
+| Cerebro, profil prévu | Statut `design`, aucun manifeste publié (Watchtower, commit `1302b00`) |
+| Préparation des textes | `Non déterminé` : aucun champ ne la déclare. L'application ajoute elle-même le préfixe qu'un modèle attend |
+
+Pour l'application, un écart entre le moteur et le profil est un refus ordinaire : 503 `UNAVAILABLE` pour le condensé ou la version, 502 `BAD_RESPONSE` pour la dimension. Réglage : [exploitation](exploitation.md#profil-dembeddings). À la publication de Cerebro, relire le nom du champ et comparer `signature.id` avant toute bascule.
+
+### Avant de servir un index réel
+
+Reste à faire :
+
+- Configurer la politique vectorielle, par un modèle ou un manifeste, et un client portant l'opération `vectors` dans le déploiement, puis qualifier la version d'Ollama déployée.
 - Adapter MINOS et JARVIS (H-13, H-14, non lancés) : ils comparent `signature.id` à celui de leur index avant toute lecture ou écriture.

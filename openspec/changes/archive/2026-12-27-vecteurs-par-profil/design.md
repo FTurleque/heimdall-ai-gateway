@@ -29,9 +29,9 @@ Exigences : `openspec/changes/vecteurs-par-profil/specs/local-embeddings/spec.md
 | Bloc | Paquet | Responsabilité | Change |
 | --- | --- | --- | --- |
 | `ManifestReader` | `watchtower` | Lit un manifeste `embedding` : modèle et dimension, sans bornes de génération | Étendu |
-| `VectorPolicy` | `domain` | Porte la dimension déclarée, quand il y en a une | Étendu |
+| `VectorPolicy` | `domain` | Porte la dimension déclarée et la qualification du profil, quand il y en a une | Étendu |
 | `VectorBatch` | `domain` | Compare la dimension du lot à la dimension déclarée | Étendu |
-| `EmbedUseCase` | `application` | Passe la dimension déclarée au contrôle du lot | Modifié |
+| `EmbedUseCase` | `application` | Vérifie condensé et version avant l'inférence, puis passe la dimension déclarée au contrôle du lot | Modifié |
 | `GatewayConfig`, `GatewayFactory` | `rest` | Clé du manifeste ; refus au démarrage | Modifié |
 
 Clé proposée : `heimdall.vectors.profile-manifest`, exclusive de `heimdall.vectors.model`. Le contrat HTTP ne change pas.
@@ -41,10 +41,10 @@ Clé proposée : `heimdall.vectors.profile-manifest`, exclusive de `heimdall.vec
 | Vue | Type | Question traitée | Parties | Exigences | Destination durable |
 | --- | --- | --- | --- | --- | --- |
 | Composants | C4 | D'où vient la politique vectorielle ? | Vecteurs ; Profils et instruction ; Assemblage et configuration | VEC-10, VEC-11 | `docs/architecture/arc42/05-vue-blocs.md` |
-| Séquence | UML | Comment un lot est-il contrôlé contre le profil ? | Vecteurs ; Moteur et disponibilité | VEC-10, VEC-11 | `docs/architecture/diagrams/local-embeddings.md` |
+| Séquence | UML | Comment un lot est-il contrôlé contre le profil ? | Vecteurs ; Moteur et disponibilité | VEC-10, VEC-11, VEC-12 | `docs/architecture/diagrams/local-embeddings.md` |
 | Classes | UML | Quels types portent la dimension déclarée ? | Vecteurs | VEC-10, VEC-11 | `docs/architecture/diagrams/local-embeddings.md` |
 | États | UML | Non applicable : aucun cycle de vie ne change | — | — | — |
-| Activité | flowchart, adaptation UML | La politique vectorielle est-elle recevable ? | Assemblage et configuration | VEC-11 | `docs/architecture/diagrams/local-embeddings.md` |
+| Activité | flowchart, adaptation UML | La politique vectorielle est-elle recevable ? | Assemblage et configuration | VEC-11, VEC-12 | `docs/architecture/diagrams/local-embeddings.md` |
 | Paquets | flowchart, adaptation UML | Non applicable : aucune dépendance entre paquets ne change ; `rest` assemble déjà `watchtower` et `domain` | — | — | — |
 | Cas d'utilisation | flowchart, adaptation UML | Non applicable : ni acteur ni opération ne s'ajoute | — | — | — |
 | Déploiement | C4 | Non applicable : aucun processus, port ni secret ne s'ajoute ; le manifeste est un fichier désigné par le serveur, comme pour une route | — | — | — |
@@ -86,7 +86,7 @@ Le chemin d'une demande ne change pas : seul l'assemblage lit le manifeste, une 
 
 ### Comment un lot est-il contrôlé contre le profil ?
 
-**Type** : `sequenceDiagram` (UML) · **Portée** : cible · **Exigences** : VEC-10, VEC-11
+**Type** : `sequenceDiagram` (UML) · **Portée** : cible · **Exigences** : VEC-10, VEC-11, VEC-12
 
 ```mermaid
 sequenceDiagram
@@ -103,12 +103,15 @@ sequenceDiagram
         useCase-->>resource: Refus typé
         resource-->>app: 400, 401, 403 ou 429, aucune inférence
     else Lot admis
-        useCase->>adapter: Identité, puis vecteurs du lot
-        adapter->>ollama: POST /api/embed, modèle du manifeste
-        alt Dimension égale à la dimension déclarée
+        useCase->>adapter: Identité du moteur et du modèle
+        alt Condensé ou version hors du profil
+            resource-->>app: 503 UNAVAILABLE, aucune inférence
+        else Dimension égale à la dimension déclarée
+            adapter->>ollama: POST /api/embed, modèle du manifeste
             ollama-->>adapter: Vecteurs
             resource-->>app: 200, vectors et signature
         else Dimension différente
+            adapter->>ollama: POST /api/embed, modèle du manifeste
             ollama-->>adapter: Vecteurs
             resource-->>app: 502 BAD_RESPONSE, aucun vecteur
         else Panne ou échéance
@@ -133,6 +136,7 @@ classDiagram
         referenceVersion
         equivalentVersions
         declaredDimension
+        qualification
         +engine(identity) String
     }
     class VectorBatch {
@@ -158,7 +162,7 @@ classDiagram
 
 ### La politique vectorielle est-elle recevable ?
 
-**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : cible · **Exigences** : VEC-11
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : cible · **Exigences** : VEC-11, VEC-12
 
 ```mermaid
 flowchart TD
@@ -168,7 +172,9 @@ flowchart TD
     quoi -->|un modèle| modele(["Politique sans dimension déclarée, comme avant"])
     quoi -->|un manifeste| type{"Type embedding, dimension déclarée ?"}
     type -->|Non| arret
-    type -->|Oui| profil(["Politique tirée du profil"])
+    type -->|Oui| statut{"Statut admis, condensé déclaré ?"}
+    statut -->|Non| arret
+    statut -->|Oui| profil(["Politique tirée du profil"])
 ```
 
 Les deux formes restent admises : un poste sans manifeste de Cerebro garde sa configuration.
@@ -177,8 +183,9 @@ Les deux formes restent admises : un poste sans manifeste de Cerebro garde sa co
 
 - **D1 — Un manifeste facultatif, pas obligatoire.** Cerebro n'est pas publié ; exiger un manifeste rendrait les vecteurs indisponibles. Écarté : retirer `heimdall.vectors.model`.
 - **D2 — Un seul espace servi.** ARCH-009 (accepté) vise un même modèle pour MINOS et JARVIS. Écarté : une politique par application, sans application qui la demande aujourd'hui ; ARIANE, qui emploie un autre modèle, n'a pas de jalon.
-- **D3 — Dimension lue dans le manifeste.** Le champ exact est fixé par le changement `profil-cerebro` de Watchtower, qui propose `vector_dimension`.
+- **D3 — Dimension lue dans `vector_dimension`, à la racine du manifeste** (ARCH-013, accepté). [Existant vérifié] C'est le champ du cas `embedding-sans-generation` du jeu de contrat de Watchtower. À relire quand Cerebro est publié.
 - **D4 — Versions du moteur dans la configuration du serveur.** L'équivalence de deux versions d'Ollama se qualifie sur le poste : ce n'est pas une propriété du profil publié.
+- **D6 — Même identité qu'un profil de génération** (ARCH-013, accepté). `EmbedUseCase` lit déjà l'identité du moteur avant le lot : la comparaison n'ajoute aucun appel. `prompt_strategy` n'est pas lu : un modèle de vecteurs n'a pas d'instruction.
 - **D5 — Signature inchangée.** Ajouter l'identifiant du profil à la signature changerait `format` et tous les identifiants déjà relevés.
 
 ## Sécurité et confidentialité
@@ -199,6 +206,7 @@ Le profil et sa version s'ajoutent à la ligne de journal d'un lot quand la poli
 | --- | --- |
 | VEC-10 | `VectorBatchTest` à la dimension exacte et à une composante de plus, puis `VectorContractTest` |
 | VEC-11 | `ManifestReaderTest` sur un manifeste `embedding` synthétique, test de démarrage, `VectorContractTest` qui lit le corps reçu |
+| VEC-12 | Test de démarrage pour le statut et le condensé absent ; `VectorContractTest` pour le condensé et la version |
 | Signature conservée | Essai sur Ollama réel : même `signature.id` par la clé du modèle et par le manifeste du même modèle |
 
 ## Migration Plan

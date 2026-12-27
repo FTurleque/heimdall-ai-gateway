@@ -9,8 +9,10 @@ import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.InputText;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.Recognised;
+import io.heimdall.gateway.domain.RuntimeStates;
 import io.heimdall.gateway.domain.VectorBatch;
 import io.heimdall.gateway.domain.VectorPolicy;
+import io.heimdall.gateway.domain.VectorProfile;
 import io.heimdall.gateway.domain.VectorSignature;
 import java.time.Duration;
 import java.util.List;
@@ -42,6 +44,7 @@ public final class EmbedUseCase {
     private final ClientPolicy clients;
     private final Admitter admitter;
     private final Optional<Engine> engine;
+    private final RuntimeStates runtimes = new RuntimeStates(System.getLogger(EmbedUseCase.class.getName()));
 
     /** @param engine the approved vector model, or empty when the server policy sets none: every batch is then refused */
     public EmbedUseCase(ClientPolicy clients, Admitter admitter, Optional<Engine> engine) {
@@ -52,6 +55,11 @@ public final class EmbedUseCase {
 
     public Recognised authorize(String token) {
         return clients.authorize(token, OPERATION);
+    }
+
+    /** Published profile the vector model comes from, empty without a policy or when the policy names a model. */
+    public Optional<VectorProfile> profile() {
+        return engine.flatMap(approved -> approved.policy().profile());
     }
 
     /**
@@ -67,25 +75,43 @@ public final class EmbedUseCase {
         }
         Engine approved = engine.orElseThrow(() -> new GatewayFailure(Code.UNAVAILABLE));
         try (Admission admission = admitter.admit(client, OPERATION, receivedAtNanos)) {
-            EngineIdentity before = approved.port().identity(admission.remaining());
+            EngineIdentity before = qualifiedIdentity(approved, admission.remaining());
             List<List<Double>> vectors = compute(approved.port(), texts, admission);
             if (!before.equals(approved.port().identity(admission.remaining()))) {
                 // The model or the engine was replaced under the same name while the batch ran.
                 throw new GatewayFailure(Code.UNAVAILABLE);
             }
-            VectorBatch batch = VectorBatch.checked(vectors, texts.size());
+            VectorBatch batch = VectorBatch.checked(vectors, texts.size(), approved.policy().dimension());
             VectorSignature signature = sign(approved.policy(), before, batch);
             return new Embedding(signature, batch.vectors(), admission.queued(), admission.engine());
         }
     }
 
-    /** Tells whether the policy sets a vector model that the engine holds. Computes no vector. */
+    /**
+     * Reads what the engine runs and compares it with the profile of the policy, when it has one (VEC-12). The identity
+     * read again after the batch must equal this one, so that it conforms as well.
+     */
+    private EngineIdentity qualifiedIdentity(Engine approved, Duration remaining) throws InterruptedException {
+        EngineIdentity identity = approved.port().identity(remaining);
+        approved.policy().profile().ifPresent(profile -> runtimes.require(profile, profile.id(), profile.version(), profile.state(identity)));
+        return identity;
+    }
+
+    /**
+     * Tells whether the policy sets a vector model that the engine holds and, for a published profile, that a batch would
+     * accept. Computes no vector.
+     */
     boolean available(Duration remaining) {
         if (engine.isEmpty()) {
             return false;
         }
+        Engine approved = engine.get();
         try {
-            return engine.get().port().holdsModel(remaining);
+            if (approved.policy().profile().isPresent()) {
+                qualifiedIdentity(approved, remaining);
+                return true;
+            }
+            return approved.port().holdsModel(remaining);
         } catch (GatewayFailure unavailable) {
             return false;
         } catch (InterruptedException e) {

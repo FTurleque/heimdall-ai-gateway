@@ -20,18 +20,6 @@ Le profil de référence SHALL servir les demandes d'inférence d'ARGOS, de MINO
 - **WHEN** sa configuration effective est relevée
 - **THEN** elle porte l'adresse de la passerelle et aucune adresse de moteur active
 
-### Requirement: MOT-02 — Droits minimaux par application
-Le déploiement de référence SHALL déclarer un client par application, limité aux opérations qu'elle emploie, et SHALL refuser toute autre opération à son jeton.
-
-#### Scenario: MOT-02-S1 — opération hors des droits
-- **GIVEN** les clients `argos`, `minos` et `jarvis` du profil de référence
-- **WHEN** le jeton de `minos` demande un résumé ou une génération
-- **THEN** la réponse est 403 avec le code `FORBIDDEN`, sans inférence
-
-#### Scenario: MOT-02-S2 — opération dans les droits
-- **WHEN** le jeton de chaque application demande une de ses opérations
-- **THEN** la réponse est 200
-
 ### Requirement: MOT-03 — ARGOS entier par la passerelle
 L'intégration ARGOS SHALL envoyer ses trois tâches de résumé à `POST /v1/summaries` et ses quatre autres tâches à `POST /v1/generations` quand son option est active, sans repli vers un moteur direct.
 
@@ -62,18 +50,3 @@ Chaque application SHALL revenir à son moteur direct par configuration seule ta
 - **WHEN** sa configuration antérieure est rétablie
 - **THEN** ses demandes de référence rendent les mêmes résultats qu'avant la bascule
 - **AND** les deux autres applications restent servies par la passerelle
-
-### Requirement: MOT-06 — Profils partagés par les routes
-Le déploiement de référence SHALL installer chaque profil de Watchtower une seule fois, dans le moteur unique, et permettre à plusieurs applications de l'employer par la route d'un de leurs usages, sans qu'aucune ne le nomme dans sa demande.
-
-#### Scenario: MOT-06-S1 — deux applications, un profil
-- **GIVEN** un profil installé dans le moteur unique, et un usage d'`argos` et un usage de `jarvis` dont la route le désigne
-- **WHEN** chacune soumet une demande de référence
-- **THEN** les deux demandes sont servies par ce profil
-- **AND** le moteur ne liste qu'un exemplaire du profil, à la version de son manifeste
-
-#### Scenario: MOT-06-S2 — profil non installé
-- **GIVEN** un usage dont la route désigne un profil absent du moteur unique
-- **WHEN** son application soumet une demande valide
-- **THEN** la réponse est 503 avec le code `UNAVAILABLE`
-- **AND** les applications dont la route désigne un modèle installé restent servies

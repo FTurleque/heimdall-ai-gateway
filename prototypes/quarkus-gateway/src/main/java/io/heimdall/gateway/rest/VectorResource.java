@@ -36,11 +36,14 @@ public class VectorResource {
     private final EmbedUseCase useCase;
     private final ObjectMapper json;
     private final RequestIntake intake;
+    /** Published profile in the log line of a batch, empty when the policy names a model. */
+    private final String profile;
 
     public VectorResource(EmbedUseCase useCase, ObjectMapper json, RequestMetrics metrics) {
         this.useCase = useCase;
         this.json = json;
         this.intake = new RequestIntake(LOG, metrics, EmbedUseCase.OPERATION, "");
+        this.profile = useCase.profile().map(served -> " profile=" + served.id() + " version=" + served.version()).orElse("");
     }
 
     @POST
@@ -54,7 +57,7 @@ public class VectorResource {
     private Response embed(RequestIntake.Accepted request, byte[] body) throws InterruptedException {
         EmbedUseCase.Embedding embedding = useCase.execute(request.client(), texts(body), request.receivedAtNanos());
         intake.ended(request.recognised(), "texts=" + embedding.vectors().size() + " dimension=" + embedding.signature().dimension()
-                + " signature=" + embedding.signature().id(), RequestMetrics.OK,
+                + " signature=" + embedding.signature().id() + profile, RequestMetrics.OK,
                 RequestIntake.durations(embedding.queued(), embedding.engine()));
         return Response.ok(result(request.id(), embedding))
                 .header("Server-Timing", HttpSupport.serverTiming(embedding.queued(), embedding.engine()))

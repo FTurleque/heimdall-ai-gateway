@@ -42,7 +42,7 @@ context: |
   | Réception HTTP | rest (BodyDeadline, OversizedBody, RequestIntake, ressources), docs/api/ | request-intake | arc42 §5.2, §6.2, §6.7 |
   | Identité et admission | domain (ClientPolicy, AdmissionGate, GatewayFailure), application (Admitter) | local-summary | arc42 §5.2, §5.3, §6.2, §8.1, §8.12 |
   | Résumé | application (SummarizeUseCase), domain (InferencePort, OutputSchema) | local-summary | arc42 §5.2, §6.1, docs/etude/integration.md |
-  | Vecteurs | application (EmbedUseCase), domain (EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature) | local-embeddings | arc42 §5.2, §6.6, docs/etude/integration.md |
+  | Vecteurs | application (EmbedUseCase), domain (EmbeddingPort, VectorPolicy, VectorProfile, VectorBatch, VectorSignature) | local-embeddings | arc42 §5.2, §6.6, docs/etude/integration.md |
   | Profils et instruction | domain (ModelProfile, PromptStrategy), watchtower | prompt-strategy | arc42 §5.3, §8 |
   | Moteur et disponibilité | ollama, application (ModelKeeper, Availability), rest (HealthResource) | local-summary, service-observability | arc42 §5.2, §6.3, §6.4 |
   | Mesures | application (RequestMetrics, Admission), rest (MetricsResource) | service-observability | arc42 §5.2, §8.8, docs/architecture/diagrams/service-observability.md |

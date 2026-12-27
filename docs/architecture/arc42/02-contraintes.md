@@ -1,7 +1,7 @@
 # 2. Contraintes
 
-> **Version** : 1.2.0  
-> **LastUpdate** : 2026-12-17  
+> **Version** : 1.2.1  
+> **LastUpdate** : 2026-12-27  
 > **But** : Recenser ce qui limite les choix d'architecture et distinguer l'imposé du préféré.
 
 **Imposée** : non négociable sans arbitrage du propriétaire. **Préférence** : révisable par un ADR.
@@ -27,7 +27,7 @@
 
 | # | Contrainte | Nature | Imposée par | Conséquence architecturale |
 | --- | --- | --- | --- | --- |
-| C-08 | Respecter les licences du moteur, des poids et des dépendances | Imposée | Éditeurs | [Relevé des licences](../../benchmarks/m0/licences.md) avant toute redistribution |
+| C-08 | Respecter les licences du moteur, des poids et des dépendances | Imposée | Éditeurs | Relevé des licences avant toute redistribution : [candidats et poids](../../benchmarks/m0/licences.md), [composants d'une version](../../benchmarks/h42/licences.md) |
 | C-09 | Données personnelles contenues dans les articles | `Non déterminé` | À qualifier avec ARGOS | Aucun corps conservé ni journalisé, par précaution |
 
 ## 2.4 Contraintes organisationnelles
@@ -43,4 +43,4 @@
 | Élément | Preuve | Hypothèse | Question ouverte | Risque |
 | --- | --- | --- | --- | --- |
 | C-03 | [Manifeste](../../benchmarks/m0/manifest.json) : mesures sur 48 Go | Hypothèse à valider : la mémoire mesurée tient aussi sur 24 Go. Preuve nécessaire : essai sur un poste de 24 Go (non fait en H-10) | — | [R-02](../risks/register.md#r-02) |
-| Licence de HEIMDALL | — | — | Laquelle choisir ? | — |
+| Licence de HEIMDALL | [`LICENSE`](../../../LICENSE) : tous droits réservés | — | — | — |

@@ -1,19 +1,20 @@
 # Contrôles
 
-GitHub Actions rejoue les commandes locales. [`controles.yml`](../../.github/workflows/controles.yml) s'exécute à chaque pull request et sur `main` ; [`planifie.yml`](../../.github/workflows/planifie.yml) s'exécute chaque semaine et à la demande ; [Dependabot](../../.github/dependabot.yml) passe chaque semaine. La colonne « Livraison » reste une cible : rien n'est livré.
+GitHub Actions rejoue les commandes locales. [`controles.yml`](../../.github/workflows/controles.yml) s'exécute à chaque pull request et sur `main` ; [`planifie.yml`](../../.github/workflows/planifie.yml) s'exécute chaque semaine et à la demande ; [Dependabot](../../.github/dependabot.yml) passe chaque semaine ; [`publication.yml`](../../.github/workflows/publication.yml) ne s'exécute qu'à une [étiquette de version](#publication-dune-version). La colonne « Livraison » donne les contrôles dont la publication exige la réussite.
 
 | Contrôle | Local | Chaque PR | Planifié | Livraison |
 | --- | :---: | :---: | :---: | :---: |
 | `scripts/foundation/verify` et ses tests négatifs | oui | oui | | oui |
-| `node --test "benchmarks/tests/*.test.mjs"` | oui | oui | | |
-| `node --test ".claude/hooks/tests/*.test.mjs"` : [garde-fous des assistants](../../.claude/README.md), job « Fondations » | oui | oui | | |
+| `node --test "benchmarks/tests/*.test.mjs"` | oui | oui | | oui |
+| `node --test ".claude/hooks/tests/*.test.mjs"` : [garde-fous des assistants](../../.claude/README.md), job « Fondations » | oui | oui | | oui |
+| `node --test "scripts/publication/tests/*.test.mjs"` : [règles de publication](#publication-dune-version), job « Fondations » | oui | oui | | oui |
 | `mvn verify` de la passerelle et du [client de référence](versions.md#client-de-référence) : JUnit, ArchUnit, JaCoCo, SpotBugs | oui | oui | | oui |
-| Image de la passerelle : construction, puis attente de l'état sain, job « Prototype » | oui | oui | | |
-| `mvn verify -Pmutation` : PIT sur `domain`, `application` et `watchtower` de la passerelle, et sur le client de référence | oui | oui | oui | |
-| `mvn package -Psbom` : CycloneDX | oui | | oui | oui |
+| Image de la passerelle : construction, puis attente de l'état sain, job « Prototype » | oui | oui | | oui |
+| `mvn verify -Pmutation` : PIT sur `domain`, `application` et `watchtower` de la passerelle, et sur le client de référence | oui | oui | oui | oui |
+| `mvn package -Psbom` : CycloneDX | oui | | oui | |
 | Gitleaks | oui | oui | | oui |
-| Revue des dépendances modifiées par la PR | | oui | | |
-| OWASP Dependency-Check, base à jour | | | oui | oui |
+| Revue des dépendances modifiées par la PR | | oui | | oui |
+| OWASP Dependency-Check, base à jour | | | oui | |
 | Dependabot : Maven, npm, pip, actions, images du Dockerfile et du Compose | | | oui | |
 | Campagne sur moteur réel, runner maîtrisé | oui | | sur demande | |
 | `node benchmarks/h41.mjs reel` : [pièges servis à un modèle réel](../benchmarks/README.md#mesurer-la-résistance-aux-consignes-parasites-h-41) | à chaque changement de modèle, de consigne ou de profil | | | |
@@ -34,10 +35,10 @@ La règle de `main` exige aussi une branche à jour avec `main` et des conversat
 
 | Élément | Version | Où la changer |
 | --- | --- | --- |
-| Images de runner | `ubuntu-26.04`, `windows-2025` | `controles.yml`, `planifie.yml` |
-| JDK | Temurin 21.0.13 | `controles.yml`, `planifie.yml` |
+| Images de runner | `ubuntu-26.04`, `windows-2025` | `controles.yml`, `planifie.yml`, `publication.yml` |
+| JDK | Temurin 21.0.13 | `controles.yml`, `planifie.yml`, `publication.yml` |
 | Maven | Celle de [`maven-wrapper.properties`](../../prototypes/quarkus-gateway/.mvn/wrapper/maven-wrapper.properties), empreinte SHA-256 vérifiée par le wrapper | `prototypes/quarkus-gateway/.mvn/wrapper/maven-wrapper.properties` |
-| Node.js | 24.24.0 | `controles.yml` |
+| Node.js | 24.24.0 | `controles.yml`, `publication.yml` |
 
 Le poste demande Node.js 24 ou plus récent : `setup` et `tools/foundation/package.json` portent ce minimum.
 
@@ -52,6 +53,43 @@ Le client de référence a sa propre exécution, au même seuil, sur tout son pa
 ## Versions du contrat, du service et du client
 
 `verify --only=versions` compare la version du contrat à celle de projet des deux `pom.xml` et nomme les deux valeurs et leurs fichiers quand elles diffèrent. Un fichier sans version lisible fait échouer le contrôle. [Règle de version](versions.md#règle-de-version).
+
+## Publication d'une version
+
+Une étiquette `v*` lance [`publication.yml`](../../.github/workflows/publication.yml), et rien d'autre ([ARCH-014](../architecture/adr/ARCH-014-publication-des-artefacts.md)). Son premier job, en lecture seule, appelle [`check.mjs`](../../scripts/publication/check.mjs) avant toute construction. Le second, seul à pouvoir écrire, n'exécute aucun code du dépôt : il publie ce que le premier a contrôlé, après avoir vérifié les empreintes. [Le geste du propriétaire](versions.md#publier-une-version).
+
+| Règle | Lecture | Refus |
+| --- | --- | --- |
+| Étiquette | `v` suivi de la version du contrat, posée sur le commit construit | Autre nom, ou étiquette déplacée |
+| Versions | Contrat et deux `pom.xml` | Une valeur différente ou illisible |
+| Branche | Le commit est un ancêtre de `main`, ou sa tête | Autre commit |
+| Six contrôles obligatoires | Exécutions de GitHub Actions sur le commit étiqueté, la plus récente de chaque nom | Absent, ignoré, en cours, non réussi ou illisible |
+| « Dépendances » | Dernière tête de la pull request dont la fusion a créé le commit | Les mêmes cas, ou aucune pull request |
+| Numéro neuf | Versions GitHub et versions de l'image | Numéro déjà publié |
+
+Une réponse de l'API absente, incomplète ou autre que 200 vaut refus. Tous les motifs s'affichent en une fois. SBOM et OWASP Dependency-Check sont planifiés : la publication ne les exige pas.
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : une étiquette, de sa réception à la publication · **Exigence** : REL-02
+
+```mermaid
+flowchart TD
+    debut(["Étiquette de version poussée"]) --> egale{"Étiquette égale à la version du contrat ?"}
+    egale -->|Non| refus(["Échec, rien n'est publié"])
+    egale -->|Oui| pom{"Versions des deux pom.xml égales à celle du contrat ?"}
+    pom -->|Non| refus
+    pom -->|Oui| branche{"Commit de main, numéro jamais publié ?"}
+    branche -->|Non ou illisible| refus
+    branche -->|Oui| verts{"Sept contrôles obligatoires réussis ?"}
+    verts -->|Non, absents ou illisibles| refus
+    verts -->|Oui| construire["Construire l'archive, le jar du client et l'image"]
+    construire --> saine{"Image saine ?"}
+    saine -->|Non| refus
+    saine -->|Oui| intacte{"Empreintes intactes après transfert ?"}
+    intacte -->|Non| refus
+    intacte -->|Oui| publier(["Publier l'image, puis la version GitHub et ses empreintes SHA-256"])
+```
+
+Les tests jouent chaque refus sur des réponses synthétiques, comparent les sept noms aux jobs de `controles.yml`, et lisent `publication.yml` : un autre déclencheur, une action non figée, un droit d'écriture hors du job qui publie ou une expression `${{ }}` dans un script les fait échouer. La publication réelle est indéterminée avant la première étiquette ([répétition locale](../benchmarks/h42/rapport.md#répétition-locale-du-workflow)).
 
 ## Documents contrôlés
 
@@ -162,7 +200,7 @@ L'analyse SonarCloud, activée sur le dépôt hors de ces workflows, commente ch
 
 - OWASP Dependency-Check échoue à partir d'un score CVSS de 7, et aussi quand sa base est absente ou ne peut pas être mise à jour. Le secret `NVD_API_KEY` est nécessaire en pratique : sans lui, la base NVD refuse les téléchargements (HTTP 429) et le travail échoue.
 - GitHub suspend les workflows planifiés d'un dépôt public après 60 jours sans activité. Les relancer : `gh workflow enable planifie.yml`.
-- OWASP Dependency-Check analyse la passerelle, puis le client de référence, avec la même base. Le SBOM ne porte que la passerelle : le client n'est pas distribué.
+- OWASP Dependency-Check analyse la passerelle, puis le client de référence, avec la même base. Le SBOM ne porte que la passerelle ; les bibliothèques du client sont dans le [relevé des licences](../benchmarks/h42/licences.md).
 - Dependabot suit les deux modules Maven dans un même groupe, pour que leurs plugins montent ensemble.
 - Dependabot ne propose aucune montée de version pour LiteLLM et Portkey, figés par les mesures M0. Leurs correctifs de sécurité arrivent par les mises à jour de sécurité Dependabot, activées dans les réglages du dépôt. Il ne propose pas non plus Ollama, ni une version majeure de Java ou, pour le Compose, de Node ([images](../etude/exploitation.md#docker-compose--profil-isolé)).
 - Dependabot ne propose pas de version majeure de Quarkus : elle change aussi Jackson et l'analyseur YAML. La passerelle suit une version à support long ; le passage à Quarkus 4 se prépare et se lance à la main, avant la fin du support de la 3.40, fin septembre 2027 ([annonce](https://quarkus.io/blog/quarkus-4-0-released/)).

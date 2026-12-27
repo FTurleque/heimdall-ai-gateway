@@ -14,6 +14,8 @@ Le banc compare Ollama direct, LiteLLM Proxy, Portkey Gateway et un prototype Qu
 | Licences | [Relevé](m0/licences.md) |
 | Vues UML du banc et de la délégation | [Vues](vues.md) |
 
+Les licences de ce qu'une version embarque sont dans le [rapport H-42](h42/rapport.md).
+
 ## Reproduire
 
 Prérequis : Node.js 24+, Java 21, Maven 3.9 ou `prototypes/quarkus-gateway/mvnw`, uv, npm, Ollama et le modèle `granite4:7b-a1b-h` déjà présent. `preparer` télécharge environ 550 Mo dans `.cache/` et `node_modules/` ; les autres commandes n'utilisent pas le réseau.
@@ -244,6 +246,36 @@ Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre l
 - **`reel <manifeste>`** : le runtime d'un profil `EMBEDDED` au statut admis, sur un Ollama lancé sur `127.0.0.1:11500`, cloud désactivé, sans élagage. Un relais en boucle locale note la forme de chaque appel, le motif d'arrêt et la cause d'une erreur, sans message ni sortie. Le condensé lu choisit le fichier remplacé : [`identite-reel.json`](h35/identite-reel.json) pour le runtime déclaré, [`identite-autre-runtime.json`](h35/identite-autre-runtime.json) pour un autre, dont le refus est le résultat : `/health/ready` relevée pendant 35 s, trois demandes, et la cause écrite dans le journal.
 
 `OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-35](h35/rapport.md).
+
+## Essayer une politique vectorielle tirée d'un manifeste (H-36)
+
+```powershell
+node benchmarks/h36.mjs
+node benchmarks/h36.mjs reel
+```
+
+Même lot par la clé du modèle, puis par des manifestes synthétiques : conforme, condensé faux, version minimale trop haute, autre dimension. Prévoir `mvn package` ; la passerelle écoute sur `127.0.0.1:18096`. Un écart fait échouer la commande après l'écriture du résultat.
+
+- **Sans argument** : moteur simulé, plus un modèle remplacé en cours de service. Remplace [`h36/vecteurs-simule.json`](h36/vecteurs-simule.json).
+- **`reel`** : `nomic-embed-text:latest`, déjà présent, sur un Ollama lancé sur `127.0.0.1:11500`. Le banc charge d'abord le modèle hors de la passerelle. Remplace [`h36/vecteurs-reel.json`](h36/vecteurs-reel.json).
+
+`OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-36](h36/rapport.md).
+
+## Mesurer le profil de référence partagé (H-33)
+
+```powershell
+node benchmarks/h33.mjs
+node benchmarks/h33.mjs reel <manifeste>
+node benchmarks/h33.mjs versions
+```
+
+Trois clients synthétiques sur une passerelle, `127.0.0.1:18094`. Prévoir `mvn package`. Un écart fait échouer la commande après l'écriture du résultat ; un modèle ou un manifeste absent est publié indéterminé, sans téléchargement.
+
+- **Sans argument** : moteur simulé, droits et profil partagé. Remplace [`h33/reference-simule.json`](h33/reference-simule.json).
+- **`reel <manifeste>`** : résumés, vecteurs et un profil `EMBEDDED` sur un Ollama lancé sur `127.0.0.1:11500`, avec un modèle chargé au plus puis trois. Prévoir une demi-heure et l'image `node:24.18.0-bookworm-slim`. Remplace [`h33/reference-reel.json`](h33/reference-reel.json).
+- **`versions`** : vecteurs témoins de l'Ollama installé contre l'image 0.40.21, sans réseau, sur carte et sur processeur. Prévoir un quart d'heure. Remplace [`h33/vecteurs-versions.json`](h33/vecteurs-versions.json).
+
+`OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-33](h33/rapport.md).
 
 ## Compter les jetons d'une instruction (H-43)
 
