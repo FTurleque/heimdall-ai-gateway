@@ -127,7 +127,7 @@ class ModelLoadingContractTest {
 
     /** The engine would load the model again during the inference, within the time of the request. */
     @Test
-    void CHM_01_loadsAModelInMemoryWithAnotherContext() {
+    void CHM_01_S6_loadsAModelInMemoryWithAnotherContext() {
         FakeEngine.set("loaded", "{\"models\":[{\"name\":\"modele-analyse:latest\",\"context_length\":8192}]}");
         Operation.GENERATION.send().statusCode(200);
         assertEquals(1, Operation.GENERATION.loads());

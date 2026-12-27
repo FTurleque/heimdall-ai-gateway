@@ -74,6 +74,14 @@ class EmbeddedProfileContractTest {
         assertTrue(line.contains("profile=essai-embedded version=0.1.0 strategy=EMBEDDED"), line);
     }
 
+    /** The runtime of the profile sets its context: another one than the profile declares is no reason to load again. */
+    @Test
+    void CHM_01_S4_loadsNothingWhateverTheContextInMemory() {
+        FakeEngine.set("loaded", "{\"models\":[{\"name\":\"approved-model\",\"context_length\":8192}]}");
+        PromptStrategyContractTest.summarize().statusCode(200);
+        assertEquals(0, FakeEngine.loads());
+    }
+
     @Test
     void PID_05_namesTheProfileOfASummaryAndOfNoRefusal() {
         PromptStrategyContractTest.summarize().statusCode(200).header("Heimdall-Profile", equalTo("essai-embedded@0.1.0"));

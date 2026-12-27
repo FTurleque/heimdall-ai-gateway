@@ -23,7 +23,7 @@ node benchmarks/h33.mjs echeance <manifeste>
 node benchmarks/h10.mjs compose h44
 ```
 
-Clients, modèles, textes et réglages de H-33 : Ollama 0.40.26 lancé par le banc sur `127.0.0.1:11500`, une demande à la fois, GeForce RTX 3060 de 12 Gio, poste partagé. Les relevés portent l'empreinte de la passerelle mesurée.
+Clients, modèles, textes et réglages de H-33 : Ollama 0.40.26 lancé par le banc sur `127.0.0.1:11500`, une demande à la fois, GeForce RTX 3060 de 12 Gio, poste partagé. Les relevés de `h33.mjs` portent l'empreinte de la passerelle mesurée ; celui de Compose n'en porte pas, son image est construite depuis la même archive.
 
 | Relevé | Rôle | Carte occupée avant |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ Attente et moteur ne portent que sur les demandes servies ; le temps du moteur c
 | Un modèle | 15 sur 90 | 46 sur 102 | 45 sur 101 |
 | Trois modèles | 26 sur 93 | 68 sur 122 | 40 sur 102 |
 
-- **Trois modèles** : l'écart entre les deux séries n'est pas expliqué. Le nombre servi dépend de l'ordre d'arrivée, donc du nombre de changements de modèle ; permettre trois modèles n'apporte pas de gain établi.
+- **Trois modèles** : l'écart entre les deux séries n'est pas expliqué. Hypothèse à valider : l'ordre d'arrivée change le nombre de changements de modèle, que le banc ne compte pas. Permettre trois modèles n'apporte pas de gain établi.
 - **Refus** : tous `BUSY`, après 10 s. Aucun `TIMEOUT`, dans les deux séries.
 - **`/health/ready`** : 200 à 153 sondes sur 153 avec un modèle, 154 sur 154 avec trois ; 4 sur 142 et 14 sur 140 dans H-33. La sonde dit que le service peut servir, pas qu'une place est libre.
 - **Part du poste** : les chargements sont aussi plus courts que dans H-33. Vecteurs → génération, demandé directement au moteur avec un modèle, dure 8,6 s contre 19,5 s. Le gain mêle donc la nouvelle règle et l'état du poste, sans qu'on puisse les séparer.
@@ -101,9 +101,21 @@ Attente et moteur ne portent que sur les demandes servies ; le temps du moteur c
 
 Ce profil ne sert que des résumés : vecteurs et génération y sont indéterminés.
 
+## Contrôles
+
+Exécutés le 27 décembre 2026 sur la version livrée :
+
+| Contrôle | Résultat |
+| --- | --- |
+| `mvn -f prototypes/quarkus-gateway/pom.xml verify` | 722 tests, 0 échec |
+| Même commande, `-Pmutation` | 578 mutants détruits sur 608 ; les survivants du chargement ne touchent que les journaux, les durées écrites et l'état d'interruption des fils |
+| `mvn -f prototypes/java-client/pom.xml verify` | Réussi, 33 exemples du contrat lus |
+| `scripts/foundation/verify` et `archgate check` | Conformes |
+
 ## Limites
 
 - **Première lecture du disque, départ d'un client pendant un chargement réel** : indéterminés. Le départ est prouvé sur doublure (`ModelLoadsTest`).
 - **Même modèle demandé avec deux contextes** : chaque alternance recharge, de 4,5 à 4,6 s avec un modèle, mesuré hors de la passerelle. Par elle, prouvé sur moteur simulé seulement (`ModelLoadingContractTest`, `KeeperContractTest`).
 - **Applications réelles** : aucune n'est basculée ; la charge est synthétique et continue.
+- **`OLLAMA_NUM_PARALLEL` supérieur à 1** : le contexte que `/api/ps` annonce alors est indéterminé. S'il diffère de celui de l'appel, chaque demande passe par un chargement.
 - **Deux séries** : elles montrent une dispersion, sans la mesurer. Aucun test statistique n'est fait.

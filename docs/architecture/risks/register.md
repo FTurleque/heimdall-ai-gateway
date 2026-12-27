@@ -132,7 +132,7 @@ stateDiagram-v2
 | **État** | Ouvert : un moteur recréé sans cache reste exposé |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Plus de 120 s relevées en M0 à la première lecture des poids ; sous Compose avec un cache de calcul CUDA vide, 100 s de chargement puis 80 s de première inférence, au-delà de l'échéance de 30 s d'une demande ([rapport](../../benchmarks/m1/qualification-compose.md#première-demande)) |
-| **Mitigation** | La passerelle charge le modèle, réussit une inférence d'échauffement, puis se déclare prête ; volume de cache CUDA conservé ; ARGOS supporte l'absence. Un arrêt du moteur constaté par le maintien, toutes les 30 s, impose un nouvel échauffement ; un moteur recréé sans cache entre deux constats expose la première demande, dont le chargement va à son terme ([ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)) |
+| **Mitigation** | La passerelle charge le modèle, réussit une inférence d'échauffement, puis se déclare prête ; volume de cache CUDA conservé ; ARGOS supporte l'absence. Un arrêt du moteur constaté par le maintien, toutes les 30 s, impose un nouvel échauffement ; un moteur recréé sans cache entre deux constats expose les demandes suivantes : le chargement va à son terme, mais la première inférence, 59 s sous Compose à volumes neufs ([mesure](../../benchmarks/h44/rapport.md#profil-compose)), reste coupée à l'échéance ([ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Prochaine mise en service sous Compose |
 

@@ -47,13 +47,13 @@ class KeeperContractTest {
 
     /** Extending it would load it again: the engine changes the context by a new load. */
     @Test
-    void CHM_03_S1_leavesTheModelThatServesAnotherContext() throws InterruptedException {
-        FakeEngine.set("loaded", "{\"models\":[{\"name\":\"approved-model:latest\",\"context_length\":4096}]}");
+    void CHM_03_S4_leavesTheModelThatServesAnotherContext() throws InterruptedException {
+        FakeEngine.set("loaded", "{\"models\":[{\"name\":\"approved-model\",\"context_length\":4096}]}");
         Thread.sleep(200);
         int loads = FakeEngine.loads();
         Thread.sleep(500);
         assertEquals(loads, FakeEngine.loads());
-        FakeEngine.set("loaded", "{\"models\":[{\"name\":\"approved-model:latest\",\"context_length\":8192}]}");
+        FakeEngine.set("loaded", "{\"models\":[{\"name\":\"approved-model\",\"context_length\":8192}]}");
         while (FakeEngine.loads() == loads) {
             Thread.sleep(10);
         }

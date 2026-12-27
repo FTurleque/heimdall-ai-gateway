@@ -8,7 +8,7 @@
 ## 2. Chargement d'une demande
 
 - [x] 2.1 H-44 — Ajouter `ModelLoad`, `ModelLoading` et `EngineLoad` (CHM-01). Parties : Moteur et disponibilité. Dépend de : 1.2. Fin : le contexte envoyé au chargement est celui de l'inférence ; cloud actif ou runtime non qualifié refusent le chargement. Preuve : [`ModelLoadingContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelLoadingContractTest.java), [`KeeperContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/KeeperContractTest.java), [`EnginePolicyTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EnginePolicyTest.java)
-- [ ] 2.2 H-44 — Ajouter `ModelLoads` et la place gardée par `Admission` (CHM-01, CHM-02). Parties : Moteur et disponibilité, Identité et admission. Dépend de : 2.1. Fin : CHM-01-S1 à S5 et CHM-02-S1 à S3 passent sur doublure, sans attente fixe ; la mutation qui oublie de rendre la place, ou qui interrompt le chargement, est détectée ; la classe de test figure dans `targetTests`. Preuve : `mvn -f prototypes/quarkus-gateway/pom.xml verify -Pmutation`
+- [x] 2.2 H-44 — Ajouter `ModelLoads` et la place gardée par `Admission` (CHM-01, CHM-02). Parties : Moteur et disponibilité, Identité et admission. Dépend de : 2.1. Fin : CHM-01-S1 à S5 et CHM-02-S1 à S3 passent sur doublure, sans attente fixe ; la mutation qui oublie de rendre la place, ou qui interrompt le chargement, est détectée ; la classe de test figure dans `targetTests`. Preuve : [`ModelLoadsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelLoadsTest.java), [`ModelLoadingContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelLoadingContractTest.java), [`LoadDepartureContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/LoadDepartureContractTest.java), [`LoadTimeoutContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/LoadTimeoutContractTest.java) ; mutation du 27 décembre 2026, 578 mutants détruits sur 608
 - [x] 2.3 H-44 — Appeler `ModelLoads` depuis le résumé, les vecteurs, la génération et son flux (CHM-01). Parties : Résumé, Vecteurs, Assemblage et configuration. Dépend de : 2.2. Fin : CHM-01-S1, S2 et S4 passent pour chaque opération ; un flux reçoit son refus avant le premier fragment (DLG-05). Preuve : [`ModelLoadingContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelLoadingContractTest.java)
 
 ## 3. Maintien et disponibilité
@@ -31,7 +31,7 @@
 
 - [x] 6.1 H-44 — Mettre à jour R-15, R-16 et R-17 dans `docs/architecture/risks/register.md` et `docs/architecture/arc42/11-risques-dette.md`. Dépend de : 5.1. Preuve : [registre](../../../docs/architecture/risks/register.md#r-15)
 - [x] 6.2 H-44 — Mettre à jour `docs/project/TRACEABILITY.md`, `docs/project/STATUS.md` et `docs/etude/backlog.md`. Fin : chaque exigence a sa preuve ou la nomme manquante. Preuve : [matrice](../../../docs/project/TRACEABILITY.md), `verify --only=traceability`
-- [ ] 6.3 H-44 — Exécuter `scripts/foundation/verify`. Fin : sortie 0
+- [x] 6.3 H-44 — Exécuter `scripts/foundation/verify`. Fin : sortie 0. Preuve : [contrôles](../../../docs/benchmarks/h44/rapport.md#contrôles)
 
 ## Workflow follow-up
 
