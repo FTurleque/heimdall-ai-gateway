@@ -47,6 +47,16 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 | H-42 | M2 | Publier les artefacts d'une version avec leurs empreintes | 38 | REL-02 prouvée, première version publiée avec ses empreintes |
 | H-43 | M2 | Compter l'instruction d'un profil par le moteur, et non par ses octets | 35,39 | PRS-08 et PRS-09 prouvées, usage servi par Brainiac dans un contexte de 8 192 |
 | H-44 | M2 | Charger les modèles sans annuler un chargement ni évincer sans demande | 33,37 | CHM-01 à CHM-03 prouvées, charge commune de H-33 rejouée |
+| H-45 | Audit | Épingler les outils de la CI et tenir justes les fichiers lus par les assistants | — | Sept constats clos, `openspec validate` exécuté en CI |
+| H-46 | Audit | Fermer les contournements connus des garde-fous des assistants | — | Cinq constats clos, chaque contournement refusé par un test négatif |
+| H-47 | Audit | Rendre les tests Java déterministes et les faire échouer sur un défaut réel | — | Quatre constats clos, chacun par un défaut volontaire détecté |
+| H-48 | Audit | Refuser au démarrage une configuration fausse, et rendre 503 pour un état de cloud illisible | — | CFG-01, CFG-02, JET-05 et PID-06 prouvées, LOC-03 à un seul code |
+| H-49 | Audit | Espacer les mesures d'instruction échouées et borner les journaux des conteneurs | 45 | PRS-09 et DPL-04 prouvées, procédure de retour rejouée |
+| H-50 | Audit | Séparer les responsabilités de l'adaptateur et de l'assemblage | 48,49 | INJ-05 prouvée, corps envoyés au moteur identiques |
+| H-51 | Audit | Réunir le cycle du moteur du banc et corriger trois conclusions publiées | — | Une définition par utilitaire, conclusions relues contre leurs données |
+| H-52 | Audit | Aligner les pages d'entrée, arc42 et le contrat sur les opérations livrées | 48,49,50 | Neuf constats clos, bilan des 48 constats publié |
+| H-53 | M2 | Mettre le moteur hors de portée des conteneurs des applications | 33 | MOT-08 prouvée sur le port réel du profil |
+| H-54 | M1 | Prouver par un essai qu'aucune donnée ne quitte le poste | 10 | EGR-01 à EGR-03 prouvées sous Compose et sous Windows |
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
@@ -95,7 +105,17 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-42 | [publication-artefacts, archivé](../../openspec/changes/archive/2026-12-27-publication-artefacts/tasks.md) | Ouvert par [ARCH-014](../architecture/adr/ARCH-014-publication-des-artefacts.md), accepté le 27 décembre 2026. Réalisé le même jour : refus prouvés sur réponses synthétiques, licences relevées ([rapport](../benchmarks/h42/rapport.md)). La première version publiée, donc REL-02-S1, attend l'étiquette du propriétaire ; livraison et archivage par la campagne `m2-reference` |
 | H-43 | [compte-des-jetons, archivé](../../openspec/changes/archive/2026-12-26-compte-des-jetons/tasks.md) | Réalisé le 26 décembre 2026, PRS-07 à PRS-09 prouvées sur moteur simulé, usage servi par Brainiac dans 8 192 sur Ollama réel ([rapport](../benchmarks/h43/rapport.md)) ; fusionné par la [PR 106](https://github.com/FTurleque/heimdall-ai-gateway/pull/106) ; utile avant un usage de H-14 sur Brainiac |
 | H-44 | [chargement-des-modeles](../../openspec/changes/archive/2026-12-27-chargement-des-modeles/tasks.md) | Cadré le 27 décembre 2026 à la demande du propriétaire, après la première part de H-33. Ouvert par [ARCH-015](../architecture/adr/ARCH-015-chargement-des-modeles.md), accepté le même jour, et réalisé : CHM-01 à CHM-03 prouvées, charge commune rejouée ([rapport](../benchmarks/h44/rapport.md)). Précède la bascule d'une application (`moteur-unique`) |
+| H-45 | [fiabiliser-ci-et-contexte](../../openspec/changes/fiabiliser-ci-et-contexte/tasks.md) | Oui, sans dépendance ; recommandé en premier |
+| H-46 | [completer-garde-fous](../../openspec/changes/completer-garde-fous/tasks.md) | Oui, sans dépendance |
+| H-47 | [renforcer-tests-java](../../openspec/changes/renforcer-tests-java/tasks.md) | Oui, sans dépendance |
+| H-48 | [demarrage-strict](../../openspec/changes/demarrage-strict/tasks.md) | Oui ; les jetons de moins de 32 caractères se remplacent avant la mise à jour |
+| H-49 | [exploitation-bornee](../../openspec/changes/exploitation-bornee/tasks.md) | Après H-45 |
+| H-50 | [structurer-adaptateur](../../openspec/changes/structurer-adaptateur/tasks.md) | Après H-48 et H-49, qui modifient les mêmes classes |
+| H-51 | [consolider-banc](../../openspec/changes/consolider-banc/tasks.md) | Oui ; ses séries réelles attendent une campagne |
+| H-52 | [aligner-documentation](../../openspec/changes/aligner-documentation/tasks.md) | En dernier des changements de l'audit, après H-50 |
+| H-53 | [reserver-moteur](../../openspec/changes/reserver-moteur/tasks.md) | Étude : oui. Réalisation : après un ADR à proposer puis à faire accepter. Précède la bascule d'une application (`moteur-unique`) |
+| H-54 | [non-sortie-reseau](../../openspec/changes/non-sortie-reseau/tasks.md) | Oui ; le propriétaire pose et retire la règle de pare-feu. Avant la première mise en service |
 
-H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`. H-30 traite cinq constats de la campagne `audit-s6`, numérotés dans sa proposition. H-31 traite trois constats de la vérification du 24 décembre 2026. H-35 à H-38 et H-42 cadrent, le 25 décembre 2026, ce qui manque pour servir les profils de Watchtower tels qu'ils ont été qualifiés et pour brancher une application de plus. ARCH-010 ouvre H-35 et H-37 à H-41, ARCH-013 ouvre H-36 et ARCH-014 ouvre H-42. H-43 traite R-18 et attend l'accord du propriétaire.
+H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`. H-30 traite cinq constats de la campagne `audit-s6`, numérotés dans sa proposition. H-31 traite trois constats de la vérification du 24 décembre 2026. H-35 à H-38 et H-42 cadrent, le 25 décembre 2026, ce qui manque pour servir les profils de Watchtower tels qu'ils ont été qualifiés et pour brancher une application de plus. ARCH-010 ouvre H-35 et H-37 à H-41, ARCH-013 ouvre H-36 et ARCH-014 ouvre H-42. H-43 traite R-18. H-45 à H-52 répartissent les 48 constats ouverts de l'audit du commit `723c00f` ; H-53 traite R-19 et H-54 traite D-05.
 
 **Ordre de départ** — H-01, H-02 puis H-03. Après arbitrage, H-09 peut progresser en parallèle de H-04. Reporter tout engagement de délai jusqu’à l’inventaire des dépendances et des intervenants.

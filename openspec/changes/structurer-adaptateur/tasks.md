@@ -1,0 +1,31 @@
+# Tasks
+
+## 1. Filet de sécurité
+
+- [ ] 1.1 H-50 — Ajouter des corps de référence pour la génération, la conversation et le flux, sur le modèle de `SummaryReferenceTest`. Parties : Moteur et disponibilité. Dépend de : H-48, H-49. Fin : une option ajoutée au corps fait échouer le test. Preuve : test et défaut volontaire
+
+## 2. Règles communes
+
+- [ ] 2.1 H-50 — Créer `SummaryPrompt` et refuser un gabarit sans balises (Consignes parasites, AUD-ARC-11, AUD-ARC-16). Parties : Résumé, Assemblage et configuration. Fin : INJ-02, INJ-05 et INJ-06 passent ; la mutation qui retire le refus est tuée ; la classe de test figure dans `targetTests`. Preuve : test de `SummaryPrompt`, test de démarrage
+- [ ] 2.2 H-50 — Réunir la borne de sortie et les contrôles de sortie dans `domain`, et comparer la borne au contrat (AUD-ARC-11). Parties : Résumé, Moteur et disponibilité. Dépend de : 1.1. Fin : 4 000 n'apparaît qu'une fois dans le code Java. Preuve : `ContractBoundsTest`
+- [ ] 2.3 H-50 — Créer `RuntimeRule` et `ChatBody` (AUD-ARC-12). Parties : Profils et instruction, Moteur et disponibilité. Dépend de : 1.1. Fin : corps de référence identiques. Preuve : tests de 1.1, `SummaryReferenceTest`
+
+## 3. Assemblage et noms
+
+- [ ] 3.1 H-50 — Sortir `ClientSettings` et `UsageSettings` de `GatewayFactory` (AUD-ARC-13). Parties : Assemblage et configuration. Fin : mêmes refus et mêmes messages ; `GatewayFactory` ne lit plus aucun client. Preuve : `ClientSettingsTest`, `GenerationSettingsTest`, `VectorSettingsTest`
+- [ ] 3.2 H-50 — Déplacer la borne du schéma dans `HttpSupport` et renommer le composant d'`Answer.Text` (AUD-ARC-14). Parties : Réception HTTP, Résumé. Fin : aucune dépendance vers `SummaryResource` hors du résumé ; réponses HTTP identiques. Preuve : `ContractBoundsTest`, tests de contrat
+- [ ] 3.3 H-50 — Corriger la Javadoc et les noms de variables communs qui disent encore « résumé » (AUD-ARC-14). Dépend de : 3.2. Fin : `InferencePort` garde son nom. Preuve : revue
+
+## 4. Mesure
+
+- [ ] 4.1 H-50 — Mesurer les lectures qui précèdent l'inférence, par opération, avec et sans profil (AUD-PER-11). Parties : Banc de mesure. Fin : nombre de lectures vérifié sur moteur simulé ; durées sur Ollama réel, ou indéterminées. Preuve : rapport dans `docs/benchmarks/h50/`
+
+## 5. Documentation et clôture
+
+- [ ] 5.1 H-50 — Reporter chaque ligne de « Vues du changement » à sa destination. Fin : version et date de chaque en-tête arc42 incrémentées, mêmes noms de blocs partout. Preuve : `verify --only=mermaid,links`
+- [ ] 5.2 H-50 — Mettre à jour `docs/project/TRACEABILITY.md`, `docs/project/STATUS.md` et `docs/etude/backlog.md`. Preuve : `verify --only=traceability,links`
+- [ ] 5.3 H-50 — Exécuter `mvnw verify -Pmutation` avec un JDK 21, les tests du banc et `scripts/foundation/verify`. Fin : sortie 0
+
+## Workflow follow-up
+
+- Archiver après revue et décision du propriétaire.

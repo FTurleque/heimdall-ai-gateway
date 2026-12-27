@@ -1,0 +1,28 @@
+# Tasks
+
+## 1. Étude
+
+- [ ] 1.1 H-53 — Relever dans la documentation officielle de Docker Desktop, de Windows et d'Ollama ce que chaque option permet, avec la version et la date. Parties : Déploiement. Fin : chaque ligne « À prouver » du design a une source ou « Non déterminé ». Preuve : rapport dans `docs/benchmarks/h53/`
+- [ ] 1.2 H-53 — Essayer les options avec un conteneur témoin et un moteur lancé par le banc. Parties : Banc de mesure, Déploiement. Dépend de : 1.1. Fin : accès direct relevé avant et après chaque option ; débit et mémoire de l'option A comparés au moteur natif ; option non essayée publiée indéterminée. Preuve : même rapport
+- [ ] 1.3 H-53 — **(manuelle, propriétaire)** Poser puis retirer la règle de pare-feu ou le réglage de Docker Desktop nécessaire à l'essai 1.2. Preuve : accord et retour consignés dans le rapport
+
+## 2. Décision
+
+- [ ] 2.1 H-53 — Rédiger l'ADR au statut proposé, sous le premier numéro libre : critères, options, relevés, conséquences, méthode de validation. Dépend de : 1.2. Fin : l'ADR figure dans l'index `docs/architecture/arc42/09-decisions.md`. Preuve : `verify --only=registry,links`
+- [ ] 2.2 H-53 — **(manuelle, propriétaire)** Statuer sur cet ADR. Aucune tâche du groupe 3 ne commence avant. Preuve : statut et date dans l'ADR
+
+## 3. Réalisation
+
+- [ ] 3.1 H-53 — Appliquer l'option retenue au profil de référence (MOT-08). Parties : Déploiement. Dépend de : 2.2. Fin : MOT-08-S1 à S3 passent sur le port réel du profil. Preuve : rapport
+- [ ] 3.2 H-53 — Ajouter le contrôle de l'accès à la recette (MOT-08). Parties : Banc de mesure. Dépend de : 3.1. Fin : MOT-08-S4, moyen retiré, échoue en nommant l'adresse. Preuve : test du banc et rapport
+- [ ] 3.3 H-53 — Aligner `openspec/changes/moteur-unique/design.md`, dont la cible suppose un moteur natif. Dépend de : 2.2. Fin : les deux changements montrent le même déploiement. Preuve : `verify --only=changes,mermaid`
+
+## 4. Clôture
+
+- [ ] 4.1 H-53 — Reporter chaque ligne de « Vues du changement » à sa destination, et mettre à jour R-19 dans `docs/architecture/risks/register.md` et `docs/architecture/arc42/11-risques-dette.md`. Fin : version et date de chaque en-tête arc42 incrémentées. Preuve : `verify --only=mermaid,links`
+- [ ] 4.2 H-53 — Mettre à jour `docs/etude/exploitation.md`, `docs/project/TRACEABILITY.md`, `docs/project/STATUS.md` et `docs/etude/backlog.md`. Preuve : `verify --only=traceability,links`
+- [ ] 4.3 H-53 — Exécuter les tests du banc et `scripts/foundation/verify`. Fin : sortie 0
+
+## Workflow follow-up
+
+- Archiver après revue et décision du propriétaire.

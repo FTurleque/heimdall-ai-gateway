@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.25.2  
+> **Version** : 1.25.3  
 > **LastUpdate** : 2026-12-27  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -252,7 +252,7 @@ stateDiagram-v2
 | **État** | Ouvert : depuis un conteneur Docker Desktop, `host.docker.internal` atteint un Ollama qui n'écoute que sur `127.0.0.1`, et une inférence sans jeton y est servie ([essai du 27 décembre 2026](../../benchmarks/h33/rapport.md#accès-depuis-un-conteneur), sur le port 11500 du banc). Le port 11434 du poste n'est pas visé par l'essai |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Appels dans le journal d'Ollama sans demande correspondante dans celui de la passerelle ; adresse du moteur dans la configuration d'une application |
-| **Mitigation** | Aucune technique : droits, file et quotas de la passerelle ne s'appliquent pas à un appel direct. Retirer l'adresse du moteur de la configuration des applications, ce que prévoit [`moteur-unique`](../../../openspec/changes/moteur-unique/tasks.md). Le propriétaire tolère cet accès le 27 décembre 2026, sous suivi : les conteneurs du poste sont les siens. Une règle de pare-feu ou un moteur isolé dans Compose relève d'une nouvelle décision |
+| **Mitigation** | Aucune technique : droits, file et quotas de la passerelle ne s'appliquent pas à un appel direct. Retirer l'adresse du moteur de la configuration des applications, ce que prévoit [`moteur-unique`](../../../openspec/changes/moteur-unique/tasks.md). Le propriétaire tolère cet accès le 27 décembre 2026, sous suivi : les conteneurs du poste sont les siens. Une règle de pare-feu ou un moteur isolé dans Compose relève d'une nouvelle décision, que [`reserver-moteur`](../../../openspec/changes/reserver-moteur/proposal.md) (H-53) prépare |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Avant la bascule de la première application vers le moteur unique, H-33 |
 
@@ -308,7 +308,7 @@ stateDiagram-v2
 | **État** | Ouvert : aucun essai de sortie n'est exécuté |
 | **Origine** | H-10 : le profil est écrit et recetté, mais la recette observe les connexions sans en tenter une hors de la boucle locale |
 | **Coût de portage** | L'absence de route sortante repose sur la configuration (réseau d'inférence interne, pas de NAT sur le réseau des clients), pas sur un essai |
-| **Remboursement** | Essai avec un pare-feu sortant ou un poste hors réseau |
+| **Remboursement** | Essai avec un pare-feu sortant ou un poste hors réseau, cadré par [`non-sortie-reseau`](../../../openspec/changes/non-sortie-reseau/proposal.md) (H-54) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Première mise en service |
 
