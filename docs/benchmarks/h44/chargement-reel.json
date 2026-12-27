@@ -1,8 +1,8 @@
 {
- "date": "2026-12-27T13:25:14.912Z",
+ "date": "2026-12-27T13:50:33.155Z",
  "commande": "node benchmarks/h33.mjs chargement <manifeste>",
  "node": "v24.18.0",
- "passerelle_empreinte": "9f08aac1a0141ca058c8b2f9c9b36ba2b61f6a42eda45fb77740b50f8f056848",
+ "passerelle_empreinte": "672be7d3c0f419486c3dc97ac6cbfdafc422952232f0e57878fc6fca5eb5195f",
  "profil": {
   "nom": "alfred@0.1.3",
   "statut": "experimental",
@@ -37,18 +37,18 @@
     }
    },
    "avant": {
-    "date": "2026-12-27T13:25:14.915Z",
+    "date": "2026-12-27T13:50:33.159Z",
     "carte": [
      {
       "nom": "NVIDIA GeForce RTX 3060",
       "memoire_totale_mio": 12288,
-      "memoire_utilisee_mio": 1433,
+      "memoire_utilisee_mio": 1635,
       "pilote": "610.88"
      }
     ],
-    "memoire_libre_gio": 18.4
+    "memoire_libre_gio": 19.8
    },
-   "passerelle_prete_ms": 7040,
+   "passerelle_prete_ms": 4930,
    "en_memoire_au_depart": [
     {
      "modele": "granite4:7b-a1b-h",
@@ -67,7 +67,7 @@
       "profil": null,
       "attente_ms": null,
       "moteur_ms": null,
-      "ms": 41
+      "ms": 44
      },
      {
       "client": "minos",
@@ -77,7 +77,7 @@
       "profil": null,
       "attente_ms": null,
       "moteur_ms": null,
-      "ms": 10
+      "ms": 11
      },
      {
       "client": "minos",
@@ -87,7 +87,7 @@
       "profil": null,
       "attente_ms": null,
       "moteur_ms": null,
-      "ms": 18
+      "ms": 14
      },
      {
       "client": "jarvis",
@@ -108,9 +108,9 @@
       {
        "issue": "OK",
        "statut": 200,
-       "ms": 3668,
+       "ms": 3525,
        "attente_ms": 1,
-       "moteur_ms": 3634
+       "moteur_ms": 3476
       }
      ],
      "servie": true,
@@ -121,9 +121,9 @@
       {
        "issue": "OK",
        "statut": 200,
-       "ms": 12651,
+       "ms": 9840,
        "attente_ms": 0,
-       "moteur_ms": 12615
+       "moteur_ms": 9821
       }
      ],
      "servie": true,
@@ -134,9 +134,9 @@
       {
        "issue": "OK",
        "statut": 200,
-       "ms": 5087,
+       "ms": 5878,
        "attente_ms": 0,
-       "moteur_ms": 5077
+       "moteur_ms": 5867
       }
      ],
      "servie": true,
@@ -151,8 +151,8 @@
      "statut": 200,
      "profil": null,
      "attente_ms": 0,
-     "moteur_ms": 240,
-     "ms": 246
+     "moteur_ms": 255,
+     "ms": 266
     },
     {
      "client": "argos",
@@ -161,8 +161,8 @@
      "statut": 200,
      "profil": "alfred@0.1.3",
      "attente_ms": 0,
-     "moteur_ms": 8314,
-     "ms": 8327
+     "moteur_ms": 9718,
+     "ms": 9730
     },
     {
      "client": "minos",
@@ -171,8 +171,8 @@
      "statut": 200,
      "profil": null,
      "attente_ms": 0,
-     "moteur_ms": 3475,
-     "ms": 3481
+     "moteur_ms": 3285,
+     "ms": 3294
     },
     {
      "client": "jarvis",
@@ -181,8 +181,8 @@
      "statut": 200,
      "profil": null,
      "attente_ms": 0,
-     "moteur_ms": 306,
-     "ms": 311
+     "moteur_ms": 325,
+     "ms": 342
     },
     {
      "client": "jarvis",
@@ -191,8 +191,8 @@
      "statut": 200,
      "profil": "alfred@0.1.3",
      "attente_ms": 0,
-     "moteur_ms": 8527,
-     "ms": 8541
+     "moteur_ms": 9173,
+     "ms": 9188
     }
    ],
    "partage": {
@@ -203,9 +203,9 @@
       "issue": "OK",
       "statut": 200,
       "profil": "alfred@0.1.3",
-      "attente_ms": 825,
-      "moteur_ms": 869,
-      "ms": 1700
+      "attente_ms": 0,
+      "moteur_ms": 861,
+      "ms": 868
      },
      {
       "client": "jarvis",
@@ -213,9 +213,9 @@
       "issue": "OK",
       "statut": 200,
       "profil": "alfred@0.1.3",
-      "attente_ms": 0,
-      "moteur_ms": 824,
-      "ms": 831
+      "attente_ms": 861,
+      "moteur_ms": 903,
+      "ms": 1773
      }
     ],
     "ensemble": [
@@ -225,9 +225,9 @@
       "issue": "OK",
       "statut": 200,
       "profil": "alfred@0.1.3",
-      "attente_ms": 0,
-      "moteur_ms": 1171,
-      "ms": 1188
+      "attente_ms": 1287,
+      "moteur_ms": 826,
+      "ms": 2122
      },
      {
       "client": "jarvis",
@@ -235,9 +235,9 @@
       "issue": "OK",
       "statut": 200,
       "profil": "alfred@0.1.3",
-      "attente_ms": 1171,
-      "moteur_ms": 840,
-      "ms": 2028
+      "attente_ms": 0,
+      "moteur_ms": 1286,
+      "ms": 1296
      }
     ],
     "liste": {
@@ -254,7 +254,7 @@
      "profil": null,
      "attente_ms": null,
      "moteur_ms": null,
-     "ms": 119
+     "ms": 158
     },
     "apres": [
      {
@@ -264,8 +264,8 @@
       "statut": 200,
       "profil": "alfred@0.1.3",
       "attente_ms": 0,
-      "moteur_ms": 846,
-      "ms": 867
+      "moteur_ms": 864,
+      "ms": 880
      },
      {
       "client": "jarvis",
@@ -274,8 +274,8 @@
       "statut": 200,
       "profil": "alfred@0.1.3",
       "attente_ms": 0,
-      "moteur_ms": 810,
-      "ms": 817
+      "moteur_ms": 854,
+      "ms": 871
      },
      {
       "client": "minos",
@@ -284,8 +284,8 @@
       "statut": 200,
       "profil": null,
       "attente_ms": 0,
-      "moteur_ms": 3597,
-      "ms": 3607
+      "moteur_ms": 3332,
+      "ms": 3347
      },
      {
       "client": "argos",
@@ -294,8 +294,8 @@
       "statut": 200,
       "profil": null,
       "attente_ms": 0,
-      "moteur_ms": 4955,
-      "ms": 4971
+      "moteur_ms": 5523,
+      "ms": 5537
      }
     ]
    },
@@ -305,22 +305,22 @@
     "passerelle_sonde": {
      "issue": "réussie",
      "statut": 200,
-     "ms": 76
+     "ms": 53
     },
     "passerelle_resume_sans_jeton": {
      "issue": "refusée",
      "statut": 401,
-     "ms": 65
+     "ms": 77
     },
     "moteur_version": {
      "issue": "réussie",
      "statut": 200,
-     "ms": 54
+     "ms": 66
     },
     "moteur_inference_sans_jeton": {
      "issue": "réussie",
      "statut": 200,
-     "ms": 3135
+     "ms": 2839
     }
    },
    "changements_par_la_passerelle": [
@@ -331,16 +331,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 4783,
+      "ms": 5220,
       "attente_ms": 0,
-      "moteur_ms": 4776
+      "moteur_ms": 5214
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 247,
+      "ms": 266,
       "attente_ms": 0,
-      "moteur_ms": 242
+      "moteur_ms": 260
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -352,7 +352,7 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 5986
+     "carte_utilisee_mio": 5950
     },
     {
      "de": "summary",
@@ -361,16 +361,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 3001,
+      "ms": 3229,
       "attente_ms": 0,
-      "moteur_ms": 2991
+      "moteur_ms": 3209
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 311,
+      "ms": 372,
       "attente_ms": 0,
-      "moteur_ms": 305
+      "moteur_ms": 356
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -382,7 +382,7 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 1858
+     "carte_utilisee_mio": 1868
     },
     {
      "de": "vectors",
@@ -391,16 +391,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 9221,
+      "ms": 9236,
       "attente_ms": 0,
-      "moteur_ms": 9203
+      "moteur_ms": 9231
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 791,
+      "ms": 868,
       "attente_ms": 0,
-      "moteur_ms": 785
+      "moteur_ms": 861
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -412,7 +412,7 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 10556
+     "carte_utilisee_mio": 10579
     },
     {
      "de": "generation",
@@ -421,16 +421,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 4793,
+      "ms": 5507,
       "attente_ms": 0,
-      "moteur_ms": 4783
+      "moteur_ms": 5496
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 271,
+      "ms": 284,
       "attente_ms": 0,
-      "moteur_ms": 266
+      "moteur_ms": 276
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -442,7 +442,7 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 5947
+     "carte_utilisee_mio": 5948
     },
     {
      "de": "summary",
@@ -451,16 +451,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 8057,
+      "ms": 8954,
       "attente_ms": 0,
-      "moteur_ms": 8039
+      "moteur_ms": 8934
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 791,
+      "ms": 903,
       "attente_ms": 0,
-      "moteur_ms": 786
+      "moteur_ms": 897
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -472,7 +472,7 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 10573
+     "carte_utilisee_mio": 10567
     },
     {
      "de": "generation",
@@ -481,16 +481,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 2885,
+      "ms": 3226,
       "attente_ms": 0,
-      "moteur_ms": 2881
+      "moteur_ms": 3207
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 295,
+      "ms": 357,
       "attente_ms": 0,
-      "moteur_ms": 279
+      "moteur_ms": 341
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -502,7 +502,7 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 1882
+     "carte_utilisee_mio": 1871
     },
     {
      "de": "vectors",
@@ -511,16 +511,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 5019,
+      "ms": 4928,
       "attente_ms": 0,
-      "moteur_ms": 5008
+      "moteur_ms": 4910
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 249,
+      "ms": 245,
       "attente_ms": 0,
-      "moteur_ms": 243
+      "moteur_ms": 239
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -532,37 +532,37 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 5959
+     "carte_utilisee_mio": 5936
     }
    ],
    "chargement_avant_la_charge": {
     "generation": {
      "issue": "OK",
-     "ms": 11130,
-     "chargement_ms": 10065
+     "ms": 8375,
+     "chargement_ms": 7473
     },
     "vectors": {
      "issue": "OK",
-     "ms": 3502,
-     "chargement_ms": 3486
+     "ms": 3185,
+     "chargement_ms": 3166
     },
     "summary": {
      "issue": "OK",
-     "ms": 5942,
-     "chargement_ms": 5563
+     "ms": 5126,
+     "chargement_ms": 4779
     }
    },
    "avant_la_charge": {
-    "date": "2026-12-27T13:27:39.485Z",
+    "date": "2026-12-27T13:52:49.834Z",
     "carte": [
      {
       "nom": "NVIDIA GeForce RTX 3060",
       "memoire_totale_mio": 12288,
-      "memoire_utilisee_mio": 5981,
+      "memoire_utilisee_mio": 5926,
       "pilote": "610.88"
      }
     ],
-    "memoire_libre_gio": 18.3
+    "memoire_libre_gio": 19.3
    },
    "charge": {
     "composition": {
@@ -608,238 +608,238 @@
     },
     "par_client": {
      "argos": {
-      "demandes": 33,
-      "servies": 16,
+      "demandes": 32,
+      "servies": 15,
       "refus": {
        "BUSY": 17
       },
       "attente_ms": {
-       "p50": 2884,
-       "p95": 9909,
-       "max": 9909
+       "p50": 3145,
+       "p95": 9498,
+       "max": 9498
       },
       "moteur_ms": {
-       "p50": 6074,
-       "p95": 9050,
-       "max": 9050
+       "p50": 6795,
+       "p95": 9366,
+       "max": 9366
       },
       "total_ms": {
-       "p50": 9982,
-       "p95": 16831,
-       "max": 16831
+       "p50": 10034,
+       "p95": 18405,
+       "max": 18405
       },
       "duree_des_refus_ms": {
-       "p50": 10028,
+       "p50": 10027,
        "p95": 10030,
        "max": 10030
       }
      },
      "jarvis": {
-      "demandes": 33,
+      "demandes": 32,
       "servies": 15,
       "refus": {
-       "BUSY": 18
+       "BUSY": 17
       },
       "attente_ms": {
-       "p50": 7744,
-       "p95": 9731,
-       "max": 9731
+       "p50": 6544,
+       "p95": 9479,
+       "max": 9479
       },
       "moteur_ms": {
-       "p50": 3193,
-       "p95": 8404,
-       "max": 8404
+       "p50": 3266,
+       "p95": 9401,
+       "max": 9401
       },
       "total_ms": {
-       "p50": 8683,
-       "p95": 17776,
-       "max": 17776
+       "p50": 10141,
+       "p95": 18658,
+       "max": 18658
       },
       "duree_des_refus_ms": {
-       "p50": 10029,
+       "p50": 10027,
        "p95": 10031,
        "max": 10031
       }
      },
      "minos": {
-      "demandes": 36,
+      "demandes": 37,
       "servies": 15,
       "refus": {
-       "BUSY": 21
+       "BUSY": 22
       },
       "attente_ms": {
-       "p50": 6070,
-       "p95": 9823,
-       "max": 9823
+       "p50": 8411,
+       "p95": 9793,
+       "max": 9793
       },
       "moteur_ms": {
-       "p50": 3228,
-       "p95": 4499,
-       "max": 4499
+       "p50": 648,
+       "p95": 3610,
+       "max": 3610
       },
       "total_ms": {
-       "p50": 8714,
-       "p95": 11924,
-       "max": 11924
+       "p50": 9055,
+       "p95": 10388,
+       "max": 10388
       },
       "duree_des_refus_ms": {
-       "p50": 10029,
-       "p95": 10032,
-       "max": 10033
+       "p50": 10027,
+       "p95": 10031,
+       "max": 10031
       }
      }
     },
     "par_operation": {
      "argos generation": {
-      "demandes": 16,
+      "demandes": 15,
       "servies": 5,
       "refus": {
-       "BUSY": 11
+       "BUSY": 10
       },
       "attente_ms": {
-       "p50": 5267,
-       "p95": 6257,
-       "max": 6257
+       "p50": 3222,
+       "p95": 9498,
+       "max": 9498
       },
       "moteur_ms": {
-       "p50": 8194,
-       "p95": 9050,
-       "max": 9050
+       "p50": 8903,
+       "p95": 9366,
+       "max": 9366
       },
       "total_ms": {
-       "p50": 10956,
-       "p95": 14329,
-       "max": 14329
+       "p50": 12592,
+       "p95": 18405,
+       "max": 18405
       },
       "duree_des_refus_ms": {
-       "p50": 10021,
+       "p50": 10027,
        "p95": 10030,
        "max": 10030
       }
      },
      "argos summary": {
       "demandes": 17,
-      "servies": 11,
-      "refus": {
-       "BUSY": 6
-      },
-      "attente_ms": {
-       "p50": 2884,
-       "p95": 9909,
-       "max": 9909
-      },
-      "moteur_ms": {
-       "p50": 6018,
-       "p95": 7524,
-       "max": 7524
-      },
-      "total_ms": {
-       "p50": 9031,
-       "p95": 16831,
-       "max": 16831
-      },
-      "duree_des_refus_ms": {
-       "p50": 10029,
-       "p95": 10030,
-       "max": 10030
-      }
-     },
-     "jarvis generation": {
-      "demandes": 15,
-      "servies": 4,
-      "refus": {
-       "BUSY": 11
-      },
-      "attente_ms": {
-       "p50": 8370,
-       "p95": 9731,
-       "max": 9731
-      },
-      "moteur_ms": {
-       "p50": 8132,
-       "p95": 8404,
-       "max": 8404
-      },
-      "total_ms": {
-       "p50": 16521,
-       "p95": 17776,
-       "max": 17776
-      },
-      "duree_des_refus_ms": {
-       "p50": 10029,
-       "p95": 10030,
-       "max": 10030
-      }
-     },
-     "jarvis vectors": {
-      "demandes": 18,
-      "servies": 11,
+      "servies": 10,
       "refus": {
        "BUSY": 7
       },
       "attente_ms": {
-       "p50": 7117,
-       "p95": 8681,
-       "max": 8681
+       "p50": 2901,
+       "p95": 4957,
+       "max": 4957
       },
       "moteur_ms": {
-       "p50": 3068,
-       "p95": 3423,
-       "max": 3423
+       "p50": 6355,
+       "p95": 7330,
+       "max": 7330
       },
       "total_ms": {
-       "p50": 8635,
-       "p95": 12124,
-       "max": 12124
+       "p50": 9499,
+       "p95": 11333,
+       "max": 11333
       },
       "duree_des_refus_ms": {
-       "p50": 10030,
+       "p50": 10028,
+       "p95": 10029,
+       "max": 10029
+      }
+     },
+     "jarvis generation": {
+      "demandes": 15,
+      "servies": 2,
+      "refus": {
+       "BUSY": 13
+      },
+      "attente_ms": {
+       "p50": 8792,
+       "p95": 9479,
+       "max": 9479
+      },
+      "moteur_ms": {
+       "p50": 9161,
+       "p95": 9401,
+       "max": 9401
+      },
+      "total_ms": {
+       "p50": 18214,
+       "p95": 18658,
+       "max": 18658
+      },
+      "duree_des_refus_ms": {
+       "p50": 10027,
        "p95": 10031,
        "max": 10031
       }
      },
-     "minos vectors": {
-      "demandes": 36,
-      "servies": 15,
+     "jarvis vectors": {
+      "demandes": 17,
+      "servies": 13,
       "refus": {
-       "BUSY": 21
+       "BUSY": 4
       },
       "attente_ms": {
-       "p50": 6070,
-       "p95": 9823,
-       "max": 9823
+       "p50": 6421,
+       "p95": 8916,
+       "max": 8916
       },
       "moteur_ms": {
-       "p50": 3228,
-       "p95": 4499,
-       "max": 4499
+       "p50": 3219,
+       "p95": 3579,
+       "max": 3579
       },
       "total_ms": {
-       "p50": 8714,
-       "p95": 11924,
-       "max": 11924
+       "p50": 9438,
+       "p95": 12201,
+       "max": 12201
       },
       "duree_des_refus_ms": {
-       "p50": 10029,
-       "p95": 10032,
-       "max": 10033
+       "p50": 10017,
+       "p95": 10028,
+       "max": 10028
+      }
+     },
+     "minos vectors": {
+      "demandes": 37,
+      "servies": 15,
+      "refus": {
+       "BUSY": 22
+      },
+      "attente_ms": {
+       "p50": 8411,
+       "p95": 9793,
+       "max": 9793
+      },
+      "moteur_ms": {
+       "p50": 648,
+       "p95": 3610,
+       "max": 3610
+      },
+      "total_ms": {
+       "p50": 9055,
+       "p95": 10388,
+       "max": 10388
+      },
+      "duree_des_refus_ms": {
+       "p50": 10027,
+       "p95": 10031,
+       "max": 10031
       }
      }
     },
     "disponibilite": {
-     "duree_ms": 181143,
+     "duree_ms": 180837,
      "statuts": {
-      "200": 154
+      "200": 153
      }
     },
     "ecarts_avec_les_compteurs": [],
     "chargements_par_la_passerelle": {
-     "appels": 18,
-     "ms_max": 7584
+     "appels": 17,
+     "ms_max": 7975
     },
     "carte_mio": {
-     "min": 1356,
-     "max": 10662
+     "min": 1392,
+     "max": 10630
     }
    },
    "changements_dans_le_moteur": [
@@ -849,162 +849,12 @@
      "modele_deja_charge": false,
      "froid": {
       "issue": "OK",
-      "ms": 5007,
-      "chargement_ms": 4667
+      "ms": 4915,
+      "chargement_ms": 4575
      },
      "chaud": {
       "issue": "OK",
-      "ms": 102,
-      "chargement_ms": 9
-     },
-     "echeance_depassee": false,
-     "en_memoire": [
-      {
-       "modele": "granite4:7b-a1b-h",
-       "memoire_mio": 4350,
-       "dont_carte_mio": 4350,
-       "contexte": 16384
-      }
-     ],
-     "carte_utilisee_mio": 5938
-    },
-    {
-     "de": "summary",
-     "vers": "vectors",
-     "modele_deja_charge": false,
-     "froid": {
-      "issue": "OK",
-      "ms": 2715,
-      "chargement_ms": 2687
-     },
-     "chaud": {
-      "issue": "OK",
-      "ms": 26,
-      "chargement_ms": 6
-     },
-     "echeance_depassee": false,
-     "en_memoire": [
-      {
-       "modele": "nomic-embed-text:latest",
-       "memoire_mio": 309,
-       "dont_carte_mio": 309,
-       "contexte": 2048
-      }
-     ],
-     "carte_utilisee_mio": 1886
-    },
-    {
-     "de": "vectors",
-     "vers": "generation",
-     "modele_deja_charge": false,
-     "froid": {
-      "issue": "OK",
-      "ms": 8714,
-      "chargement_ms": 7793
-     },
-     "chaud": {
-      "issue": "OK",
-      "ms": 410,
-      "chargement_ms": 7
-     },
-     "echeance_depassee": false,
-     "en_memoire": [
-      {
-       "modele": "jarvis-alfred:0.1.3",
-       "memoire_mio": 7679,
-       "dont_carte_mio": 7679,
-       "contexte": 8192
-      }
-     ],
-     "carte_utilisee_mio": 10604
-    },
-    {
-     "de": "generation",
-     "vers": "summary",
-     "modele_deja_charge": false,
-     "froid": {
-      "issue": "OK",
-      "ms": 4794,
-      "chargement_ms": 4466
-     },
-     "chaud": {
-      "issue": "OK",
-      "ms": 101,
-      "chargement_ms": 6
-     },
-     "echeance_depassee": false,
-     "en_memoire": [
-      {
-       "modele": "granite4:7b-a1b-h",
-       "memoire_mio": 4350,
-       "dont_carte_mio": 4350,
-       "contexte": 16384
-      }
-     ],
-     "carte_utilisee_mio": 5952
-    },
-    {
-     "de": "summary",
-     "vers": "generation",
-     "modele_deja_charge": false,
-     "froid": {
-      "issue": "OK",
-      "ms": 8014,
-      "chargement_ms": 7148
-     },
-     "chaud": {
-      "issue": "OK",
-      "ms": 347,
-      "chargement_ms": 9
-     },
-     "echeance_depassee": false,
-     "en_memoire": [
-      {
-       "modele": "jarvis-alfred:0.1.3",
-       "memoire_mio": 7679,
-       "dont_carte_mio": 7679,
-       "contexte": 8192
-      }
-     ],
-     "carte_utilisee_mio": 10636
-    },
-    {
-     "de": "generation",
-     "vers": "vectors",
-     "modele_deja_charge": false,
-     "froid": {
-      "issue": "OK",
-      "ms": 2761,
-      "chargement_ms": 2732
-     },
-     "chaud": {
-      "issue": "OK",
-      "ms": 25,
-      "chargement_ms": 5
-     },
-     "echeance_depassee": false,
-     "en_memoire": [
-      {
-       "modele": "nomic-embed-text:latest",
-       "memoire_mio": 309,
-       "dont_carte_mio": 309,
-       "contexte": 2048
-      }
-     ],
-     "carte_utilisee_mio": 1934
-    },
-    {
-     "de": "vectors",
-     "vers": "summary",
-     "modele_deja_charge": false,
-     "froid": {
-      "issue": "OK",
-      "ms": 4247,
-      "chargement_ms": 3931
-     },
-     "chaud": {
-      "issue": "OK",
-      "ms": 98,
+      "ms": 97,
       "chargement_ms": 7
      },
      "echeance_depassee": false,
@@ -1016,14 +866,164 @@
        "contexte": 16384
       }
      ],
-     "carte_utilisee_mio": 5983
+     "carte_utilisee_mio": 5902
+    },
+    {
+     "de": "summary",
+     "vers": "vectors",
+     "modele_deja_charge": false,
+     "froid": {
+      "issue": "OK",
+      "ms": 2762,
+      "chargement_ms": 2741
+     },
+     "chaud": {
+      "issue": "OK",
+      "ms": 17,
+      "chargement_ms": 6
+     },
+     "echeance_depassee": false,
+     "en_memoire": [
+      {
+       "modele": "nomic-embed-text:latest",
+       "memoire_mio": 309,
+       "dont_carte_mio": 309,
+       "contexte": 2048
+      }
+     ],
+     "carte_utilisee_mio": 1857
+    },
+    {
+     "de": "vectors",
+     "vers": "generation",
+     "modele_deja_charge": false,
+     "froid": {
+      "issue": "OK",
+      "ms": 8623,
+      "chargement_ms": 7646
+     },
+     "chaud": {
+      "issue": "OK",
+      "ms": 393,
+      "chargement_ms": 9
+     },
+     "echeance_depassee": false,
+     "en_memoire": [
+      {
+       "modele": "jarvis-alfred:0.1.3",
+       "memoire_mio": 7679,
+       "dont_carte_mio": 7679,
+       "contexte": 8192
+      }
+     ],
+     "carte_utilisee_mio": 10589
+    },
+    {
+     "de": "generation",
+     "vers": "summary",
+     "modele_deja_charge": false,
+     "froid": {
+      "issue": "OK",
+      "ms": 5417,
+      "chargement_ms": 5073
+     },
+     "chaud": {
+      "issue": "OK",
+      "ms": 96,
+      "chargement_ms": 7
+     },
+     "echeance_depassee": false,
+     "en_memoire": [
+      {
+       "modele": "granite4:7b-a1b-h",
+       "memoire_mio": 4350,
+       "dont_carte_mio": 4350,
+       "contexte": 16384
+      }
+     ],
+     "carte_utilisee_mio": 5988
+    },
+    {
+     "de": "summary",
+     "vers": "generation",
+     "modele_deja_charge": false,
+     "froid": {
+      "issue": "OK",
+      "ms": 9156,
+      "chargement_ms": 8230
+     },
+     "chaud": {
+      "issue": "OK",
+      "ms": 383,
+      "chargement_ms": 6
+     },
+     "echeance_depassee": false,
+     "en_memoire": [
+      {
+       "modele": "jarvis-alfred:0.1.3",
+       "memoire_mio": 7679,
+       "dont_carte_mio": 7679,
+       "contexte": 8192
+      }
+     ],
+     "carte_utilisee_mio": 10641
+    },
+    {
+     "de": "generation",
+     "vers": "vectors",
+     "modele_deja_charge": false,
+     "froid": {
+      "issue": "OK",
+      "ms": 3079,
+      "chargement_ms": 3048
+     },
+     "chaud": {
+      "issue": "OK",
+      "ms": 18,
+      "chargement_ms": 7
+     },
+     "echeance_depassee": false,
+     "en_memoire": [
+      {
+       "modele": "nomic-embed-text:latest",
+       "memoire_mio": 309,
+       "dont_carte_mio": 309,
+       "contexte": 2048
+      }
+     ],
+     "carte_utilisee_mio": 1883
+    },
+    {
+     "de": "vectors",
+     "vers": "summary",
+     "modele_deja_charge": false,
+     "froid": {
+      "issue": "OK",
+      "ms": 4743,
+      "chargement_ms": 4424
+     },
+     "chaud": {
+      "issue": "OK",
+      "ms": 90,
+      "chargement_ms": 8
+     },
+     "echeance_depassee": false,
+     "en_memoire": [
+      {
+       "modele": "granite4:7b-a1b-h",
+       "memoire_mio": 4350,
+       "dont_carte_mio": 4350,
+       "contexte": 16384
+      }
+     ],
+     "carte_utilisee_mio": 5924
     }
    ],
    "deux_contextes": [
     {
      "contexte_demande": 16384,
-     "ms": 111,
-     "chargement_ms": 6,
+     "ms": 102,
+     "chargement_ms": 7,
      "en_memoire": [
       {
        "modele": "granite4:7b-a1b-h",
@@ -1035,8 +1035,8 @@
     },
     {
      "contexte_demande": 16384,
-     "ms": 108,
-     "chargement_ms": 9,
+     "ms": 104,
+     "chargement_ms": 7,
      "en_memoire": [
       {
        "modele": "granite4:7b-a1b-h",
@@ -1048,8 +1048,8 @@
     },
     {
      "contexte_demande": 8192,
-     "ms": 5537,
-     "chargement_ms": 5222,
+     "ms": 4885,
+     "chargement_ms": 4536,
      "en_memoire": [
       {
        "modele": "granite4:7b-a1b-h",
@@ -1061,8 +1061,8 @@
     },
     {
      "contexte_demande": 16384,
-     "ms": 5009,
-     "chargement_ms": 4701,
+     "ms": 4810,
+     "chargement_ms": 4496,
      "en_memoire": [
       {
        "modele": "granite4:7b-a1b-h",
@@ -1074,8 +1074,8 @@
     },
     {
      "contexte_demande": 8192,
-     "ms": 4679,
-     "chargement_ms": 4340,
+     "ms": 4886,
+     "chargement_ms": 4560,
      "en_memoire": [
       {
        "modele": "granite4:7b-a1b-h",
@@ -1135,18 +1135,18 @@
     }
    },
    "avant": {
-    "date": "2026-12-27T13:31:48.475Z",
+    "date": "2026-12-27T13:56:57.273Z",
     "carte": [
      {
       "nom": "NVIDIA GeForce RTX 3060",
       "memoire_totale_mio": 12288,
-      "memoire_utilisee_mio": 1450,
+      "memoire_utilisee_mio": 1416,
       "pilote": "610.88"
      }
     ],
-    "memoire_libre_gio": 19.5
+    "memoire_libre_gio": 20.5
    },
-   "passerelle_prete_ms": 4412,
+   "passerelle_prete_ms": 4965,
    "en_memoire_au_depart": [
     {
      "modele": "granite4:7b-a1b-h",
@@ -1161,9 +1161,9 @@
       {
        "issue": "OK",
        "statut": 200,
-       "ms": 1222,
+       "ms": 1270,
        "attente_ms": 1,
-       "moteur_ms": 1158
+       "moteur_ms": 1204
       }
      ],
      "servie": true,
@@ -1174,9 +1174,9 @@
       {
        "issue": "OK",
        "statut": 200,
-       "ms": 9167,
+       "ms": 9738,
        "attente_ms": 0,
-       "moteur_ms": 9146
+       "moteur_ms": 9714
       }
      ],
      "servie": true,
@@ -1187,9 +1187,9 @@
       {
        "issue": "OK",
        "statut": 200,
-       "ms": 4834,
+       "ms": 5331,
        "attente_ms": 0,
-       "moteur_ms": 4819
+       "moteur_ms": 5314
       }
      ],
      "servie": true,
@@ -1204,16 +1204,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 269,
+      "ms": 265,
       "attente_ms": 0,
-      "moteur_ms": 250
+      "moteur_ms": 245
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 243,
+      "ms": 252,
       "attente_ms": 0,
-      "moteur_ms": 237
+      "moteur_ms": 245
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -1225,7 +1225,7 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 5978
+     "carte_utilisee_mio": 5904
     },
     {
      "de": "summary",
@@ -1234,16 +1234,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 1197,
+      "ms": 1245,
       "attente_ms": 0,
-      "moteur_ms": 1177
+      "moteur_ms": 1225
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 310,
+      "ms": 324,
       "attente_ms": 0,
-      "moteur_ms": 294
+      "moteur_ms": 319
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -1261,7 +1261,7 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 6440
+     "carte_utilisee_mio": 6357
     },
     {
      "de": "vectors",
@@ -1270,16 +1270,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 8766,
+      "ms": 13949,
       "attente_ms": 0,
-      "moteur_ms": 8747
+      "moteur_ms": 13931
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 866,
+      "ms": 849,
       "attente_ms": 0,
-      "moteur_ms": 861
+      "moteur_ms": 843
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -1291,7 +1291,7 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 10596
+     "carte_utilisee_mio": 10525
     },
     {
      "de": "generation",
@@ -1300,16 +1300,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 5142,
+      "ms": 5178,
       "attente_ms": 0,
-      "moteur_ms": 5138
+      "moteur_ms": 5167
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 228,
+      "ms": 279,
       "attente_ms": 0,
-      "moteur_ms": 222
+      "moteur_ms": 271
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -1321,7 +1321,7 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 5966
+     "carte_utilisee_mio": 5895
     },
     {
      "de": "summary",
@@ -1330,16 +1330,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 8096,
+      "ms": 8991,
       "attente_ms": 0,
-      "moteur_ms": 8076
+      "moteur_ms": 8970
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 774,
+      "ms": 848,
       "attente_ms": 0,
-      "moteur_ms": 768
+      "moteur_ms": 840
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -1351,7 +1351,7 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 10596
+     "carte_utilisee_mio": 10551
     },
     {
      "de": "generation",
@@ -1360,16 +1360,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 1161,
+      "ms": 1460,
       "attente_ms": 0,
-      "moteur_ms": 1148
+      "moteur_ms": 1440
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 308,
+      "ms": 373,
       "attente_ms": 0,
-      "moteur_ms": 295
+      "moteur_ms": 356
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -1387,7 +1387,7 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 11036
+     "carte_utilisee_mio": 10984
     },
     {
      "de": "vectors",
@@ -1396,16 +1396,16 @@
      "froid": {
       "issue": "OK",
       "statut": 200,
-      "ms": 5284,
+      "ms": 10422,
       "attente_ms": 0,
-      "moteur_ms": 5273
+      "moteur_ms": 10412
      },
      "chaud": {
       "issue": "OK",
       "statut": 200,
-      "ms": 230,
+      "ms": 247,
       "attente_ms": 0,
-      "moteur_ms": 225
+      "moteur_ms": 242
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -1417,37 +1417,37 @@
       }
      ],
      "sonde": 200,
-     "carte_utilisee_mio": 5966
+     "carte_utilisee_mio": 5901
     }
    ],
    "chargement_avant_la_charge": {
     "generation": {
      "issue": "OK",
-     "ms": 7362,
-     "chargement_ms": 6544
+     "ms": 8310,
+     "chargement_ms": 7436
     },
     "vectors": {
      "issue": "OK",
-     "ms": 788,
-     "chargement_ms": 774
+     "ms": 790,
+     "chargement_ms": 775
     },
     "summary": {
      "issue": "OK",
-     "ms": 9532,
-     "chargement_ms": 9205
+     "ms": 10011,
+     "chargement_ms": 9652
     }
    },
    "avant_la_charge": {
-    "date": "2026-12-27T13:33:06.490Z",
+    "date": "2026-12-27T13:58:30.025Z",
     "carte": [
      {
       "nom": "NVIDIA GeForce RTX 3060",
       "memoire_totale_mio": 12288,
-      "memoire_utilisee_mio": 5945,
+      "memoire_utilisee_mio": 5875,
       "pilote": "610.88"
      }
     ],
-    "memoire_libre_gio": 18.9
+    "memoire_libre_gio": 19.4
    },
    "charge": {
     "composition": {
@@ -1493,254 +1493,254 @@
     },
     "par_client": {
      "argos": {
-      "demandes": 36,
-      "servies": 22,
+      "demandes": 29,
+      "servies": 14,
       "refus": {
-       "BUSY": 14
+       "BUSY": 15
       },
       "attente_ms": {
-       "p50": 1814,
-       "p95": 3083,
-       "max": 9065
+       "p50": 3457,
+       "p95": 9358,
+       "max": 9358
       },
       "moteur_ms": {
-       "p50": 8193,
-       "p95": 11238,
-       "max": 11983
+       "p50": 11492,
+       "p95": 14262,
+       "max": 14262
       },
       "total_ms": {
-       "p50": 10306,
-       "p95": 14526,
-       "max": 17971
+       "p50": 13983,
+       "p95": 21596,
+       "max": 21596
       },
       "duree_des_refus_ms": {
-       "p50": 10019,
-       "p95": 10030,
-       "max": 10030
+       "p50": 10027,
+       "p95": 10031,
+       "max": 10031
       }
      },
      "jarvis": {
-      "demandes": 43,
-      "servies": 23,
+      "demandes": 36,
+      "servies": 13,
       "refus": {
-       "BUSY": 20
+       "BUSY": 23
       },
       "attente_ms": {
-       "p50": 2307,
-       "p95": 9760,
-       "max": 9914
+       "p50": 4253,
+       "p95": 9493,
+       "max": 9493
       },
       "moteur_ms": {
-       "p50": 842,
-       "p95": 1160,
-       "max": 1160
+       "p50": 1200,
+       "p95": 8924,
+       "max": 8924
       },
       "total_ms": {
-       "p50": 3376,
-       "p95": 10558,
-       "max": 10749
+       "p50": 9933,
+       "p95": 13803,
+       "max": 13803
       },
       "duree_des_refus_ms": {
-       "p50": 10029,
-       "p95": 10031,
-       "max": 10032
+       "p50": 10027,
+       "p95": 10030,
+       "max": 10031
       }
      },
      "minos": {
-      "demandes": 43,
-      "servies": 23,
+      "demandes": 37,
+      "servies": 13,
       "refus": {
-       "BUSY": 20
+       "BUSY": 24
       },
       "attente_ms": {
-       "p50": 2799,
-       "p95": 9738,
-       "max": 9816
+       "p50": 7158,
+       "p95": 9748,
+       "max": 9748
       },
       "moteur_ms": {
-       "p50": 587,
-       "p95": 1475,
-       "max": 1527
+       "p50": 635,
+       "p95": 1546,
+       "max": 1546
       },
       "total_ms": {
-       "p50": 3353,
-       "p95": 11226,
-       "max": 11229
-      },
-      "duree_des_refus_ms": {
-       "p50": 10026,
-       "p95": 10031,
-       "max": 10032
-      }
-     }
-    },
-    "par_operation": {
-     "argos generation": {
-      "demandes": 21,
-      "servies": 15,
-      "refus": {
-       "BUSY": 6
-      },
-      "attente_ms": {
-       "p50": 1306,
-       "p95": 9065,
-       "max": 9065
-      },
-      "moteur_ms": {
-       "p50": 7977,
-       "p95": 8921,
-       "max": 8921
-      },
-      "total_ms": {
-       "p50": 8169,
-       "p95": 17971,
-       "max": 17971
-      },
-      "duree_des_refus_ms": {
-       "p50": 10019,
-       "p95": 10027,
-       "max": 10027
-      }
-     },
-     "argos summary": {
-      "demandes": 15,
-      "servies": 7,
-      "refus": {
-       "BUSY": 8
-      },
-      "attente_ms": {
-       "p50": 2391,
-       "p95": 3018,
-       "max": 3018
-      },
-      "moteur_ms": {
-       "p50": 11209,
-       "p95": 11983,
-       "max": 11983
-      },
-      "total_ms": {
-       "p50": 13437,
-       "p95": 14526,
-       "max": 14526
-      },
-      "duree_des_refus_ms": {
-       "p50": 10015,
-       "p95": 10030,
-       "max": 10030
-      }
-     },
-     "jarvis generation": {
-      "demandes": 22,
-      "servies": 14,
-      "refus": {
-       "BUSY": 8
-      },
-      "attente_ms": {
-       "p50": 2512,
-       "p95": 9914,
-       "max": 9914
-      },
-      "moteur_ms": {
-       "p50": 802,
-       "p95": 845,
-       "max": 845
-      },
-      "total_ms": {
-       "p50": 3376,
-       "p95": 10749,
-       "max": 10749
+       "p50": 7800,
+       "p95": 10588,
+       "max": 10588
       },
       "duree_des_refus_ms": {
        "p50": 10027,
        "p95": 10032,
        "max": 10032
       }
-     },
-     "jarvis vectors": {
-      "demandes": 21,
-      "servies": 9,
+     }
+    },
+    "par_operation": {
+     "argos generation": {
+      "demandes": 16,
+      "servies": 5,
       "refus": {
-       "BUSY": 12
+       "BUSY": 11
       },
       "attente_ms": {
-       "p50": 2092,
-       "p95": 8681,
-       "max": 8681
+       "p50": 3457,
+       "p95": 4772,
+       "max": 4772
       },
       "moteur_ms": {
-       "p50": 1130,
-       "p95": 1160,
-       "max": 1160
+       "p50": 9589,
+       "p95": 14262,
+       "max": 14262
       },
       "total_ms": {
-       "p50": 3229,
-       "p95": 9859,
-       "max": 9859
+       "p50": 13525,
+       "p95": 17255,
+       "max": 17255
       },
       "duree_des_refus_ms": {
-       "p50": 10029,
+       "p50": 10028,
        "p95": 10031,
        "max": 10031
       }
      },
-     "minos vectors": {
-      "demandes": 43,
-      "servies": 23,
+     "argos summary": {
+      "demandes": 13,
+      "servies": 9,
       "refus": {
-       "BUSY": 20
+       "BUSY": 4
       },
       "attente_ms": {
-       "p50": 2799,
-       "p95": 9738,
-       "max": 9816
+       "p50": 6432,
+       "p95": 9358,
+       "max": 9358
       },
       "moteur_ms": {
-       "p50": 587,
-       "p95": 1475,
-       "max": 1527
+       "p50": 11677,
+       "p95": 12229,
+       "max": 12229
       },
       "total_ms": {
-       "p50": 3353,
-       "p95": 11226,
-       "max": 11229
+       "p50": 17930,
+       "p95": 21596,
+       "max": 21596
       },
       "duree_des_refus_ms": {
-       "p50": 10026,
+       "p50": 10027,
+       "p95": 10029,
+       "max": 10029
+      }
+     },
+     "jarvis generation": {
+      "demandes": 17,
+      "servies": 6,
+      "refus": {
+       "BUSY": 11
+      },
+      "attente_ms": {
+       "p50": 3960,
+       "p95": 5278,
+       "max": 5278
+      },
+      "moteur_ms": {
+       "p50": 8557,
+       "p95": 8924,
+       "max": 8924
+      },
+      "total_ms": {
+       "p50": 9933,
+       "p95": 13803,
+       "max": 13803
+      },
+      "duree_des_refus_ms": {
+       "p50": 10027,
        "p95": 10031,
+       "max": 10031
+      }
+     },
+     "jarvis vectors": {
+      "demandes": 19,
+      "servies": 7,
+      "refus": {
+       "BUSY": 12
+      },
+      "attente_ms": {
+       "p50": 5687,
+       "p95": 9493,
+       "max": 9493
+      },
+      "moteur_ms": {
+       "p50": 1198,
+       "p95": 1224,
+       "max": 1224
+      },
+      "total_ms": {
+       "p50": 6866,
+       "p95": 10710,
+       "max": 10710
+      },
+      "duree_des_refus_ms": {
+       "p50": 10027,
+       "p95": 10030,
+       "max": 10030
+      }
+     },
+     "minos vectors": {
+      "demandes": 37,
+      "servies": 13,
+      "refus": {
+       "BUSY": 24
+      },
+      "attente_ms": {
+       "p50": 7158,
+       "p95": 9748,
+       "max": 9748
+      },
+      "moteur_ms": {
+       "p50": 635,
+       "p95": 1546,
+       "max": 1546
+      },
+      "total_ms": {
+       "p50": 7800,
+       "p95": 10588,
+       "max": 10588
+      },
+      "duree_des_refus_ms": {
+       "p50": 10027,
+       "p95": 10032,
        "max": 10032
       }
      }
     },
     "disponibilite": {
-     "duree_ms": 180889,
+     "duree_ms": 181102,
      "statuts": {
-      "200": 156
+      "200": 154
      }
     },
     "ecarts_avec_les_compteurs": [],
     "chargements_par_la_passerelle": {
-     "appels": 15,
-     "ms_max": 10295
+     "appels": 16,
+     "ms_max": 12880
     },
     "carte_mio": {
-     "min": 1459,
-     "max": 11077
+     "min": 1379,
+     "max": 11036
     }
    },
    "changements_dans_le_moteur": [
     {
      "de": null,
      "vers": "summary",
-     "modele_deja_charge": false,
+     "modele_deja_charge": true,
      "froid": {
       "issue": "OK",
-      "ms": 9764,
-      "chargement_ms": 9469
+      "ms": 303,
+      "chargement_ms": 7
      },
      "chaud": {
       "issue": "OK",
-      "ms": 90,
-      "chargement_ms": 6
+      "ms": 102,
+      "chargement_ms": 8
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -1751,7 +1751,7 @@
        "contexte": 16384
       }
      ],
-     "carte_utilisee_mio": 5958
+     "carte_utilisee_mio": 5881
     },
     {
      "de": "summary",
@@ -1759,118 +1759,12 @@
      "modele_deja_charge": false,
      "froid": {
       "issue": "OK",
-      "ms": 807,
-      "chargement_ms": 775
+      "ms": 810,
+      "chargement_ms": 779
      },
      "chaud": {
       "issue": "OK",
-      "ms": 28,
-      "chargement_ms": 6
-     },
-     "echeance_depassee": false,
-     "en_memoire": [
-      {
-       "modele": "nomic-embed-text:latest",
-       "memoire_mio": 309,
-       "dont_carte_mio": 309,
-       "contexte": 2048
-      },
-      {
-       "modele": "granite4:7b-a1b-h",
-       "memoire_mio": 4350,
-       "dont_carte_mio": 4350,
-       "contexte": 16384
-      }
-     ],
-     "carte_utilisee_mio": 6393
-    },
-    {
-     "de": "vectors",
-     "vers": "generation",
-     "modele_deja_charge": false,
-     "froid": {
-      "issue": "OK",
-      "ms": 8069,
-      "chargement_ms": 7177
-     },
-     "chaud": {
-      "issue": "OK",
-      "ms": 342,
-      "chargement_ms": 8
-     },
-     "echeance_depassee": false,
-     "en_memoire": [
-      {
-       "modele": "jarvis-alfred:0.1.3",
-       "memoire_mio": 7679,
-       "dont_carte_mio": 7679,
-       "contexte": 8192
-      }
-     ],
-     "carte_utilisee_mio": 10608
-    },
-    {
-     "de": "generation",
-     "vers": "summary",
-     "modele_deja_charge": false,
-     "froid": {
-      "issue": "OK",
-      "ms": 4808,
-      "chargement_ms": 4504
-     },
-     "chaud": {
-      "issue": "OK",
-      "ms": 92,
-      "chargement_ms": 6
-     },
-     "echeance_depassee": false,
-     "en_memoire": [
-      {
-       "modele": "granite4:7b-a1b-h",
-       "memoire_mio": 4350,
-       "dont_carte_mio": 4350,
-       "contexte": 16384
-      }
-     ],
-     "carte_utilisee_mio": 5958
-    },
-    {
-     "de": "summary",
-     "vers": "generation",
-     "modele_deja_charge": false,
-     "froid": {
-      "issue": "OK",
-      "ms": 7728,
-      "chargement_ms": 6853
-     },
-     "chaud": {
-      "issue": "OK",
-      "ms": 333,
-      "chargement_ms": 8
-     },
-     "echeance_depassee": false,
-     "en_memoire": [
-      {
-       "modele": "jarvis-alfred:0.1.3",
-       "memoire_mio": 7679,
-       "dont_carte_mio": 7679,
-       "contexte": 8192
-      }
-     ],
-     "carte_utilisee_mio": 10608
-    },
-    {
-     "de": "generation",
-     "vers": "vectors",
-     "modele_deja_charge": false,
-     "froid": {
-      "issue": "OK",
-      "ms": 803,
-      "chargement_ms": 775
-     },
-     "chaud": {
-      "issue": "OK",
-      "ms": 16,
+      "ms": 24,
       "chargement_ms": 5
      },
      "echeance_depassee": false,
@@ -1882,27 +1776,52 @@
        "contexte": 2048
       },
       {
+       "modele": "granite4:7b-a1b-h",
+       "memoire_mio": 4350,
+       "dont_carte_mio": 4350,
+       "contexte": 16384
+      }
+     ],
+     "carte_utilisee_mio": 6363
+    },
+    {
+     "de": "vectors",
+     "vers": "generation",
+     "modele_deja_charge": false,
+     "froid": {
+      "issue": "OK",
+      "ms": 9624,
+      "chargement_ms": 8704
+     },
+     "chaud": {
+      "issue": "OK",
+      "ms": 368,
+      "chargement_ms": 8
+     },
+     "echeance_depassee": false,
+     "en_memoire": [
+      {
        "modele": "jarvis-alfred:0.1.3",
        "memoire_mio": 7679,
        "dont_carte_mio": 7679,
        "contexte": 8192
       }
      ],
-     "carte_utilisee_mio": 11043
+     "carte_utilisee_mio": 10575
     },
     {
-     "de": "vectors",
+     "de": "generation",
      "vers": "summary",
      "modele_deja_charge": false,
      "froid": {
       "issue": "OK",
-      "ms": 9935,
-      "chargement_ms": 9601
+      "ms": 5246,
+      "chargement_ms": 4874
      },
      "chaud": {
       "issue": "OK",
-      "ms": 98,
-      "chargement_ms": 7
+      "ms": 97,
+      "chargement_ms": 8
      },
      "echeance_depassee": false,
      "en_memoire": [
@@ -1913,14 +1832,95 @@
        "contexte": 16384
       }
      ],
-     "carte_utilisee_mio": 5976
+     "carte_utilisee_mio": 5908
+    },
+    {
+     "de": "summary",
+     "vers": "generation",
+     "modele_deja_charge": false,
+     "froid": {
+      "issue": "OK",
+      "ms": 8455,
+      "chargement_ms": 7479
+     },
+     "chaud": {
+      "issue": "OK",
+      "ms": 355,
+      "chargement_ms": 8
+     },
+     "echeance_depassee": false,
+     "en_memoire": [
+      {
+       "modele": "jarvis-alfred:0.1.3",
+       "memoire_mio": 7679,
+       "dont_carte_mio": 7679,
+       "contexte": 8192
+      }
+     ],
+     "carte_utilisee_mio": 10644
+    },
+    {
+     "de": "generation",
+     "vers": "vectors",
+     "modele_deja_charge": false,
+     "froid": {
+      "issue": "OK",
+      "ms": 827,
+      "chargement_ms": 782
+     },
+     "chaud": {
+      "issue": "OK",
+      "ms": 41,
+      "chargement_ms": 16
+     },
+     "echeance_depassee": false,
+     "en_memoire": [
+      {
+       "modele": "nomic-embed-text:latest",
+       "memoire_mio": 309,
+       "dont_carte_mio": 309,
+       "contexte": 2048
+      },
+      {
+       "modele": "jarvis-alfred:0.1.3",
+       "memoire_mio": 7679,
+       "dont_carte_mio": 7679,
+       "contexte": 8192
+      }
+     ],
+     "carte_utilisee_mio": 11082
+    },
+    {
+     "de": "vectors",
+     "vers": "summary",
+     "modele_deja_charge": false,
+     "froid": {
+      "issue": "OK",
+      "ms": 10552,
+      "chargement_ms": 10241
+     },
+     "chaud": {
+      "issue": "OK",
+      "ms": 103,
+      "chargement_ms": 9
+     },
+     "echeance_depassee": false,
+     "en_memoire": [
+      {
+       "modele": "granite4:7b-a1b-h",
+       "memoire_mio": 4350,
+       "dont_carte_mio": 4350,
+       "contexte": 16384
+      }
+     ],
+     "carte_utilisee_mio": 5912
     }
    ],
    "deux_contextes": [
     {
      "contexte_demande": 16384,
-     "ms": 110,
-     "chargement_ms": 7,
+     "ms": 102,
+     "chargement_ms": 6,
      "en_memoire": [
       {
        "modele": "granite4:7b-a1b-h",
@@ -1932,8 +1932,8 @@
     },
     {
      "contexte_demande": 16384,
-     "ms": 100,
-     "chargement_ms": 7,
+     "ms": 108,
+     "chargement_ms": 6,
      "en_memoire": [
       {
        "modele": "granite4:7b-a1b-h",
@@ -1945,8 +1945,8 @@
     },
     {
      "contexte_demande": 8192,
-     "ms": 4851,
-     "chargement_ms": 4517,
+     "ms": 4921,
+     "chargement_ms": 4596,
      "en_memoire": [
       {
        "modele": "granite4:7b-a1b-h",
@@ -1958,8 +1958,8 @@
     },
     {
      "contexte_demande": 16384,
-     "ms": 4224,
-     "chargement_ms": 3903,
+     "ms": 5452,
+     "chargement_ms": 5062,
      "en_memoire": [
       {
        "modele": "granite4:7b-a1b-h",
@@ -1971,8 +1971,8 @@
     },
     {
      "contexte_demande": 8192,
-     "ms": 4154,
-     "chargement_ms": 3855,
+     "ms": 4856,
+     "chargement_ms": 4536,
      "en_memoire": [
       {
        "modele": "granite4:7b-a1b-h",
