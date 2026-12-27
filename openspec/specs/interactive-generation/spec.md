@@ -91,7 +91,7 @@ Le service SHALL refuser une demande de flux qui porte un `responseSchema`.
 - **THEN** la réponse est 200 avec un objet conforme dans `output`
 
 ### Requirement: DLG-07 — Flux borné et interruptible
-Le service SHALL terminer un flux à l'échéance totale de la demande et rendre la place d'admission dès que le client part.
+Le service SHALL terminer un flux à l'échéance totale de la demande et rendre la place d'admission dès que le client part, ou à la fin du chargement de modèle que sa demande a déclenché (CHM-02).
 
 #### Scenario: DLG-07-S1 — échéance pendant le flux
 - **GIVEN** un moteur simulé qui rend des fragments au-delà de l'échéance
@@ -102,6 +102,10 @@ Le service SHALL terminer un flux à l'échéance totale de la demande et rendre
 - **WHEN** le client ferme la connexion pendant le flux
 - **THEN** la place est rendue sans attendre la fin de la génération
 - **AND** le journal porte l'issue `CANCELLED`
+
+#### Scenario: DLG-07-S3 — départ pendant un chargement
+- **WHEN** le client part pendant que le modèle de sa demande se charge
+- **THEN** la place est rendue à la fin du chargement (CHM-02), sans inférence
 
 ### Requirement: DLG-08 — Conversation et fragments hors des traces
 Le service SHALL exclure les messages, les fragments et la consigne de ses journaux et de ses événements d'erreur.

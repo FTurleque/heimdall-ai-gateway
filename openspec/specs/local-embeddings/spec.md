@@ -121,7 +121,7 @@ Le service SHALL signaler une panne du moteur pendant un lot par un code stable,
 - **THEN** la demande est refusée et le moteur ne reçoit aucun texte
 
 ### Requirement: VEC-09 — Admission commune aux opérations
-Le service SHALL faire passer les lots de vecteurs par la même admission que les résumés, avec la file et le quota de l'application, et rendre la place d'un client qui part.
+Le service SHALL faire passer les lots de vecteurs par la même admission que les résumés, avec la file et le quota de l'application, et rendre la place d'un client qui part, au plus tard à la fin du chargement de modèle que sa demande a déclenché (CHM-02).
 
 #### Scenario: VEC-09-S1 — place occupée
 - **GIVEN** une autre demande qui garde la place active
@@ -137,6 +137,10 @@ Le service SHALL faire passer les lots de vecteurs par la même admission que le
 - **GIVEN** une application dont les résumés ont épuisé le quota
 - **WHEN** elle envoie un lot de vecteurs
 - **THEN** la réponse est 429 avec le code `QUOTA_EXHAUSTED`, sans appel au moteur
+
+#### Scenario: VEC-09-S4 — départ pendant un chargement
+- **WHEN** le client part pendant que le modèle de sa demande se charge
+- **THEN** la place est rendue à la fin du chargement (CHM-02), sans inférence
 
 ### Requirement: VEC-10 — Dimension déclarée vérifiée
 Le service SHALL refuser par 502 `BAD_RESPONSE`, sans rendre aucun vecteur, un lot dont la dimension diffère de celle que déclare le profil de la politique vectorielle.
