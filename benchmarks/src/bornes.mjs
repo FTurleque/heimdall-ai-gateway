@@ -50,6 +50,8 @@ const REASONS = [
   [/ absent du poste$/, 'modèle absent du moteur'],
   [/mémoire libre/, 'mémoire libre insuffisante'],
   [/ ne devient pas prête /, 'passerelle jamais prête'],
+  [/^Manifeste absent/, 'manifeste absent'],
+  [/^Empreinte du modèle différente/, 'autre condensé que celui du manifeste'],
 ];
 
 /**

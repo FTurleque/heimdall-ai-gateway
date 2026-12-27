@@ -1,0 +1,201 @@
+{
+ "date": "2026-12-27T05:22:29.411Z",
+ "commande": "node benchmarks/h33.mjs versions",
+ "node": "v24.18.0",
+ "modele": {
+  "nom": "nomic-embed-text:latest",
+  "condense": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
+ },
+ "avant": {
+  "date": "2026-12-27T05:22:29.515Z",
+  "carte": [
+   {
+    "nom": "NVIDIA GeForce RTX 3060",
+    "memoire_totale_mio": 12288,
+    "memoire_utilisee_mio": 770,
+    "pilote": "610.88"
+   }
+  ],
+  "memoire_libre_gio": 19
+ },
+ "reference": {
+  "systeme": "image Docker Linux, sans réseau",
+  "image": "sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd"
+ },
+ "installee": {
+  "systeme": "Windows natif"
+ },
+ "seuil": 0.999,
+ "entrees": {
+  "count": 22,
+  "ids": [
+   "A01",
+   "A02",
+   "A03",
+   "A04",
+   "A05",
+   "A06",
+   "A07",
+   "A08",
+   "A09",
+   "A10",
+   "A11",
+   "A12",
+   "E01",
+   "E02",
+   "E03",
+   "E04",
+   "E05",
+   "E06",
+   "E07",
+   "E08",
+   "E09",
+   "E10"
+  ],
+  "sha256": "9f988e9c8d714b7cad99c66c6591e6b4011d6c85285c167ffab569bcc31dbd31"
+ },
+ "memes_poids": true,
+ "par_materiel": {
+  "gpu": {
+   "reference": {
+    "version": "0.40.21",
+    "sur_la_carte": true,
+    "quantification": "F16"
+   },
+   "installee": {
+    "version": "0.40.26",
+    "condense": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+    "poids": "sha256-970aa74c0a90ef7482477cf803618e776e173c007bf957f635f1015bfcfef0e6",
+    "quantification": "F16",
+    "premiere_demande_ms": 4289,
+    "premiere_demande_apres_redemarrage_ms": 3411,
+    "chargement_ms": 2978,
+    "en_memoire": [
+     {
+      "modele": "nomic-embed-text:latest",
+      "memoire_mio": 309,
+      "dont_carte_mio": 309,
+      "contexte": 2048
+     }
+    ]
+   },
+   "comparaison": {
+    "textes": 22,
+    "cosinus_par_texte": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "cosinus_minimal": 1,
+    "textes_sous_le_seuil": 0,
+    "vecteurs_identiques": 22,
+    "ecart_maximal": 0
+   },
+   "installee_repetee": {
+    "cosinus_minimal": 1,
+    "vecteurs_identiques": 22,
+    "textes": 22
+   },
+   "installee_redemarree": {
+    "cosinus_minimal": 1,
+    "vecteurs_identiques": 22,
+    "textes": 22
+   }
+  },
+  "cpu": {
+   "reference": {
+    "version": "0.40.21",
+    "sur_la_carte": false,
+    "quantification": "F16"
+   },
+   "installee": {
+    "version": "0.40.26",
+    "condense": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+    "poids": "sha256-970aa74c0a90ef7482477cf803618e776e173c007bf957f635f1015bfcfef0e6",
+    "quantification": "F16",
+    "premiere_demande_ms": 13194,
+    "premiere_demande_apres_redemarrage_ms": 15676,
+    "chargement_ms": 541,
+    "en_memoire": [
+     {
+      "modele": "nomic-embed-text:latest",
+      "memoire_mio": 372,
+      "dont_carte_mio": 0,
+      "contexte": 2048
+     }
+    ]
+   },
+   "comparaison": {
+    "textes": 22,
+    "cosinus_par_texte": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "cosinus_minimal": 1,
+    "textes_sous_le_seuil": 0,
+    "vecteurs_identiques": 0,
+    "ecart_maximal": 0.00003549
+   },
+   "installee_repetee": {
+    "cosinus_minimal": 1,
+    "vecteurs_identiques": 22,
+    "textes": 22
+   },
+   "installee_redemarree": {
+    "cosinus_minimal": 1,
+    "vecteurs_identiques": 22,
+    "textes": 22
+   }
+  }
+ },
+ "installee_carte_contre_processeur": {
+  "cosinus_minimal": 0.999982,
+  "vecteurs_identiques": 0,
+  "textes": 22
+ },
+ "reference_carte_contre_processeur": {
+  "cosinus_minimal": 0.999982,
+  "vecteurs_identiques": 0,
+  "textes": 22
+ },
+ "constat": "seuil atteint"
+}

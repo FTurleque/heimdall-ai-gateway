@@ -1,6 +1,6 @@
 # 7. Vue de déploiement
 
-> **Version** : 1.8.0  
+> **Version** : 1.9.0  
 > **LastUpdate** : 2026-12-27  
 > **But** : Décrire les nœuds, les zones réseau et la façon de déployer et de revenir en arrière.
 
@@ -13,6 +13,7 @@ Secret, volumes, démarrage et limites du profil Compose sont détaillés dans l
 | Poste de mesure M0 | Comparer les candidats | Corpus synthétique | Boucle locale, moteur dédié sur 11500 | Existant |
 | Applications actuelles | ARGOS, MINOS et JARVIS, chacune avec son conteneur Ollama | Celles de chaque application | Réseau Docker de chaque application | Existant, sans HEIMDALL |
 | Windows natif | Profil de référence | Articles d'ARGOS | Boucle locale | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-windows.md)) |
+| Windows natif, trois applications | [Profil de référence partagé](#profil-de-référence-partagé) | Celles d'ARGOS, de MINOS et de JARVIS | Boucle locale et `host.docker.internal` | Cible, essayée avec des clients synthétiques ([rapport H-33](../../benchmarks/h33/rapport.md)) ; aucune application basculée |
 | Docker Compose | Moteur isolé du poste | Articles d'ARGOS | Passerelle seule publiée | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-compose.md)), requalifié en H-23 ([rapport](../../benchmarks/h23/rapport.md)) et en H-29 sur les images désignées par le Compose et le Dockerfile ([rapport](../../benchmarks/h29/rapport.md)) ; sortie réseau non éprouvée par sonde |
 | NAS Synology DS1522+ | Facultatif | `Non déterminé` | `Non déterminé` | À qualifier, H-15 |
 
@@ -45,6 +46,36 @@ C4Deployment
 ```
 
 Ollama démarre avec `OLLAMA_NO_CLOUD=1` : sans cela la passerelle refuse toute inférence. Les autres processus du même utilisateur peuvent toujours joindre Ollama directement. Ce profil suppose un poste de confiance.
+
+### Profil de référence partagé
+
+**Type** : `C4Deployment` · **Portée** : cible, profil Windows natif · **Exigences** : MOT-02, MOT-06
+
+```mermaid
+C4Deployment
+    title Diagramme de déploiement — profil de référence
+
+    Deployment_Node(poste, "PC Windows", "Boucle locale 127.0.0.1") {
+        Deployment_Node(docker, "Docker Desktop", "Projets Compose des applications") {
+            Container_Ext(apps, "ARGOS, MINOS, JARVIS", "Applications clientes", "Portent un jeton chacune, sans adresse de moteur")
+        }
+        Deployment_Node(jvm, "Processus HEIMDALL", "JVM 21, fichier des clients protégé") {
+            Container(passerelle, "Passerelle", "Quarkus, Java 21", "Authentifie, admet et transmet les demandes")
+        }
+        Deployment_Node(moteur, "Processus Ollama", "GPU NVIDIA, cloud désactivé") {
+            Container_Ext(ollama, "Ollama", "Serveur natif", "Exécute les modèles locaux")
+        }
+    }
+
+    Rel(apps, passerelle, "Demandent une opération permise", "HTTP 8085, host.docker.internal")
+    Rel(passerelle, ollama, "Demande une inférence", "HTTP 11434, 127.0.0.1")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
+```
+
+- **État** : cible. Les applications y entrent une par une, par [`moteur-unique`](../../../openspec/changes/moteur-unique/tasks.md). Le poste porte quatre moteurs le 27 décembre 2026 ([relevé](../../benchmarks/h33/releve-moteurs.md)).
+- **Droits** : un client par application, limité à ses opérations ([réglage](../../etude/exploitation.md#clients-du-profil-de-référence)).
+- **Isolation** : un conteneur atteint aussi, sans jeton, un moteur natif qui écoute sur `127.0.0.1` ([essai](../../benchmarks/h33/rapport.md#accès-depuis-un-conteneur), sur le port du banc). Aucune mesure ne l'en empêche ([R-19](../risks/register.md#r-19)).
 
 ## 7.3 Profil Docker Compose
 
@@ -94,6 +125,7 @@ La passerelle vise alors le moteur par son nom : ce nom figure dans `heimdall.en
 | ARGOS | Passerelle | HTTP | 8085 | Non, boucle locale | Jeton porteur |
 | Exploitant | Passerelle, sondes | HTTP | 8085 | Non, boucle locale | Non |
 | Passerelle | Ollama | HTTP | 11434 | Non, local | Non |
+| Application en conteneur, cible | Passerelle native, par `host.docker.internal` | HTTP | 8085 | Non, local | Jeton porteur |
 
 La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 
@@ -116,5 +148,6 @@ La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 | --- | --- | --- | --- |
 | Ports et adresses | `prototypes/quarkus-gateway/src/main/resources/application.properties` | — | — |
 | Artefacts publiés | `.github/workflows/publication.yml`, `scripts/publication/`, [répétition locale](../../benchmarks/h42/rapport.md) | Hypothèse à valider : le workflow publie. Preuve nécessaire : la première étiquette du propriétaire | — |
+| Profil de référence partagé | [Rapport H-33](../../benchmarks/h33/rapport.md), clients synthétiques | Hypothèse à valider : la charge des applications réelles tient dans ce profil. Preuve nécessaire : la charge rejouée par `moteur-unique` | [R-16](../risks/register.md#r-16), [R-17](../risks/register.md#r-17), [R-19](../risks/register.md#r-19) |
 | ARGOS sur l'hôte | — | La [recette](../../benchmarks/m1/recette-argos.md) lance ARGOS en processus Windows. Hypothèse à valider : un ARGOS en conteneur joint la passerelle par un hôte déclaré dans `ARGOS_IA_HEIMDALL_HOTES_HTTP`. Preuve nécessaire : essai sur ce profil d'ARGOS | — |
 | Compose | `prototypes/quarkus-gateway/deploiement/compose.yaml`, `prototypes/quarkus-gateway/Dockerfile`, [rapport H-10](../../benchmarks/m1/qualification-compose.md), [rapport H-23](../../benchmarks/h23/rapport.md), [rapport H-29](../../benchmarks/h29/rapport.md) | Hypothèse à valider : absence de route sortante. Preuve nécessaire : essai avec un pare-feu sortant ou un poste hors réseau | [D-05](../risks/register.md#d-05) |

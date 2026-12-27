@@ -3,7 +3,7 @@
 ## 1. Préalable
 
 - [x] 1.1 H-33 — **(manuelle, propriétaire)** Statuer sur ARCH-009. Preuve : ARCH-009 accepté le 25 décembre 2026, [index des décisions](../../../docs/architecture/arc42/09-decisions.md)
-- [ ] 1.2 H-33 — Livrer `profil-de-reference` : version du moteur, clients, profil partagé et charge synthétique. Preuve : MOT-02, MOT-06 et MOT-07 dans `docs/project/TRACEABILITY.md`
+- [x] 1.2 H-33 — Livrer `profil-de-reference` : version du moteur, clients, profil partagé et charge synthétique. Preuve : MOT-02, MOT-06 et MOT-07 dans la [matrice](../../../docs/project/TRACEABILITY.md), [rapport](../../../docs/benchmarks/h33/rapport.md)
 
 ## 3. Qualification commune
 

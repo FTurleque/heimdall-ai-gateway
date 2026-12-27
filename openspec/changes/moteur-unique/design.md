@@ -251,7 +251,7 @@ Une application dont un usage reste direct garde son moteur : c'est le cas de JA
 
 Le moteur reste en boucle locale, cloud désactivé (SEC-001, accepté). Chaque application a son jeton, hors dépôt. Les jetons d'exemple sont fictifs.
 
-`Hypothèse à valider` : depuis un conteneur, `host.docker.internal:11434` atteint peut-être le moteur natif sans passer par la passerelle. Preuve nécessaire : l'essai de `profil-de-reference`. S'il aboutit, l'isolation repose sur l'absence d'adresse de moteur dans les applications (MOT-01-S2) et se consigne comme risque.
+[Existant vérifié] Depuis un conteneur, `host.docker.internal` atteint sans jeton un moteur natif en boucle locale ([essai](../../../docs/benchmarks/h33/rapport.md#accès-depuis-un-conteneur), sur le port du banc). L'isolation repose sur l'absence d'adresse de moteur dans les applications (MOT-01-S2) ; le risque est suivi par [R-19](../../../docs/architecture/risks/register.md#r-19).
 
 ## Concurrence et admission
 

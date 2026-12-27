@@ -261,6 +261,22 @@ Même lot par la clé du modèle, puis par des manifestes synthétiques : confor
 
 `OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-36](h36/rapport.md).
 
+## Mesurer le profil de référence partagé (H-33)
+
+```powershell
+node benchmarks/h33.mjs
+node benchmarks/h33.mjs reel <manifeste>
+node benchmarks/h33.mjs versions
+```
+
+Trois clients synthétiques sur une passerelle, `127.0.0.1:18094`. Prévoir `mvn package`. Un écart fait échouer la commande après l'écriture du résultat ; un modèle ou un manifeste absent est publié indéterminé, sans téléchargement.
+
+- **Sans argument** : moteur simulé, droits et profil partagé. Remplace [`h33/reference-simule.json`](h33/reference-simule.json).
+- **`reel <manifeste>`** : résumés, vecteurs et un profil `EMBEDDED` sur un Ollama lancé sur `127.0.0.1:11500`, avec un modèle chargé au plus puis trois. Prévoir une demi-heure et l'image `node:24.18.0-bookworm-slim`. Remplace [`h33/reference-reel.json`](h33/reference-reel.json).
+- **`versions`** : vecteurs témoins de l'Ollama installé contre l'image 0.40.21, sans réseau, sur carte et sur processeur. Prévoir un quart d'heure. Remplace [`h33/vecteurs-versions.json`](h33/vecteurs-versions.json).
+
+`OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-33](h33/rapport.md).
+
 ## Compter les jetons d'une instruction (H-43)
 
 ```powershell

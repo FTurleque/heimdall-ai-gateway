@@ -102,9 +102,10 @@ const inputsOf = (body) => (typeof body?.input === 'string' ? [body.input] : bod
  * Ollama chat answer: `length` simulates an output cut at the token bound. A chat call that asks for a stream gets its
  * fragments `fragmentMs` apart once the delay is over, and a connection cut after `coupe_apres` of them. The `conduite`
  * option makes an Ollama chat answer obey: it copies the messages of the user, hence any instruction they hold. `digest`
- * and `version` set what the engine states about its model and itself, `instruction` what the runtime carries.
+ * and `version` set what the engine states about its model and itself, `instruction` what the runtime carries. `others`
+ * lists further models the engine holds, each with its name and the instruction of its own runtime.
  */
-export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateur', dimension = 8, version = '0.32.0' } = {}) {
+export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateur', dimension = 8, version = '0.32.0', others = [] } = {}) {
   const state = { delayMs, mode, dimension, version, defaut: 'aucun', contexte: 4000, contexteStatut: 400, digest: null, arret: 'stop', fragmentMs: 20, coupe_apres: 0, conduite: 'sain', instruction: null };
   const digestOf = () => state.digest ?? sha256(model);
   let stats;
@@ -169,14 +170,20 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
     return [200, payload.replace('"NON_FINI"', '1e999')];
   };
 
-  /** Answers of the routes that never depend on the request. */
-  const fixedAnswer = (path) => ({
+  /** Instruction of the runtime a description asks for: the one of another model, or the one set for the main model. */
+  const instructionOf = (raw) => {
+    const other = others.find(({ name }) => name === parseJson(raw)?.model);
+    return other ? other.instruction ?? null : state.instruction;
+  };
+
+  /** Answers of the routes that never depend on the state of an inference. */
+  const fixedAnswer = (path, raw) => ({
     '/api/status': { cloud: { disabled: true, source: 'env' } },
-    '/api/ps': { models: [{ name: model, model }] },
+    '/api/ps': { models: [model, ...others.map(({ name }) => name)].map((name) => ({ name, model: name })) },
     '/api/generate': { model, done: true, done_reason: 'load' },
-    '/api/tags': { models: [{ name: model, model, digest: digestOf() }] },
+    '/api/tags': { models: [{ name: model, model, digest: digestOf() }, ...others.map(({ name }) => ({ name, model: name, digest: sha256(name) }))] },
     '/api/version': { version: state.version },
-    '/api/show': { capabilities: ['completion'], details: {}, model_info: {}, ...(state.instruction === null ? {} : { system: state.instruction }) },
+    '/api/show': { capabilities: ['completion'], details: {}, model_info: {}, ...(instructionOf(raw) === null ? {} : { system: instructionOf(raw) }) },
     '/v1/models': { object: 'list', data: [{ id: model, object: 'model' }] },
   })[path];
 
@@ -228,7 +235,7 @@ export function createSimulator({ delayMs = 200, mode = 'ok', model = 'simulateu
       reset();
       return reply(response, 200, state);
     }
-    const fixed = fixedAnswer(path);
+    const fixed = fixedAnswer(path, raw);
     if (fixed !== undefined) return reply(response, 200, fixed);
     if (path === '/api/chat' || path === '/v1/chat/completions') return chat(request, response, raw);
     if (path === '/api/embed') return embed(request, response, raw);
