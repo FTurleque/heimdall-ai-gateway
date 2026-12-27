@@ -151,7 +151,7 @@ Le service SHALL refuser une sortie que le moteur interrompt à la borne de jeto
 - **THEN** la réponse est 502 avec le code `BAD_RESPONSE`, sans flux
 
 ### Requirement: GNR-08 — Admission commune
-Le service SHALL faire passer une génération par la même admission que les résumés et les vecteurs, avec la file et le quota de l'application, et rendre la place d'un client qui part.
+Le service SHALL faire passer une génération par la même admission que les résumés et les vecteurs, avec la file et le quota de l'application, et rendre la place d'un client qui part, au plus tard à la fin du chargement de modèle que sa demande a déclenché (CHM-02).
 
 #### Scenario: GNR-08-S1 — place occupée
 - **GIVEN** une autre demande qui garde la place active
@@ -167,6 +167,10 @@ Le service SHALL faire passer une génération par la même admission que les r�
 - **WHEN** le client part pendant la génération
 - **THEN** la place est rendue sans attendre la réponse du moteur
 - **AND** le journal porte l'issue `CANCELLED`
+
+#### Scenario: GNR-08-S4 — départ pendant un chargement
+- **WHEN** le client part pendant que le modèle de sa demande se charge
+- **THEN** la place est rendue à la fin du chargement (CHM-02), sans inférence
 
 ### Requirement: GNR-09 — Panne sans reprise
 Le service SHALL signaler une panne du moteur pendant une génération par un code stable, sans nouvelle tentative et sans envoi à un autre moteur : en réponse entière, sans sortie ; en flux, après un premier fragment, par l'événement final (DLG-04).

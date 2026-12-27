@@ -101,14 +101,13 @@ class PromptStrategyTest {
 
     private OllamaAdapter adapter(ModelProfile profile, String instruction, ObjectMapper json) {
         return new OllamaAdapter(new OllamaAdapter.Settings(URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
-                Set.of(), profile, Optional.ofNullable(instruction), "<article>{text}</article>", 42, Duration.ofMinutes(5),
-                Duration.ofMinutes(5)), json, TestProfiles.NO_COUNTS);
+                Set.of(), profile, Optional.ofNullable(instruction), "<article>{text}</article>", 42, Duration.ofMinutes(5)), json, TestProfiles.NO_COUNTS);
     }
 
     /** Loads as the model keeper does, then summarises. */
     private JsonNode summarize(OllamaAdapter adapter, String text) throws Exception {
-        adapter.load();
-        adapter.summarize(text, null, Duration.ofSeconds(5));
+        adapter.modelLoad().run(Duration.ofSeconds(5));
+        adapter.summarize(text, null, Duration.ofSeconds(5), TestLoads.NONE);
         return JSON.readTree(chat.get());
     }
 
@@ -130,25 +129,25 @@ class PromptStrategyTest {
     void anEmbeddedProfileRefusesATextBeyondItsContextWithoutInference() throws Exception {
         show.set("{\"system\":\"" + EMBEDDED_INSTRUCTION + "\"}");
         OllamaAdapter adapter = adapter(EMBEDDED, null);
-        adapter.load();
+        adapter.modelLoad().run(Duration.ofSeconds(5));
         // Fits the 8192 tokens of the base model, not the 4096 of the profile less its 256 reserved for the answer.
         String text = "a".repeat(3_900);
-        GatewayFailure refusal = assertThrows(GatewayFailure.class, () -> adapter.summarize(text, null, Duration.ofSeconds(5)));
+        GatewayFailure refusal = assertThrows(GatewayFailure.class, () -> adapter.summarize(text, null, Duration.ofSeconds(5), TestLoads.NONE));
         assertEquals(GatewayFailure.Code.CONTEXT_LIMIT, refusal.code());
         assertEquals(0, calls.get());
         show.set("{}");
         OllamaAdapter base = adapter(BASE, INSTRUCTION);
-        base.load();
-        assertDoesNotThrow(() -> base.summarize(text, null, Duration.ofSeconds(5)), "control");
+        base.modelLoad().run(Duration.ofSeconds(5));
+        assertDoesNotThrow(() -> base.summarize(text, null, Duration.ofSeconds(5), TestLoads.NONE), "control");
     }
 
     @Test
     void anEmbeddedProfileCountsItsOwnInstructionInTheBound() throws Exception {
         show.set("{\"system\":\"" + "b".repeat(3_700) + "\"}");
         OllamaAdapter adapter = adapter(EMBEDDED, null);
-        adapter.load();
+        adapter.modelLoad().run(Duration.ofSeconds(5));
         GatewayFailure refusal = assertThrows(GatewayFailure.class,
-                () -> adapter.summarize("a".repeat(100), null, Duration.ofSeconds(5)));
+                () -> adapter.summarize("a".repeat(100), null, Duration.ofSeconds(5), TestLoads.NONE));
         assertEquals(GatewayFailure.Code.UNAVAILABLE, refusal.code(), "the count of the engine could let it through");
         assertEquals(0, calls.get());
     }
@@ -156,10 +155,10 @@ class PromptStrategyTest {
     @Test
     void anEmbeddedRuntimeWithoutInstructionIsNotReady() throws Exception {
         OllamaAdapter adapter = adapter(EMBEDDED, null);
-        adapter.load();
+        adapter.modelLoad().run(Duration.ofSeconds(5));
         assertFalse(adapter.ready(Duration.ofSeconds(1)));
         assertEquals(GatewayFailure.Code.UNAVAILABLE,
-                assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5))).code());
+                assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5), TestLoads.NONE)).code());
         assertEquals(0, calls.get());
     }
 
@@ -180,20 +179,20 @@ class PromptStrategyTest {
     void anInjectedModelWhoseRuntimeCarriesAnInstructionIsNotReady() throws Exception {
         show.set("{\"system\":\"" + EMBEDDED_INSTRUCTION + "\"}");
         OllamaAdapter adapter = adapter(BASE, INSTRUCTION);
-        adapter.load();
+        adapter.modelLoad().run(Duration.ofSeconds(5));
         assertFalse(adapter.ready(Duration.ofSeconds(1)));
         assertEquals(GatewayFailure.Code.UNAVAILABLE,
-                assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5))).code());
+                assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5), TestLoads.NONE)).code());
         assertEquals(0, calls.get());
         show.set("{\"system\":\"\"}");
         assertTrue(adapter.ready(Duration.ofSeconds(1)), "an empty instruction is no instruction");
-        assertDoesNotThrow(() -> adapter.summarize("a", null, Duration.ofSeconds(5)));
+        assertDoesNotThrow(() -> adapter.summarize("a", null, Duration.ofSeconds(5), TestLoads.NONE));
     }
 
     @Test
     void noInferenceBeforeTheRuntimeHasBeenInspected() {
         assertEquals(GatewayFailure.Code.UNAVAILABLE, assertThrows(GatewayFailure.class,
-                () -> adapter(BASE, INSTRUCTION).summarize("a", null, Duration.ofSeconds(5))).code());
+                () -> adapter(BASE, INSTRUCTION).summarize("a", null, Duration.ofSeconds(5), TestLoads.NONE)).code());
         assertEquals(0, calls.get());
     }
 
@@ -210,9 +209,9 @@ class PromptStrategyTest {
             }
         };
         OllamaAdapter adapter = adapter(BASE, INSTRUCTION, leaving);
-        adapter.load();
+        adapter.modelLoad().run(Duration.ofSeconds(5));
         SentCalls sent = SentCalls.observe(adapter);
-        assertThrows(InterruptedException.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5)));
+        assertThrows(InterruptedException.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5), TestLoads.NONE));
         assertEquals(List.of("/api/status"), sent.paths);
         assertFalse(Thread.currentThread().isInterrupted(), "the exception carries the interruption");
     }
@@ -232,15 +231,15 @@ class PromptStrategyTest {
         assertRefusedWithoutInference(adapter);
         version.set("0.31.2");
         assertTrue(adapter.ready(Duration.ofSeconds(1)), "restored without a restart");
-        assertDoesNotThrow(() -> adapter.summarize("a", null, Duration.ofSeconds(5)));
+        assertDoesNotThrow(() -> adapter.summarize("a", null, Duration.ofSeconds(5), TestLoads.NONE));
     }
 
     private void assertRefusedWithoutInference(OllamaAdapter adapter) {
         int before = calls.get();
         assertEquals(GatewayFailure.Code.UNAVAILABLE,
-                assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5))).code());
+                assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(5), TestLoads.NONE)).code());
         assertFalse(adapter.ready(Duration.ofSeconds(1)));
-        assertThrows(GatewayFailure.class, adapter::load);
+        assertThrows(GatewayFailure.class, () -> adapter.modelLoad().run(Duration.ofSeconds(5)));
         assertEquals(before, calls.get());
         assertEquals(null, load.get(), "a refused runtime is not loaded either");
     }
@@ -258,9 +257,9 @@ class PromptStrategyTest {
 
     private List<String> pathsOfASummary(ModelProfile profile, String instruction) throws Exception {
         OllamaAdapter adapter = adapter(profile, instruction);
-        adapter.load();
+        adapter.modelLoad().run(Duration.ofSeconds(5));
         SentCalls sent = SentCalls.observe(adapter);
-        adapter.summarize("a", null, Duration.ofSeconds(5));
+        adapter.summarize("a", null, Duration.ofSeconds(5), TestLoads.NONE);
         return sent.paths;
     }
 
@@ -268,7 +267,7 @@ class PromptStrategyTest {
     void anUnreadableDescriptionOfTheRuntimeKeepsTheServiceNotReady() throws Exception {
         show.set("[]");
         OllamaAdapter adapter = adapter(BASE, INSTRUCTION);
-        assertThrows(GatewayFailure.class, adapter::load);
+        assertThrows(GatewayFailure.class, () -> adapter.modelLoad().run(Duration.ofSeconds(5)));
         assertFalse(adapter.ready(Duration.ofSeconds(1)));
         show.set("{\"system\":42}");
         assertFalse(adapter.ready(Duration.ofSeconds(1)));

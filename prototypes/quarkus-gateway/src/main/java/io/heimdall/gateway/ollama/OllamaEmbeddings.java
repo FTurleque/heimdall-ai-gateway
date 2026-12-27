@@ -8,6 +8,7 @@ import io.heimdall.gateway.domain.EmbeddingPort;
 import io.heimdall.gateway.domain.EngineIdentity;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
+import io.heimdall.gateway.domain.ModelLoad;
 import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -69,6 +70,12 @@ public final class OllamaEmbeddings implements EmbeddingPort {
     @Override
     public boolean holdsModel(Duration remaining) throws InterruptedException {
         return models.digest(settings.model(), remaining).isPresent();
+    }
+
+    /** The engine loads the model for an empty batch, and computes no vector. */
+    @Override
+    public ModelLoad modelLoad() {
+        return new EngineLoad(http, models, settings.model(), 0, "/api/embed", Map.of("model", settings.model(), "input", List.of()));
     }
 
     @Override

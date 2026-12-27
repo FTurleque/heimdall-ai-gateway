@@ -71,7 +71,7 @@ public final class GenerateUseCase {
         GenerationRoute route = routeOf(client, request);
         route.accept(request);
         try (Admission admission = admitter.admit(client, OPERATION, receivedAtNanos, route.maxTotal())) {
-            Answer answer = port.generate(route, request, admission.remaining());
+            Answer answer = port.generate(route, request, admission.remaining(), admission::await);
             return new Generation(answer, admission.queued(), admission.engine());
         }
     }
@@ -95,7 +95,7 @@ public final class GenerateUseCase {
         }
         route.accept(request);
         try (Admission admission = admitter.admit(client, OPERATION, receivedAtNanos, route.maxTotal())) {
-            if (port.stream(route, request, admission.remaining(), sink) == StreamEnd.TRUNCATED) {
+            if (port.stream(route, request, admission.remaining(), admission::await, sink) == StreamEnd.TRUNCATED) {
                 throw new GatewayFailure(GatewayFailure.Code.BAD_RESPONSE);
             }
             return new Streamed(admission.queued(), admission.engine());

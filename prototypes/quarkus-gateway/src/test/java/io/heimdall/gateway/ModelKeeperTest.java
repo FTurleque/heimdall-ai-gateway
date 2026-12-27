@@ -9,9 +9,13 @@ import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.ModelLoad;
+import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.OutputSchema;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
@@ -36,12 +40,17 @@ class ModelKeeperTest {
         final Semaphore answers = new Semaphore(0);
         volatile GatewayFailure.Code failure;
         volatile boolean loaded = true;
+        volatile boolean held = true;
+        volatile boolean stopped;
+        final AtomicInteger looks = new AtomicInteger();
+        final List<Duration> limits = new CopyOnWriteArrayList<>();
+        final Set<Integer> activeDuringLoads = ConcurrentHashMap.newKeySet();
         volatile String text;
         volatile int activeDuringInference;
         volatile int loadsAtLastInference;
 
         @Override
-        public Answer summarize(String content, OutputSchema schema, Duration remaining) throws InterruptedException {
+        public Answer summarize(String content, OutputSchema schema, Duration remaining, ModelLoading loading) throws InterruptedException {
             text = content;
             activeDuringInference = gate.active();
             loadsAtLastInference = loads.get();
@@ -61,11 +70,32 @@ class ModelKeeperTest {
 
         @Override
         public boolean ready(Duration remaining) {
-            return loaded;
+            return held;
         }
 
         @Override
-        public void load() {
+        public ModelLoad modelLoad() {
+            return new ModelLoad() {
+
+                @Override
+                public boolean done(Duration remaining) {
+                    looks.incrementAndGet();
+                    if (stopped) {
+                        throw new GatewayFailure(GatewayFailure.Code.UNAVAILABLE);
+                    }
+                    return loaded;
+                }
+
+                @Override
+                public void run(Duration limit) throws InterruptedException {
+                    limits.add(limit);
+                    activeDuringLoads.add(gate.active());
+                    load();
+                }
+            };
+        }
+
+        void load() throws InterruptedException {
             loads.incrementAndGet();
         }
     }
@@ -133,8 +163,75 @@ class ModelKeeperTest {
             keeper.start();
             await(() -> engine.loads.get() >= 4);
             assertEquals(1, engine.inferences.get());
-            engine.loaded = false;
+            assertEquals(Set.of(1), engine.activeDuringLoads, "every load holds the active slot");
+            assertEquals(WARM_UP, engine.limits.getFirst());
+            assertTrue(engine.limits.getLast().compareTo(Duration.ofSeconds(2)) <= 0, "an extension never holds the slot for long");
+        }
+    }
+
+    /** RDY-04 with it: an evicted model comes back with the next summary, and the service still serves. */
+    @Test
+    void CHM_03_S1_neverLoadsAnEvictedModelWithoutARequest() throws InterruptedException {
+        StubEngine engine = new StubEngine();
+        engine.answers.release();
+        engine.loaded = false;
+        try (ModelKeeper keeper = keeper(engine)) {
+            keeper.start();
+            await(() -> engine.looks.get() >= 5);
+            assertEquals(1, engine.loads.get(), "the warm-up only");
+            assertTrue(keeper.ready(Duration.ofSeconds(1)));
+            engine.loaded = true;
+            await(() -> engine.loads.get() >= 3);
+        }
+    }
+
+    @Test
+    void CHM_03_S3_leavesTheEngineAloneWhileARequestRuns() throws InterruptedException {
+        StubEngine engine = new StubEngine();
+        engine.answers.release();
+        try (ModelKeeper keeper = keeper(engine)) {
+            keeper.start();
+            await(() -> engine.loads.get() >= 2);
+            try (AdmissionGate.Permit request = gate.acquire(WARM_UP)) {
+                int loads = engine.loads.get();
+                int looks = engine.looks.get();
+                Thread.sleep(PERIOD.multipliedBy(20));
+                assertEquals(loads, engine.loads.get());
+                assertEquals(looks, engine.looks.get());
+                assertEquals(0, gate.queued());
+                assertTrue(keeper.ready(Duration.ofSeconds(1)));
+            }
+            int loads = engine.loads.get();
+            await(() -> engine.loads.get() > loads);
+        }
+    }
+
+    @Test
+    void RDY_05_isNotReadyOnceTheEngineLostTheRuntime() throws InterruptedException {
+        StubEngine engine = new StubEngine();
+        engine.answers.release();
+        try (ModelKeeper keeper = keeper(engine)) {
+            keeper.start();
+            await(() -> keeper.ready(Duration.ofSeconds(1)));
+            engine.held = false;
             assertFalse(keeper.ready(Duration.ofSeconds(1)));
+        }
+    }
+
+    @Test
+    void RDY_06_warmsUpAgainAfterTheEngineStopped() throws InterruptedException {
+        StubEngine engine = new StubEngine();
+        engine.answers.release();
+        try (ModelKeeper keeper = keeper(engine)) {
+            keeper.start();
+            await(() -> keeper.ready(Duration.ofSeconds(1)));
+            engine.answers.drainPermits();
+            engine.stopped = true;
+            await(() -> engine.inferences.get() == 2);
+            assertFalse(keeper.ready(Duration.ofSeconds(1)), "not before a new warm-up succeeds");
+            engine.stopped = false;
+            engine.answers.release();
+            await(() -> keeper.ready(Duration.ofSeconds(1)));
         }
     }
 
@@ -205,7 +302,7 @@ class ModelKeeperTest {
         volatile boolean releaseOnInterruption;
 
         @Override
-        public void load() {
+        void load() {
             worker = Thread.currentThread();
             loading.countDown();
             while (!released && !(releaseOnInterruption && worker.isInterrupted())) {

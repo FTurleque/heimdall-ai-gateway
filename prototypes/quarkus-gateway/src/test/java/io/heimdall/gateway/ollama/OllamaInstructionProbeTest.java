@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
+import io.heimdall.gateway.TestLoads;
 import io.heimdall.gateway.TestProfiles;
 import io.heimdall.gateway.application.InstructionMeter;
 import io.heimdall.gateway.application.ModelKeeper;
@@ -178,8 +179,8 @@ class OllamaInstructionProbeTest {
             assertEquals(2, chats.size(), "one measure, one warm-up");
             assertFalse(chats.getLast().contains("truncate"));
             // 4,096 tokens of context, 256 of output, 64 of template and 1,000 of instruction leave 2,776.
-            adapter.summarize("a".repeat(2_776), null, ENOUGH);
-            GatewayFailure refusal = assertThrows(GatewayFailure.class, () -> adapter.summarize("a".repeat(2_777), null, ENOUGH));
+            adapter.summarize("a".repeat(2_776), null, ENOUGH, TestLoads.NONE);
+            GatewayFailure refusal = assertThrows(GatewayFailure.class, () -> adapter.summarize("a".repeat(2_777), null, ENOUGH, TestLoads.NONE));
             assertEquals(Code.CONTEXT_LIMIT, refusal.code());
             assertEquals(3, chats.size());
         }
@@ -224,17 +225,17 @@ class OllamaInstructionProbeTest {
             }
         };
         OllamaAdapter adapter = summaries(none);
-        adapter.load();
+        adapter.modelLoad().run(ENOUGH);
         String longest = "a".repeat(3_776);
-        assertEquals(Code.UNAVAILABLE, assertThrows(GatewayFailure.class, () -> adapter.summarize(longest, null, ENOUGH)).code());
+        assertEquals(Code.UNAVAILABLE, assertThrows(GatewayFailure.class, () -> adapter.summarize(longest, null, ENOUGH, TestLoads.NONE)).code());
         assertEquals(1, requests.get());
-        assertEquals(Code.CONTEXT_LIMIT, assertThrows(GatewayFailure.class, () -> adapter.summarize(longest + "a", null, ENOUGH)).code());
+        assertEquals(Code.CONTEXT_LIMIT, assertThrows(GatewayFailure.class, () -> adapter.summarize(longest + "a", null, ENOUGH, TestLoads.NONE)).code());
         assertEquals(1, requests.get());
         assertEquals(List.of(), chats);
     }
 
     private OllamaAdapter summaries(InstructionCounts counts) {
-        return new OllamaAdapter(new OllamaAdapter.Settings(engine(), Set.of(), PROFILE, Optional.empty(), "{text}", 42, ENOUGH, ENOUGH),
+        return new OllamaAdapter(new OllamaAdapter.Settings(engine(), Set.of(), PROFILE, Optional.empty(), "{text}", 42, ENOUGH),
                 JSON, counts);
     }
 

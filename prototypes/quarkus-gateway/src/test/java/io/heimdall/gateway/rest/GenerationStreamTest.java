@@ -23,6 +23,7 @@ import io.heimdall.gateway.domain.GenerationPort;
 import io.heimdall.gateway.domain.GenerationRequest;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
+import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.Recognised;
 import io.heimdall.gateway.domain.StreamEnd;
 import io.heimdall.gateway.domain.TokenRank;
@@ -54,12 +55,12 @@ class GenerationStreamTest {
         private volatile Thread worker;
 
         @Override
-        public Answer generate(GenerationRoute route, GenerationRequest request, Duration remaining) {
+        public Answer generate(GenerationRoute route, GenerationRequest request, Duration remaining, ModelLoading loading) {
             throw new AssertionError("a streamed generation asks for no whole answer");
         }
 
         @Override
-        public StreamEnd stream(GenerationRoute route, GenerationRequest request, Duration remaining, FragmentSink sink) {
+        public StreamEnd stream(GenerationRoute route, GenerationRequest request, Duration remaining, ModelLoading loading, FragmentSink sink) {
             worker = Thread.currentThread();
             started.countDown();
             boolean waiting = true;
@@ -87,12 +88,12 @@ class GenerationStreamTest {
         }
 
         @Override
-        public Answer generate(GenerationRoute route, GenerationRequest request, Duration remaining) {
+        public Answer generate(GenerationRoute route, GenerationRequest request, Duration remaining, ModelLoading loading) {
             throw new AssertionError("a streamed generation asks for no whole answer");
         }
 
         @Override
-        public StreamEnd stream(GenerationRoute route, GenerationRequest request, Duration remaining, FragmentSink sink) {
+        public StreamEnd stream(GenerationRoute route, GenerationRequest request, Duration remaining, ModelLoading loading, FragmentSink sink) {
             fragments.forEach(sink::accept);
             if (failure instanceof Error error) {
                 throw error;
@@ -169,7 +170,8 @@ class GenerationStreamTest {
     }
 
     private GenerationStream stream(GenerationPort engine) {
-        Admitter admitter = new Admitter(gate, new ClientQuota(System::nanoTime), metrics, Duration.ofMillis(50), Duration.ofSeconds(5));
+        Admitter admitter = new Admitter(gate, new ClientQuota(System::nanoTime), metrics, Duration.ofMillis(50), Duration.ofSeconds(5),
+                Duration.ofMinutes(5));
         GenerateUseCase useCase = new GenerateUseCase(new ClientPolicy(List.of(new DeclaredToken("argos", "token-a", ARGOS, TokenRank.CURRENT))),
                 new GenerationRoutes(Map.of("argos", Map.of("fiche", TestRoutes.base("local:7b", 8_192, 400)))), admitter,
                 engine);

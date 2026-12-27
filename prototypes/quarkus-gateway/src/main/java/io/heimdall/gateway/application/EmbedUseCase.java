@@ -76,6 +76,7 @@ public final class EmbedUseCase {
         Engine approved = engine.orElseThrow(() -> new GatewayFailure(Code.UNAVAILABLE));
         try (Admission admission = admitter.admit(client, OPERATION, receivedAtNanos)) {
             EngineIdentity before = qualifiedIdentity(approved, admission.remaining());
+            admission.await(approved.port().modelLoad());
             List<List<Double>> vectors = compute(approved.port(), texts, admission);
             if (!before.equals(approved.port().identity(admission.remaining()))) {
                 // The model or the engine was replaced under the same name while the batch ran.

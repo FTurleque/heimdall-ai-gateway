@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.response.ValidatableResponse;
+import java.text.MessageFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -87,7 +88,11 @@ class PromptStrategyContractTest {
             public void publish(LogRecord logRecord) {
                 String message = logRecord.getMessage();
                 Object[] parameters = logRecord.getParameters();
-                lines.add(parameters == null ? message : String.format(message, parameters));
+                if (parameters == null) {
+                    lines.add(message);
+                } else {
+                    lines.add(message.contains("{0}") ? MessageFormat.format(message, parameters) : String.format(message, parameters));
+                }
             }
 
             @Override

@@ -23,6 +23,9 @@ public interface EmbeddingPort {
      */
     boolean holdsModel(Duration remaining) throws InterruptedException;
 
+    /** Load of the approved model. The caller reads {@link #identity} before it loads it. */
+    ModelLoad modelLoad();
+
     /**
      * Computes one vector per text in one call, without truncating any text. The vectors are not checked.
      *

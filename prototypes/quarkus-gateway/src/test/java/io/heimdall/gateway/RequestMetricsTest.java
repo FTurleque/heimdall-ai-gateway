@@ -15,6 +15,8 @@ import io.heimdall.gateway.domain.ClientLimits;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.ModelLoad;
+import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.OutputSchema;
 import java.time.Duration;
@@ -42,7 +44,7 @@ class RequestMetricsTest {
         private volatile boolean hold;
 
         @Override
-        public Answer summarize(String text, OutputSchema schema, Duration remaining) throws InterruptedException {
+        public Answer summarize(String text, OutputSchema schema, Duration remaining, ModelLoading loading) throws InterruptedException {
             started.countDown();
             Thread.sleep(hold ? 60_000 : ENGINE_MS);
             if (failure != null) {
@@ -62,8 +64,8 @@ class RequestMetricsTest {
         }
 
         @Override
-        public void load() {
-            // Nothing to load.
+        public ModelLoad modelLoad() {
+            return TestLoads.IN_MEMORY;
         }
     }
 

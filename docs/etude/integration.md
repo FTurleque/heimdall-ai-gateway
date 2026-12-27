@@ -231,10 +231,10 @@ Valable pour les trois opérations.
 | Signal | Usage par l'application |
 | --- | --- |
 | 429 `QUOTA_EXHAUSTED` avec `Retry-After` | Nombre de secondes avant la fin de l'heure de cette application, de 1 à 3 600. Suspendre ses envois jusque-là et traiter l'intervalle comme une absence. Ce délai ne promet pas une place dans la file |
-| 429 `BUSY`, sans `Retry-After` | Saturation dont la durée n'est pas connue. Traiter comme une absence ; aucune répétition immédiate |
+| 429 `BUSY`, sans `Retry-After` | Saturation dont la durée n'est pas connue. Traiter comme une absence ; aucune répétition immédiate. Après un 504, elle peut durer le temps d'un chargement de modèle, 5 min au plus |
 | `GET /health/ready`, sans jeton | Le corps donne `ready` ou `unavailable` pour `summary`, `vectors` et `generation`. Lire l'état de l'opération utilisée, pas le statut HTTP, qui ne porte que sur le résumé |
 
-`ready` décrit le service, pas les droits d'une application : une opération prête peut lui répondre 403. Pour `vectors` et `generation`, le modèle peut rester à charger, et la première demande dépasser l'échéance ([R-15](../architecture/risks/register.md#r-15), [R-16](../architecture/risks/register.md#r-16)). La réponse vient en 3 s environ au plus. Un état lu ne remplace pas le traitement d'un 503.
+`ready` décrit le service, pas les droits d'une application : une opération prête peut lui répondre 403. Le modèle d'une opération prête peut rester à charger : la demande qui l'exige peut dépasser l'échéance, et une demande envoyée après le chargement est servie ([R-15](../architecture/risks/register.md#r-15), [R-16](../architecture/risks/register.md#r-16)). La réponse vient en 3 s environ au plus. Un état lu ne remplace pas le traitement d'un 503.
 
 Aucune application n'emploie encore ces deux signaux : H-13 et H-14 les reprendront dans leurs adaptateurs.
 

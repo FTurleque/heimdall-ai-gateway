@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import io.heimdall.gateway.TestLoads;
 import io.heimdall.gateway.TestProfiles;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
@@ -80,8 +81,8 @@ class RuntimeDeadlineTest {
         server.createContext("/", this::answer);
         server.start();
         adapter = new OllamaAdapter(new OllamaAdapter.Settings(URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
-                Set.of(), PROFILE, Optional.empty(), "{text}", 42, ENOUGH, ENOUGH), new ObjectMapper(), TestProfiles.NO_COUNTS);
-        adapter.load();
+                Set.of(), PROFILE, Optional.empty(), "{text}", 42, ENOUGH), new ObjectMapper(), TestProfiles.NO_COUNTS);
+        adapter.modelLoad().run(ENOUGH);
         assertTrue(adapter.ready(ENOUGH), "control");
         for (String operation : List.of("summary", "generation", "stream")) {
             call(operation, ENOUGH);
@@ -131,9 +132,9 @@ class RuntimeDeadlineTest {
 
     private void call(String operation, Duration remaining) throws InterruptedException {
         switch (operation) {
-            case "summary" -> adapter.summarize("Texte synthétique.", null, remaining);
-            case "generation" -> adapter.generate(ROUTE, REQUEST, remaining);
-            default -> adapter.stream(ROUTE, REQUEST, remaining, fragment -> { });
+            case "summary" -> adapter.summarize("Texte synthétique.", null, remaining, TestLoads.NONE);
+            case "generation" -> adapter.generate(ROUTE, REQUEST, remaining, TestLoads.NONE);
+            default -> adapter.stream(ROUTE, REQUEST, remaining, TestLoads.NONE, fragment -> { });
         }
     }
 

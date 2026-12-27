@@ -21,6 +21,7 @@ import io.heimdall.gateway.domain.GenerationPort;
 import io.heimdall.gateway.domain.GenerationRequest;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
+import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.StreamEnd;
 import java.time.Duration;
@@ -55,12 +56,12 @@ class GenerateStreamUseCaseTest {
         }
 
         @Override
-        public Answer generate(GenerationRoute chosen, GenerationRequest received, Duration left) {
+        public Answer generate(GenerationRoute chosen, GenerationRequest received, Duration left, ModelLoading loading) {
             throw new AssertionError("a streamed generation asks for no whole answer");
         }
 
         @Override
-        public StreamEnd stream(GenerationRoute chosen, GenerationRequest received, Duration left, FragmentSink sink)
+        public StreamEnd stream(GenerationRoute chosen, GenerationRequest received, Duration left, ModelLoading loading, FragmentSink sink)
                 throws InterruptedException {
             calls++;
             route = chosen;

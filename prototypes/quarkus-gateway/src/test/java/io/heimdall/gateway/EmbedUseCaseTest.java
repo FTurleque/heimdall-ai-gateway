@@ -14,6 +14,7 @@ import io.heimdall.gateway.domain.EngineIdentity;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.InputText;
+import io.heimdall.gateway.domain.ModelLoad;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.VectorPolicy;
 import java.time.Duration;
@@ -55,6 +56,11 @@ class EmbedUseCaseTest {
         public EngineIdentity identity(Duration remaining) {
             journal.add("identity");
             return identities.get(Math.min(identityReads++, identities.size() - 1));
+        }
+
+        @Override
+        public ModelLoad modelLoad() {
+            return TestLoads.IN_MEMORY;
         }
 
         @Override

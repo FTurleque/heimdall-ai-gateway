@@ -1,7 +1,7 @@
 # Vues — résumé local
 
-> **Version** : 1.2.0  
-> **LastUpdate** : 2026-12-26  
+> **Version** : 1.3.0  
+> **LastUpdate** : 2026-12-27  
 > **But** : Détailler, en UML, la validation, l'admission, le moteur et la réponse d'un résumé.
 
 Capacité : [`local-summary`](../../../openspec/specs/local-summary/spec.md). Parties : Résumé, Identité et admission, Moteur et disponibilité.
@@ -69,7 +69,12 @@ flowchart TD
     contexte -->|"Seul le compte de<br/>l'instruction manque"| indisponible
     contexte -->|Oui| cloud{"Cloud du moteur<br/>déclaré désactivé ?"}
     cloud -->|Non| indisponible
-    cloud -->|Oui| envoi(["Envoi à /api/chat"])
+    cloud -->|Oui| memoire{"Modèle en mémoire,<br/>au même contexte ?"}
+    memoire -->|Oui| envoi(["Envoi à /api/chat"])
+    memoire -->|Non| chargement{"Chargé avant l'échéance ?"}
+    chargement -->|Oui| envoi
+    chargement -->|"Non, le chargement continue"| delai
+    chargement -->|Échec| indisponible
 ```
 
 Le texte suit la règle `InputText`, commune aux vecteurs : longueur en points de code et blancs au sens du contrat. Tout refus précède l'envoi du texte. Un jeton couvre au moins un octet : la borne en octets majore donc le nombre de jetons, et un texte accepté n'est jamais tronqué par le contexte. L'instruction d'un profil `EMBEDDED` compte en jetons une fois mesurée par le moteur ([règle](prompt-strategy.md#activité--demande-acceptée-refusée-ou-différée)).
@@ -101,13 +106,14 @@ La réponse perd ses blancs de bord avant ce contrôle ; la règle `Blank` est c
 
 **Question** : Par quels états passe une place d'admission ?
 
-**Type** : `stateDiagram-v2` (UML) · **Portée** : existant, `AdmissionGate`, `ClientQuota` et `Admitter` · **Exigences** : Admission, VEC-09, ISO-01, ISO-02, ISO-03
+**Type** : `stateDiagram-v2` (UML) · **Portée** : existant, `AdmissionGate`, `ClientQuota` et `Admitter` · **Exigences** : Admission, VEC-09, ISO-01, ISO-02, ISO-03, CHM-02
 
 ```mermaid
 stateDiagram-v2
     state "En attente dans la file de son application (4 au plus)" as attente
     state "Active (1 au plus pour le moteur)" as active
     state "Refusée" as refusee
+    state "Retenue par un chargement" as retenue
     state "Rendue" as rendue
     [*] --> refusee: quota épuisé, 429
     [*] --> refusee: file de l'application pleine, 429
@@ -116,8 +122,9 @@ stateDiagram-v2
     attente --> refusee: attente maximale, 429
     attente --> refusee: échéance totale, 504
     attente --> rendue: client parti
-    active --> rendue: réponse, panne ou échéance
-    active --> rendue: client parti
+    active --> rendue: réponse, panne, échéance ou client parti
+    active --> retenue: échéance ou client parti pendant un chargement
+    retenue --> rendue: chargement fini, réussi ou non, 5 min au plus
     refusee --> [*]
     rendue --> [*]
 ```
@@ -134,20 +141,46 @@ Résumés, lots de vecteurs et échauffement partagent la place active. Les file
 stateDiagram-v2
     state "Chargement" as chargement
     state "Échauffement" as echauffement
-    state "Échauffé, modèle chargé (200)" as pret
-    state "Échauffé, modèle ou moteur absent (503)" as absent
+    state "Prêt, modèle en mémoire (200)" as pret
+    state "Prêt, modèle évincé (200)" as evince
+    state "Moteur ou runtime absent (503)" as absent
     [*] --> chargement: démarrage
     chargement --> chargement: échec, reprise après 30 s
     chargement --> echauffement: modèle chargé
     echauffement --> chargement: échec, reprise après 30 s
     echauffement --> pret: inférence réussie
-    pret --> absent: modèle déchargé, moteur arrêté ou cloud actif
-    absent --> pret: modèle chargé de nouveau
+    pret --> evince: autre modèle chargé par une demande
+    evince --> pret: résumé demandé
+    pret --> absent: moteur arrêté, cloud actif ou runtime retiré
+    evince --> absent: moteur arrêté, cloud actif ou runtime retiré
+    absent --> chargement: moteur de retour après un arrêt constaté
+    absent --> pret: runtime rétabli
     pret --> [*]: arrêt, 2 s au plus
 ```
 
-La sonde répond 503 pendant le chargement et l'échauffement. L'échauffement réussi reste acquis pour la vie du processus ; la présence du modèle se relit à chaque sonde. Le corps de la réponse donne aussi l'état des vecteurs et de la génération ([activité](service-observability.md#activité--état-des-opérations)).
+La sonde répond 503 pendant le chargement et l'échauffement. L'échauffement réussi reste acquis jusqu'à un arrêt du moteur que le maintien constate ; la présence du runtime se relit à chaque sonde, sans regarder la mémoire. Le corps de la réponse donne aussi l'état des vecteurs et de la génération ([activité](service-observability.md#activité--état-des-opérations)).
+
+## Activité : maintien du modèle
+
+**Question** : Faut-il prolonger le modèle des résumés ?
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant, `ModelKeeper` · **Exigences** : CHM-03
+
+```mermaid
+flowchart TD
+    debut(["30 s écoulées"]) --> echauffe{"Échauffement acquis ?"}
+    echauffe -->|Non| charger(["Prendre la place, charger, échauffer"])
+    echauffe -->|Oui| libre{"Place active libre ?"}
+    libre -->|Non| rien(["Ne rien faire"])
+    libre -->|Oui| joignable{"Moteur joignable ?"}
+    joignable -->|Non| oublier(["Oublier l'échauffement"])
+    joignable -->|Oui| memoire{"Modèle en mémoire,<br/>au même contexte ?"}
+    memoire -->|Non| rien
+    memoire -->|Oui| prolonger(["Prolonger, sous la place active"])
+```
+
+La place prise pendant la prolongation empêche qu'une demande évince le modèle entre la lecture et l'appel. Chacun des deux appels dure 2 s au plus : un moteur muet ne retient pas les demandes.
 
 ## Preuves
 
-[`SummaryContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummaryContractTest.java), [`SummarizeUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummarizeUseCaseTest.java), [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java), [`QueueCancellationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/QueueCancellationTest.java), [`ModelKeeperTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelKeeperTest.java), [`OutputSchemaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/OutputSchemaTest.java), [mesures M1](../../benchmarks/m1/mesures-passerelle.md).
+[`SummaryContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummaryContractTest.java), [`SummarizeUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummarizeUseCaseTest.java), [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java), [`QueueCancellationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/QueueCancellationTest.java), [`ModelKeeperTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelKeeperTest.java), [`ModelLoadsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelLoadsTest.java), [`OutputSchemaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/OutputSchemaTest.java), [mesures M1](../../benchmarks/m1/mesures-passerelle.md).

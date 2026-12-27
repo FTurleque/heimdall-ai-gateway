@@ -65,7 +65,7 @@ Le service SHALL rendre dans le corps de `/health/ready` l'état de chaque opér
 - **THEN** la réponse est 200 et son corps donne `summary` à `ready` et `vectors` à `unavailable`
 
 #### Scenario: OBS-04-S2 — résumé non prêt
-- **GIVEN** un moteur qui ne tient pas le modèle des résumés chargé
+- **GIVEN** un modèle des résumés dont l'échauffement n'a pas réussi
 - **WHEN** `/health/ready` est appelée
 - **THEN** la réponse est 503 et son corps donne `summary` à `unavailable`
 

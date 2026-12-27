@@ -11,6 +11,8 @@ import io.heimdall.gateway.domain.AdmissionGate;
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.ModelLoad;
+import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.ollama.OllamaAdapter;
@@ -31,7 +33,7 @@ class EnginePolicyTest {
 
     private static OllamaAdapter adapter(String url, String model, String template, String... allowedHosts) {
         return new OllamaAdapter(new OllamaAdapter.Settings(URI.create(url), Set.of(allowedHosts), ModelProfile.base(model, 8192, 400),
-                Optional.of("instruction"), template, 42, Duration.ofMinutes(5), Duration.ofMinutes(5)), new ObjectMapper(), TestProfiles.NO_COUNTS);
+                Optional.of("instruction"), template, 42, Duration.ofMinutes(5)), new ObjectMapper(), TestProfiles.NO_COUNTS);
     }
 
     @Test
@@ -67,18 +69,18 @@ class EnginePolicyTest {
         OllamaAdapter adapter = adapter("http://127.0.0.1:1", "local:7b", "{text}");
         assertFalse(adapter.reachable(Duration.ofSeconds(1)));
         assertFalse(adapter.ready(Duration.ofSeconds(1)));
-        assertThrows(GatewayFailure.class, adapter::load);
-        assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(3)));
+        assertThrows(GatewayFailure.class, () -> adapter.modelLoad().run(Duration.ofSeconds(3)));
+        assertThrows(GatewayFailure.class, () -> adapter.summarize("a", null, Duration.ofSeconds(3), TestLoads.NONE));
     }
 
     @Test
     void theKeeperRetriesUntilTheModelLoadsThenStops() throws InterruptedException {
         AtomicInteger loads = new AtomicInteger();
         AtomicReference<Thread> worker = new AtomicReference<>();
-        CountDownLatch recovered = new CountDownLatch(4);
+        CountDownLatch recovered = new CountDownLatch(3);
         InferencePort engine = new InferencePort() {
             @Override
-            public Answer summarize(String text, OutputSchema schema, Duration remaining) {
+            public Answer summarize(String text, OutputSchema schema, Duration remaining, ModelLoading loading) {
                 return new Answer.Text("warm-up");
             }
 
@@ -93,12 +95,14 @@ class EnginePolicyTest {
             }
 
             @Override
-            public void load() {
-                worker.set(Thread.currentThread());
-                recovered.countDown();
-                if (loads.incrementAndGet() < 3) {
-                    throw new GatewayFailure(GatewayFailure.Code.UNAVAILABLE);
-                }
+            public ModelLoad modelLoad() {
+                return TestLoads.running(() -> {
+                    worker.set(Thread.currentThread());
+                    recovered.countDown();
+                    if (loads.incrementAndGet() < 3) {
+                        throw new GatewayFailure(GatewayFailure.Code.UNAVAILABLE);
+                    }
+                });
             }
         };
         try (ModelKeeper keeper = new ModelKeeper(engine, new AdmissionGate(1), Duration.ofMillis(5), Duration.ofSeconds(1), () -> false)) {

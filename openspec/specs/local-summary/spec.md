@@ -110,10 +110,10 @@ Le service SHALL limiter les traitements à un actif, et les demandes en attente
 - **THEN** sa demande arrivée la première est servie la première
 
 ### Requirement: Disponibilité
-Le service SHALL charger le modèle approuvé sans attendre une demande et se déclarer prêt seulement quand ce modèle est chargé et qu'une inférence d'échauffement sur un texte fixe a réussi.
+Le service SHALL charger et échauffer le modèle approuvé sans attendre une demande. Il SHALL se déclarer prêt seulement quand une inférence d'échauffement sur un texte fixe a réussi et que le moteur, joignable, détient le runtime qualifié, en mémoire ou non. Un arrêt du moteur, constaté quand le service prolonge le modèle, SHALL imposer un nouvel échauffement.
 
 #### Scenario: RDY-01 — modèle non chargé
-- **WHEN** le moteur ne tient pas le modèle chargé
+- **WHEN** le premier chargement du modèle n'a pas abouti
 - **THEN** `/health/live` répond 200 et `/health/ready` répond 503
 
 #### Scenario: RDY-02 — échauffement non réussi
@@ -123,6 +123,21 @@ Le service SHALL charger le modèle approuvé sans attendre une demande et se d�
 #### Scenario: RDY-03 — service prêt
 - **WHEN** l'échauffement a réussi et le moteur tient le modèle chargé
 - **THEN** `/health/ready` répond 200, sans nouvelle inférence
+
+#### Scenario: RDY-04 — modèle évincé
+- **GIVEN** un échauffement réussi
+- **WHEN** le moteur a évincé le modèle et détient toujours le runtime qualifié
+- **THEN** `/health/ready` répond 200, sans chargement ni inférence
+
+#### Scenario: RDY-05 — runtime retiré
+- **GIVEN** un échauffement réussi
+- **WHEN** le moteur ne détient plus le runtime qualifié
+- **THEN** `/health/ready` répond 503
+
+#### Scenario: RDY-06 — moteur arrêté puis relancé
+- **GIVEN** un échauffement réussi, puis un arrêt du moteur, constaté à une période de maintien
+- **WHEN** le moteur répond de nouveau
+- **THEN** `/health/ready` répond 503 jusqu'à la réussite d'un nouvel échauffement
 
 ### Requirement: Consignes parasites
 Le service SHALL traiter le texte du client comme une donnée, séparée de l'instruction fixe du serveur.

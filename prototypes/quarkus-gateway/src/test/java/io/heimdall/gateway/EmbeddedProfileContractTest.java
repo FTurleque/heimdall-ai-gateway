@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.domain.AdmissionGate;
-import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
@@ -23,10 +22,11 @@ import org.junit.jupiter.api.Timeout;
 
 /** PRS-02, PRS-05 and PRS-07 through the HTTP contract, with a synthetic EMBEDDED profile. */
 @QuarkusTest
-@QuarkusTestResource(FakeEngine.class)
 @TestProfile(EmbeddedProfileContractTest.Embedded.class)
 @Timeout(30)
 class EmbeddedProfileContractTest {
+
+    private static final String OWN_INSTRUCTION = "{\"system\":\"Instruction synthétique intégrée.\"}";
 
     /** The summary calls the profile of {@code profiles/embedded.yaml} and sets no instruction of its own. */
     public static class Embedded implements QuarkusTestProfile {
@@ -34,6 +34,17 @@ class EmbeddedProfileContractTest {
         public Map<String, String> getConfigOverrides() {
             return Map.of("heimdall.engine.profile-manifest", "src/test/resources/profiles/embedded.yaml",
                     "heimdall.engine.instruction", "");
+        }
+
+        /** The warm-up happens at start-up: the engine must already describe this runtime. */
+        @Override
+        public List<TestResourceEntry> testResources() {
+            return List.of(new TestResourceEntry(FakeEngine.class, Map.of("show", OWN_INSTRUCTION)));
+        }
+
+        @Override
+        public boolean disableGlobalTestResources() {
+            return true;
         }
     }
 
@@ -45,7 +56,7 @@ class EmbeddedProfileContractTest {
     @BeforeEach
     void runtimeWithItsOwnInstruction() throws InterruptedException {
         FakeEngine.reset();
-        FakeEngine.set("show", "{\"system\":\"Instruction synthétique intégrée.\"}");
+        FakeEngine.set("show", OWN_INSTRUCTION);
         PromptStrategyContractTest.awaitReadiness(200);
     }
 
@@ -61,6 +72,14 @@ class EmbeddedProfileContractTest {
         assertFalse(FakeEngine.get("body").contains("Tu résumes"), "the instruction of the operation stays out");
         String line = lines.stream().filter(entry -> entry.startsWith("summary ")).findFirst().orElseThrow();
         assertTrue(line.contains("profile=essai-embedded version=0.1.0 strategy=EMBEDDED"), line);
+    }
+
+    /** The runtime of the profile sets its context: another one than the profile declares is no reason to load again. */
+    @Test
+    void CHM_01_S4_loadsNothingWhateverTheContextInMemory() {
+        FakeEngine.set("loaded", "{\"models\":[{\"name\":\"approved-model\",\"context_length\":8192}]}");
+        PromptStrategyContractTest.summarize().statusCode(200);
+        assertEquals(0, FakeEngine.loads());
     }
 
     @Test

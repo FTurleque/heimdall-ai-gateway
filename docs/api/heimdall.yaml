@@ -495,7 +495,9 @@ paths:
         moteur dure 3 s au plus ; une opération qu'il n'a pas décrite à temps est unavailable.
       responses:
         '200':
-          description: Modèle approuvé chargé et échauffé, dans un moteur dont le cloud est désactivé
+          description: >-
+            Modèle approuvé échauffé et présent dans un moteur dont le cloud est désactivé. Il peut être hors de la mémoire
+            du moteur : le premier résumé le charge alors
           content:
             application/json:
               schema:
@@ -746,9 +748,9 @@ components:
           $ref: '#/components/schemas/ErrorCode'
     OperationStates:
       description: >-
-        État de chaque opération. summary : modèle approuvé chargé et échauffé. vectors : politique vectorielle déclarée
-        et modèle présent dans le moteur. generation : au moins un usage déclaré et moteur joignable. Un modèle de
-        vecteurs ou d'usage peut rester à charger : sa première demande peut dépasser l'échéance.
+        État de chaque opération. summary : modèle approuvé échauffé et présent dans le moteur. vectors : politique vectorielle déclarée
+        et modèle présent dans le moteur. generation : au moins un usage déclaré et moteur joignable. Un modèle prêt peut
+        rester à charger : la demande qui l'exige peut recevoir TIMEOUT, et les suivantes BUSY, jusqu'à la fin du chargement.
       type: object
       additionalProperties: false
       required: [summary, vectors, generation]
