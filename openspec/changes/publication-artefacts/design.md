@@ -23,7 +23,8 @@ Exigences : `openspec/changes/publication-artefacts/specs/gateway-release/spec.m
 
 | Bloc | Emplacement | Responsabilité | Change |
 | --- | --- | --- | --- |
-| Workflow de publication | `.github/workflows/publication.yml` | Vérifie l'étiquette et les contrôles, construit, publie les empreintes | Nouveau |
+| Règles de publication | `scripts/publication/` | Compare l'étiquette, les versions et les contrôles du commit ; rend un refus motivé | Nouveau |
+| Workflow de publication | `.github/workflows/publication.yml` | Appelle les règles, construit, attend l'image saine, publie les artefacts et leurs empreintes | Nouveau |
 
 ## Vues du changement
 
@@ -63,6 +64,9 @@ Un contrôle non exécuté vaut refus : une donnée absente ne vaut pas réussit
 ## Decisions
 
 - **D1 — Étiquette conforme à la version du contrat.** La règle de version vient de `publication-versionnee` ; le workflow la vérifie avant toute construction.
+- **D3 — Règles dans un script, pas dans le YAML.** REL-02-S2 et REL-02-S3 se prouvent alors sans étiquette ni réseau, sur des réponses synthétiques de l'API. Écarté : des conditions écrites dans le workflow, invérifiables avant la première étiquette.
+- **D4 — « Dépendances » lu sur la pull request.** Ce contrôle ne s'exécute pas sur un push de `main` : son résultat vient de la dernière tête de la pull request fusionnée qui a produit le commit. Les six autres se lisent sur le commit étiqueté. Aucune pull request trouvée vaut refus.
+- **D5 — Deux jobs, deux droits.** La vérification et la construction n'ont que la lecture ; seul le job qui publie écrit une version et un paquet.
 - **D2 — Empreintes publiées avec les artefacts.** Une application désigne une version par son empreinte, pas par un nom qui peut être déplacé.
 
 ## Sécurité et confidentialité
@@ -81,9 +85,8 @@ Le workflow écrit la version, le commit et les empreintes dans son résumé. Ri
 
 | Exigence | Preuve |
 | --- | --- |
-| REL-02 | Essai sur une préversion : étiquette conforme, étiquette fausse, commit sans contrôles ; résultats consignés |
-
-Non prouvable avant la première étiquette : la publication réelle.
+| REL-02-S2, REL-02-S3 | Tests du script sur des réponses synthétiques : étiquette fausse, version différente, contrôle échoué, ignoré, absent ou illisible, commit hors de `main` |
+| REL-02-S1 | Acceptation d'un cas conforme par le script ; la publication réelle est indéterminée avant la première étiquette du propriétaire |
 
 ## Migration Plan
 
@@ -91,9 +94,9 @@ Activation : pousser la première étiquette. Retour : supprimer le workflow ; l
 
 ## Risks / Trade-offs
 
-- [Version publiée par erreur] → un numéro ne se réutilise pas ; l'essai se fait sur une préversion.
+- [Version publiée par erreur] → un numéro ne se réutilise pas ; seul le propriétaire pousse une étiquette.
 - [Artefact repris par un tiers] → la licence réserve les droits, sans empêcher le téléchargement.
 
 ## Open Questions
 
-- [Question] Le propriétaire admet-il que des tiers téléchargent le jar et l'image ? Sinon l'image se construit sur le poste à partir de l'étiquette, et seule son empreinte est publiée.
+- Aucune. La visibilité relève d'ARCH-014 (proposé).

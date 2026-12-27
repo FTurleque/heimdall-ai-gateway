@@ -1,0 +1,48 @@
+{
+  "campaign": "m2-reference",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "follow_ups": true,
+  "authorized_files": [
+    "docs/architecture/adr/ARCH-013-profil-de-vecteurs.md",
+    "docs/architecture/adr/ARCH-014-publication-des-artefacts.md"
+  ],
+  "sprints": [
+    {
+      "id": "M2-VECTEURS",
+      "changes": [
+        {"id": "vecteurs-par-profil", "after": [], "locks": ["passerelle", "banc", "moteur"]}
+      ]
+    },
+    {
+      "id": "M2-PUBLICATION",
+      "changes": [
+        {"id": "publication-artefacts", "after": [], "locks": ["ci"]}
+      ]
+    },
+    {
+      "id": "M2-REFERENCE",
+      "changes": [
+        {"id": "profil-de-reference", "after": ["vecteurs-par-profil"], "locks": ["banc", "moteur"]}
+      ]
+    }
+  ],
+  "decisions": {
+    "date": "2026-12-27",
+    "accord": "Plan approuvé par le propriétaire le 27 décembre 2026 (réponse « Approuver ») : trois changes sur la branche locale fury/m2-reference, un commit par change, défauts constatés et documentation fausse corrigés, archivage OpenSpec, un push, une pull request vers main, auto-correction et fusion automatique sur CI verte, correction de la CI, mise à jour de main en local, suppression des branches et worktrees de FURY, archivage des sessions liées terminées, retrait du dossier principal des copies identiques à la version fusionnée. Ni tag, ni release, ni suppression Docker.",
+    "adr": "ARCH-013 et ARCH-014 acceptés par le propriétaire le 27 décembre 2026 (réponses « Accepter » et « Accepter, public »). Effet attendu : statut Accepté daté du 27 décembre 2026, index mis à jour, rien d'autre. Applicables aussi : ARCH-002, ARCH-005 à ARCH-012, GEN-002, SEC-001. DATA-001 reste proposé et n'est pas requis.",
+    "exclusions": "H-13, H-14 et le reste de H-33 (moteur-unique) : pull requests et décisions dans les dépôts des applications. H-15 : matériel NAS. H-16, H-17 et H-18 : M3 fermé, ou dépendance à H-13 et H-14.",
+    "taches_manuelles": "Les tâches 1.1 de vecteurs-par-profil et de publication-artefacts sont closes par l'acceptation des deux ADR.",
+    "telechargements": "Autorisés : ollama pull nomic-embed-text dans l'Ollama du poste, et pitest 1.31.1 avec ses dépendances depuis Maven Central. Aucun autre modèle, outil ni image. Condensé attendu de nomic-embed-text : préfixe 0a109f422b47 ; un autre condensé laisse la comparaison avec la référence indéterminée.",
+    "moteur": "Le banc lance son propre Ollama sur 127.0.0.1:11500, cloud désactivé, sur les modèles du poste. L'Ollama de l'utilisateur et les conteneurs des autres projets ne sont ni arrêtés, ni réglés, ni modifiés. Ollama installé : 0.40.26. Référence : image ollama/ollama:0.40.21 déjà présente (8079c3b9ed3c), lancée sans réseau. GPU de 12 Go : un modèle ou une mémoire insuffisante laisse la mesure indéterminée.",
+    "watchtower": "Manifeste d'Alfred 0.1.3 (experimental, condensé 3d1c5b9fdd76) lu en lecture seule dans le dépôt local jarvis-watchtower, jamais copié. Aucun manifeste réel dans ce dépôt.",
+    "publication": "La campagne ne pousse aucune étiquette et ne publie rien. REL-02-S1 reste indéterminé jusqu'à la première étiquette du propriétaire ; REL-02 est « partiel » dans la traçabilité. Aucun job de controles.yml n'est renommé.",
+    "outillage": "Dans chaque worktree : npm ci --offline --ignore-scripts dans tools/foundation. Maven avec un JDK 21, celui de JAVA_HOME. Pas de curl, de wget, de node -e ni de python -c : les appels locaux passent par un script Node. Fichiers temporaires dans le scratchpad ou benchmarks/work/.",
+    "secrets": "Gitleaks n'est pas sur le poste et ne tourne qu'en CI : valeurs fictives évidentes seulement (jeton-fictif-...). Une branche poussée ne se réécrit pas.",
+    "archivage": "Par le skill openspec-archive-change ou openspec archive, selon le hook, qui reconnaît les changes de ce plan.",
+    "fusion": "Par commit de fusion (merge). CI d'une pull request : 15 à 17 minutes, sept contrôles exigés, branche à jour.",
+    "apres_fusion": "Contrôler que la CI de main est verte et qu'aucune exécution du workflow de publication n'a démarré.",
+    "au_proprietaire": "Première étiquette de version ; déclaration d'Ollama 0.40.26 comme version équivalente au vu du relevé ; révision éventuelle des valeurs 4 et 600 d'ARCH-008."
+  }
+}

@@ -19,7 +19,7 @@ Le service SHALL refuser par 502 `BAD_RESPONSE`, sans rendre aucun vecteur, un l
 #### Scenario: VEC-10-S3 — politique sans manifeste
 - **GIVEN** une politique vectorielle qui nomme un modèle, sans manifeste
 - **WHEN** un lot valide est soumis
-- **THEN** la dimension rendue par le moteur est acceptée, comme avant ce changement
+- **THEN** la dimension rendue par le moteur est acceptée, sans comparaison
 
 ### Requirement: VEC-11 — Modèle de vecteurs tiré d'un profil publié
 Le service SHALL, quand la politique vectorielle nomme un manifeste, appeler le modèle que ce manifeste déclare, et SHALL refuser de démarrer quand le manifeste n'est pas de type `embedding`, ne déclare pas de dimension, ou quand la politique nomme aussi un modèle.
@@ -42,3 +42,27 @@ Le service SHALL, quand la politique vectorielle nomme un manifeste, appeler le 
 - **GIVEN** un manifeste de type `embedding` sans dimension
 - **WHEN** le service démarre
 - **THEN** le démarrage échoue avec le motif `MANIFEST_INVALID` et le champ de la dimension
+
+### Requirement: VEC-12 — Profil de vecteurs admis et identique au runtime qualifié
+Le service SHALL refuser de démarrer quand le manifeste de la politique vectorielle porte un statut que le serveur n'admet pas ou ne déclare aucun condensé, et SHALL répondre 503 `UNAVAILABLE`, sans inférence, quand le condensé du modèle ou la version du moteur ne satisfait pas ce manifeste.
+
+#### Scenario: VEC-12-S1 — statut non admis
+- **GIVEN** un manifeste synthétique de type `embedding` au statut `design`
+- **WHEN** le service démarre
+- **THEN** le démarrage échoue en nommant la clé de la politique et le statut
+
+#### Scenario: VEC-12-S2 — condensé absent
+- **GIVEN** un manifeste de type `embedding` sans condensé de runtime
+- **WHEN** le service démarre
+- **THEN** le démarrage échoue avec le motif `MANIFEST_INVALID` et le champ du condensé
+
+#### Scenario: VEC-12-S3 — modèle remplacé
+- **GIVEN** un manifeste dont le condensé diffère de celui que le faux moteur annonce
+- **WHEN** un lot valide est soumis
+- **THEN** la réponse est 503 avec le code `UNAVAILABLE`
+- **AND** le faux moteur ne reçoit aucune demande de vecteurs
+
+#### Scenario: VEC-12-S4 — moteur trop ancien
+- **GIVEN** un manifeste dont la version minimale dépasse celle du faux moteur
+- **WHEN** un lot valide est soumis
+- **THEN** la réponse est 503 avec le code `UNAVAILABLE`, sans inférence

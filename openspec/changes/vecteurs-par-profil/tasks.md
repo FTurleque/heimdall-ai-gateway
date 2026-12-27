@@ -2,8 +2,8 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-36 — **(manuelle, propriétaire)** Statuer sur l'ADR qui ouvre ce travail et sur celui qui étend ARCH-006 aux manifestes `embedding`. Preuve : statuts et dates dans `docs/architecture/adr/`
-- [ ] 1.2 H-36 — Relever dans Watchtower le champ qui déclare la dimension d'un profil `embedding`, une fois son changement `profil-cerebro` livré. Preuve : section de `docs/etude/integration.md`, avec le commit
+- [ ] 1.1 H-36 — **(manuelle, propriétaire)** Statuer sur ARCH-013. Preuve : statut et date dans l'[index des décisions](../../../docs/architecture/arc42/09-decisions.md)
+- [ ] 1.2 H-36 — Consigner le champ qui déclare la dimension d'un profil `embedding` : `vector_dimension`, à la racine, lu dans le jeu de contrat copié sous `prototypes/quarkus-gateway/src/test/resources/contract/`, et l'état de Cerebro (non publié, Watchtower `1302b00`). Preuve : section de `docs/etude/integration.md`
 
 ## 2. Domaine
 
@@ -11,14 +11,14 @@
 
 ## 3. Lecture et configuration
 
-- [ ] 3.1 H-36 — Lire un manifeste de type `embedding` dans `ManifestReader` (VEC-11). Parties : Profils et instruction. Dépend de : 1.2. Fin : le cas `embedding-sans-generation` du jeu de contrat de Watchtower est accepté ; un manifeste sans dimension est refusé avec son champ. Preuve : `ManifestReaderTest`
+- [ ] 3.1 H-36 — Lire un manifeste de type `embedding` dans `ManifestReader` (VEC-11). Parties : Profils et instruction. Dépend de : 1.2. Fin : le cas `embedding-sans-generation` du jeu de contrat est accepté par la lecture sans condensé exigé ; un manifeste sans dimension est refusé avec son champ. Preuve : `ManifestReaderTest`
 - [ ] 3.2 H-36 — Ajouter `heimdall.vectors.profile-manifest` à `GatewayConfig` et `GatewayFactory` (VEC-11). Parties : Assemblage et configuration. Dépend de : 2.1, 3.1. Fin : VEC-11-S1 à S4 passent ; un cas passant prouve que le démarrage réussit avec un manifeste valide. Preuve : `VectorContractTest`, test de démarrage de même nature que `GenerationStartupTest`
+- [ ] 3.4 H-36 — Appliquer au manifeste `embedding` le statut admis, le condensé et la version minimale (VEC-12). Parties : Vecteurs, Assemblage et configuration. Dépend de : 3.2. Fin : VEC-12-S1 à S4 passent ; aucune inférence n'est comptée par le faux moteur sur un refus. Preuve : `VectorContractTest`, test de démarrage
 - [ ] 3.3 H-36 — Mettre à jour la référence de configuration. Parties : Déploiement. Preuve : `verify --only=configuration,links`
 
 ## 4. Essai sur moteur réel
 
-- [ ] 4.1 H-36 — Servir le même lot par la clé du modèle, puis par un manifeste qui désigne ce modèle, sur Ollama réel. Fin : les deux `signature.id` sont égaux, ou leur écart est expliqué. Preuve : rapport dans `docs/benchmarks/`, sans texte ni vecteur
-- [ ] 4.2 H-36 — **(manuelle, propriétaire)** Valider le rapport. Preuve : décision datée dans le rapport
+- [ ] 4.1 H-36 — Servir le même lot par la clé du modèle, puis par un manifeste qui désigne ce modèle, sur un Ollama lancé par le banc. Le manifeste est synthétique, écrit hors du dépôt suivi par Git, avec le condensé lu dans le moteur. Fin : les deux `signature.id` sont égaux, ou leur écart est expliqué ; un condensé faux rend 503. Preuve : rapport dans `docs/benchmarks/h36/`, sans texte ni vecteur
 
 ## 5. Clôture
 

@@ -23,6 +23,8 @@
 - le conteneur `minos-mcp` n'est relié qu'à un réseau interne, sans route vers l'hôte, et le fournisseur de MINOS refuse `host.docker.internal` ;
 - ARGOS garde quatre tâches sur son moteur et un service de téléchargement de modèles, second processus Ollama.
 
+`profil-de-reference` livre le moteur, les clients, le partage d'un profil (MOT-02, MOT-06) et la charge synthétique (MOT-07) ; ce changement porte la bascule des applications.
+
 ## Goals / Non-Goals
 
 **Goals:** un moteur, trois clients, une bascule par application, réversible jusqu'au retrait de son moteur embarqué.
@@ -64,13 +66,13 @@ Usages de génération du profil de référence, chacun avec sa route (`generati
 | Activité | flowchart, adaptation UML | Le moteur embarqué peut-il être retiré ? | Déploiement | MOT-01, MOT-05 | `docs/etude/exploitation.md` |
 | Paquets | flowchart, adaptation UML | Non applicable : aucun paquet de HEIMDALL ne change | — | — | — |
 | Cas d'utilisation | flowchart, adaptation UML | Non applicable : la vue de `generation-locale` montre les trois applications et leurs opérations | — | — | — |
-| Déploiement | C4 | Où s'exécutent le moteur, la passerelle et les applications ? | Déploiement | MOT-01, MOT-02 | `docs/architecture/arc42/07-vue-deploiement.md` |
-| Contexte | C4 | Quelles applications passent par HEIMDALL ? | Déploiement | MOT-01, MOT-02, MOT-06 | `docs/architecture/arc42/03-contexte-perimetre.md` |
+| Déploiement | C4 | Où s'exécutent le moteur, la passerelle et les applications ? | Déploiement | MOT-01 | `docs/architecture/arc42/07-vue-deploiement.md` |
+| Contexte | C4 | Quelles applications passent par HEIMDALL ? | Déploiement | MOT-01 | `docs/architecture/arc42/03-contexte-perimetre.md` |
 | Stockage | entité-relation | Non applicable : aucun stockage ne s'ajoute ; les index restent chez MINOS et JARVIS | — | — | — |
 
 ### Quelles applications passent par HEIMDALL ?
 
-**Type** : `C4Context` · **Portée** : cible · **Exigences** : MOT-01, MOT-02, MOT-06
+**Type** : `C4Context` · **Portée** : cible · **Exigences** : MOT-01
 
 ```mermaid
 C4Context
@@ -102,7 +104,7 @@ Aucune application ne garde de relation avec Ollama ni avec Watchtower : la pass
 
 ### Où s'exécutent le moteur, la passerelle et les applications ?
 
-**Type** : `C4Deployment` · **Portée** : cible, profil Windows natif · **Exigences** : MOT-01, MOT-02
+**Type** : `C4Deployment` · **Portée** : cible, profil Windows natif · **Exigences** : MOT-01
 
 ```mermaid
 C4Deployment
@@ -249,13 +251,13 @@ Une application dont un usage reste direct garde son moteur : c'est le cas de JA
 
 Le moteur reste en boucle locale, cloud désactivé (SEC-001, accepté). Chaque application a son jeton, hors dépôt. Les jetons d'exemple sont fictifs.
 
-`Hypothèse à valider` : depuis un conteneur, `host.docker.internal:11434` atteint peut-être le moteur natif sans passer par la passerelle. Preuve nécessaire : l'essai de la tâche 2.4. S'il aboutit, l'isolation repose sur l'absence d'adresse de moteur dans les applications (MOT-01-S2) et se consigne comme risque.
+`Hypothèse à valider` : depuis un conteneur, `host.docker.internal:11434` atteint peut-être le moteur natif sans passer par la passerelle. Preuve nécessaire : l'essai de `profil-de-reference`. S'il aboutit, l'isolation repose sur l'absence d'adresse de moteur dans les applications (MOT-01-S2) et se consigne comme risque.
 
 ## Concurrence et admission
 
-Un traitement actif, une file de quatre et un quota par application (ARCH-008, accepté). Une réindexation et une demande interactive se suivent à tour de rôle : l'attente d'une alerte d'ARGOS, qui patiente 10 s, se mesure sous charge mixte. [Question] Faut-il une priorité aux demandes interactives ? ARCH-008 écarte le tour de rôle pondéré faute de besoin mesuré ; la mesure de 3.2 le dira.
+Un traitement actif, une file de quatre et un quota par application (ARCH-008, accepté). Une réindexation et une demande interactive se suivent à tour de rôle : l'attente d'une alerte d'ARGOS, qui patiente 10 s, se mesure sous charge mixte. [Question] Faut-il une priorité aux demandes interactives ? ARCH-008 écarte le tour de rôle pondéré faute de besoin mesuré ; la mesure de MOT-07 le dira.
 
-Résumé, vecteurs et générations peuvent demander quatre modèles. [Question] Combien tiennent ensemble dans la mémoire du GPU, et que coûte un changement de modèle ? Mesure de 3.3 ; valeur `Non déterminé`.
+Résumé, vecteurs et générations peuvent demander quatre modèles. [Question] Combien tiennent ensemble dans la mémoire du GPU, et que coûte un changement de modèle ? Mesure de MOT-07 ; valeur `Non déterminé`.
 
 ## Observabilité
 
@@ -266,10 +268,8 @@ Par application : demandes admises, refus `BUSY` et `QUOTA_EXHAUSTED`, attente e
 | Exigence | Preuve |
 | --- | --- |
 | MOT-01 | Relevé des processus et des configurations effectives, en lecture seule |
-| MOT-02 | Essai du banc avec les trois jetons sur la passerelle du profil de référence |
 | MOT-03 | Tests dans le dépôt d'ARGOS ; recette avec passerelle et modèle réels |
 | MOT-04, MOT-05 | T05 et T10 par application ; ceux de MINOS et de JARVIS viennent de H-13 et H-14 |
-| MOT-06 | Essai du banc avec deux jetons sur un même profil, et liste des modèles du moteur ; le service réel du profil Alfred par la passerelle est indéterminé à ce jour (`docs/benchmarks/h20/rapport.md`) |
 
 Ce qui ne se prouve pas ici : la qualité des sorties d'un modèle commun face au modèle de chaque application. Chaque application rejoue ses sorties de référence.
 
@@ -287,7 +287,7 @@ Retour au fournisseur direct : désactiver l'option de l'application et redémar
 - [Point de passage unique] → T05 par application ; retour par configuration.
 - [Port 11434 disputé entre JARVIS et le moteur natif] → JARVIS cesse de le publier avant l'installation.
 - [Version d'Ollama qui change l'espace vectoriel] → qualification sur témoins avant installation (R-11).
-- [Mémoire du GPU insuffisante pour quatre modèles] → mesure de 3.3 ; une route peut reprendre un modèle déjà chargé.
+- [Mémoire du GPU insuffisante pour quatre modèles] → mesure de MOT-07 ; une route peut reprendre un modèle déjà chargé.
 - [Décisions à réviser dans trois dépôts] → une PR par dépôt, chacune portée par son changement.
 
 ## Open Questions

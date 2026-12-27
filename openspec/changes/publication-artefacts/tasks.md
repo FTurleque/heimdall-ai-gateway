@@ -2,18 +2,18 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-42 — **(manuelle, propriétaire)** Statuer sur l'ADR qui ouvre ce travail et fixe qui peut télécharger les artefacts (design, première [Question]). Preuve : statut et date dans `docs/architecture/adr/`
+- [ ] 1.1 H-42 — **(manuelle, propriétaire)** Statuer sur ARCH-014. Preuve : statut et date dans l'[index des décisions](../../../docs/architecture/arc42/09-decisions.md)
 
 ## 2. Publication
 
-- [ ] 2.1 H-42 — Écrire `.github/workflows/publication.yml`, actions désignées par empreinte (REL-02). Parties : Contrôles et CI, Déploiement. Dépend de : 1.1. Fin : `verify --only=images` et le contrôle des actions figées passent. Preuve : `scripts/foundation/verify`
-- [ ] 2.2 H-42 — **(manuelle, propriétaire)** Essayer le workflow sur une préversion : étiquette conforme, étiquette fausse, commit sans contrôles (REL-02). Fin : REL-02-S1 à S3 sont observés et consignés ; la préversion d'essai est supprimée. Preuve : liens vers les trois exécutions dans `docs/developer/controles.md`
-- [ ] 2.3 H-42 — **(manuelle, propriétaire)** Pousser la première étiquette de version. Preuve : version publiée et empreintes
-- [ ] 2.4 H-42 — Décrire dans `docs/etude/exploitation.md` comment désigner une version par son empreinte dans le Compose. Parties : Déploiement. Preuve : `verify --only=links,configuration`
+- [ ] 2.1 H-42 — Écrire les règles de publication dans `scripts/publication/`, avec leurs tests, exécutés par un job existant de `controles.yml` sans renommer de job (REL-02). Parties : Contrôles et CI. Dépend de : 1.1. Fin : REL-02-S2 et REL-02-S3 passent, un cas conforme est accepté, et chaque contrôle absent, ignoré ou illisible est refusé. Preuve : `node --test "scripts/publication/tests/*.test.mjs"`
+- [ ] 2.2 H-42 — Écrire `.github/workflows/publication.yml` : déclenché par une étiquette `v*` seulement, actions désignées par empreinte, droits d'écriture limités au job qui publie. Parties : Contrôles et CI, Déploiement. Dépend de : 2.1. Fin : un test lit le workflow et refuse un autre déclencheur, une action non figée ou un droit d'écriture hors du job de publication. Preuve : même suite de tests, `verify --only=images`
+- [ ] 2.3 H-42 — Relever les licences des bibliothèques et des images embarquées, et joindre le relevé aux artefacts. Parties : Contrôles et CI. Fin : chaque composant a sa licence ou porte « Non déterminé ». Preuve : relevé dans `docs/benchmarks/h42/`
+- [ ] 2.4 H-42 — Décrire dans `docs/etude/exploitation.md` comment désigner une version par son empreinte dans le Compose, et dans `docs/developer/versions.md` le geste du propriétaire qui publie une version. Parties : Déploiement. Preuve : `verify --only=links,configuration`
 
 ## 3. Clôture
 
-- [ ] 3.1 H-42 — Mettre à jour `docs/project/TRACEABILITY.md`. Preuve : `verify --only=traceability`
+- [ ] 3.1 H-42 — Mettre à jour `docs/project/TRACEABILITY.md`. Fin : REL-02 est « partiel », REL-02-S1 indéterminé avant la première étiquette. Preuve : `verify --only=traceability`
 - [ ] 3.2 H-42 — Reporter chaque ligne de « Vues du changement » à sa destination : `docs/developer/controles.md`. Preuve : `verify --only=mermaid,links`
 - [ ] 3.3 H-42 — Exécuter `scripts/foundation/verify`. Fin : sortie 0
 
