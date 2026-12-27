@@ -10,7 +10,7 @@
 
 [Décision] ARCH-009 (accepté) vise un même modèle de vecteurs pour MINOS et JARVIS, donc une même signature. Le modèle de vecteurs est alors le seul modèle servi par la passerelle qui échappe à toute qualification de Watchtower.
 
-[Proposition] ARCH-013 (proposé) ouvre ce changement et fixe les champs lus dans un manifeste `embedding`.
+[Décision] ARCH-013 (accepté) ouvre ce changement et fixe les champs lus dans un manifeste `embedding`.
 
 ## What Changes
 
@@ -46,7 +46,7 @@ Aucune.
 - **Application et opérations** : MINOS et JARVIS ; `POST /v1/vectors`. Les résumés et les générations nomment déjà un manifeste : ce changement donne la même possibilité aux vecteurs
 - **Effets coûteux à inverser** : aucun pour un index, tant que le manifeste désigne le modèle déjà servi : le condensé, la dimension et donc `signature.id` restent les mêmes
 - **Contrats et clients** : `docs/api/heimdall.yaml` inchangé
-- **ADR** : ARCH-013 (proposé) complète ARCH-006 et ARCH-011 (acceptés) pour les manifestes `embedding`. DATA-001 (proposé) n'est pas requis : la composition de la signature ne change pas
+- **ADR** : ARCH-013 (accepté) complète ARCH-006 et ARCH-011 (acceptés) pour les manifestes `embedding`. DATA-001 (proposé) n'est pas requis : la composition de la signature ne change pas
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-36. Dépend de H-12 et de H-35 (livrés) ; sert H-13, H-14 et H-33
 - **Documentation durable** : `docs/architecture/diagrams/local-embeddings.md`, `docs/etude/integration.md`, `docs/etude/exploitation.md`

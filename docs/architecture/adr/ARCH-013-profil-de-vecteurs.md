@@ -31,7 +31,7 @@ Analyse du 27 décembre 2026.
 
 ## Decision
 
-**Statut : Proposé (2026-12-27).** Décideur : propriétaire du projet.
+**Statut : Accepté (2026-12-27).** Décideur : propriétaire du projet.
 
 Ouvrir H-36 (`vecteurs-par-profil`), et compléter ARCH-006 et ARCH-011 pour les manifestes de type `embedding`.
 

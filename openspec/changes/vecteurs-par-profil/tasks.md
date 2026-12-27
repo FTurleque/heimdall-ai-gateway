@@ -2,7 +2,7 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-36 — **(manuelle, propriétaire)** Statuer sur ARCH-013. Preuve : statut et date dans l'[index des décisions](../../../docs/architecture/arc42/09-decisions.md)
+- [x] 1.1 H-36 — **(manuelle, propriétaire)** Statuer sur ARCH-013. Preuve : ARCH-013 accepté le 27 décembre 2026, l'[index des décisions](../../../docs/architecture/arc42/09-decisions.md)
 - [ ] 1.2 H-36 — Consigner le champ qui déclare la dimension d'un profil `embedding` : `vector_dimension`, à la racine, lu dans le jeu de contrat copié sous `prototypes/quarkus-gateway/src/test/resources/contract/`, et l'état de Cerebro (non publié, Watchtower `1302b00`). Preuve : section de `docs/etude/integration.md`
 
 ## 2. Domaine
