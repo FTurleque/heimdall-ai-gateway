@@ -35,7 +35,7 @@ Analyse du 27 décembre 2026.
 
 ## Decision
 
-**Statut : Proposé (2026-12-27).** Décideur : propriétaire du projet.
+**Statut : Accepté (2026-12-27).** Décideur : propriétaire du projet.
 
 Ouvrir H-44 (`chargement-des-modeles`) : la passerelle conduit elle-même le chargement du modèle d'une demande.
 

@@ -10,7 +10,7 @@
 
 [Décision] Le propriétaire demande le 27 décembre 2026 de préparer ce changement, à régler avant la bascule d'une application.
 
-[Proposition] ARCH-015 (proposé) ouvre ce changement. Aucun code avant son acceptation.
+[Décision] ARCH-015 (accepté) ouvre ce changement.
 
 ## What Changes
 
@@ -45,7 +45,7 @@
 - **Application et opérations** : ARGOS, MINOS et JARVIS ; `summary`, `vectors` et `generation`, avec la même règle
 - **Effets coûteux à inverser** : aucun. Une supervision qui lit 503 comme « modèle évincé » perd ce signal
 - **Contrats et clients** : aucune route, aucun champ ni code ne change ; deux descriptions de `docs/api/heimdall.yaml` changent. Aucune PR chez un client
-- **ADR** : ARCH-015 (proposé), requis. ARCH-002, ARCH-007, ARCH-008 et ARCH-009 (acceptés) s'appliquent
+- **ADR** : ARCH-015 (accepté) fixe la décision. ARCH-002, ARCH-007, ARCH-008 et ARCH-009 (acceptés) s'appliquent
 - **Dépendances et licences** : aucune
 - **Tâches du backlog** : H-44. Dépend de H-37 et de la première part de H-33 (livrés) ; précède la bascule de H-33
 - **Documentation durable** : `docs/architecture/arc42/05-vue-blocs.md`, `docs/architecture/arc42/06-vue-execution.md`, `docs/architecture/arc42/08-concepts-transverses.md`, `docs/architecture/diagrams/local-summary.md`, `docs/etude/exploitation.md`

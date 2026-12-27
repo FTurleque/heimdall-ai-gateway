@@ -215,7 +215,7 @@ La place prise pendant la prolongation empêche qu'une demande évince le modèl
 
 ## Decisions
 
-- **D1 — La passerelle charge, puis infère** (ARCH-015, proposé). Écarté : laisser l'inférence charger le modèle, car sa coupure annule le chargement.
+- **D1 — La passerelle charge, puis infère** (ARCH-015, accepté). Écarté : laisser l'inférence charger le modèle, car sa coupure annule le chargement.
 - **D2 — Place gardée pendant le chargement.** Le moteur ne traite qu'une demande à la fois ; rendre la place laisserait une autre demande évincer le modèle en cours de chargement. Écarté : une file propre aux chargements, sans gain mesuré.
 - **D3 — 504 puis 429, sans code nouveau.** Le contrat garde ses codes et la passerelle ne répète rien. Écarté : un code « chargement en cours », qui imposerait une PR chez chaque client.
 - **D4 — Prolonger sans recharger.** Écarté : supprimer la prolongation, car le premier résumé après 5 min sans demande attendrait un chargement.

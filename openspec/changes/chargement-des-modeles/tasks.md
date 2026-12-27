@@ -2,7 +2,7 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-44 — **(manuelle, propriétaire)** Statuer sur ARCH-015. Aucune tâche de code ne commence avant. Preuve : `docs/architecture/arc42/09-decisions.md`
+- [x] 1.1 H-44 — **(manuelle, propriétaire)** Statuer sur ARCH-015. Aucune tâche de code ne commence avant. Preuve : ARCH-015 accepté le 27 décembre 2026, l'[index des décisions](../../../docs/architecture/arc42/09-decisions.md)
 - [ ] 1.2 H-44 — Vérifier sur un Ollama lancé par le banc que `POST /api/embed` avec une liste vide charge un modèle de vecteurs. Parties : Banc de mesure. Dépend de : 1.1. Fin : le modèle apparaît dans `/api/ps`, ou `OllamaLoads` emploie un texte synthétique fixe. Preuve : relevé dans `docs/benchmarks/h44/`
 
 ## 2. Chargement d'une demande
