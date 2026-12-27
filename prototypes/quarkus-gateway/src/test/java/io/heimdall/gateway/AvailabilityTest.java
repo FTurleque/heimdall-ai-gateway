@@ -227,6 +227,10 @@ class AvailabilityTest {
                 Thread.sleep(2);
             }
         }
+        // The probes may all wait before the thread of the reading asks its first question.
+        while (engine.readings.get() == 0) {
+            Thread.sleep(2);
+        }
         assertEquals(1, engine.readings.get());
         engine.answers.countDown();
         for (Thread probe : probes) {
