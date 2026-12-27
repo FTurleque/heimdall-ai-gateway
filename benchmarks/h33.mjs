@@ -3,6 +3,7 @@
 //   node benchmarks/h33.mjs                    simulated engine: rights, shared profile, absent profile, common load
 //   node benchmarks/h33.mjs reel <manifest>    the same on an Ollama started by the bench, then the cost of a change of model,
 //                                              and the access of a container to the gateway and to the engine
+//   node benchmarks/h33.mjs chargement <manifest>    the series of `reel`, published apart to judge the loads of the gateway (H-44)
 //   node benchmarks/h33.mjs versions           vectors of the installed Ollama against the reference image, already present
 //
 // OLLAMA_MODELS names the model directory, which is read and never written. Nothing is downloaded: an absent model or
@@ -33,7 +34,6 @@ import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
 
 const PORT = 18_094;
-const OUTPUT_DIR = join(repoDir, 'docs/benchmarks/h33');
 /** Vector model of MINOS and JARVIS (ARCH-009) and its digest in the comparison of 18 December 2026. */
 const VECTORS = { modele: 'nomic-embed-text:latest', condense: '0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f' };
 /** Context of the summaries, as the gateway ships it. */
@@ -174,6 +174,14 @@ async function preload(engine, names) {
   return loads;
 }
 
+/** Asks for the vectors of no text: tells whether that alone brings the model into memory, as the gateway relies on. */
+async function loadWithoutText(engine, model) {
+  const before = await loadedModels(engine);
+  const response = await fetch(`${engine}/api/embed`, { method: 'POST', body: JSON.stringify({ model, input: [] }), signal: AbortSignal.timeout(300_000) });
+  await response.arrayBuffer();
+  return { avant: before, statut: response.status, apres: await loadedModels(engine) };
+}
+
 /** The same model asked with two contexts in turn: a load at each turn shows that the engine starts it again. */
 async function alternateContexts(engine, model) {
   const calls = [];
@@ -234,6 +242,7 @@ async function realSeries(name, { profile, manifest, complete }) {
       reglage: { modeles_charges_au_plus: ENGINE_SETTINGS[name], demandes_a_la_fois: 1, cloud_desactive: true }, moteur: { nom: 'Ollama', version }, modeles, avant: before, ...trials,
       changements_dans_le_moteur: await changeModels(direct, { engine: engine.url, names, observe: async () => ({ carte_utilisee_mio: usedOnCard() }) }),
       deux_contextes: await alternateContexts(engine.url, names.summary),
+      chargement_sans_texte: await loadWithoutText(engine.url, names.vectors),
       ...(complete ? { ecarts: unexpectedReference(trials, { profil: profile.nom, modele: profile.modele }) } : {}),
     };
   } finally {
@@ -346,15 +355,16 @@ async function versions() {
 }
 
 const MODES = {
-  simule: { fichier: 'reference-simule', commande: '', run: async () => ({ moteur: 'simulé', ...await simulated() }) },
-  reel: { fichier: 'reference-reel', commande: ' reel <manifeste>', run: (manifest) => attempt(() => real(resolve(manifest))) },
-  versions: { fichier: 'vecteurs-versions', commande: ' versions', run: () => attempt(versions) },
+  simule: { dossier: 'h33', fichier: 'reference-simule', commande: '', run: async () => ({ moteur: 'simulé', ...await simulated() }) },
+  reel: { dossier: 'h33', fichier: 'reference-reel', commande: ' reel <manifeste>', manifeste: true, run: (manifest) => attempt(() => real(resolve(manifest))) },
+  chargement: { dossier: 'h44', fichier: 'chargement-reel', commande: ' chargement <manifeste>', manifeste: true, run: (manifest) => attempt(() => real(resolve(manifest))) },
+  versions: { dossier: 'h33', fichier: 'vecteurs-versions', commande: ' versions', run: () => attempt(versions) },
 };
 
 async function main() {
   const [mode = 'simule', manifest, ...rest] = process.argv.slice(2);
-  if (!Object.hasOwn(MODES, mode) || (mode === 'reel') !== (manifest !== undefined) || rest.length) throw new Error('Usage : node benchmarks/h33.mjs [reel <manifeste> | versions]');
-  const { fichier, commande, run } = MODES[mode];
+  if (!Object.hasOwn(MODES, mode) || (MODES[mode].manifeste === true) !== (manifest !== undefined) || rest.length) throw new Error('Usage : node benchmarks/h33.mjs [reel <manifeste> | chargement <manifeste> | versions]');
+  const { dossier, fichier, commande, run } = MODES[mode];
   mkdirSync(workDir, { recursive: true });
   // The path of the manifest belongs to the workstation: the published command does not hold it.
   const result = {
@@ -362,8 +372,9 @@ async function main() {
     ...(mode === 'versions' ? {} : { passerelle_empreinte: applicationDigest() }), ...await run(manifest),
   };
   requireAnonymous(JSON.stringify(result));
-  mkdirSync(OUTPUT_DIR, { recursive: true });
-  writeAtomically(join(OUTPUT_DIR, `${fichier}.json`), result);
+  const output = join(repoDir, 'docs/benchmarks', dossier);
+  mkdirSync(output, { recursive: true });
+  writeAtomically(join(output, `${fichier}.json`), result);
   console.log(JSON.stringify(result, null, 1));
   if (result.ecarts?.length) throw new Error(`Écarts : ${result.ecarts.join(', ')}`);
 }
