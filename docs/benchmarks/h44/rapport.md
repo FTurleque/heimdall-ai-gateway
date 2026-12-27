@@ -40,7 +40,7 @@ CHM-01 et CHM-02. Échéance d'une demande réglée à 5 s et attente à 1 s, Al
 
 Le moteur reçoit un seul chargement, de 6,4 s, et une seule inférence. Son journal ne porte aucun `aborting load`.
 
-L'échéance est raccourcie pour provoquer le cas : les poids sont déjà dans le cache du disque. La première lecture du disque, qui demandait 85,3 s à Alfred dans H-33, est **indéterminée**.
+L'échéance est raccourcie pour provoquer le cas : les poids ont déjà été lus dans la journée. La première lecture du disque, qui demandait 85,3 s à Alfred dans H-33, est **indéterminée**.
 
 ## Premier accès
 
@@ -83,6 +83,6 @@ Attente et moteur ne portent que sur les demandes servies ; le temps du moteur c
 ## Limites
 
 - **Première lecture du disque, départ d'un client pendant un chargement réel** : indéterminés. Le départ est prouvé sur doublure (`ModelLoadsTest`).
-- **Même modèle demandé avec deux contextes** : `/api/ps` le montre en mémoire, et l'inférence le recharge dans l'échéance de la demande. Mesuré hors de la passerelle : de 4,3 à 5,2 s de chargement avec un modèle.
+- **Même modèle demandé avec deux contextes** : chaque alternance recharge, de 4,3 à 5,2 s avec un modèle, mesuré hors de la passerelle. Par elle, prouvé sur moteur simulé seulement (`ModelLoadingContractTest`, `KeeperContractTest`).
 - **Applications réelles** : aucune n'est basculée ; la charge est synthétique et continue.
 - **Une exécution par série** : aucune dispersion n'est établie.

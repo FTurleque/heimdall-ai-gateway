@@ -17,6 +17,7 @@ import io.heimdall.gateway.domain.ModelLoad;
 import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.OutputSchema;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -206,8 +207,19 @@ class ModelLoadsTest {
     void anUnexpectedFailureOfALoadFreesTheSlotToo() throws InterruptedException {
         engine.failure = new IllegalStateException("synthetic");
         engine.end.countDown();
-        assertEquals(Code.UNAVAILABLE, refusal(useCase(LONG)));
+        SummarizeUseCase useCase = useCase(LONG);
+        List<String> lines = PromptStrategyContractTest.capture(() -> assertEquals(Code.UNAVAILABLE, refusal(useCase)));
+        assertTrue(lines.stream().anyMatch(line -> line.startsWith("model load operation=summary outcome=UNAVAILABLE ")), lines.toString());
         await(() -> gate.active() == 0);
+    }
+
+    @Test
+    void startsNoLoadOnceClosed() {
+        SummarizeUseCase useCase = useCase(LONG);
+        admitter.close();
+        assertEquals(Code.UNAVAILABLE, refusal(useCase));
+        assertEquals(0, engine.loads.get());
+        assertEquals(0, gate.active());
     }
 
     @Test

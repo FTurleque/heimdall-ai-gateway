@@ -29,6 +29,7 @@
 
 - `local-summary` : Disponibilité, qui n'exige plus le modèle en mémoire après l'échauffement
 - `service-observability` : OBS-04, dont un scénario suppose ce modèle en mémoire
+- `local-embeddings`, `local-generation`, `interactive-generation` : VEC-09, GNR-08 et DLG-07, qui rendent la place d'un client qui part, chargement excepté
 
 ## Hors périmètre
 

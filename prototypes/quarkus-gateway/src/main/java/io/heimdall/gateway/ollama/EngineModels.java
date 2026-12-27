@@ -40,14 +40,23 @@ final class EngineModels {
         return Optional.empty();
     }
 
-    /** Tells whether the engine has a model in memory. */
-    boolean loaded(String model, Duration remaining) throws InterruptedException {
+    /**
+     * Tells whether the engine has a model in memory with the context a call needs: it loads the model again for another one.
+     *
+     * @param contextTokens context the call sends, or 0 when it sends none
+     */
+    boolean loaded(String model, int contextTokens, Duration remaining) throws InterruptedException {
         for (JsonNode entry : http.tree(http.get("/api/ps", remaining, MAX_BYTES)).path("models")) {
-            if (names(model, entry.path("name").asText())) {
+            if (names(model, entry.path("name").asText()) && holds(entry.path("context_length"), contextTokens)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** An engine that states no context leaves the name alone to tell. */
+    private static boolean holds(JsonNode context, int contextTokens) {
+        return contextTokens == 0 || !context.isNumber() || context.asInt() == contextTokens;
     }
 
     /** Version of the engine as it gives it, empty text when it gives none. */

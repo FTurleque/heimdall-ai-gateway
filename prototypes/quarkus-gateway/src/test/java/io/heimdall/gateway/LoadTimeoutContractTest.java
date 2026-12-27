@@ -59,8 +59,8 @@ class LoadTimeoutContractTest {
             assertEquals(1, gate.active(), "the load keeps the slot after the answer");
             awaitFreeSlotUnchecked();
         });
-        assertEquals(1, lines.stream().filter(line -> line.startsWith("model load operation=generation outcome=TIMEOUT durationMs=")).count(),
-                lines.toString());
+        String logged = "model load operation=generation outcome=TIMEOUT durationMs=";
+        assertEquals(1, lines.stream().filter(line -> line.startsWith(logged)).count(), lines.toString());
         assertEquals(0, FakeEngine.calls());
         FakeEngine.set("load.hold", "0");
         generate().statusCode(200);

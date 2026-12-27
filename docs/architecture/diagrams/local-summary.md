@@ -69,7 +69,7 @@ flowchart TD
     contexte -->|"Seul le compte de<br/>l'instruction manque"| indisponible
     contexte -->|Oui| cloud{"Cloud du moteur<br/>déclaré désactivé ?"}
     cloud -->|Non| indisponible
-    cloud -->|Oui| memoire{"Modèle en mémoire ?"}
+    cloud -->|Oui| memoire{"Modèle en mémoire,<br/>au même contexte ?"}
     memoire -->|Oui| envoi(["Envoi à /api/chat"])
     memoire -->|Non| chargement{"Chargé avant l'échéance ?"}
     chargement -->|Oui| envoi
@@ -174,7 +174,7 @@ flowchart TD
     libre -->|Non| rien(["Ne rien faire"])
     libre -->|Oui| joignable{"Moteur joignable ?"}
     joignable -->|Non| oublier(["Oublier l'échauffement"])
-    joignable -->|Oui| memoire{"Modèle en mémoire ?"}
+    joignable -->|Oui| memoire{"Modèle en mémoire,<br/>au même contexte ?"}
     memoire -->|Non| rien
     memoire -->|Oui| prolonger(["Prolonger, sous la place active"])
 ```

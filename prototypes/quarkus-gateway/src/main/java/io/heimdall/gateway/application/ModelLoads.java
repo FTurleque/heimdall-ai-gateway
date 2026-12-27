@@ -21,6 +21,9 @@ final class ModelLoads implements AutoCloseable {
 
     private final Duration limit;
     private final Set<Thread> running = ConcurrentHashMap.newKeySet();
+    /** Keeps a load from starting beside {@link #close}, which would then never interrupt it. */
+    private final Object starting = new Object();
+    private boolean closed;
 
     /** @param limit longest load, far above the time of a request */
     ModelLoads(Duration limit) {
@@ -31,20 +34,25 @@ final class ModelLoads implements AutoCloseable {
      * Starts a load that nothing but {@link #close} interrupts.
      *
      * @param operation operation of the request, for the log
-     * @return end of the load, completed with its failure when it fails
+     * @return end of the load, completed with its failure when it fails, or at once when the service stops
      */
     CompletableFuture<Void> start(ModelLoad load, String operation) {
         CompletableFuture<Void> end = new CompletableFuture<>();
         Thread worker = Thread.ofVirtual().name("model-load").unstarted(() -> run(load, operation, end));
-        running.add(worker);
-        worker.start();
+        synchronized (starting) {
+            if (closed) {
+                return CompletableFuture.failedFuture(new GatewayFailure(GatewayFailure.Code.UNAVAILABLE));
+            }
+            running.add(worker);
+            worker.start();
+        }
         return end;
     }
 
     private void run(ModelLoad load, String operation, CompletableFuture<Void> end) {
         long startedAtNanos = System.nanoTime();
         GatewayFailure failure = new GatewayFailure(GatewayFailure.Code.UNAVAILABLE);
-        String outcome = "INTERRUPTED";
+        String outcome = failure.code().name();
         try {
             load.run(limit);
             failure = null;
@@ -53,6 +61,7 @@ final class ModelLoads implements AutoCloseable {
             failure = refused;
             outcome = refused.code().name();
         } catch (InterruptedException stopped) {
+            outcome = "INTERRUPTED";
             Thread.currentThread().interrupt();
         } finally {
             running.remove(Thread.currentThread());
@@ -70,7 +79,11 @@ final class ModelLoads implements AutoCloseable {
     @Override
     public void close() {
         long deadline = System.nanoTime() + STOP_TIMEOUT.toNanos();
-        Set<Thread> stopping = Set.copyOf(running);
+        Set<Thread> stopping;
+        synchronized (starting) {
+            closed = true;
+            stopping = Set.copyOf(running);
+        }
         stopping.forEach(Thread::interrupt);
         try {
             for (Thread worker : stopping) {

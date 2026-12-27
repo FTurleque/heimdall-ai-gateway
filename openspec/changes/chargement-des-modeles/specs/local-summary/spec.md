@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Disponibilité
-Le service SHALL charger et échauffer le modèle approuvé sans attendre une demande. Il SHALL se déclarer prêt seulement quand une inférence d'échauffement sur un texte fixe a réussi et que le moteur, joignable, détient le runtime qualifié, en mémoire ou non. Un arrêt constaté du moteur SHALL imposer un nouvel échauffement.
+Le service SHALL charger et échauffer le modèle approuvé sans attendre une demande. Il SHALL se déclarer prêt seulement quand une inférence d'échauffement sur un texte fixe a réussi et que le moteur, joignable, détient le runtime qualifié, en mémoire ou non. Un arrêt du moteur, constaté quand le service prolonge le modèle, SHALL imposer un nouvel échauffement.
 
 #### Scenario: RDY-01 — modèle non chargé
 - **WHEN** le premier chargement du modèle n'a pas abouti
@@ -28,6 +28,6 @@ Le service SHALL charger et échauffer le modèle approuvé sans attendre une de
 - **THEN** `/health/ready` répond 503
 
 #### Scenario: RDY-06 — moteur arrêté puis relancé
-- **GIVEN** un échauffement réussi, puis un arrêt du moteur que le service a constaté
+- **GIVEN** un échauffement réussi, puis un arrêt du moteur, constaté à une période de maintien
 - **WHEN** le moteur répond de nouveau
 - **THEN** `/health/ready` répond 503 jusqu'à la réussite d'un nouvel échauffement

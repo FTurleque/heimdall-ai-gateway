@@ -86,7 +86,7 @@ sequenceDiagram
     end
 ```
 
-Le cas d'usage cumule les durées par `Admission`, quand il rend la place : une demande qui a obtenu une place y entre, quelle que soit son issue. Une demande qui quitte la file sans place, sur `BUSY`, `TIMEOUT` ou `CANCELLED`, n'y entre pas, son attente non plus. Pour un flux de génération, `GenerationStream` signale l'issue à `RequestIntake` à la fin du flux : le statut 200 de l'ouverture n'en est pas une.
+Le cas d'usage cumule les durées par `Admission`, à la fin de la demande, même si un chargement garde la place ensuite : une demande qui a obtenu une place y entre, quelle que soit son issue. Une demande qui quitte la file sans place, sur `BUSY`, `TIMEOUT` ou `CANCELLED`, n'y entre pas, son attente non plus. Pour un flux de génération, `GenerationStream` signale l'issue à `RequestIntake` à la fin du flux : le statut 200 de l'ouverture n'en est pas une.
 
 ## Activité : issue d'une demande
 

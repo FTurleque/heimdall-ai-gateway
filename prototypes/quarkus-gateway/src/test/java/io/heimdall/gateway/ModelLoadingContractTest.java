@@ -104,10 +104,7 @@ class ModelLoadingContractTest {
         assertEquals(1, lines.stream().filter(line -> line.startsWith("model load operation=" + operation.logged + " outcome=LOADED durationMs="))
                 .count(), lines.toString());
         operation.send().statusCode(200);
-        if (operation != Operation.SUMMARY) {
-            // The keeper extends the model of the summaries once it is back: its calls look the same.
-            assertEquals(1, operation.loads());
-        }
+        assertEquals(1, operation.loads());
         assertEquals(1, FakeEngine.calls() + FakeEngine.embedCalls());
     }
 
@@ -126,6 +123,17 @@ class ModelLoadingContractTest {
         Operation.VECTORS.send().statusCode(200);
         Operation.GENERATION.send().statusCode(200);
         assertEquals(0, Operation.VECTORS.loads() + Operation.GENERATION.loads());
+    }
+
+    /** The engine would load the model again during the inference, within the time of the request. */
+    @Test
+    void CHM_01_loadsAModelInMemoryWithAnotherContext() {
+        FakeEngine.set("loaded", "{\"models\":[{\"name\":\"modele-analyse:latest\",\"context_length\":8192}]}");
+        Operation.GENERATION.send().statusCode(200);
+        assertEquals(1, Operation.GENERATION.loads());
+        FakeEngine.set("loaded", "{\"models\":[{\"name\":\"modele-analyse:latest\",\"context_length\":4096}]}");
+        Operation.GENERATION.send().statusCode(200);
+        assertEquals(1, Operation.GENERATION.loads());
     }
 
     private void awaitIdleUnchecked() {

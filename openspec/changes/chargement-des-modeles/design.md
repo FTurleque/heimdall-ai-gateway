@@ -251,10 +251,11 @@ Activation : déployer la version ; aucune clé ne change. Retour : redéployer 
 ## Risks / Trade-offs
 
 - [Modèle qui ne se charge jamais] → la place est prise jusqu'à 5 min à chaque demande de ce modèle. Un échec rapide, comme un modèle absent, rend la place aussitôt. Le journal nomme l'opération.
-- [Même modèle demandé avec deux contextes] → `/api/ps` le montre en mémoire, et l'inférence le recharge dans l'échéance de la demande : de 4 à 7 s mesurées (`docs/benchmarks/h33/rapport.md`). Déclarer le même contexte aux usages d'un modèle.
+- [Même modèle demandé avec deux contextes] → le contexte que donne `/api/ps` se compare à celui de l'appel : un écart vaut un chargement, protégé comme les autres, et le maintien s'abstient. Chaque alternance coûte de 4 à 7 s (`docs/benchmarks/h33/rapport.md`). Déclarer le même contexte aux usages d'un modèle.
 - [Moteur redémarré entre deux périodes] → l'échauffement semble encore acquis : la première demande charge le modèle, et peut recevoir 504 une fois.
+- [Contexte que le moteur borne sous celui de l'appel] → les deux valeurs diffèrent toujours : un chargement sans effet précède chaque demande, et le maintien s'abstient. Non mesuré.
 - [Première inférence longue après un chargement] → le moteur prépare son calcul à ce moment. La tâche 5.1 le mesure pour Alfred et pour les vecteurs.
 
 ## Open Questions
 
-- [Question] `POST /api/embed` avec une liste vide charge-t-il un modèle de vecteurs ? Hypothèse à valider par la tâche 1.2 ; à défaut, `OllamaLoads` envoie un texte synthétique fixe.
+- [Existant vérifié] `POST /api/embed` avec une liste vide charge un modèle de vecteurs sous Ollama 0.40.26 (`docs/benchmarks/h44/rapport.md`). Les autres versions restent indéterminées.

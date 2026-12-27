@@ -328,7 +328,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
         if (sendsOptions) {
             body.put("options", Map.of("num_ctx", contextTokens));
         }
-        return new EngineLoad(http, models, model, "/api/generate", body);
+        return new EngineLoad(http, models, model, sendsOptions ? contextTokens : 0, "/api/generate", body);
     }
 
     /**

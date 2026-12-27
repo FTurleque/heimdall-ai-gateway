@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.25.0  
+> **Version** : 1.25.1  
 > **LastUpdate** : 2026-12-27  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -132,7 +132,7 @@ stateDiagram-v2
 | **État** | Ouvert : un moteur recréé sans cache reste exposé |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Plus de 120 s relevées en M0 à la première lecture des poids ; sous Compose avec un cache de calcul CUDA vide, 100 s de chargement puis 80 s de première inférence, au-delà de l'échéance de 30 s d'une demande ([rapport](../../benchmarks/m1/qualification-compose.md#première-demande)) |
-| **Mitigation** | La passerelle charge le modèle, réussit une inférence d'échauffement, puis se déclare prête ; volume de cache CUDA conservé ; ARGOS supporte l'absence. L'échauffement a lieu une fois par processus : un moteur recréé sans cache sous une passerelle en service expose de nouveau les demandes suivantes |
+| **Mitigation** | La passerelle charge le modèle, réussit une inférence d'échauffement, puis se déclare prête ; volume de cache CUDA conservé ; ARGOS supporte l'absence. Un arrêt du moteur constaté par le maintien, toutes les 30 s, impose un nouvel échauffement ; un moteur recréé sans cache entre deux constats expose la première demande, dont le chargement va à son terme ([ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Prochaine mise en service sous Compose |
 
@@ -203,7 +203,7 @@ stateDiagram-v2
 | **Risque** | Premier chargement du modèle vectoriel plus long que l'échéance d'une demande |
 | **État** | Ouvert, réduit : ce modèle se charge à la première demande, sous une échéance de 5 min que la fin de la demande n'interrompt pas (`application/ModelLoads.java`, [ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)). Une demande qui dépasse 30 s reçoit encore 504 `TIMEOUT` ; la suivante, envoyée après le chargement, est servie |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
-| **Signal précoce** | `TIMEOUT` (504) sur la première demande de `/v1/vectors`, puis `BUSY` (429) pour toutes les applications, jusqu'à la ligne `model load operation=vectors outcome=LOADED`. Chargement de 58,7 s relevé sur le poste avec Ollama 0.40.26 ([rapport H-36](../../benchmarks/h36/rapport.md#premier-chargement)) ; 200 en 3,7 s quand les poids sont dans le cache du disque ([rapport H-44](../../benchmarks/h44/rapport.md#premier-accès)) |
+| **Signal précoce** | `TIMEOUT` (504) sur la première demande de `/v1/vectors`, puis `BUSY` (429) pour toutes les applications, jusqu'à la ligne `model load operation=vectors outcome=LOADED`. Chargement de 58,7 s relevé sur le poste avec Ollama 0.40.26 ([rapport H-36](../../benchmarks/h36/rapport.md#premier-chargement)) ; 200 en 3,7 s, poids déjà lus dans la journée ([rapport H-44](../../benchmarks/h44/rapport.md#premier-accès)) |
 | **Mitigation** | Chargement conduit par la passerelle, prouvé au-delà de l'échéance sur Alfred et sur moteur simulé pour les vecteurs. Envoyer une demande d'essai avant d'ouvrir le service épargne ce premier refus à une application. La première lecture du disque par la passerelle n'est pas mesurée |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Première mise en service des vecteurs, H-13 ou H-14 |
@@ -216,7 +216,7 @@ stateDiagram-v2
 | **État** | Ouvert, réduit : le modèle d'un usage se charge à sa première demande, sous une échéance de 5 min que la fin de la demande n'interrompt pas (`application/ModelLoads.java`, [ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)). Mesuré avec `alfred@0.1.3` et une échéance ramenée à 5 s : 504, 429, puis 200, pour un seul chargement ([rapport H-44](../../benchmarks/h44/rapport.md#chargement-plus-long-que-léchéance)). La première lecture du disque, 85,3 s hors de la passerelle ([rapport H-33](../../benchmarks/h33/rapport.md#premier-accès)), n'est pas rejouée |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | `TIMEOUT` (504) sur la première demande d'un usage, puis `BUSY` pour toutes les applications. Une ligne `model load operation=generation` dont l'issue n'est pas `LOADED` annonce un modèle qui ne se charge pas : chaque demande reprend alors la place active, 5 min au plus |
-| **Mitigation** | Chargement conduit par la passerelle. Envoyer une demande d'essai par usage avant d'ouvrir le service ([exploitation](../../etude/exploitation.md#clients-du-profil-de-référence)). Un même modèle demandé avec deux contextes se recharge pendant l'inférence, hors de cette protection : de 4 à 7 s ([R-17](#r-17)) |
+| **Mitigation** | Chargement conduit par la passerelle. Envoyer une demande d'essai par usage avant d'ouvrir le service ([exploitation](../../etude/exploitation.md#clients-du-profil-de-référence)). Un même modèle demandé avec deux contextes se recharge à chaque alternance, de 4 à 7 s ([R-17](#r-17)) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Bascule de la première application, H-33 |
 

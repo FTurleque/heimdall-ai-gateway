@@ -75,7 +75,7 @@ public final class OllamaEmbeddings implements EmbeddingPort {
     /** The engine loads the model for an empty batch, and computes no vector. */
     @Override
     public ModelLoad modelLoad() {
-        return new EngineLoad(http, models, settings.model(), "/api/embed", Map.of("model", settings.model(), "input", List.of()));
+        return new EngineLoad(http, models, settings.model(), 0, "/api/embed", Map.of("model", settings.model(), "input", List.of()));
     }
 
     @Override
