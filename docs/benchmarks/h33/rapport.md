@@ -12,7 +12,7 @@ Changement [`profil-de-reference`](../../../openspec/changes/archive/2026-12-27-
 - **Charge commune** : le poste ne la tient pas. Avec un modèle chargé au plus, 15 demandes sur 90 sont servies en trois minutes ; avec trois, 26 sur 93.
 - **Échéance de 30 s** : dépassée quand les poids ne sont pas dans le cache du disque, et parfois à chaud. Une demande peut alors échouer sans fin.
 - **Accès direct** : un conteneur atteint le moteur natif sans jeton ([R-19](../../architecture/risks/register.md#r-19)).
-- **Ollama 0.40.26 contre 0.40.21** : le seuil de 0,999 est atteint pour les 22 textes témoins, sur carte et sur processeur. Aucune équivalence n'est déclarée : le propriétaire décide.
+- **Ollama 0.40.26 contre 0.40.21** : le seuil de 0,999 est atteint pour les 22 textes témoins, sur carte et sur processeur. La mesure ne vaut pas déclaration : la décision du propriétaire est dans [R-11](../../architecture/risks/register.md#r-11).
 
 ## Méthode
 

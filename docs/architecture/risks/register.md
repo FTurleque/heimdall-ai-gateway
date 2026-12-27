@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.23.0  
+> **Version** : 1.24.0  
 > **LastUpdate** : 2026-12-27  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -153,7 +153,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Mise à jour d'Ollama qui change l'espace vectoriel |
-| **État** | Ouvert : les versions en service chez MINOS et JARVIS sont mesurées compatibles avec la référence ([comparaison du 18 décembre 2026](../../benchmarks/m2/compatibilite-versions-minos-jarvis.md)), pour `nomic-embed-text` seul, sur un seul poste et un corpus synthétique. Ollama 0.40.26, native sous Windows, atteint le seuil face à la référence 0.40.21 sous Linux : 22 vecteurs identiques sur carte, cosinus minimal de 1 à six décimales sur processeur ([mesure du 27 décembre 2026](../../benchmarks/h33/rapport.md#vecteurs-selon-la-version)). Elle n'est pas déclarée équivalente : le propriétaire décide. Les index existants, les autres modèles et les autres versions postérieures à la référence restent indéterminés |
+| **État** | Ouvert : les versions en service chez MINOS et JARVIS sont mesurées compatibles avec la référence ([comparaison du 18 décembre 2026](../../benchmarks/m2/compatibilite-versions-minos-jarvis.md)), pour `nomic-embed-text` seul, sur un seul poste et un corpus synthétique. Ollama 0.40.26, native sous Windows, atteint le seuil face à la référence 0.40.21 sous Linux : 22 vecteurs identiques sur carte, cosinus minimal de 1 à six décimales sur processeur ([mesure du 27 décembre 2026](../../benchmarks/h33/rapport.md#vecteurs-selon-la-version)). Le propriétaire la déclare équivalente à 0.40.21 le 27 décembre 2026, pour `nomic-embed-text` seul. Les index existants, les autres modèles et les autres versions postérieures à la référence restent indéterminés |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
 | **Signal précoce** | Version du moteur différente de la référence ; cosinus des textes témoins sous 0,999 ([mesure](../../benchmarks/m2/signature-vectorielle.md)) |
 | **Mitigation** | Version de référence du moteur dans la signature ; qualifier une version avant de la déployer ([DATA-001](../adr/DATA-001-compatibilite-vectorielle.md)) |
@@ -252,7 +252,7 @@ stateDiagram-v2
 | **État** | Ouvert : depuis un conteneur Docker Desktop, `host.docker.internal` atteint un Ollama qui n'écoute que sur `127.0.0.1`, et une inférence sans jeton y est servie ([essai du 27 décembre 2026](../../benchmarks/h33/rapport.md#accès-depuis-un-conteneur), sur le port 11500 du banc). Le port 11434 du poste n'est pas visé par l'essai |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Appels dans le journal d'Ollama sans demande correspondante dans celui de la passerelle ; adresse du moteur dans la configuration d'une application |
-| **Mitigation** | Aucune technique : droits, file et quotas de la passerelle ne s'appliquent pas à un appel direct. Retirer l'adresse du moteur de la configuration des applications, ce que prévoit [`moteur-unique`](../../../openspec/changes/moteur-unique/tasks.md). Une règle de pare-feu ou un moteur isolé dans Compose relève d'une décision du propriétaire |
+| **Mitigation** | Aucune technique : droits, file et quotas de la passerelle ne s'appliquent pas à un appel direct. Retirer l'adresse du moteur de la configuration des applications, ce que prévoit [`moteur-unique`](../../../openspec/changes/moteur-unique/tasks.md). Le propriétaire tolère cet accès le 27 décembre 2026, sous suivi : les conteneurs du poste sont les siens. Une règle de pare-feu ou un moteur isolé dans Compose relève d'une nouvelle décision |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Avant la bascule de la première application vers le moteur unique, H-33 |
 
