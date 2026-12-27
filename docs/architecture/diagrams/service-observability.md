@@ -1,7 +1,7 @@
 # Vues — mesures et disponibilité
 
-> **Version** : 1.0.1  
-> **LastUpdate** : 2026-12-25  
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-27  
 > **But** : Détailler, en UML, les compteurs d'usage, l'état par opération et le délai d'un refus de quota.
 
 Capacité : `service-observability` (OBS-01 à OBS-05), dans le changement [mesures-et-disponibilite](../../../openspec/changes/archive/2026-12-25-mesures-et-disponibilite/specs/service-observability/spec.md). Parties : Mesures, Moteur et disponibilité, Identité et admission. Code : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`.
@@ -124,7 +124,7 @@ L'application anonyme se nomme `unknown` et l'abandon `CANCELLED`, comme dans le
 flowchart TD
     debut(["GET /health/ready"]) --> moteur{"Moteur joignable,<br/>cloud désactivé ?"}
     moteur -->|Non| aucune["Trois opérations unavailable"]
-    moteur -->|Oui| resume{"Résumé : échauffé<br/>et modèle chargé ?"}
+    moteur -->|Oui| resume{"Résumé : échauffé<br/>et runtime présent ?"}
     resume --> vecteurs{"Vecteurs : politique déclarée<br/>et modèle présent ?"}
     vecteurs --> generation{"Génération : au moins<br/>un usage déclaré ?"}
     generation --> statut{"Résumé prêt ?"}

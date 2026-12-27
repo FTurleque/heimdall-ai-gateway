@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.19.0  
+> **Version** : 1.20.0  
 > **LastUpdate** : 2026-12-27  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -111,7 +111,7 @@ C4Component
         Component(inferencePort, "«interface» InferencePort", "Java", "Contrat d'inférence du domaine")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client par son jeton, courant ou suivant, et son droit")
         Component(outputSchema, "OutputSchema", "Java", "Borne le schéma de réponse et vérifie la sortie")
-        Component(modelKeeper, "ModelKeeper", "Java", "Charge, échauffe et garde le modèle")
+        Component(modelKeeper, "ModelKeeper", "Java", "Charge et échauffe le modèle, puis prolonge son maintien")
         Component(modelProfile, "ModelProfile", "Java", "Désigne le modèle appelé, le propriétaire de son instruction et le runtime qualifié")
         Component(runtimeCheck, "RuntimeCheck", "Java", "Compare le runtime du moteur à celui du profil avant chaque appel")
         Component(manifestReader, "«adapter» ManifestReader", "Jackson YAML", "Lit le manifeste d'un profil de Watchtower")
@@ -240,6 +240,40 @@ C4Component
 
 Le manifeste se lit une fois, au démarrage ; le chemin d'une demande est le même avec un modèle ou un manifeste. Contrôle du lot et recevabilité : [vues des vecteurs](../diagrams/local-embeddings.md).
 
+### Chargement des modèles
+
+**Type** : `C4Component` · **Portée** : conteneur Passerelle, chargement du modèle d'une demande et maintien du modèle des résumés ([ARCH-015](../adr/ARCH-015-chargement-des-modeles.md))
+
+```mermaid
+C4Component
+    title Diagramme de composants — Passerelle, chargement des modèles
+
+    Container_Boundary(passerelle, "Passerelle") {
+        Component(useCases, "Cas d'usage", "Java", "Résumé, vecteurs et génération : demandent le modèle avant l'inférence")
+        Component(admission, "Admission", "Java", "Attend le modèle dans l'échéance de la demande et garde la place jusqu'à la fin du chargement")
+        Component(modelLoads, "ModelLoads", "Java", "Conduit chaque chargement dans son propre fil et le journalise")
+        Component(modelKeeper, "ModelKeeper", "Java", "Charge et échauffe au démarrage, puis prolonge sans recharger")
+        Component(admissionGate, "AdmissionGate", "Java", "Sert à tour de rôle une file bornée par application")
+        Component(modelLoad, "«interface» ModelLoad", "Java", "Dit si un modèle est en mémoire, et le charge")
+        Component(engineLoad, "«adapter» EngineLoad", "Client HTTP du JDK", "Charge par un appel sans texte, au contexte de l'inférence")
+    }
+
+    System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
+
+    Rel(useCases, admission, "Confient l'attente du modèle")
+    Rel(admission, modelLoads, "Lance un chargement")
+    Rel(admission, admissionGate, "Rend la place, une fois le chargement fini")
+    Rel(modelLoads, modelLoad, "Exécute")
+    Rel(modelKeeper, modelLoad, "Charge, puis prolonge")
+    Rel(modelKeeper, admissionGate, "Occupe la place active")
+    Rel(engineLoad, modelLoad, "Implémente")
+    Rel(engineLoad, ollama, "Lit et charge", "HTTP/JSON")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
+
+Un modèle ne se charge que sous la place active. Les contrôles que fait la passerelle précèdent le chargement : une demande refusée n'évince aucun modèle. Ordre des appels : [scénario 6.4](06-vue-execution.md#64-scénario-dexploitation--démarrer-et-vérifier).
+
 ### Générations
 
 **Type** : `C4Component` · **Portée** : conteneur Passerelle, opération de génération, réponse entière ou au fil de l'eau, [mesurée sur moteur simulé et sur Ollama](../../benchmarks/h32/rapport.md) ; [flux mesuré à part](../../benchmarks/h34/rapport.md). ARGOS et JARVIS figurent comme clients visés ; aucune application n'est adaptée à ce jour.
@@ -345,7 +379,8 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 | EmbedUseCase | ClientPolicy, InputText, Admitter, EmbeddingPort, VectorPolicy, VectorProfile, RuntimeStates, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
 | GenerateUseCase | ClientPolicy, GenerationRoutes, GenerationRoute, Admitter, GenerationPort | `application/GenerateUseCase.java` |
 | Admitter | ClientQuota, AdmissionGate, Admission | `application/Admitter.java`, échéance d'une demande dans `application/Deadline.java` |
-| Admission | AdmissionGate, RequestMetrics | `application/Admission.java` |
+| Admission | AdmissionGate, RequestMetrics, ModelLoads, ModelLoad | `application/Admission.java` |
+| ModelLoads | ModelLoad | `application/ModelLoads.java` |
 | RequestMetrics | JDK | `application/RequestMetrics.java` |
 | Availability | ModelKeeper, EmbedUseCase, GenerationRoutes, InferencePort | `application/Availability.java` |
 | ClientPolicy | JDK | `domain/ClientPolicy.java`, client et part dans `domain/Client.java` et `domain/ClientLimits.java`, jeton déclaré, rang et client reconnu dans `domain/DeclaredToken.java`, `domain/TokenRank.java` et `domain/Recognised.java` ; refus communs aux opérations dans `domain/GatewayFailure.java` |
@@ -353,7 +388,8 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 | Blank | JDK | `domain/Blank.java`, ce que le contrat tient pour blanc, en demande comme en réponse |
 | ClientQuota | Client | `domain/ClientQuota.java` |
 | AdmissionGate | Client | `domain/AdmissionGate.java` |
-| InferencePort | JDK | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
+| InferencePort | ModelLoad | `domain/InferencePort.java`, réponse typée dans `domain/Answer.java` |
+| ModelLoad | JDK | `domain/ModelLoad.java` ; moment où un adaptateur demande le modèle, après ses contrôles, dans `domain/ModelLoading.java` |
 | GenerationRoutes | Client, GenerationRoute | `domain/GenerationRoutes.java`, forme d'un nom d'usage |
 | GenerationRoute | PromptStrategy, ModelProfile, ChatMessage, InputBound | `domain/GenerationRoute.java`, demande dans `domain/GenerationRequest.java` |
 | GenerationPort | FragmentSink | `domain/GenerationPort.java`, réponse typée dans `domain/Answer.java`, fin d'une sortie en flux dans `domain/StreamEnd.java` |
@@ -369,9 +405,10 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 | InputBound | JDK | `domain/InputBound.java` |
 | InstructionMeter | InstructionCounts, InstructionProbe, AdmissionGate | `application/InstructionMeter.java`, ports dans `domain/InstructionCounts.java` et `domain/InstructionProbe.java` |
 | OllamaInstructionProbe | InstructionProbe, RuntimeCheck, EngineHttp | `ollama/OllamaInstructionProbe.java` |
-| OllamaAdapter | InferencePort, GenerationPort, FragmentSink, ModelProfile, InputBound, InstructionCounts, RuntimeCheck, Blank, EngineHttp | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java`, lignes d'une réponse en flux dans `ollama/EngineLines.java`, longueur d'une sortie reçue par fragments dans `ollama/StrippedLength.java` |
+| OllamaAdapter | InferencePort, GenerationPort, FragmentSink, ModelProfile, InputBound, InstructionCounts, RuntimeCheck, Blank, EngineHttp, EngineLoad | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java`, lignes d'une réponse en flux dans `ollama/EngineLines.java`, longueur d'une sortie reçue par fragments dans `ollama/StrippedLength.java` |
 | RuntimeCheck | ModelProfile, RuntimeStates, EngineHttp | `ollama/RuntimeCheck.java`, lecture des condensés et de la version dans `ollama/EngineModels.java`, commune aux vecteurs : un modèle nommé sans étiquette y est cherché sous `:latest` ; temps restant dans `ollama/Deadlines.java` |
-| OllamaEmbeddings | EmbeddingPort, EngineHttp | `ollama/OllamaEmbeddings.java` |
+| OllamaEmbeddings | EmbeddingPort, EngineHttp, EngineLoad | `ollama/OllamaEmbeddings.java` |
+| EngineLoad | ModelLoad, EngineHttp | `ollama/EngineLoad.java` ; présence en mémoire lue par `ollama/EngineModels.java` |
 | EngineHttp | Ollama | `ollama/EngineHttp.java` |
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java`, statuts dans `domain/ProfileStatus.java`, versions du moteur dans `domain/EngineVersion.java` |
 | ManifestReader | ModelProfile, VectorProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
@@ -512,6 +549,18 @@ classDiagram
         +ready(remaining) boolean
         +close() void
     }
+    class ModelLoads {
+        +start(load, operation) CompletableFuture
+        +close() void
+    }
+    class ModelLoad {
+        <<interface>>
+        +done(remaining) boolean
+        +run(limit) void
+    }
+    class EngineLoad {
+        <<adapter>>
+    }
     class OllamaAdapter {
         <<adapter>>
     }
@@ -579,7 +628,13 @@ classDiagram
     EmbeddingPort <|.. OllamaEmbeddings : implémente
     InferencePort --> Answer : renvoie
     InferencePort --> OutputSchema : reçoit
-    ModelKeeper --> InferencePort : charge le modèle
+    ModelKeeper --> InferencePort : échauffe le modèle
+    ModelKeeper --> ModelLoad : charge et prolonge
+    Admission --> ModelLoads : lance un chargement
+    ModelLoads --> ModelLoad : exécute
+    ModelLoad <|.. EngineLoad : implémente
+    InferencePort --> ModelLoad : donne
+    EmbeddingPort --> ModelLoad : donne
     OllamaAdapter --> ModelProfile : construit les messages
     OllamaAdapter --> RuntimeCheck : fait vérifier le runtime
     RuntimeCheck ..> Qualification : applique

@@ -1,0 +1,60 @@
+{
+ "date": "2026-12-27T13:37:29.873Z",
+ "commande": "node benchmarks/h33.mjs echeance <manifeste>",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "9f08aac1a0141ca058c8b2f9c9b36ba2b61f6a42eda45fb77740b50f8f056848",
+ "profil": "alfred@0.1.3",
+ "moteur": {
+  "nom": "Ollama",
+  "version": "0.40.26"
+ },
+ "avant": {
+  "date": "2026-12-27T13:37:29.876Z",
+  "carte": [
+   {
+    "nom": "NVIDIA GeForce RTX 3060",
+    "memoire_totale_mio": 12288,
+    "memoire_utilisee_mio": 1491,
+    "pilote": "610.88"
+   }
+  ],
+  "memoire_libre_gio": 20.4
+ },
+ "reglage": {
+  "echeance": "5S",
+  "attente": "1S"
+ },
+ "demandes": [
+  {
+   "depuis_le_debut_ms": 5046,
+   "issue": "TIMEOUT",
+   "statut": 504,
+   "ms": 5046
+  },
+  {
+   "depuis_le_debut_ms": 6565,
+   "issue": "BUSY",
+   "statut": 429,
+   "ms": 1009
+  },
+  {
+   "depuis_le_debut_ms": 8474,
+   "issue": "OK",
+   "statut": 200,
+   "ms": 1400
+  }
+ ],
+ "chargements": [
+  6433
+ ],
+ "inferences": 1,
+ "chargements_abandonnes_par_le_moteur": 0,
+ "en_memoire": [
+  {
+   "modele": "jarvis-alfred:0.1.3",
+   "memoire_mio": 7679,
+   "dont_carte_mio": 7679,
+   "contexte": 8192
+  }
+ ]
+}

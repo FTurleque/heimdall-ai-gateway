@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.24.0  
+> **Version** : 1.25.0  
 > **LastUpdate** : 2026-12-27  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -201,10 +201,10 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Premier chargement du modèle vectoriel plus long que l'échéance d'une demande |
-| **État** | Ouvert : la passerelle ne précharge pas ce modèle, qui se charge à la première demande. Le statut de `/health/ready` ne porte que sur le modèle des résumés ; son corps dit `vectors` prêt quand le moteur tient le modèle, chargé ou non |
+| **État** | Ouvert, réduit : ce modèle se charge à la première demande, sous une échéance de 5 min que la fin de la demande n'interrompt pas (`application/ModelLoads.java`, [ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)). Une demande qui dépasse 30 s reçoit encore 504 `TIMEOUT` ; la suivante, envoyée après le chargement, est servie |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
-| **Signal précoce** | `TIMEOUT` (504) sur les premières demandes de `/v1/vectors` d'un moteur neuf : sur un conteneur GPU neuf, une demande d'un texte refusée après 30,06 s et une autre servie en 24,7 s, parmi les cinq premières à froid ([essai, E3](../../benchmarks/m2/essai-reel-vecteurs.md)). Sur le poste, Ollama 0.40.26 : chargement de 58,7 s, que la coupure à 30 s annule ; huit demandes de suite finissent en 504 ([rapport H-36](../../benchmarks/h36/rapport.md#premier-chargement)) |
-| **Mitigation** | Après un démarrage du moteur, charger le modèle directement dans le moteur, sans l'échéance de la passerelle, puis envoyer des demandes d'essai jusqu'à un 200 avant d'ouvrir le service : procédure suivie par le banc de H-36. Renouveler la demande par la passerelle seule ne suffit pas quand le chargement dépasse 30 s. Le moteur décide seul de garder ce modèle : la passerelle ne lui demande aucune durée de maintien. Un déchargement ordinaire coûte moins : au plus 6,6 s pour un lot maximal à froid sur GPU. Précharger ce modèle dans la passerelle n'est pas décidé |
+| **Signal précoce** | `TIMEOUT` (504) sur la première demande de `/v1/vectors`, puis `BUSY` (429) pour toutes les applications, jusqu'à la ligne `model load operation=vectors outcome=LOADED`. Chargement de 58,7 s relevé sur le poste avec Ollama 0.40.26 ([rapport H-36](../../benchmarks/h36/rapport.md#premier-chargement)) ; 200 en 3,7 s quand les poids sont dans le cache du disque ([rapport H-44](../../benchmarks/h44/rapport.md#premier-accès)) |
+| **Mitigation** | Chargement conduit par la passerelle, prouvé au-delà de l'échéance sur Alfred et sur moteur simulé pour les vecteurs. Envoyer une demande d'essai avant d'ouvrir le service épargne ce premier refus à une application. La première lecture du disque par la passerelle n'est pas mesurée |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Première mise en service des vecteurs, H-13 ou H-14 |
 
@@ -213,24 +213,24 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Chargement à froid du modèle d'un usage de génération plus long que l'échéance d'une demande |
-| **État** | Ouvert : la passerelle ne précharge que le modèle des résumés. Le modèle d'un usage se charge à sa première demande, dans l'échéance de l'usage, 30 s à défaut ; au-delà, la demande rend 504 `TIMEOUT` et l'appel au moteur est coupé (`ollama/OllamaAdapter.java`, `application/GenerateUseCase.java`). Mesuré sur le poste avec `alfred@0.1.3` : 17,2 s quand les poids ont déjà été lus ; à la première lecture du disque, 135,9 s hors de la passerelle et quatre 504 de suite par elle ([rapport H-33](../../benchmarks/h33/rapport.md#premier-accès)) |
+| **État** | Ouvert, réduit : le modèle d'un usage se charge à sa première demande, sous une échéance de 5 min que la fin de la demande n'interrompt pas (`application/ModelLoads.java`, [ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)). Mesuré avec `alfred@0.1.3` et une échéance ramenée à 5 s : 504, 429, puis 200, pour un seul chargement ([rapport H-44](../../benchmarks/h44/rapport.md#chargement-plus-long-que-léchéance)). La première lecture du disque, 85,3 s hors de la passerelle ([rapport H-33](../../benchmarks/h33/rapport.md#premier-accès)), n'est pas rejouée |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
-| **Signal précoce** | `TIMEOUT` (504) sur les premières demandes d'un usage dont le modèle n'est pas en mémoire, dans le journal `generation client=… usage=… outcome=TIMEOUT` |
-| **Mitigation** | Aucune dans la passerelle. Le moteur abandonne le chargement à la coupure de l'appel et le reprend au début : renouveler la demande ne suffit pas. Après un démarrage du poste, charger le modèle de chaque usage hors de la passerelle avant d'ouvrir le service ([exploitation](../../etude/exploitation.md#clients-du-profil-de-référence)). Le chargement des autres modèles d'usage n'est pas mesuré |
+| **Signal précoce** | `TIMEOUT` (504) sur la première demande d'un usage, puis `BUSY` pour toutes les applications. Une ligne `model load operation=generation` dont l'issue n'est pas `LOADED` annonce un modèle qui ne se charge pas : chaque demande reprend alors la place active, 5 min au plus |
+| **Mitigation** | Chargement conduit par la passerelle. Envoyer une demande d'essai par usage avant d'ouvrir le service ([exploitation](../../etude/exploitation.md#clients-du-profil-de-référence)). Un même modèle demandé avec deux contextes se recharge pendant l'inférence, hors de cette protection : de 4 à 7 s ([R-17](#r-17)) |
 | **Propriétaire** | Exploitant |
-| **Échéance** | Qualification du moteur unique, H-33 |
+| **Échéance** | Bascule de la première application, H-33 |
 
 ## R-17
 
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Modèle des résumés évincé de la mémoire par le modèle d'un usage de génération |
-| **État** | Ouvert : chaque usage peut nommer un modèle différent, et le moteur décide seul des modèles qu'il garde. `/health/ready` cherche le modèle des résumés dans `/api/ps` (`ollama/OllamaAdapter.java`) : sans lui, la sonde rend 503 jusqu'au rechargement par `application/ModelKeeper.java`, qui se répète toutes les 30 s. Mesuré sur une carte de 12 Gio : le modèle des résumés et Alfred ne sont jamais chargés ensemble, même avec trois modèles permis. Sous charge commune, `/health/ready` rend 200 à 4 sondes sur 142 avec un modèle chargé au plus, 14 sur 140 avec trois. Le rechargement périodique évince à son tour le modèle de l'usage : une génération juste après une autre finit en 504 ([rapport H-33](../../benchmarks/h33/rapport.md#changements-de-modèle)) |
+| **État** | Ouvert, réduit : le modèle des résumés et Alfred ne tiennent pas ensemble sur une carte de 12 Gio, et chaque changement coûte de 1 à 12 s. La passerelle prolonge le modèle des résumés sans le recharger, et `/health/ready` ne dépend pas de sa présence en mémoire ([ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)). Sous charge commune, la sonde rend 200 à chaque relevé ; 46 demandes servies sur 102 avec un modèle chargé au plus, 68 sur 122 avec trois ([rapport H-44](../../benchmarks/h44/rapport.md#charge-commune)) |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
-| **Signal précoce** | `/health/ready` qui passe à 503 après une génération ; ligne de journal du changement d'état du chargement ; modèle des résumés absent de `/api/ps` |
-| **Mitigation** | Déclarer pour les usages le modèle des résumés, avec le même `context-tokens` : un même modèle demandé avec deux contextes est rechargé à chaque alternance, en 4 à 7 s ([mesure](../../benchmarks/h33/rapport.md#deux-contextes)). Pour un profil d'un autre modèle, aucune mitigation dans la passerelle : le rechargement hors de la file relève d'une décision du propriétaire. Lié à [R-02](#r-02) et à [R-10](#r-10) |
+| **Signal précoce** | Hausse des `BUSY` dans `GET /v1/metrics` ; lignes `model load` nombreuses et de plusieurs opérations dans le journal |
+| **Mitigation** | Déclarer pour les usages le modèle des résumés, avec le même `context-tokens` : un même modèle demandé avec deux contextes est rechargé à chaque alternance, en 4 à 7 s ([mesure](../../benchmarks/h33/rapport.md#deux-contextes)). Pour un profil d'un autre modèle, permettre trois modèles dans le moteur garde le modèle vectoriel à côté d'un autre. Au-delà, une carte qui tient tous les modèles, ou un modèle commun aux usages, relève du propriétaire. Lié à [R-02](#r-02) et à [R-10](#r-10) |
 | **Propriétaire** | Exploitant |
-| **Échéance** | Qualification du moteur unique, H-33 |
+| **Échéance** | Bascule de la première application, H-33 |
 
 ## R-18
 

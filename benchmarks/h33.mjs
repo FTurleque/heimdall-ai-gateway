@@ -4,6 +4,7 @@
 //   node benchmarks/h33.mjs reel <manifest>    the same on an Ollama started by the bench, then the cost of a change of model,
 //                                              and the access of a container to the gateway and to the engine
 //   node benchmarks/h33.mjs chargement <manifest>    the series of `reel`, published apart to judge the loads of the gateway (H-44)
+//   node benchmarks/h33.mjs echeance <manifest>      a request whose time is shorter than the load of its model (H-44)
 //   node benchmarks/h33.mjs versions           vectors of the installed Ollama against the reference image, already present
 //
 // OLLAMA_MODELS names the model directory, which is read and never written. Nothing is downloaded: an absent model or
@@ -100,7 +101,7 @@ async function measureLoad(gateway, observer, options) {
 const inferences = (observer) => observer.exchanges().filter(({ chemin }) => ['/api/chat', '/api/embed'].includes(chemin)).length;
 
 /** Starts the gateway of the reference profile in front of a relay, runs `trial`, then removes the clients file. */
-async function withGateway(id, { engine, version, names, manifest }, trial) {
+async function withGateway(id, { engine, version, names, manifest, env = {} }, trial) {
   const folder = join(workDir, 'cwd', id);
   const absent = join(folder, 'absent.yaml');
   const clients = join(folder, 'clients.properties');
@@ -109,7 +110,7 @@ async function withGateway(id, { engine, version, names, manifest }, trial) {
   writeFileSync(clients, referenceProperties({ manifest, absent, vectorModel: names.vectors, version }));
   const observer = createObserver(engine);
   try {
-    const gateway = await startGateway({ id, port: PORT, engine: await observer.listen(), model: names.summary, env: { QUARKUS_CONFIG_LOCATIONS: 'clients.properties' } });
+    const gateway = await startGateway({ id, port: PORT, engine: await observer.listen(), model: names.summary, env: { QUARKUS_CONFIG_LOCATIONS: 'clients.properties', ...env } });
     try {
       return await trial(gateway, observer, await untilReady(gateway.url, { timeoutMs: 600_000, pollMs: 100 }));
     } finally {
@@ -260,6 +261,53 @@ async function real(manifest) {
   return { profil: { nom: profile.nom, statut: profile.statut, strategie: profile.strategie }, series, ecarts: Object.values(series).flatMap(({ ecarts = [] }) => ecarts) };
 }
 
+/** Total time and wait of the trial below: under the load of the generation model, above its inference. */
+const SHORT = { HEIMDALL_MAX_TOTAL: '5S', HEIMDALL_MAX_WAIT: '1S' };
+const LAST_ANSWER_MS = 300_000;
+const PAUSE_AFTER_REFUSAL_MS = 500;
+
+/** Asks again after each refusal until an answer: the load that the first request started must serve a later one. */
+async function untilServed(send, operation) {
+  const startedAt = performance.now();
+  const demandes = [];
+  do {
+    const { issue, statut, ms } = await send(operation);
+    demandes.push({ depuis_le_debut_ms: Math.round(performance.now() - startedAt), issue, statut, ms });
+    if (issue !== 'OK') await sleep(PAUSE_AFTER_REFUSAL_MS);
+  } while (demandes.at(-1).issue !== 'OK' && performance.now() - startedAt < LAST_ANSWER_MS);
+  return demandes;
+}
+
+/** One model at a time in the engine: the first generation always has to load its own. */
+async function shortDeadline(manifest) {
+  if (!existsSync(manifest)) throw new Error('Manifeste absent');
+  requireFreeMemory();
+  const profile = requireServable(embeddedProfile(readFileSync(manifest, 'utf8')));
+  const names = { summary: parameters.modele, vectors: VECTORS.modele, generation: profile.modele };
+  const avant = workstation();
+  const variables = { OLLAMA_NOPRUNE: '1', ...modelsDirectory() };
+  const engine = await startEngineProcess({ id: 'h44-ollama', port: ports.moteur, variables });
+  try {
+    await requireModel(engine.url, names.generation, profile.condense_declare);
+    const { version } = await (await fetch(`${engine.url}/api/version`)).json();
+    return await withGateway('h44-echeance', { engine: engine.url, version, names, manifest, env: SHORT }, async (gateway, observer) => {
+      const calls = observer.exchanges().length;
+      const demandes = await untilServed(throughGateway(gateway.url), 'generation');
+      const received = observer.exchanges().slice(calls);
+      return {
+        profil: profile.nom, moteur: { nom: 'Ollama', version }, avant,
+        reglage: { echeance: SHORT.HEIMDALL_MAX_TOTAL, attente: SHORT.HEIMDALL_MAX_WAIT }, demandes,
+        chargements: received.filter(({ chemin }) => chemin === '/api/generate').map(({ ms }) => ms),
+        inferences: received.filter(({ chemin }) => chemin === '/api/chat').length,
+        chargements_abandonnes_par_le_moteur: readFileSync(engine.logFile, 'utf8').split('aborting load').length - 1,
+        en_memoire: await loadedModels(engine.url),
+      };
+    });
+  } finally {
+    await engine.stop();
+  }
+}
+
 /** Copies one model into the ignored work directory, under the path `comparer.mjs` reads, from the layout that holds its digest. */
 function copyModel(target) {
   const source = process.env.OLLAMA_MODELS ?? join(homedir(), '.ollama', 'models');
@@ -358,12 +406,16 @@ const MODES = {
   simule: { dossier: 'h33', fichier: 'reference-simule', commande: '', run: async () => ({ moteur: 'simulé', ...await simulated() }) },
   reel: { dossier: 'h33', fichier: 'reference-reel', commande: ' reel <manifeste>', manifeste: true, run: (manifest) => attempt(() => real(resolve(manifest))) },
   chargement: { dossier: 'h44', fichier: 'chargement-reel', commande: ' chargement <manifeste>', manifeste: true, run: (manifest) => attempt(() => real(resolve(manifest))) },
+  echeance: {
+    dossier: 'h44', fichier: 'echeance-courte', commande: ' echeance <manifeste>', manifeste: true,
+    run: (manifest) => attempt(() => shortDeadline(resolve(manifest))),
+  },
   versions: { dossier: 'h33', fichier: 'vecteurs-versions', commande: ' versions', run: () => attempt(versions) },
 };
 
 async function main() {
   const [mode = 'simule', manifest, ...rest] = process.argv.slice(2);
-  if (!Object.hasOwn(MODES, mode) || (MODES[mode].manifeste === true) !== (manifest !== undefined) || rest.length) throw new Error('Usage : node benchmarks/h33.mjs [reel <manifeste> | chargement <manifeste> | versions]');
+  if (!Object.hasOwn(MODES, mode) || (MODES[mode].manifeste === true) !== (manifest !== undefined) || rest.length) throw new Error('Usage : node benchmarks/h33.mjs [reel <manifeste> | chargement <manifeste> | echeance <manifeste> | versions]');
   const { dossier, fichier, commande, run } = MODES[mode];
   mkdirSync(workDir, { recursive: true });
   // The path of the manifest belongs to the workstation: the published command does not hold it.

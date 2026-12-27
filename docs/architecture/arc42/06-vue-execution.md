@@ -1,6 +1,6 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.16.0  
+> **Version** : 1.17.0  
 > **LastUpdate** : 2026-12-27  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
@@ -10,7 +10,7 @@ L'ordre des contrôles et les états sont dessinés par capacité : [réception]
 
 ## 6.1 Scénario nominal — résumer un article
 
-**Déclencheur** : ARGOS envoie un texte et, au choix, un schéma de réponse. **Précondition** : modèle chargé, cloud du moteur désactivé. **Résultat** : 200 avec `summary`, ou `output` conforme au schéma.
+**Déclencheur** : ARGOS envoie un texte et, au choix, un schéma de réponse. **Précondition** : modèle en mémoire ([sinon](#charger-le-modèle-dune-demande)), cloud du moteur désactivé. **Résultat** : 200 avec `summary`, ou `output` conforme au schéma.
 
 **Type** : `sequenceDiagram` · **Portée** : demande acceptée
 
@@ -143,14 +143,21 @@ sequenceDiagram
 
     exploitant->>ollama: Démarre avec OLLAMA_NO_CLOUD=1
     loop Au démarrage puis toutes les 30 s
-        modelKeeper->>ollamaAdapter: Demande le chargement
-        ollamaAdapter->>ollama: GET /api/status
-        ollamaAdapter->>ollama: POST /api/generate, keep_alive 5 min
-        opt Échauffement non encore réussi
+        alt Échauffement non encore réussi
+            modelKeeper->>ollamaAdapter: Demande le chargement, sous la place active
+            ollamaAdapter->>ollama: GET /api/status
+            ollamaAdapter->>ollama: POST /api/generate, keep_alive 5 min
             modelKeeper->>ollamaAdapter: Demande le résumé d'un texte fixe
             ollamaAdapter->>ollama: POST /api/chat
             opt Compte de l'instruction manquant
                 modelKeeper->>modelKeeper: Attend la mesure, puis reprend l'échauffement
+            end
+        else Échauffement acquis et place active libre
+            modelKeeper->>ollamaAdapter: Le modèle est-il en mémoire ?
+            ollamaAdapter->>ollama: GET /api/ps
+            opt Modèle en mémoire
+                modelKeeper->>ollamaAdapter: Prolonge son maintien, 2 s au plus
+                ollamaAdapter->>ollama: POST /api/generate, keep_alive 5 min
             end
         end
     end
@@ -162,24 +169,71 @@ sequenceDiagram
     ollamaAdapter->>ollama: GET /api/status
     availability->>modelKeeper: Demande la disponibilité du résumé
     modelKeeper->>ollamaAdapter: Vérifie le modèle
-    ollamaAdapter->>ollama: GET /api/tags et /api/version pour un profil, POST /api/show puis GET /api/ps
-    alt Échauffement réussi, modèle chargé et cloud désactivé
-        ollama-->>ollamaAdapter: Liste contenant le modèle
+    ollamaAdapter->>ollama: GET /api/tags et /api/version pour un profil, POST /api/show
+    alt Échauffement réussi, runtime présent et cloud désactivé
+        ollama-->>ollamaAdapter: Description du runtime
         healthResource-->>exploitant: 200, état des opérations
-    else Échauffement non réussi, modèle non chargé, cloud actif ou moteur arrêté
+    else Échauffement non réussi, runtime absent ou non qualifié, cloud actif ou moteur arrêté
         healthResource-->>exploitant: 503, état des opérations
     end
 ```
 
 Le statut ne porte que sur le résumé. `Availability` lit aussi l'état des vecteurs et de la génération, sans inférence, en 3 s au plus pour le relevé entier ([activité](../diagrams/service-observability.md#activité--état-des-opérations)).
 
-Une panne du chargement ou de l'échauffement est journalisée quand l'état change, sans contenu. L'échauffement occupe la place active : une demande arrivée pendant ce temps attend dans la file de son application. Il ne compte dans aucun quota.
+Une panne du chargement ou de l'échauffement est journalisée quand l'état change, sans contenu. Le chargement et l'échauffement occupent la place active : une demande arrivée pendant ce temps attend dans la file de son application. Ils ne comptent dans aucun quota.
+
+Après l'échauffement, un modèle évincé ne revient qu'avec une demande : le service reste prêt sans lui. Quand le maintien trouve le moteur injoignable, il oublie l'échauffement, et le service redevient prêt après un nouveau.
 
 À l'arrêt du service, `ModelKeeper` interrompt son travail et en attend la fin 2 s au plus : un moteur bloqué ne retient pas l'arrêt. Au-delà, il journalise un avertissement sans contenu.
 
+### Charger le modèle d'une demande
+
+**Contexte** : la demande est admise et son modèle n'est pas en mémoire. **Bonne fin** : cette demande, ou la suivante, est servie. **Point de non-retour** : le chargement lancé, qui va à son terme ou à son échéance de 5 min.
+
+**Type** : `sequenceDiagram` · **Portée** : les trois opérations, une fois la place active obtenue
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant app as Application
+    participant useCase as Cas d'usage
+    participant admission as Admission
+    participant modelLoads as ModelLoads
+    participant ollama as Ollama
+
+    app->>useCase: Demande admise, contrôles passés
+    useCase->>admission: Attend le modèle, dans l'échéance de la demande
+    admission->>ollama: GET /api/ps
+    alt Modèle en mémoire
+        useCase->>ollama: Inférence
+        useCase-->>app: 200
+    else Chargement plus court que l'échéance
+        admission->>modelLoads: Lance le chargement
+        modelLoads->>ollama: Appel sans texte, 5 min au plus
+        ollama-->>modelLoads: Modèle chargé
+        useCase->>ollama: Inférence
+        useCase-->>app: 200
+    else Échéance ou départ du client pendant le chargement
+        admission->>modelLoads: Lance le chargement
+        modelLoads->>ollama: Appel sans texte, 5 min au plus
+        useCase-->>app: 504 TIMEOUT, sauf si le client est parti
+        ollama-->>modelLoads: Modèle chargé
+        modelLoads-->>admission: Fin du chargement
+        admission->>admission: Rend la place active
+    else Chargement en échec
+        admission->>modelLoads: Lance le chargement
+        modelLoads->>ollama: Appel sans texte, 5 min au plus
+        ollama--xmodelLoads: Échec
+        admission->>admission: Rend la place active
+        useCase-->>app: 503 UNAVAILABLE
+    end
+```
+
+Tant que le chargement tient la place, les autres demandes attendent 10 s au plus, puis reçoivent 429 `BUSY`. La passerelle ne rejoue pas la demande. Un flux reçoit son refus avant le premier fragment. Chaque chargement laisse une ligne de journal : opération, issue et durée.
+
 ## 6.5 Abandon du client
 
-En file, la demande est retirée ; elle reste comptée dans le quota de son application. Pendant l'appel, la passerelle interrompt le transport vers Ollama et rend le permis à la fin locale du traitement. Une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
+En file, la demande est retirée ; elle reste comptée dans le quota de son application. Pendant le chargement de son modèle, la place reste prise jusqu'à la fin du chargement. Pendant l'inférence, la passerelle interrompt le transport vers Ollama et rend le permis à la fin locale du traitement. Une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
 
 ## 6.6 Calculer des vecteurs
 
@@ -452,5 +506,6 @@ Le statut 200 part avec le premier fragment : jusque-là, chaque refus et chaque
 | Lecture bornée | `BodyDeadline.java`, `OversizedBody.java`, [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [rapport H-25](../../benchmarks/h25/rapport.md) |
 | Isolation des applications | [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java), [`ClientIsolationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationTest.java), [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [rapport H-11](../../benchmarks/h11/rapport.md) |
 | Refus et pannes | `SummaryContractTest`, `EnginePolicyTest`, [contrôles M0](../../benchmarks/m0/controls.json), [mesures M1](../../benchmarks/m1/mesures-passerelle.md) |
+| Chargement d'une demande | `ModelLoads.java`, `Admission.java`, [`ModelLoadsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelLoadsTest.java), [`ModelLoadingContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelLoadingContractTest.java), moteur simulé ; [rapport H-44](../../benchmarks/h44/rapport.md) sur Ollama |
 | Chargement, disponibilité et arrêt | `ModelKeeper.java`, [`ModelKeeperTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelKeeperTest.java), [mesures M1](../../benchmarks/m1/mesures-passerelle.md#disponibilité) |
 | Collecte poursuivie par ARGOS | [Recette avec ARGOS](../../benchmarks/m1/recette-argos.md) : passerelle arrêtée, une ARGOS d'essai collecte, crée les impacts et l'alerte, sans appeler un autre moteur ; l'installation du porteur n'est pas essayée |

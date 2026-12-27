@@ -31,16 +31,17 @@ Exigences : `openspec/changes/chargement-des-modeles/specs/`.
 | Bloc | Paquet | Responsabilité | Change |
 | --- | --- | --- | --- |
 | `ModelLoads` | `application` | Conduit le chargement d'une demande et garde sa place jusqu'à la fin | Nouveau |
-| `LoadPort` | `domain` | Dit si un modèle est en mémoire, et le charge | Nouveau |
-| `OllamaLoads` | `ollama` | Réalise `LoadPort` par `/api/ps`, `/api/generate` et `/api/embed` | Nouveau |
+| `ModelLoad` | `domain` | Dit si un modèle est en mémoire, et le charge | Nouveau |
+| `ModelLoading` | `domain` | Moment où un adaptateur demande le modèle, une fois ses contrôles passés | Nouveau |
+| `EngineLoad` | `ollama` | Réalise `ModelLoad` par `/api/ps`, `/api/generate` et `/api/embed` | Nouveau |
 | `ModelKeeper` | `application` | Charge et échauffe au démarrage, puis prolonge sans recharger | Modifié |
-| `Admission` | `application` | Confie sa place à un chargement qui dure plus que la demande | Modifié |
-| `SummarizeUseCase`, `EmbedUseCase`, `GenerateUseCase`, `GenerateStreamUseCase` | `application` | S'assurent du modèle avant l'inférence | Modifiés |
-| `InferencePort` | `domain` | `ready` dit que le runtime qualifié est présent ; `load` passe à `LoadPort` | Modifié |
+| `Admission` | `application` | Attend le modèle, et garde sa place à un chargement qui dure plus que la demande | Modifié |
+| `SummarizeUseCase`, `EmbedUseCase`, `GenerateUseCase` | `application` | S'assurent du modèle avant l'inférence | Modifiés |
+| `InferencePort` | `domain` | `ready` dit que le runtime qualifié est présent ; `load` devient un `ModelLoad` | Modifié |
 
 Aucune clé nouvelle : `heimdall.engine.load-timeout` borne chaque chargement, `heimdall.engine.refresh-period` rythme la prolongation.
 
-Ports existants examinés : `InferencePort.load` ne vise que le modèle des résumés ; `EmbeddingPort` et `GenerationPort` n'ont pas de chargement. `LoadPort` a une doublure de test, comme ARCH-007 le demande.
+Ports existants examinés : `InferencePort.load` ne vise que le modèle des résumés ; `EmbeddingPort` et `GenerationPort` n'ont pas de chargement. `ModelLoad` a une doublure de test, comme ARCH-007 le demande.
 
 ## Vues du changement
 
@@ -51,7 +52,7 @@ Ports existants examinés : `InferencePort.load` ne vise que le modèle des rés
 | Classes | UML | Quels types portent le chargement ? | Moteur et disponibilité | CHM-01 | `docs/architecture/arc42/05-vue-blocs.md` |
 | États | UML | Quand le service est-il prêt ? | Moteur et disponibilité | Disponibilité, OBS-04 | `docs/architecture/diagrams/local-summary.md` |
 | Activité | flowchart, adaptation UML | Faut-il prolonger le modèle des résumés ? | Moteur et disponibilité | CHM-03 | `docs/architecture/diagrams/local-summary.md` |
-| Paquets | flowchart, adaptation UML | Non applicable : `LoadPort` suit les dépendances existantes, `application` et `ollama` vers `domain` | — | — | — |
+| Paquets | flowchart, adaptation UML | Non applicable : `ModelLoad` suit les dépendances existantes, `application` et `ollama` vers `domain` | — | — | — |
 | Cas d'utilisation | flowchart, adaptation UML | Non applicable : ni acteur ni opération ne s'ajoute | — | — | — |
 | Déploiement | C4 | Non applicable : aucun processus, port ni secret ne s'ajoute | — | — | — |
 | Contexte | C4 | Non applicable : aucun système externe ne s'ajoute | — | — | — |
@@ -72,17 +73,17 @@ C4Component
         Component(modelLoads, "ModelLoads", "Java, paquet application", "Nouveau : conduit le chargement d'une demande")
         Component(modelKeeper, "ModelKeeper", "Java, paquet application", "Modifié : échauffe, puis prolonge sans recharger")
         Component(admissionGate, "AdmissionGate", "Java, paquet domain", "Existant : une place active")
-        Component(loadPort, "LoadPort", "Java, paquet domain", "Nouveau : modèle en mémoire, chargement")
-        Component(ollamaLoads, "OllamaLoads", "Java, paquet ollama", "Nouveau : appelle le moteur")
+        Component(modelLoad, "ModelLoad", "Java, paquet domain", "Nouveau : modèle en mémoire, chargement")
+        Component(engineLoad, "EngineLoad", "Java, paquet ollama", "Nouveau : appelle le moteur")
     }
 
     Rel(useCases, admissionGate, "Prennent la place active")
     Rel(useCases, modelLoads, "Confient leur place le temps du chargement")
     Rel(modelKeeper, admissionGate, "Prend la place hors quota")
-    Rel(modelKeeper, loadPort, "Charge, puis prolonge")
-    Rel(modelLoads, loadPort, "Vérifie et charge")
-    Rel(ollamaLoads, loadPort, "Réalise")
-    Rel(ollamaLoads, ollama, "Lit et charge", "HTTP/JSON, boucle locale")
+    Rel(modelKeeper, modelLoad, "Charge, puis prolonge")
+    Rel(modelLoads, modelLoad, "Vérifie et charge")
+    Rel(engineLoad, modelLoad, "Réalise")
+    Rel(engineLoad, ollama, "Lit et charge", "HTTP/JSON, boucle locale")
 
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
@@ -135,38 +136,36 @@ Après un 504, une nouvelle demande reçoit 429 `BUSY` tant que le chargement du
 ```mermaid
 classDiagram
     class ModelLoads {
-        +ensure(target, admission) void
+        +start(load, operation) CompletableFuture
         +close() void
     }
-    class LoadPort {
+    class ModelLoad {
         <<interface>>
-        +loaded(target, remaining) boolean
-        +load(target) void
+        +done(remaining) boolean
+        +run(limit) void
     }
-    class LoadTarget {
-        <<record>>
-        model
-        contextTokens
-        operation
+    class ModelLoading {
+        <<interface>>
+        +await(load) void
     }
     class Admission {
         +remaining() Duration
-        +handOver() Permit
+        +await(load) void
         +close() void
     }
     class ModelKeeper {
         +start() void
         +ready(remaining) boolean
     }
-    class OllamaLoads
-    ModelLoads --> LoadPort : vérifie et charge
-    ModelLoads ..> Admission : garde la place
-    ModelKeeper --> LoadPort : charge et prolonge
-    LoadPort ..> LoadTarget : vise
-    OllamaLoads ..|> LoadPort
+    class EngineLoad
+    Admission ..|> ModelLoading : par référence de méthode
+    Admission --> ModelLoads : lance, puis garde la place
+    ModelLoads --> ModelLoad : exécute
+    ModelKeeper --> ModelLoad : charge et prolonge
+    EngineLoad ..|> ModelLoad
 ```
 
-`contextTokens` est absent quand le runtime fixe son contexte, comme pour un profil `EMBEDDED`.
+`EngineLoad` n'envoie pas de contexte quand le runtime fixe le sien, comme pour un profil `EMBEDDED`.
 
 ### Quand le service est-il prêt ?
 
@@ -200,13 +199,13 @@ Un modèle évincé reste servable : le recharger prend de 5,2 à 12,3 s dans le
 
 ```mermaid
 flowchart TD
-    debut(["Période écoulée"]) --> joignable{"Moteur joignable ?"}
-    joignable -->|Non| oublier(["Oublier l'échauffement"])
-    joignable -->|Oui| echauffe{"Échauffement acquis ?"}
+    debut(["Période écoulée"]) --> echauffe{"Échauffement acquis ?"}
     echauffe -->|Non| charger(["Prendre la place, charger, échauffer"])
     echauffe -->|Oui| libre{"Place active libre ?"}
     libre -->|Non| rien(["Ne rien faire"])
-    libre -->|Oui| memoire{"Modèle en mémoire ?"}
+    libre -->|Oui| joignable{"Moteur joignable ?"}
+    joignable -->|Non| oublier(["Oublier l'échauffement"])
+    joignable -->|Oui| memoire{"Modèle en mémoire ?"}
     memoire -->|Non| rien
     memoire -->|Oui| prolonger(["Prolonger, sous la place active"])
 ```
@@ -224,7 +223,7 @@ La place prise pendant la prolongation empêche qu'une demande évince le modèl
 
 ## Sécurité et confidentialité
 
-Un chargement n'envoie aucun texte de client. Le contrôle du cloud désactivé et celui du runtime qualifié précèdent chaque chargement, comme chaque inférence. Le journal nomme l'opération, l'issue et la durée, jamais le contenu.
+Un chargement n'envoie aucun texte de client. Le contrôle du cloud désactivé et celui du runtime qualifié précèdent chaque chargement, comme chaque inférence, et celui du contexte aussi : une demande refusée n'évince aucun modèle. Le journal nomme l'opération, l'issue et la durée, jamais le contenu.
 
 ## Concurrence et admission
 
@@ -252,6 +251,7 @@ Activation : déployer la version ; aucune clé ne change. Retour : redéployer 
 ## Risks / Trade-offs
 
 - [Modèle qui ne se charge jamais] → la place est prise jusqu'à 5 min à chaque demande de ce modèle. Un échec rapide, comme un modèle absent, rend la place aussitôt. Le journal nomme l'opération.
+- [Même modèle demandé avec deux contextes] → `/api/ps` le montre en mémoire, et l'inférence le recharge dans l'échéance de la demande : de 4 à 7 s mesurées (`docs/benchmarks/h33/rapport.md`). Déclarer le même contexte aux usages d'un modèle.
 - [Moteur redémarré entre deux périodes] → l'échauffement semble encore acquis : la première demande charge le modèle, et peut recevoir 504 une fois.
 - [Première inférence longue après un chargement] → le moteur prépare son calcul à ce moment. La tâche 5.1 le mesure pour Alfred et pour les vecteurs.
 

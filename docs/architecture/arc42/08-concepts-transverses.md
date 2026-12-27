@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.20.0  
+> **Version** : 1.21.0  
 > **LastUpdate** : 2026-12-27  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -61,7 +61,8 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.6 Résilience
 
-- **Réalisé** : connexion au moteur 2 s, attente 10 s, durée totale 30 s, qu'un usage de génération remplace par la sienne. Aucune répétition ni disjoncteur. Une issue inconnue n'est pas rejouée. Le chargement du modèle, hors demande, accorde 5 min et se répète toutes les 30 s.
+- **Réalisé** : connexion au moteur 2 s, attente 10 s, durée totale 30 s, qu'un usage de génération remplace par la sienne. Aucune répétition ni disjoncteur. Une issue inconnue n'est pas rejouée. 
+- **Réalisé** : le chargement d'un modèle a sa propre échéance de 5 min, que ni la fin ni l'abandon de la demande n'interrompt (`application/ModelLoads.java`, [ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)). Avant l'échauffement, un échec se retente toutes les 30 s ; après, seul le maintien d'un modèle en mémoire se prolonge.
 - **Réalisé** : corps d'une demande reçu en 10 s au plus (`heimdall.admission.body-timeout`), avec une fermeture journalisée ; le délai de Quarkus entre deux octets, qui ferme sans journal, est de 15 s (`quarkus.http.read-timeout`) ; connexion sans trafic fermée après 5 min (`quarkus.http.idle-timeout`). Ce second délai court pendant l'inférence : la passerelle ne démarre pas si `heimdall.admission.max-total` ou `heimdall.generation.max-total-ceiling` l'atteint, ni si le délai du corps atteint celui de Quarkus (`rest/Lifecycle.java`, [mesure](../../benchmarks/h25/rapport.md)).
 - **Limite** : aucun délai de grâce à l'arrêt (`quarkus.shutdown.timeout` n'est pas réglé). Un arrêt de la passerelle coupe la demande en cours ; un usage long y est exposé plus longtemps.
 - **Réalisé** : le client de référence envoie chaque demande une fois et distingue un refus, dont l'effet est connu, d'une issue inconnue ; il empêche aussi le `HttpClient` du JDK de renvoyer seul une demande (`SingleSend`, dans `prototypes/java-client/`). Il attend l'échéance de la passerelle, plus une marge.
@@ -77,6 +78,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 - **Réalisé** : une ligne de journal par demande, avec alias, rang du jeton (`token=current` ou `token=next`), issue et durées ; un jeton inconnu y laisse `client=unknown` sans rang ; en-tête `Server-Timing` ; une ligne quand le chargement du modèle change d'état ; une ligne `connection closed reason=…` quand une borne de lecture ferme une connexion, sans rien de ce que le client a envoyé (`rest/RequestCut.java`).
 - **Réalisé** : un runtime refusé pour un profil s'écrit une fois, au changement d'état, avec le profil et la cause, sans condensé ni nom de modèle ; son rétablissement aussi (`domain/RuntimeStates.java`, appelé par `ollama/RuntimeCheck.java` et `application/EmbedUseCase.java`). La ligne d'un lot de vecteurs servi par un profil porte `profile=` et `version=`.
+- **Réalisé** : chaque chargement demandé par une demande s'écrit une fois, avec l'opération, l'issue et la durée, sans nom de modèle (`application/ModelLoads.java`).
 - **Réalisé** : un refus de quota ou de file se compte dans le journal, par alias et par issue.
 - **Réalisé** : la ligne d'une génération porte l'usage, quand le serveur le déclare pour l'application, et `usage=-` sinon : un nom choisi par le client n'atteint pas le journal. Quand un profil publié sert l'usage, elle porte aussi `profile=` et `version=`. La ligne d'un flux ajoute la durée jusqu'au premier fragment et le nombre de fragments, et l'issue `CANCELLED` quand le client part ; ni message ni fragment n'y figurent.
 - **Réalisé** : compteurs par application, opération et issue, et sommes des attentes et des temps de moteur par application et opération, lus par `GET /v1/metrics` (`application/RequestMetrics.java`, `rest/MetricsResource.java`). `rest/RequestIntake.java` écrit la ligne et le compteur ensemble : ils concordent pour un succès, un refus, un départ et la fin d'un flux. Une demande refusée par 403 compte sous son application ; un jeton inconnu compte sous `unknown`. Les durées se cumulent quand la place est rendue (`application/Admission.java`), quelle que soit l'issue ; une attente finie sans place n'y entre pas. Les compteurs se lisent l'un après l'autre : `admitted` peut devancer `requests` de quelques demandes. Ni texte, ni jeton, ni identifiant de demande, ni nom d'usage. Vues : [mesures](../diagrams/service-observability.md).
@@ -103,7 +105,8 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 - **Réalisé** : `domain/AdmissionGate.java` admet une demande active pour le moteur et une file par application, de quatre demandes au plus, servie dans l'ordre d'arrivée. La place libre va à la file non vide dont l'application est servie depuis le plus longtemps : ce tour de rôle n'a pas de poids. Le total en attente est borné par la somme des files.
 - **Réalisé** : `domain/ClientQuota.java` compte 600 demandes admises par heure et par application, résumés et lots de vecteurs confondus. L'heure s'ouvre à la première demande admise. Le quota se réserve avant l'attente et se rend si la file est pleine ; une demande admise puis abandonnée ou expirée reste comptée. Le compteur repart de zéro au redémarrage.
-- **Réalisé** : `application/Admitter.java` enchaîne échéance, quota, file et attente, communs à toutes les opérations ; l'échéance d'une génération est celle de son usage. Chaque demande occupe un thread virtuel, interrompu si le client part, ou dès le début du traitement s'il est déjà parti (`rest/Cancellation.java`). `application/ModelKeeper.java` tient un thread virtuel distinct ; son échauffement prend la place active à son tour, hors des files des applications et de tout quota.
+- **Réalisé** : `application/Admitter.java` enchaîne échéance, quota, file et attente, communs à toutes les opérations ; l'échéance d'une génération est celle de son usage. Chaque demande occupe un thread virtuel, interrompu si le client part, ou dès le début du traitement s'il est déjà parti (`rest/Cancellation.java`). `application/ModelKeeper.java` tient un thread virtuel distinct ; son échauffement prend la place active à son tour, hors des files des applications et de tout quota, et sa prolongation seulement si la place est libre. Chaque chargement demandé par une demande tient aussi son fil virtuel, et la place jusqu'à sa fin.
+- **Limite** : un chargement peut tenir la place active 5 min ; les autres applications reçoivent alors `BUSY`.
 - **Réalisé** : `application/RequestMetrics.java` compte sans verrou commun aux demandes ; une lecture copie les compteurs et n'arrête aucune demande.
 - **Limite** : une demande simultanée peut recevoir `QUOTA_EXHAUSTED` pendant que la dernière demande du quota est réservée, puis rendue pour file pleine.
 - **Limite** : les valeurs 4 et 600 sont provisoires ; la charge de MINOS et de JARVIS est `Non déterminé` ([relevé](../../benchmarks/m2/releve-partage.md)).
