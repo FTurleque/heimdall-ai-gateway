@@ -14,6 +14,8 @@ Le banc compare Ollama direct, LiteLLM Proxy, Portkey Gateway et un prototype Qu
 | Licences | [Relevé](m0/licences.md) |
 | Vues UML du banc et de la délégation | [Vues](vues.md) |
 
+Les licences de ce qu'une version embarque sont dans le [rapport H-42](h42/rapport.md).
+
 ## Reproduire
 
 Prérequis : Node.js 24+, Java 21, Maven 3.9 ou `prototypes/quarkus-gateway/mvnw`, uv, npm, Ollama et le modèle `granite4:7b-a1b-h` déjà présent. `preparer` télécharge environ 550 Mo dans `.cache/` et `node_modules/` ; les autres commandes n'utilisent pas le réseau.

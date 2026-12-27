@@ -1,0 +1,176 @@
+# Publishes the artifacts of a version (ARCH-014). Only the owner pushes a version tag; nothing else starts this workflow.
+# scripts/publication/tests/workflow.test.mjs refuses another trigger, an action that is not pinned, a write permission
+# outside "publier" and an expression inside a shell script.
+name: Publication
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# bash named here also stops a script when the first command of a pipe fails.
+defaults:
+  run:
+    shell: bash
+
+# A publication is never interrupted: a second run of the same tag waits, then is refused.
+concurrency:
+  group: publication-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preparer:
+    name: Vérifier et construire la version
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+      packages: read
+    outputs:
+      version: ${{ steps.regles.outputs.version }}
+      commit: ${{ steps.regles.outputs.commit }}
+      image: ${{ steps.transfert.outputs.image }}
+      empreinte: ${{ steps.transfert.outputs.empreinte }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.24.0"
+      - name: Installer les lecteurs YAML et XML épinglés
+        run: npm ci --prefix tools/foundation --ignore-scripts --no-fund
+      - name: Vérifier l'étiquette, les versions et les contrôles du commit
+        id: regles
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/publication/check.mjs
+      # No Maven cache: what is published does not come from a cache that another run wrote.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21.0.13"
+      # The tests ran on this commit: the rules above require the success of "Prototype".
+      - name: Construire la passerelle et le client
+        run: |
+          ./prototypes/quarkus-gateway/mvnw -B -f prototypes/quarkus-gateway/pom.xml package -DskipTests
+          ./prototypes/quarkus-gateway/mvnw -B -f prototypes/java-client/pom.xml package -DskipTests
+      - name: Construire l'image de la passerelle
+        env:
+          VERSION: ${{ steps.regles.outputs.version }}
+          COMMIT: ${{ steps.regles.outputs.commit }}
+        run: |
+          docker build --tag "heimdall-gateway:$VERSION" \
+            --label "org.opencontainers.image.title=heimdall-gateway" \
+            --label "org.opencontainers.image.description=Passerelle locale HEIMDALL" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$COMMIT" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            prototypes/quarkus-gateway
+      - name: Attendre que l'image soit saine
+        # Liveness only, as in controles.yml: no engine, no client, no network and no published port.
+        env:
+          VERSION: ${{ steps.regles.outputs.version }}
+        run: |
+          trap 'docker rm --force heimdall-publication' EXIT
+          docker run --detach --name heimdall-publication --pull never --network none --read-only --tmpfs /tmp --cap-drop ALL "heimdall-gateway:$VERSION"
+          for _ in $(seq 45); do
+            state=$(docker inspect --format '{{.State.Status}} {{.State.Health.Status}}' heimdall-publication)
+            if [ "$state" = 'running healthy' ]; then echo 'Image saine'; exit 0; fi
+            if [ "${state%% *}" != running ]; then break; fi
+            sleep 2
+          done
+          echo "::error::Image de la passerelle non saine : $state"
+          docker logs heimdall-publication
+          exit 1
+      - name: Rassembler les artefacts et leurs empreintes
+        id: transfert
+        env:
+          VERSION: ${{ steps.regles.outputs.version }}
+        run: |
+          mkdir -p publication/artefacts
+          node scripts/publication/inventory.mjs --image="heimdall-gateway:$VERSION" --sortie=publication/artefacts/licences.md
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct)" \
+            -C prototypes/quarkus-gateway/target -czf "publication/artefacts/heimdall-gateway-$VERSION.tar.gz" quarkus-app
+          cp "prototypes/java-client/target/heimdall-client-$VERSION.jar" LICENSE publication/artefacts/
+          (cd publication/artefacts && sha256sum "heimdall-gateway-$VERSION.tar.gz" "heimdall-client-$VERSION.jar" LICENSE licences.md > SHA256SUMS)
+          docker save --output publication/image.tar "heimdall-gateway:$VERSION"
+          (cd publication && sha256sum image.tar artefacts/* > transfert.sha256)
+          echo "image=$(docker image inspect --format '{{.Id}}' "heimdall-gateway:$VERSION")" >> "$GITHUB_OUTPUT"
+          echo "empreinte=$(sha256sum publication/transfert.sha256 | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Transmettre les artefacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: publication
+          path: publication/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job that writes. It runs no code of the repository: it publishes what "preparer" checked.
+  publier:
+    name: Publier la version
+    needs: preparer
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.preparer.outputs.version }}
+      COMMIT: ${{ needs.preparer.outputs.commit }}
+      IMAGE_ID: ${{ needs.preparer.outputs.image }}
+      EMPREINTE: ${{ needs.preparer.outputs.empreinte }}
+    steps:
+      - name: Recevoir les artefacts et vérifier leurs empreintes
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name publication --dir publication
+          cd publication
+          echo "$EMPREINTE  transfert.sha256" | sha256sum --check --strict
+          sha256sum --check --strict transfert.sha256
+          (cd artefacts && sha256sum --check --strict SHA256SUMS)
+      - name: Vérifier que l'étiquette n'a pas changé et que la version est libre
+        run: |
+          tagged=$(gh api "repos/$GH_REPO/commits/tags/$GITHUB_REF_NAME" --jq .sha)
+          if [ "$tagged" != "$COMMIT" ]; then echo "::error::L'étiquette désigne $tagged, pas $COMMIT"; exit 1; fi
+          releases=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          if grep -Fxq -- "$GITHUB_REF_NAME" <<< "$releases"; then echo "::error::Version GitHub $GITHUB_REF_NAME déjà créée"; exit 1; fi
+      - name: Publier l'image contrôlée
+        id: image
+        run: |
+          docker load --input publication/image.tar
+          loaded=$(docker image inspect --format '{{.Id}}' "heimdall-gateway:$VERSION")
+          if [ "$loaded" != "$IMAGE_ID" ]; then echo "::error::Image reçue $loaded, contrôlée $IMAGE_ID"; exit 1; fi
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/heimdall-gateway"
+          trap 'docker logout ghcr.io' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag "heimdall-gateway:$VERSION" "$image:$VERSION"
+          docker push "$image:$VERSION"
+          reference=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image:$VERSION" | grep -E "^$image@sha256:[0-9a-f]{64}$")
+          docker pull --quiet "$reference"
+          echo "reference=$reference" >> "$GITHUB_OUTPUT"
+      - name: Créer la version GitHub
+        env:
+          REFERENCE: ${{ steps.image.outputs.reference }}
+        run: |
+          {
+            echo "Contrat, passerelle et client de référence $VERSION, commit $COMMIT."
+            echo
+            echo "Image (linux/amd64) : \`$REFERENCE\`"
+            echo
+            echo 'Empreintes SHA-256 des fichiers, aussi dans `SHA256SUMS` :'
+            echo
+            echo '```text'
+            cat publication/artefacts/SHA256SUMS
+            echo '```'
+            echo
+            echo 'Tous droits réservés (`LICENSE`) : la publication n’accorde aucun droit nouveau. Licences des composants embarqués : `licences.md`.'
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "HEIMDALL $VERSION" --notes-file notes.md publication/artefacts/*
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"

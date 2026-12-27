@@ -5,4 +5,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| publication-artefacts | 1 | 1/8 | Prêt |
+| publication-artefacts | 1 | 8/8 | Intégré localement |

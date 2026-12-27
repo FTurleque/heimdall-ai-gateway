@@ -14,7 +14,7 @@ Chaque étape renvoie à la page qui porte la règle.
 
 ## Reprendre le client Java
 
-Le [client de référence](../developer/versions.md#client-de-référence) porte les règles d'appel de cette page : délai, demande unique, refus, fin d'un flux et espace vectoriel. Il demande Java 21 et Jackson. Il n'est publié dans aucun dépôt Maven : l'installer depuis ce dépôt, à la version qualifiée.
+Le [client de référence](../developer/versions.md#client-de-référence) porte les règles d'appel de cette page : délai, demande unique, refus, fin d'un flux et espace vectoriel. Il demande Java 21 et Jackson. Il n'est publié dans aucun dépôt Maven, et aucune [version](../developer/versions.md#publier-une-version) ne porte encore son jar : l'installer depuis ce dépôt, à la version qualifiée.
 
 ```powershell
 mvn -f prototypes/java-client/pom.xml install

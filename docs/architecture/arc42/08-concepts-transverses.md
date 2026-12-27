@@ -1,7 +1,7 @@
 # 8. Concepts transverses
 
-> **Version** : 1.19.0  
-> **LastUpdate** : 2026-12-26  
+> **Version** : 1.20.0  
+> **LastUpdate** : 2026-12-27  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
 Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Réalisé sur moteur simulé** : présent dans la passerelle, sans preuve sur un Ollama réel. L'opération vectorielle est [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul. **Cible** : proposé, sans code.
@@ -45,6 +45,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : `GET /v1/metrics` rend les compteurs, dans un schéma fermé. `GET /health/ready` garde ses deux statuts, qui ne portent que sur le résumé, et son corps donne l'état de chaque opération.
 - **Réalisé** : l'en-tête `Heimdall-Profile` nomme, `identifiant@version`, le profil publié qui a servi une réponse 200, flux compris (PID-05). Il est absent pour un modèle de base et sur tout refus ; les corps de réponse ne changent pas.
 - **Réalisé** : le contrat, la passerelle et le client de référence portent la même version ; `verify --only=versions` échoue quand l'une diffère ([règle](../../developer/versions.md#règle-de-version), [ARCH-012](../adr/ARCH-012-version-et-client-de-reference.md)).
+- **Réalisé, publication réelle `Non déterminé`** : une version se publie par une étiquette du propriétaire, depuis un commit de `main` dont chaque contrôle obligatoire a réussi ; un contrôle absent ou illisible vaut refus ([règles](../../developer/controles.md#publication-dune-version), [ARCH-014](../adr/ARCH-014-publication-des-artefacts.md)). Une application désigne le binaire par son empreinte.
 - **Limite** : règle de dépréciation `Non déterminé`. Aucune compatibilité n'est promise tant que le contrat est en `0.x`.
 
 ## 8.5 Erreurs
@@ -150,4 +151,5 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 | Bornes par usage | `UsageBoundsContractTest`, `UsageBoundsStartupTest`, `CeilingStartupTest`, `EngineBytesTest`, `benchmarks/tests/bornes.test.mjs`, sur moteur simulé ; [rapport H-39](../../benchmarks/h39/rapport.md) |
 | Générations | `GenerationContractTest`, `GenerateUseCaseTest`, `GenerationRouteTest`, `GenerationSettingsTest`, `ContractBoundsTest`, `ConversationTest`, `GenerateStreamUseCaseTest`, `InteractiveGenerationContractTest`, `StreamDepartureTest`, `benchmarks/tests/generation.test.mjs`, `benchmarks/tests/flux.test.mjs`, sur moteur simulé ; [rapport H-32](../../benchmarks/h32/rapport.md) et [rapport H-34](../../benchmarks/h34/rapport.md) sur moteur simulé et sur Ollama ; qualité des sorties : `Non déterminé` |
 | Client de référence et version | `ContractExamplesTest`, `SingleRequestTest`, `StreamTest`, `VectorSpaceTest`, `RequestTest` de `prototypes/java-client/`, `scripts/foundation/tests/negative.test.mjs` ; [essai contre la passerelle](../../benchmarks/essai-application.md), moteur simulé |
+| Publication d'une version | `scripts/publication/tests/rules.test.mjs`, `scripts/publication/tests/workflow.test.mjs`, réponses synthétiques de l'API ; [répétition locale](../../benchmarks/h42/rapport.md) ; publication réelle : `Non déterminé` |
 | Absence de contenu journalisé | `SummaryContractTest`, `GenerationContractTest`, [mesures M1](../../benchmarks/m1/mesures-passerelle.md), [contrôles M0](../../benchmarks/m0/controls.json) |

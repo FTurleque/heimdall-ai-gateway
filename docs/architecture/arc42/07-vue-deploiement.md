@@ -1,7 +1,7 @@
 # 7. Vue de déploiement
 
-> **Version** : 1.7.0  
-> **LastUpdate** : 2026-12-24  
+> **Version** : 1.8.0  
+> **LastUpdate** : 2026-12-27  
 > **But** : Décrire les nœuds, les zones réseau et la façon de déployer et de revenir en arrière.
 
 Secret, volumes, démarrage et limites du profil Compose sont détaillés dans les [vues du déploiement](../diagrams/gateway-deployment.md).
@@ -103,7 +103,8 @@ La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 
 | | |
 | --- | --- |
-| **Artefact déployé** | `prototypes/quarkus-gateway/target/quarkus-app/`, construit sur le poste ; sous Compose, l'image `heimdall-gateway`, construite sur un JRE. Empaquetage distribué : `Non déterminé` |
+| **Artefact déployé** | `prototypes/quarkus-gateway/target/quarkus-app/`, construit sur le poste ; sous Compose, l'image `heimdall-gateway`, construite sur un JRE |
+| **Artefact publié** | À chaque étiquette de version, une archive, le jar du client et une image `ghcr.io` désignée par son empreinte ([ARCH-014](../adr/ARCH-014-publication-des-artefacts.md), [contenu](../../developer/versions.md#publier-une-version)). Aucune version publiée à ce jour ; le Compose construit l'image sur le poste par défaut |
 | **Procédure** | [Guide d'exploitation](../../etude/exploitation.md) |
 | **Interruption de service** | Oui, une seule instance ; les clients continuent sans résumé |
 | **Retour arrière** | Suspendre les admissions, rétablir le fournisseur direct des clients, restaurer les versions |
@@ -114,5 +115,6 @@ La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 | Élément | Preuve | Hypothèse | Risque |
 | --- | --- | --- | --- |
 | Ports et adresses | `prototypes/quarkus-gateway/src/main/resources/application.properties` | — | — |
+| Artefacts publiés | `.github/workflows/publication.yml`, `scripts/publication/`, [répétition locale](../../benchmarks/h42/rapport.md) | Hypothèse à valider : le workflow publie. Preuve nécessaire : la première étiquette du propriétaire | — |
 | ARGOS sur l'hôte | — | La [recette](../../benchmarks/m1/recette-argos.md) lance ARGOS en processus Windows. Hypothèse à valider : un ARGOS en conteneur joint la passerelle par un hôte déclaré dans `ARGOS_IA_HEIMDALL_HOTES_HTTP`. Preuve nécessaire : essai sur ce profil d'ARGOS | — |
 | Compose | `prototypes/quarkus-gateway/deploiement/compose.yaml`, `prototypes/quarkus-gateway/Dockerfile`, [rapport H-10](../../benchmarks/m1/qualification-compose.md), [rapport H-23](../../benchmarks/h23/rapport.md), [rapport H-29](../../benchmarks/h29/rapport.md) | Hypothèse à valider : absence de route sortante. Preuve nécessaire : essai avec un pare-feu sortant ou un poste hors réseau | [D-05](../risks/register.md#d-05) |

@@ -47,6 +47,12 @@ jobs:
         run: |
           ls .claude/hooks/tests/*.test.mjs
           node --test ".claude/hooks/tests/*.test.mjs"
+      - name: Tester les règles de publication
+        # Same guard and same shell as above.
+        shell: bash
+        run: |
+          ls scripts/publication/tests/*.test.mjs
+          node --test "scripts/publication/tests/*.test.mjs"
 
   banc:
     name: Banc

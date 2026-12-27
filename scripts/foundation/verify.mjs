@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { MODULES, REPO, VERSIONS, archgateCommand, archgateVersion, importTool, openspec, run, sha256, walk } from './lib.mjs';
+import { CONTRACT, declaredVersions } from './versions.mjs';
 
 const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const ROOT = path.resolve(option('root') ?? REPO);
@@ -12,9 +13,6 @@ const REGISTRY = 'docs/architecture/adr';
 const TRACEABILITY = 'docs/project/TRACEABILITY.md';
 const PROPERTIES = 'prototypes/quarkus-gateway/src/main/resources/application.properties';
 const OPERATIONS = 'docs/etude/exploitation.md';
-const CONTRACT = 'docs/api/heimdall.yaml';
-/** Maven modules that carry the version of the contract (ARCH-012). */
-const VERSIONED_MODULES = ['prototypes/quarkus-gateway/pom.xml', 'prototypes/java-client/pom.xml'];
 const VARIABLES_HEADING = 'Variables de la passerelle';
 
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -79,21 +77,6 @@ function dockerfileImages(text) {
     if (isFrom && stage) stages.add(stage.toLowerCase());
   }
   return [...syntax, ...images];
-}
-
-/** A complete version: a number, a variable or a missing value is not one. */
-const readableVersion = (value) => (typeof value === 'string' && /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(value) ? value : undefined);
-
-/** Version a pom.xml declares for its own project: never the one of a parent, a plugin or a dependency. */
-function projectVersion(JSDOM, text) {
-  let project;
-  try {
-    project = new JSDOM(text, { contentType: 'application/xml' }).window.document.documentElement;
-  } catch {
-    // Malformed XML holds no version: the caller names the file.
-    return undefined;
-  }
-  return readableVersion([...project.children].find(({ localName }) => localName === 'version')?.textContent.trim());
 }
 
 const checks = {
@@ -275,16 +258,13 @@ const checks = {
   },
 
   async versions(problems) {
-    const { JSDOM } = await importTool('jsdom/lib/api.js');
-    const { parse } = (await importTool('yaml/dist/index.js')).default;
-    const reference = readableVersion(parse(read(CONTRACT)).info?.version);
+    const { contract: reference, modules } = await declaredVersions(read);
     ensure(problems, reference, `${CONTRACT} : aucune version lisible`);
-    for (const file of VERSIONED_MODULES) {
-      const version = projectVersion(JSDOM, read(file));
+    for (const { file, version } of modules) {
       if (!version) problems.push(`${file} : aucune version lisible`);
       else if (reference) ensure(problems, version === reference, `${file} : version ${version}, différente de ${reference} dans ${CONTRACT}`);
     }
-    return reference ? `${reference}, contrat et ${VERSIONED_MODULES.length} module(s) Maven` : '';
+    return reference ? `${reference}, contrat et ${modules.length} module(s) Maven` : '';
   },
 
   async images(problems) {
