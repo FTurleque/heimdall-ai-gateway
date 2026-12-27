@@ -1,6 +1,6 @@
 # Chargement des modèles (H-44)
 
-> **Version** : 1.0.0  
+> **Version** : 1.0.1  
 > **LastUpdate** : 2026-12-27  
 > **But** : Mesurer, sur un Ollama réel, le chargement des modèles par la passerelle et son effet sur la charge commune.
 
@@ -10,7 +10,7 @@ Changement `chargement-des-modeles`, exigences CHM-01 à CHM-03 et Disponibilit�
 
 - **Chargement plus long que l'échéance** : il aboutit, et une demande suivante est servie. Le moteur n'en abandonne aucun.
 - **Maintien** : aucune génération à chaud ne retrouve Alfred évincé, et aucune demande ne dépasse son échéance pendant la charge commune.
-- **Charge commune** : 45 demandes servies sur 101 avec un modèle chargé au plus, 40 sur 102 avec trois ; 46 sur 102 et 68 sur 122 dans une première série. Le gain sur H-33 se confirme, mais la majorité reste refusée dans trois des quatre mesures : ARCH-015 prévoit alors une réévaluation.
+- **Charge commune** : 45 demandes servies sur 101 avec un modèle chargé au plus, 40 sur 102 avec trois ; 46 sur 102 et 68 sur 122 dans une première série. Le gain sur H-33 se confirme, mais la majorité reste refusée dans trois des quatre mesures : ARCH-015 prévoit alors une réévaluation ; la décision du propriétaire est dans [R-17](../../architecture/risks/register.md#r-17).
 - **Disponibilité** : `/health/ready` rend 200 à toutes les sondes de la charge commune.
 - **Compose** : mêmes statuts que la qualification M1.
 

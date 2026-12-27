@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.25.1  
+> **Version** : 1.25.2  
 > **LastUpdate** : 2026-12-27  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -228,7 +228,7 @@ stateDiagram-v2
 | **État** | Ouvert, réduit : le modèle des résumés et Alfred ne tiennent pas ensemble sur une carte de 12 Gio, et chaque changement coûte de 1 à 14 s. La passerelle prolonge le modèle des résumés sans le recharger, et `/health/ready` ne dépend pas de sa présence en mémoire ([ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)). Sous charge commune, la sonde rend 200 à chaque relevé ; 45 demandes servies sur 101 avec un modèle chargé au plus ; avec trois, 40 sur 102 ou 68 sur 122 selon la série ([rapport H-44](../../benchmarks/h44/rapport.md#charge-commune)) |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Hausse des `BUSY` dans `GET /v1/metrics` ; lignes `model load` nombreuses et de plusieurs opérations dans le journal |
-| **Mitigation** | Déclarer pour les usages le modèle des résumés, avec le même `context-tokens` : un même modèle demandé avec deux contextes est rechargé à chaque alternance, en 4 à 7 s ([mesure](../../benchmarks/h33/rapport.md#deux-contextes)). Pour un profil d'un autre modèle, permettre trois modèles dans le moteur garde le modèle vectoriel à côté d'un autre, sans gain établi sous charge commune. Une carte qui tient tous les modèles, ou un modèle commun aux usages, relève du propriétaire. Lié à [R-02](#r-02) et à [R-10](#r-10) |
+| **Mitigation** | Déclarer pour les usages le modèle des résumés, avec le même `context-tokens` : un même modèle demandé avec deux contextes est rechargé à chaque alternance, en 4 à 7 s ([mesure](../../benchmarks/h33/rapport.md#deux-contextes)). Pour un profil d'un autre modèle, permettre trois modèles dans le moteur garde le modèle vectoriel à côté d'un autre, sans gain établi sous charge commune. Une carte qui tient tous les modèles, ou un modèle commun aux usages, relève du propriétaire. La majorité des demandes reste refusée dans trois mesures sur quatre, ce qui déclenche la réévaluation prévue par ARCH-015 : le propriétaire garde la décision le 27 décembre 2026, à revoir avec la charge des applications réelles. Lié à [R-02](#r-02) et à [R-10](#r-10) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Bascule de la première application, H-33 |
 
