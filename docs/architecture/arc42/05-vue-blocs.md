@@ -1,7 +1,7 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.18.0  
-> **LastUpdate** : 2026-12-26  
+> **Version** : 1.19.0  
+> **LastUpdate** : 2026-12-27  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
 Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), avec l'opération vectorielle de M2 (H-12) réalisée et [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
@@ -175,14 +175,14 @@ C4Component
     Container_Boundary(passerelle, "Passerelle") {
         Component(vectorResource, "VectorResource", "Jakarta REST", "Lit le lot et publie la signature")
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
-        Component(embedUseCase, "EmbedUseCase", "Java", "Enchaîne droit, validation, admission, calcul, contrôle et signature")
+        Component(embedUseCase, "EmbedUseCase", "Java", "Enchaîne droit, validation, admission, contrôle du profil, calcul, contrôle du lot et signature")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client par son jeton, courant ou suivant, et son droit")
         Component(admitter, "Admitter", "Java", "Applique quota, attente et échéance à une application, pour toute opération")
         Component(clientQuota, "ClientQuota", "Java", "Compte les demandes admises par application et par heure")
         Component(admissionGate, "AdmissionGate", "Java", "Sert à tour de rôle une file bornée par application")
         Component(embeddingPort, "«interface» EmbeddingPort", "Java", "Contrat vectoriel du domaine : identité du moteur et vecteurs")
-        Component(vectorPolicy, "VectorPolicy", "Java", "Fixe le modèle et les versions du moteur équivalentes")
-        Component(vectorBatch, "VectorBatch", "Java", "Contrôle nombre, dimension, finitude et norme")
+        Component(vectorPolicy, "VectorPolicy", "Java", "Fixe le modèle, le profil dont il vient s'il en a un, et les versions du moteur équivalentes")
+        Component(vectorBatch, "VectorBatch", "Java", "Contrôle nombre, dimension, déclarée ou commune au lot, finitude et norme")
         Component(vectorSignature, "VectorSignature", "Java", "Compose la signature de l'espace et son identifiant")
         Component(ollamaEmbeddings, "«adapter» OllamaEmbeddings", "Client HTTP du JDK", "Traduit vers /api/embed, /api/tags et /api/version")
         Component(engineHttp, "EngineHttp", "Client HTTP du JDK", "Appelle le moteur sans proxy, redirection ni répétition")
@@ -210,6 +210,35 @@ C4Component
     UpdateRelStyle(engineHttp, ollama, $offsetY="-20")
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
 ```
+
+**Type** : `C4Component` · **Portée** : conteneur Passerelle, assemblage de la politique vectorielle au démarrage ([ARCH-013](../adr/ARCH-013-profil-de-vecteurs.md)). Watchtower ne publie aucun manifeste d'embeddings : un manifeste synthétique prouve ce chemin.
+
+```mermaid
+C4Component
+    title Diagramme de composants — Passerelle, origine de la politique vectorielle
+
+    System_Ext(watchtower, "JARVIS Watchtower", "Publie les manifestes de profil")
+
+    Container_Boundary(passerelle, "Passerelle") {
+        Component(gatewayFactory, "GatewayFactory", "Quarkus CDI", "Prend un modèle ou un manifeste, jamais les deux")
+        Component(manifestReader, "ManifestReader", "Jackson YAML", "Lit pour les vecteurs un manifeste de type embedding, et refuse un autre type")
+        Component(vectorProfile, "VectorProfile", "Java", "Porte modèle, dimension et qualification ; juge le runtime")
+        Component(vectorPolicy, "VectorPolicy", "Java", "Fixe le modèle, le profil dont il vient s'il en a un, et les versions du moteur équivalentes")
+        Component(embedUseCase, "EmbedUseCase", "Java", "Enchaîne droit, validation, admission, contrôle du profil, calcul, contrôle du lot et signature")
+    }
+
+    Rel(watchtower, manifestReader, "Fournit un manifeste", "Fichier YAML")
+    Rel(gatewayFactory, manifestReader, "Fait lire le manifeste nommé")
+    Rel(manifestReader, vectorProfile, "Construit")
+    Rel(gatewayFactory, vectorPolicy, "Construit")
+    Rel(vectorPolicy, vectorProfile, "Porte, ou aucun")
+    Rel(gatewayFactory, embedUseCase, "Assemble")
+    Rel(embedUseCase, vectorPolicy, "Applique")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
+
+Le manifeste se lit une fois, au démarrage ; le chemin d'une demande est le même avec un modèle ou un manifeste. Contrôle du lot et recevabilité : [vues des vecteurs](../diagrams/local-embeddings.md).
 
 ### Générations
 
@@ -313,7 +342,7 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 | HealthResource | Availability | `rest/HealthResource.java` |
 | MetricsResource | RequestIntake, ClientPolicy, RequestMetrics | `rest/MetricsResource.java` |
 | SummarizeUseCase | ClientPolicy, InputText, Admitter, InferencePort | `application/SummarizeUseCase.java` |
-| EmbedUseCase | ClientPolicy, InputText, Admitter, EmbeddingPort, VectorPolicy, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
+| EmbedUseCase | ClientPolicy, InputText, Admitter, EmbeddingPort, VectorPolicy, VectorProfile, RuntimeStates, VectorBatch, VectorSignature | `application/EmbedUseCase.java` ; noms des opérations dans `domain/Operations.java` |
 | GenerateUseCase | ClientPolicy, GenerationRoutes, GenerationRoute, Admitter, GenerationPort | `application/GenerateUseCase.java` |
 | Admitter | ClientQuota, AdmissionGate, Admission | `application/Admitter.java`, échéance d'une demande dans `application/Deadline.java` |
 | Admission | AdmissionGate, RequestMetrics | `application/Admission.java` |
@@ -330,7 +359,9 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 | GenerationPort | FragmentSink | `domain/GenerationPort.java`, réponse typée dans `domain/Answer.java`, fin d'une sortie en flux dans `domain/StreamEnd.java` |
 | FragmentSink | JDK | `domain/FragmentSink.java` |
 | EmbeddingPort | JDK | `domain/EmbeddingPort.java`, identité lue dans `domain/EngineIdentity.java` |
-| VectorPolicy | EngineIdentity | `domain/VectorPolicy.java` |
+| VectorPolicy | EngineIdentity, VectorProfile | `domain/VectorPolicy.java` |
+| VectorProfile | EngineIdentity, qualification de ModelProfile | `domain/VectorProfile.java` |
+| RuntimeStates | JDK | `domain/RuntimeStates.java`, dernier état du runtime de chaque profil et ligne de journal au changement, communs à RuntimeCheck et EmbedUseCase |
 | VectorBatch | JDK | `domain/VectorBatch.java` |
 | VectorSignature | JDK | `domain/VectorSignature.java` |
 | OutputSchema | JDK | `domain/OutputSchema.java` |
@@ -339,13 +370,13 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 | InstructionMeter | InstructionCounts, InstructionProbe, AdmissionGate | `application/InstructionMeter.java`, ports dans `domain/InstructionCounts.java` et `domain/InstructionProbe.java` |
 | OllamaInstructionProbe | InstructionProbe, RuntimeCheck, EngineHttp | `ollama/OllamaInstructionProbe.java` |
 | OllamaAdapter | InferencePort, GenerationPort, FragmentSink, ModelProfile, InputBound, InstructionCounts, RuntimeCheck, Blank, EngineHttp | `ollama/OllamaAdapter.java`, destination dans `ollama/EngineAddress.java`, borne de réponse dans `ollama/BoundedBody.java`, lignes d'une réponse en flux dans `ollama/EngineLines.java`, longueur d'une sortie reçue par fragments dans `ollama/StrippedLength.java` |
-| RuntimeCheck | ModelProfile, EngineHttp | `ollama/RuntimeCheck.java`, lecture des condensés et de la version dans `ollama/EngineModels.java`, commune aux vecteurs : un modèle nommé sans étiquette y est cherché sous `:latest` ; temps restant dans `ollama/Deadlines.java` |
+| RuntimeCheck | ModelProfile, RuntimeStates, EngineHttp | `ollama/RuntimeCheck.java`, lecture des condensés et de la version dans `ollama/EngineModels.java`, commune aux vecteurs : un modèle nommé sans étiquette y est cherché sous `:latest` ; temps restant dans `ollama/Deadlines.java` |
 | OllamaEmbeddings | EmbeddingPort, EngineHttp | `ollama/OllamaEmbeddings.java` |
 | EngineHttp | Ollama | `ollama/EngineHttp.java` |
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java`, statuts dans `domain/ProfileStatus.java`, versions du moteur dans `domain/EngineVersion.java` |
-| ManifestReader | ModelProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
+| ManifestReader | ModelProfile, VectorProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés. Sans politique vectorielle (`heimdall.vectors.model`, `heimdall.vectors.reference-version`, `heimdall.vectors.equivalent-versions` facultative), `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. Un manifeste, du résumé ou d'un usage, n'est admis que si son statut figure dans `heimdall.profiles.admitted-statuses` et s'il déclare le condensé de son runtime (PID-01, PID-02, [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md)). L'échéance (`max-total`) et la longueur de sortie (`max-output-length`) d'un usage restent sous deux plafonds, `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling`, égaux par défaut aux valeurs communes ; une valeur nulle, négative ou au-delà arrête le démarrage en nommant la clé de l'usage et celle du plafond (BRN-03). `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale ou un plafond d'échéance qui atteint le délai d'inactivité, et lance `ModelKeeper`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés. La politique vectorielle nomme `heimdall.vectors.reference-version` et soit un modèle, `heimdall.vectors.model`, soit un manifeste d'embeddings, `heimdall.vectors.profile-manifest` ; les deux, ou aucun des deux, arrêtent le démarrage (VEC-11). `heimdall.vectors.equivalent-versions` est facultative. Sans politique, `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. Un manifeste, du résumé, d'un usage ou des vecteurs, n'est admis que si son statut figure dans `heimdall.profiles.admitted-statuses` et s'il déclare le condensé de son runtime (PID-01, PID-02, [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md)). L'échéance (`max-total`) et la longueur de sortie (`max-output-length`) d'un usage restent sous deux plafonds, `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling`, égaux par défaut aux valeurs communes ; une valeur nulle, négative ou au-delà arrête le démarrage en nommant la clé de l'usage et celle du plafond (BRN-03). `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale ou un plafond d'échéance qui atteint le délai d'inactivité, et lance `ModelKeeper`.
 
 ## 5.3 Niveau 3 — Code
 
@@ -453,10 +484,21 @@ classDiagram
         +embed(texts, remaining) List
     }
     class VectorPolicy {
+        +dimension() OptionalInt
         +engine(identity) String
     }
+    class VectorProfile {
+        <<record>>
+        model
+        dimension
+        +requireAdmitted(admittedStatuses)
+        +state(identity) State
+    }
+    class RuntimeStates {
+        +require(profile, id, version, state)
+    }
     class VectorBatch {
-        +checked(vectors, expectedCount) VectorBatch
+        +checked(vectors, expectedCount, declaredDimension) VectorBatch
     }
     class VectorSignature {
         +of(model, dimension, engine) VectorSignature
@@ -509,6 +551,9 @@ classDiagram
     EmbedUseCase --> Admitter : demande une place
     EmbedUseCase --> EmbeddingPort : lit l'identité et demande les vecteurs
     EmbedUseCase --> VectorPolicy : lit le modèle et les versions
+    EmbedUseCase --> RuntimeStates : retient l'état du runtime
+    VectorPolicy --> VectorProfile : porte, ou aucun
+    VectorProfile --> Qualification : porte
     EmbedUseCase --> VectorBatch : contrôle les vecteurs
     EmbedUseCase --> VectorSignature : calcule la signature
     Admitter --> ClientQuota : réserve avant l'attente
@@ -538,6 +583,7 @@ classDiagram
     OllamaAdapter --> ModelProfile : construit les messages
     OllamaAdapter --> RuntimeCheck : fait vérifier le runtime
     RuntimeCheck ..> Qualification : applique
+    RuntimeCheck --> RuntimeStates : retient l'état du runtime
     ModelProfile --> Qualification : porte, ou aucune
     OllamaAdapter --> Blank : refuse une réponse blanche
     ModelProfile --> PromptStrategy : déclare
@@ -585,6 +631,7 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Client de référence | [`ContractExamplesTest`](../../../prototypes/java-client/src/test/java/io/heimdall/client/ContractExamplesTest.java), [`ArchitectureTest`](../../../prototypes/java-client/src/test/java/io/heimdall/client/ArchitectureTest.java), [essai contre la passerelle](../../benchmarks/essai-application.md) | Reprise par MINOS ou JARVIS (H-13, H-14) : non lancée |
 | Réception d'une demande | [`BodyLimitTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/BodyLimitTest.java), [`SlowClientTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SlowClientTest.java), [`RequestLogTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestLogTest.java) | — |
 | Composants vectoriels | [`VectorContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorContractTest.java), [`EmbedUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/EmbedUseCaseTest.java), moteur simulé, puis [essai sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) | Refus d'une réponse incomplète d'un moteur réel : `Non déterminé` |
+| Politique vectorielle tirée d'un profil | [`VectorProfileContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorProfileContractTest.java), [`VectorProfileStartupTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/VectorProfileStartupTest.java), [`VectorSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/VectorSettingsTest.java), [`ManifestReaderTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ManifestReaderTest.java), [essai sur Ollama](../../benchmarks/h36/rapport.md) | Manifeste publié par Watchtower : `Non déterminé` |
 | Composants de génération | [`GenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationContractTest.java), [`GenerateUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateUseCaseTest.java), [`GenerationRouteTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerationRouteTest.java), [`GenerationSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationSettingsTest.java), [`ConversationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ConversationTest.java), [`GenerateStreamUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/GenerateStreamUseCaseTest.java), [`InteractiveGenerationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InteractiveGenerationContractTest.java), [`StreamDepartureTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/StreamDepartureTest.java), [`GenerationStreamTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationStreamTest.java), moteur simulé, puis mesures sur Ollama : [réponse entière](../../benchmarks/h32/rapport.md), [flux](../../benchmarks/h34/rapport.md) | Qualité des sorties, second modèle chargé : `Non déterminé` |
 | Identité d'un profil | [`ProfileIdentityTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ProfileIdentityTest.java), [`ManifestContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ManifestContractTest.java), [`ProfileStatusStartupTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ProfileStatusStartupTest.java), [`RuntimeDeadlineTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ollama/RuntimeDeadlineTest.java), [essai avec le runtime d'Alfred](../../benchmarks/h35/rapport.md) | Runtime remplacé entre la vérification et l'appel : non vu avant la demande suivante |
 | Compte des jetons d'une instruction | [`InputBoundTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InputBoundTest.java), [`InstructionMeterTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InstructionMeterTest.java), [`InstructionCountContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InstructionCountContractTest.java), [essai avec Brainiac](../../benchmarks/h43/rapport.md) | Runtime qualifié par Watchtower : `Non déterminé` |

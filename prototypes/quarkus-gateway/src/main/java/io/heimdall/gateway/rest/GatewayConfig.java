@@ -67,8 +67,14 @@ public interface GatewayConfig {
     /** Approved vector model and the engine versions whose vectors are equivalent (VEC-03, VEC-05). */
     interface Vectors {
 
-        /** Name of the model in the engine. */
-        String model();
+        /** Name of the model in the engine, absent when {@link #profileManifest()} is set. */
+        Optional<String> model();
+
+        /**
+         * Manifest of an embedding profile published by JARVIS Watchtower, in place of {@link #model()}: it brings its model
+         * and the dimension of its vectors (VEC-11).
+         */
+        Optional<String> profileManifest();
 
         /** Engine version that names the space of the vectors. */
         String referenceVersion();

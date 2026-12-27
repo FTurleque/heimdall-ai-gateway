@@ -247,6 +247,20 @@ Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre l
 
 `OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-35](h35/rapport.md).
 
+## Essayer une politique vectorielle tirée d'un manifeste (H-36)
+
+```powershell
+node benchmarks/h36.mjs
+node benchmarks/h36.mjs reel
+```
+
+Même lot par la clé du modèle, puis par des manifestes synthétiques : conforme, condensé faux, version minimale trop haute, autre dimension. Prévoir `mvn package` ; la passerelle écoute sur `127.0.0.1:18096`. Un écart fait échouer la commande après l'écriture du résultat.
+
+- **Sans argument** : moteur simulé, plus un modèle remplacé en cours de service. Remplace [`h36/vecteurs-simule.json`](h36/vecteurs-simule.json).
+- **`reel`** : `nomic-embed-text:latest`, déjà présent, sur un Ollama lancé sur `127.0.0.1:11500`. Le banc charge d'abord le modèle hors de la passerelle. Remplace [`h36/vecteurs-reel.json`](h36/vecteurs-reel.json).
+
+`OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-36](h36/rapport.md).
+
 ## Compter les jetons d'une instruction (H-43)
 
 ```powershell

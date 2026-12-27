@@ -5,6 +5,7 @@ import io.heimdall.gateway.domain.InstructionCounts;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.VectorProfile;
 import java.util.Optional;
 import java.util.OptionalInt;
 
@@ -28,6 +29,12 @@ public final class TestProfiles {
     };
 
     private TestProfiles() {
+    }
+
+    /** @param minimumVersion {@code null} when the manifest declares none */
+    static VectorProfile embedding(int dimension, String minimumVersion) {
+        return new VectorProfile("essai-vecteurs", "0.1.0", "embed:latest", dimension, new ModelProfile.Qualification(
+                ProfileStatus.EXPERIMENTAL, Optional.of(DIGEST), Optional.ofNullable(minimumVersion).flatMap(EngineVersion::parse)));
     }
 
     /** Profile that carries its own instruction, with a full digest and no minimum version. */

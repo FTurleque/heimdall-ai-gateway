@@ -5,4 +5,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| vecteurs-par-profil | 1 | 1/12 | Prêt |
+| vecteurs-par-profil | 1 | 12/12 | Intégré localement |

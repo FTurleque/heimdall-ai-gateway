@@ -9,6 +9,7 @@ import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.ModelProfile.Qualification;
 import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.VectorProfile;
 import io.heimdall.gateway.watchtower.ManifestReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -37,6 +38,21 @@ class ManifestReaderTest {
               num_ctx: 8192
               num_predict: 512
             """;
+
+    private static final String EMBEDDING = """
+            schema_version: 1
+            id: essai-vecteurs
+            version: 0.1.0
+            status: experimental
+            type: embedding
+            runtime:
+              provider: ollama
+              model_name: embed:latest
+              digest_prefix: 0a109f422b47
+              minimum_version: 0.31.2
+            vector_dimension: 768
+            """;
+    private static final Path CONTRACT = Path.of("src/test/resources/contract/valid/embedding-sans-generation.yaml");
 
     @TempDir
     Path folder;
@@ -180,6 +196,62 @@ class ManifestReaderTest {
             text.append("  ".repeat(level - 1)).append("n").append(level).append(":\n");
         }
         return text.append("  ".repeat(Math.max(0, levels - 1))).append("leaf: 1\n").toString();
+    }
+
+    private void refusedEmbedding(String content, String field) throws IOException {
+        Path file = manifest(content);
+        assertEquals(ManifestReader.MANIFEST_INVALID + ": " + field,
+                assertThrows(IllegalStateException.class, () -> ManifestReader.readServedEmbedding(file), content).getMessage());
+    }
+
+    @Test
+    void VEC_11_readsAnEmbeddingProfileWithoutStrategyNorBounds() throws IOException {
+        VectorProfile expected = new VectorProfile("essai-vecteurs", "0.1.0", "embed:latest", 768,
+                new Qualification(ProfileStatus.EXPERIMENTAL, Optional.of("0a109f422b47"), EngineVersion.parse("0.31.2")));
+        assertEquals(expected, ManifestReader.readServedEmbedding(manifest(EMBEDDING)));
+        assertEquals(expected, ManifestReader.readServedEmbedding(manifest(EMBEDDING + "prompt_strategy: BOTH\ngeneration: 1\n")));
+    }
+
+    /** Case of the contract set without a digest: accepted by the common reading, not served. */
+    @Test
+    void VEC_11_VEC_12_S2_acceptsTheEmbeddingCaseOfTheContractSetButDoesNotServeIt() {
+        VectorProfile profile = ManifestReader.readEmbedding(CONTRACT);
+        assertEquals(768, profile.dimension());
+        assertEquals(Optional.empty(), profile.qualification().runtimeDigest());
+        assertEquals(ManifestReader.MANIFEST_INVALID + ": runtime.digest_prefix",
+                assertThrows(IllegalStateException.class, () -> ManifestReader.readServedEmbedding(CONTRACT)).getMessage());
+        assertEquals(ManifestReader.MANIFEST_INVALID + ": type",
+                assertThrows(IllegalStateException.class, () -> ManifestReader.read(CONTRACT)).getMessage());
+    }
+
+    @Test
+    void VEC_11_S4_refusesAMissingOrMeaninglessDimension() throws IOException {
+        refusedEmbedding(EMBEDDING.replace("vector_dimension: 768\n", ""), "vector_dimension");
+        for (String value : new String[] {"0", "-1", "768.5", "\"768\"", "null", "[768]", "3000000000"}) {
+            refusedEmbedding(EMBEDDING.replace("vector_dimension: 768", "vector_dimension: " + value), "vector_dimension");
+        }
+        assertEquals(1, ManifestReader.readServedEmbedding(manifest(EMBEDDING.replace("768", "1"))).dimension());
+    }
+
+    @Test
+    void VEC_11_S2_refusesAnotherTypeForTheVectorsAndAnEmbeddingProfileForATextRoute() throws IOException {
+        refusedEmbedding(EMBEDDING.replace("type: embedding\n", ""), "type, embedding expected");
+        for (String value : new String[] {"generation", "Embedding", "[embedding]"}) {
+            refusedEmbedding(EMBEDDING.replace("type: embedding", "type: " + value), "type, embedding expected");
+        }
+        refused(VALID + "type: embedding\n", "type");
+        assertEquals("essai-embedded", ManifestReader.read(manifest(VALID + "type: generation\n")).id());
+    }
+
+    @Test
+    void VEC_12_refusesAnEmbeddingProfileWithoutItsCommonFields() throws IOException {
+        refusedEmbedding(EMBEDDING.replace("schema_version: 1", "schema_version: 2"), "schema_version");
+        refusedEmbedding(EMBEDDING.replace("provider: ollama", "provider: remote"), "runtime.provider");
+        refusedEmbedding(EMBEDDING.replace("id: essai-vecteurs\n", ""), "id");
+        refusedEmbedding(EMBEDDING.replace("status: experimental", "status: inconnu"), "status");
+        refusedEmbedding(EMBEDDING.replace("  model_name: embed:latest\n", ""), "runtime.model_name");
+        refusedEmbedding(EMBEDDING.replace("digest_prefix: 0a109f422b47", "digest_prefix: 0a10"), "runtime.digest_prefix");
+        refusedEmbedding(EMBEDDING.replace("minimum_version: 0.31.2", "minimum_version: 0.31"), "runtime.minimum_version");
     }
 
     @Test

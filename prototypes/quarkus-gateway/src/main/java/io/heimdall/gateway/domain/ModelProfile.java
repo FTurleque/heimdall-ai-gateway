@@ -37,6 +37,19 @@ public record ModelProfile(String id, String version, String model, PromptStrate
             }
         }
 
+        /**
+         * Refuses a status the server does not admit (PID-01).
+         *
+         * @param id identifier of the profile, for the message
+         * @param version version of the profile, for the message
+         * @throws IllegalStateException naming the profile and its status
+         */
+        void requireAdmitted(Set<ProfileStatus> admitted, String id, String version) {
+            if (!admitted.contains(status)) {
+                throw new IllegalStateException("The status " + status.label() + " of the profile " + id + " " + version + " is not admitted");
+            }
+        }
+
         /** Tells whether a text can declare a digest: 12 to 64 lower-case hexadecimal characters. */
         public static boolean isDigest(String text) {
             return text != null && DIGEST.matcher(text).matches();
@@ -85,9 +98,7 @@ public record ModelProfile(String id, String version, String model, PromptStrate
      * @throws IllegalStateException naming the profile and its status
      */
     public void requireAdmitted(Set<ProfileStatus> admitted) {
-        qualification.map(Qualification::status).filter(status -> !admitted.contains(status)).ifPresent(status -> {
-            throw new IllegalStateException("The status " + status.label() + " of the profile " + id + " " + version + " is not admitted");
-        });
+        qualification.ifPresent(published -> published.requireAdmitted(admitted, id, version));
     }
 
     /**

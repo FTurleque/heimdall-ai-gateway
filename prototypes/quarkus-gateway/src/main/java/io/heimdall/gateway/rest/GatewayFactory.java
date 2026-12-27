@@ -23,6 +23,7 @@ import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.TokenRank;
 import io.heimdall.gateway.domain.VectorPolicy;
+import io.heimdall.gateway.domain.VectorProfile;
 import io.heimdall.gateway.ollama.OllamaAdapter;
 import io.heimdall.gateway.ollama.OllamaEmbeddings;
 import io.heimdall.gateway.ollama.OllamaInstructionProbe;
@@ -39,6 +40,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /** Assembles the plain Java objects from the configuration. */
@@ -51,6 +54,8 @@ public class GatewayFactory {
 
     /** Key of {@link GatewayConfig.Profiles#admittedStatuses()}. */
     static final String ADMITTED_STATUSES = "heimdall.profiles.admitted-statuses";
+    private static final String VECTOR_MODEL = "heimdall.vectors.model";
+    private static final String VECTOR_MANIFEST = "heimdall.vectors.profile-manifest";
 
     @Produces
     @Singleton
@@ -89,21 +94,21 @@ public class GatewayFactory {
 
     private static ModelProfile summaryProfile(String manifest, GatewayConfig config) {
         try {
-            return published(manifest, config);
+            return published(manifest, config, ManifestReader::readServed, ModelProfile::requireAdmitted);
         } catch (IllegalStateException refused) {
             throw new IllegalStateException("heimdall.engine.profile-manifest: " + refused.getMessage(), refused);
         }
     }
 
     /** Reads the manifest of a route. A refusal names the key at fault or the field, never a value of the file. */
-    private static ModelProfile published(String manifest, GatewayConfig config) {
+    private static <P> P published(String manifest, GatewayConfig config, Function<Path, P> reader, BiConsumer<P, Set<ProfileStatus>> admission) {
         Set<ProfileStatus> admitted = admittedStatuses(config);
         if (admitted.isEmpty()) {
             throw new IllegalStateException("a profile manifest is served only once " + ADMITTED_STATUSES + " names its status");
         }
-        ModelProfile profile = ManifestReader.readServed(Path.of(manifest));
+        P profile = reader.apply(Path.of(manifest));
         try {
-            profile.requireAdmitted(admitted);
+            admission.accept(profile, admitted);
         } catch (IllegalStateException refused) {
             throw new IllegalStateException(refused.getMessage() + " by " + ADMITTED_STATUSES, refused);
         }
@@ -269,7 +274,7 @@ public class GatewayFactory {
         if (usage.profileManifest().isPresent() && ownBounds) {
             throw new IllegalStateException(".context-tokens and .output-tokens come from the manifest and cannot be set with it");
         }
-        return usage.profileManifest().map(manifest -> GenerationRoute.of(published(manifest, config),
+        return usage.profileManifest().map(manifest -> GenerationRoute.of(published(manifest, config, ManifestReader::readServed, ModelProfile::requireAdmitted),
                         maxTotal, GenerationRoute.COMMON_OUTPUT_LENGTH))
                 .orElseGet(() -> GenerationRoute.base(usage.model().orElseThrow(),
                         usage.contextTokens().orElse(engine.contextTokens()), usage.outputTokens().orElse(engine.outputTokens()),
@@ -282,18 +287,38 @@ public class GatewayFactory {
         return new GenerateUseCase(clients, routes, admitter, port);
     }
 
-    /** Refuses at start-up an unreadable vector policy or engine address; an absent policy refuses every vector request. */
+    /**
+     * Refuses at start-up an unreadable vector policy or engine address, a policy that names neither a model nor a manifest,
+     * or both, and a manifest the server does not serve (VEC-11, VEC-12); an absent policy refuses every vector request.
+     */
     @Produces
     @Singleton
     EmbedUseCase embed(GatewayConfig config, ClientPolicy clients, Admitter admitter, ObjectMapper json) {
         GatewayConfig.Engine engine = config.engine();
         Optional<EmbedUseCase.Engine> approved = config.vectors().map(vectors -> {
-            VectorPolicy policy = new VectorPolicy(vectors.model(), vectors.referenceVersion(),
-                    vectors.equivalentVersions().orElse(Set.of()));
+            VectorPolicy policy = vectorPolicy(vectors, config);
             Set<String> hosts = engine.allowedHosts().orElse(Set.of());
             return new EmbedUseCase.Engine(policy, new OllamaEmbeddings(new OllamaEmbeddings.Settings(engine.url(), hosts, policy.model()), json));
         });
         return new EmbedUseCase(clients, admitter, approved);
+    }
+
+    private static VectorPolicy vectorPolicy(GatewayConfig.Vectors vectors, GatewayConfig config) {
+        if (vectors.model().isPresent() == vectors.profileManifest().isPresent()) {
+            throw new IllegalStateException("exactly one of " + VECTOR_MODEL + " and " + VECTOR_MANIFEST + " is required");
+        }
+        Set<String> equivalent = vectors.equivalentVersions().orElse(Set.of());
+        return vectors.profileManifest()
+                .map(manifest -> VectorPolicy.of(vectorProfile(manifest, config), vectors.referenceVersion(), equivalent))
+                .orElseGet(() -> VectorPolicy.base(vectors.model().orElseThrow(), vectors.referenceVersion(), equivalent));
+    }
+
+    private static VectorProfile vectorProfile(String manifest, GatewayConfig config) {
+        try {
+            return published(manifest, config, ManifestReader::readServedEmbedding, VectorProfile::requireAdmitted);
+        } catch (IllegalStateException refused) {
+            throw new IllegalStateException(VECTOR_MANIFEST + ": " + refused.getMessage(), refused);
+        }
     }
 
     @Produces

@@ -1,7 +1,7 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.21.0  
-> **LastUpdate** : 2026-12-26  
+> **Version** : 1.22.0  
+> **LastUpdate** : 2026-12-27  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
 Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 et R-14 à R-18 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
@@ -203,8 +203,8 @@ stateDiagram-v2
 | **Risque** | Premier chargement du modèle vectoriel plus long que l'échéance d'une demande |
 | **État** | Ouvert : la passerelle ne précharge pas ce modèle, qui se charge à la première demande. Le statut de `/health/ready` ne porte que sur le modèle des résumés ; son corps dit `vectors` prêt quand le moteur tient le modèle, chargé ou non |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
-| **Signal précoce** | `TIMEOUT` (504) sur les premières demandes de `/v1/vectors` d'un moteur neuf : sur un conteneur GPU neuf, une demande d'un texte refusée après 30,06 s et une autre servie en 24,7 s, parmi les cinq premières à froid ([essai, E3](../../benchmarks/m2/essai-reel-vecteurs.md)) |
-| **Mitigation** | Après un démarrage du moteur, envoyer une demande d'un seul texte synthétique, à renouveler si elle finit en 504, avant d'ouvrir le service aux clients : procédure non essayée. Le moteur décide seul de garder ce modèle : la passerelle ne lui demande aucune durée de maintien. Un déchargement ordinaire coûte moins : au plus 6,6 s pour un lot maximal à froid sur GPU. Précharger ce modèle dans la passerelle n'est pas décidé |
+| **Signal précoce** | `TIMEOUT` (504) sur les premières demandes de `/v1/vectors` d'un moteur neuf : sur un conteneur GPU neuf, une demande d'un texte refusée après 30,06 s et une autre servie en 24,7 s, parmi les cinq premières à froid ([essai, E3](../../benchmarks/m2/essai-reel-vecteurs.md)). Sur le poste, Ollama 0.40.26 : chargement de 58,7 s, que la coupure à 30 s annule ; huit demandes de suite finissent en 504 ([rapport H-36](../../benchmarks/h36/rapport.md#premier-chargement)) |
+| **Mitigation** | Après un démarrage du moteur, charger le modèle directement dans le moteur, sans l'échéance de la passerelle, puis envoyer des demandes d'essai jusqu'à un 200 avant d'ouvrir le service : procédure suivie par le banc de H-36. Renouveler la demande par la passerelle seule ne suffit pas quand le chargement dépasse 30 s. Le moteur décide seul de garder ce modèle : la passerelle ne lui demande aucune durée de maintien. Un déchargement ordinaire coûte moins : au plus 6,6 s pour un lot maximal à froid sur GPU. Précharger ce modèle dans la passerelle n'est pas décidé |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Première mise en service des vecteurs, H-13 ou H-14 |
 

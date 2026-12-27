@@ -3,6 +3,7 @@ package io.heimdall.gateway.domain;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.OptionalInt;
 
 /**
  * Vectors of a batch that passed every check: one per text, one dimension, finite values, unit norm.
@@ -22,13 +23,17 @@ public record VectorBatch(List<List<Double>> vectors, int dimension) {
     /**
      * Checks the vectors an engine returned for {@code expectedCount} texts.
      *
+     * @param declaredDimension size the profile of the policy declares, empty to accept the one the engine returns (VEC-10)
      * @throws GatewayFailure BAD_RESPONSE when a vector is missing, in surplus, empty, of another size, not finite or not of unit norm
      */
-    public static VectorBatch checked(List<List<Double>> vectors, int expectedCount) {
+    public static VectorBatch checked(List<List<Double>> vectors, int expectedCount, OptionalInt declaredDimension) {
         if (vectors == null || vectors.size() != expectedCount || expectedCount < 1) {
             throw new GatewayFailure(GatewayFailure.Code.BAD_RESPONSE);
         }
         int dimension = vectors.get(0) == null ? 0 : vectors.get(0).size();
+        if (declaredDimension.isPresent() && declaredDimension.getAsInt() != dimension) {
+            throw new GatewayFailure(GatewayFailure.Code.BAD_RESPONSE);
+        }
         for (List<Double> vector : vectors) {
             if (vector == null || dimension == 0 || vector.size() != dimension || !unitAndFinite(vector)) {
                 throw new GatewayFailure(GatewayFailure.Code.BAD_RESPONSE);
