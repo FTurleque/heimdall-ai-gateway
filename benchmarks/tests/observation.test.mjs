@@ -91,9 +91,9 @@ test('la disponibilité se compte par statut sur toute la durée', async () => {
   const answers = [503, 503, 200];
   const server = createServer((request, response) => { response.writeHead(answers.shift() ?? 200, { connection: 'close' }).end(); });
   await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
-  const { duree_ms: elapsed, statuts } = await readinessOver(`http://127.0.0.1:${server.address().port}`, { durationMs: 100, pollMs: 5 });
+  const { duree_ms: elapsed, statuts } = await readinessOver(`http://127.0.0.1:${server.address().port}`, { durationMs: 1_000, pollMs: 5 });
   await new Promise((resolve) => { server.close(resolve); });
-  assert.ok(elapsed >= 100);
+  assert.ok(elapsed >= 1_000);
   assert.equal(statuts[503], 2);
   assert.ok(statuts[200] >= 1);
   assert.deepEqual(Object.keys((await readinessOver('http://127.0.0.1:9', { durationMs: 1, pollMs: 1 })).statuts), ['null']);
