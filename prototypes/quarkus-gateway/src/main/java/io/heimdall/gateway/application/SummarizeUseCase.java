@@ -45,7 +45,7 @@ public final class SummarizeUseCase {
             throw new GatewayFailure(GatewayFailure.Code.INVALID_INPUT);
         }
         try (Admission admission = admitter.admit(client, OPERATION, receivedAtNanos)) {
-            Answer answer = inference.summarize(text, schema, admission.remaining());
+            Answer answer = inference.summarize(text, schema, admission.remaining(), admission::await);
             return new Summary(answer, admission.queued(), admission.engine());
         }
     }

@@ -40,6 +40,13 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
     static final String OVERFLOW = "{\"error\":\"the input length exceeds the context length\"}";
 
     private HttpServer server;
+    /** State that the first warm-up meets, when a test profile chooses it. */
+    private Map<String, String> first = Map.of();
+
+    @Override
+    public void init(Map<String, String> initArgs) {
+        first = Map.copyOf(initArgs);
+    }
 
     static void reset() {
         set("calls", "0");
@@ -51,6 +58,11 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         set("cloud", CLOUD_DISABLED);
         set("body", "");
         set("load", "");
+        // The two operations that load a model count apart.
+        set("vector.loads", "0");
+        // "1" keeps a load back until a test sets "0". Once answered, the model is in memory.
+        set("load.hold", "0");
+        set("load.status", "200");
         set("show", "{}");
         // "1" keeps the descriptions of the models back until a test sets "0".
         set("show.hold", "0");
@@ -133,6 +145,7 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
     @Override
     public Map<String, String> start() {
         reset();
+        first.forEach(FakeEngine::set);
         try {
             server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         } catch (IOException e) {
@@ -152,9 +165,10 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
             answer(exchange, "200", own == null ? get("show") : own);
         });
         server.createContext("/api/generate", exchange -> {
-            set("load", read(exchange));
+            String request = read(exchange);
+            set("load", request);
             increment("loads");
-            answer(exchange, "200", "{\"done\":true,\"done_reason\":\"load\"}");
+            load(exchange, request, "{\"done\":true,\"done_reason\":\"load\"}");
         });
         server.createContext("/api/chat", exchange -> {
             String request = read(exchange);
@@ -197,6 +211,12 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         });
         server.createContext("/api/embed", exchange -> {
             String request = read(exchange);
+            if (JSON.readTree(request).path("input").isEmpty()) {
+                set("load", request);
+                increment("vector.loads");
+                load(exchange, request, "{\"embeddings\":[]}");
+                return;
+            }
             increment("embed.calls");
             set("embed.body", request);
             try {
@@ -215,6 +235,20 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
         });
         server.start();
         return Map.of("heimdall.engine.url", "http://127.0.0.1:" + server.getAddress().getPort());
+    }
+
+    /** Answers a load once a test lets it end, then lists the model in memory. */
+    private static void load(HttpExchange exchange, String request, String done) throws IOException {
+        holdBack("load.hold");
+        if (!"200".equals(get("load.status"))) {
+            answer(exchange, get("load.status"), "{\"error\":\"load refused\"}");
+            return;
+        }
+        String model = JSON.readTree(request).path("model").asText();
+        if (!get("loaded").contains('"' + model + '"')) {
+            set("loaded", get("loaded").replace("]}", ",{\"name\":\"" + model + "\"}]}"));
+        }
+        answer(exchange, "200", done);
     }
 
     private static String runtime(String model) {

@@ -16,6 +16,8 @@ import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.InputBound;
 import io.heimdall.gateway.domain.InstructionCounts;
+import io.heimdall.gateway.domain.ModelLoad;
+import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.OutputSchema;
@@ -45,10 +47,9 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
      * @param messageTemplate user message, holding {@link #TEXT_PLACEHOLDER} once
      * @param seed seed sent with the options of an INJECTED model
      * @param keepAlive time the engine keeps the model after a call
-     * @param loadTimeout longest load of the model, far above the time of a request
      */
     public record Settings(URI engine, Set<String> allowedHosts, ModelProfile profile, Optional<String> instruction,
-            String messageTemplate, int seed, Duration keepAlive, Duration loadTimeout) {
+            String messageTemplate, int seed, Duration keepAlive) {
 
         public Settings {
             allowedHosts = Set.copyOf(allowedHosts);
@@ -96,7 +97,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     }
 
     @Override
-    public Answer summarize(String text, OutputSchema schema, Duration remaining) throws InterruptedException {
+    public Answer summarize(String text, OutputSchema schema, Duration remaining, ModelLoading loading) throws InterruptedException {
         long deadline = Deadlines.in(remaining);
         String message = settings.messageTemplate().replace(TEXT_PLACEHOLDER, DELIMITER.matcher(text).replaceAll("‹$1›"));
         int carried = requireMatchingRuntime();
@@ -122,6 +123,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
         }
         models.requireCloudDisabled(until(deadline));
         runtimes.require(profile, deadline);
+        loading.await(summaryLoad());
         return read(post("/api/chat", body, until(deadline)), schema, MAX_SUMMARY_LENGTH);
     }
 
@@ -130,9 +132,11 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
      * keeper, and its model can be absent or replaced.
      */
     @Override
-    public Answer generate(GenerationRoute route, GenerationRequest request, Duration remaining) throws InterruptedException {
+    public Answer generate(GenerationRoute route, GenerationRequest request, Duration remaining, ModelLoading loading)
+            throws InterruptedException {
         long deadline = Deadlines.in(remaining);
         Map<String, Object> body = chatOf(route, request, false, deadline);
+        loading.await(loadOf(route));
         return read(post("/api/chat", body, until(deadline), engineBytes(route.maxOutputLength())), request.schema(),
                 route.maxOutputLength());
     }
@@ -142,10 +146,11 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
      * of {@link #generate}: none of them follows a piece.
      */
     @Override
-    public StreamEnd stream(GenerationRoute route, GenerationRequest request, Duration remaining, FragmentSink sink)
+    public StreamEnd stream(GenerationRoute route, GenerationRequest request, Duration remaining, ModelLoading loading, FragmentSink sink)
             throws InterruptedException {
         long deadline = Deadlines.in(remaining);
         Map<String, Object> body = chatOf(route, request, true, deadline);
+        loading.await(loadOf(route));
         try (EngineLines lines = http.postForLines("/api/chat", body, until(deadline), engineBytes(route.maxOutputLength()))) {
             return relay(lines, deadline, route.maxOutputLength(), sink);
         }
@@ -274,15 +279,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
         long deadline = Deadlines.in(remaining);
         try {
             inspectRuntime(deadline);
-            if (!profile.acceptsRuntime(runtimeInstructionBytes > 0)) {
-                return false;
-            }
-            for (JsonNode model : tree(get("/api/ps", until(deadline))).path("models")) {
-                if (EngineModels.names(profile.model(), model.path("name").asText())) {
-                    return true;
-                }
-            }
-            return false;
+            return profile.acceptsRuntime(runtimeInstructionBytes > 0);
         } catch (GatewayFailure e) {
             return false;
         } catch (InterruptedException e) {
@@ -292,19 +289,46 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     }
 
     @Override
-    public void load() throws InterruptedException {
-        models.requireCloudDisabled(CONNECT_TIMEOUT);
-        inspectRuntime(Deadlines.in(settings.loadTimeout()));
+    public ModelLoad modelLoad() {
+        ModelLoad load = summaryLoad();
+        return new ModelLoad() {
+
+            @Override
+            public boolean done(Duration remaining) throws InterruptedException {
+                return load.done(remaining);
+            }
+
+            @Override
+            public void run(Duration limit) throws InterruptedException {
+                long deadline = Deadlines.in(limit);
+                models.requireCloudDisabled(until(deadline));
+                inspectRuntime(deadline);
+                load.run(until(deadline));
+            }
+        };
+    }
+
+    private ModelLoad summaryLoad() {
+        return loadOf(profile.model(), profile.sendsOptions(), profile.contextTokens());
+    }
+
+    private ModelLoad loadOf(GenerationRoute route) {
+        return loadOf(route.model(), route.sendsOptions(), route.contextTokens());
+    }
+
+    /**
+     * The context size must match the one of the requests, or the first of them would load the model again. A profile that
+     * takes no options keeps the context of its runtime.
+     */
+    private ModelLoad loadOf(String model, boolean sendsOptions, int contextTokens) {
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", profile.model());
+        body.put("model", model);
         body.put("stream", false);
         body.put("keep_alive", settings.keepAlive().toSeconds());
-        // The context size must match the one of the requests, or the first of them would load the model again.
-        // A profile keeps the context of its runtime.
-        if (profile.sendsOptions()) {
-            body.put("options", Map.of("num_ctx", profile.contextTokens()));
+        if (sendsOptions) {
+            body.put("options", Map.of("num_ctx", contextTokens));
         }
-        post("/api/generate", body, settings.loadTimeout());
+        return new EngineLoad(http, models, model, "/api/generate", body);
     }
 
     /**

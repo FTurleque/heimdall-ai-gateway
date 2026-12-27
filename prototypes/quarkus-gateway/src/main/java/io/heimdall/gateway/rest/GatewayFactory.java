@@ -74,7 +74,7 @@ public class GatewayFactory {
     @Singleton
     Admitter admitter(GatewayConfig config, AdmissionGate gate, RequestMetrics metrics) {
         return new Admitter(gate, new ClientQuota(System::nanoTime), metrics, config.admission().maxWait(),
-                config.admission().maxTotal());
+                config.admission().maxTotal(), config.engine().loadTimeout());
     }
 
     /**
@@ -130,7 +130,7 @@ public class GatewayFactory {
     OllamaAdapter ollama(GatewayConfig config, ModelProfile profile, ObjectMapper json, InstructionMeter instructions) {
         GatewayConfig.Engine engine = config.engine();
         return new OllamaAdapter(new OllamaAdapter.Settings(engine.url(), engine.allowedHosts().orElse(Set.of()), profile,
-                engine.instruction(), engine.messageTemplate(), engine.seed(), engine.keepAlive(), engine.loadTimeout()), json, instructions);
+                engine.instruction(), engine.messageTemplate(), engine.seed(), engine.keepAlive()), json, instructions);
     }
 
     /** One instance for every operation: a profile that serves several of them is counted once. */

@@ -14,6 +14,8 @@ import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.InputText;
+import io.heimdall.gateway.domain.ModelLoad;
+import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.OutputSchema;
 import java.time.Duration;
 import java.util.List;
@@ -30,7 +32,7 @@ class SummarizeUseCaseTest {
         private Code failure;
 
         @Override
-        public Answer summarize(String text, OutputSchema schema, Duration left) throws InterruptedException {
+        public Answer summarize(String text, OutputSchema schema, Duration left, ModelLoading loading) throws InterruptedException {
             calls++;
             remaining = left;
             if (failure != null) {
@@ -51,8 +53,8 @@ class SummarizeUseCaseTest {
         }
 
         @Override
-        public void load() {
-            calls++;
+        public ModelLoad modelLoad() {
+            return TestLoads.IN_MEMORY;
         }
     }
 

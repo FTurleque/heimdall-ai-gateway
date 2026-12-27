@@ -303,7 +303,7 @@ class SummaryContractTest {
     }
 
     @Test
-    void isReadyOnceTheModelIsLoadedAndWarmedUp() throws InterruptedException {
+    void RDY_03_RDY_04_isReadyOnceWarmedUpEvenWhenTheModelIsEvicted() throws InterruptedException {
         given().get("/health/live").then().statusCode(200);
         // The warm-up runs in the background after start-up.
         long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
@@ -312,7 +312,7 @@ class SummaryContractTest {
         }
         given().get("/health/ready").then().statusCode(200);
         FakeEngine.set("loaded", "{\"models\":[{\"name\":\"other\"}]}");
-        given().get("/health/ready").then().statusCode(503);
+        given().get("/health/ready").then().statusCode(200);
         given().get("/health/live").then().statusCode(200);
         assertEquals(0, FakeEngine.calls());
     }
@@ -324,7 +324,7 @@ class SummaryContractTest {
             state(200, "ready", "ready", "ready");
         }
         FakeEngine.set("loaded", "{\"models\":[{\"name\":\"other\"}]}");
-        state(503, "unavailable", "ready", "ready");
+        state(200, "ready", "ready", "ready");
         FakeEngine.set("loaded", FakeEngine.LOADED);
         FakeEngine.set("tags.model", "autre:latest");
         state(200, "ready", "unavailable", "ready");
@@ -357,16 +357,6 @@ class SummaryContractTest {
     private static void state(int status, String summary, String vectors, String generation) {
         given().get("/health/ready").then().statusCode(status).contentType("application/json")
                 .body("$", equalTo(Map.of("summary", summary, "vectors", vectors, "generation", generation)));
-    }
-
-    @Test
-    void loadsTheModelWithoutWaitingForARequest() throws InterruptedException {
-        while (FakeEngine.loads() < 2) {
-            Thread.sleep(10);
-        }
-        String load = FakeEngine.get("load");
-        assertTrue(load.contains("approved-model") && load.contains("\"num_ctx\":8192") && load.contains("\"keep_alive\":300"), load);
-        assertEquals(0, FakeEngine.calls());
     }
 
     private HttpRequest request(Duration timeout) {

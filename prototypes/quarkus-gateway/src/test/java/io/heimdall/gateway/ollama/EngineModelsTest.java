@@ -80,14 +80,15 @@ class EngineModelsTest {
         assertEquals(expected, EngineModels.names(model, name));
     }
 
-    /** {@code /api/ps} branch of the readiness of the summaries. */
+    /** {@code /api/ps} tells whether a request has to load its model. */
     @ParameterizedTest
     @CsvSource({"local:latest,true", "local:7b,false", "local-bis:latest,false"})
-    void isReadyWhenTheModelOfTheSummariesIsLoadedUnderTheDefaultTag(String loaded, boolean expected) {
+    void findsTheModelInMemoryUnderTheDefaultTag(String loaded, boolean expected) throws InterruptedException {
         listed.set(loaded);
         OllamaAdapter adapter = new OllamaAdapter(new OllamaAdapter.Settings(engine(), Set.of(), ModelProfile.base("local", 8_192, 400),
-                Optional.of("Consigne synthétique."), "{text}", 42, ENOUGH, ENOUGH), new ObjectMapper(), TestProfiles.NO_COUNTS);
-        assertEquals(expected, adapter.ready(ENOUGH));
+                Optional.of("Consigne synthétique."), "{text}", 42, ENOUGH), new ObjectMapper(), TestProfiles.NO_COUNTS);
+        assertEquals(expected, adapter.modelLoad().done(ENOUGH));
+        assertTrue(adapter.ready(ENOUGH), "ready whatever the engine has in memory");
     }
 
     @Test

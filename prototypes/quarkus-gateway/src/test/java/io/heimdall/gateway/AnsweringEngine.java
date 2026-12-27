@@ -2,6 +2,8 @@ package io.heimdall.gateway;
 
 import io.heimdall.gateway.domain.Answer;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.ModelLoad;
+import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.OutputSchema;
 import java.time.Duration;
 
@@ -9,7 +11,7 @@ import java.time.Duration;
 final class AnsweringEngine implements InferencePort {
 
     @Override
-    public Answer summarize(String text, OutputSchema schema, Duration remaining) {
+    public Answer summarize(String text, OutputSchema schema, Duration remaining, ModelLoading loading) {
         return new Answer.Text("résumé");
     }
 
@@ -24,7 +26,7 @@ final class AnsweringEngine implements InferencePort {
     }
 
     @Override
-    public void load() {
-        // Nothing to load.
+    public ModelLoad modelLoad() {
+        return TestLoads.IN_MEMORY;
     }
 }

@@ -14,6 +14,8 @@ import io.heimdall.gateway.domain.EngineIdentity;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.ModelLoad;
+import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.VectorPolicy;
 import java.time.Duration;
@@ -53,7 +55,7 @@ class AvailabilityTest {
         private volatile CountDownLatch answers = new CountDownLatch(0);
 
         @Override
-        public Answer summarize(String text, OutputSchema schema, Duration remaining) {
+        public Answer summarize(String text, OutputSchema schema, Duration remaining, ModelLoading loading) {
             assertEquals(ModelKeeper.WARM_UP_TEXT, text, "no inference but the warm-up");
             return new Answer.Text("résumé");
         }
@@ -79,8 +81,8 @@ class AvailabilityTest {
         }
 
         @Override
-        public void load() {
-            // Nothing to load.
+        public ModelLoad modelLoad() {
+            return TestLoads.IN_MEMORY;
         }
 
         @Override

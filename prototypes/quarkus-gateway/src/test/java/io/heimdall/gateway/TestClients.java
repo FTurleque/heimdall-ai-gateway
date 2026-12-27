@@ -20,6 +20,9 @@ final class TestClients {
     /** Common values of the shipped configuration (ARCH-008). */
     static final ClientLimits COMMON = new ClientLimits(4, 600);
 
+    /** Longest load of a model. */
+    static final Duration LOAD_TIMEOUT = Duration.ofMinutes(5);
+
     private TestClients() {
     }
 
@@ -40,6 +43,6 @@ final class TestClients {
 
     /** Admission whose quota follows the system clock and whose durations go to {@code metrics}. */
     static Admitter admitter(AdmissionGate gate, RequestMetrics metrics, Duration maxWait, Duration maxTotal) {
-        return new Admitter(gate, new ClientQuota(System::nanoTime), metrics, maxWait, maxTotal);
+        return new Admitter(gate, new ClientQuota(System::nanoTime), metrics, maxWait, maxTotal, LOAD_TIMEOUT);
     }
 }

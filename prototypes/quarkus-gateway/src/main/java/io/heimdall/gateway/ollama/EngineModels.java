@@ -40,6 +40,16 @@ final class EngineModels {
         return Optional.empty();
     }
 
+    /** Tells whether the engine has a model in memory. */
+    boolean loaded(String model, Duration remaining) throws InterruptedException {
+        for (JsonNode entry : http.tree(http.get("/api/ps", remaining, MAX_BYTES)).path("models")) {
+            if (names(model, entry.path("name").asText())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Version of the engine as it gives it, empty text when it gives none. */
     String version(Duration remaining) throws InterruptedException {
         return http.tree(http.get("/api/version", remaining, MAX_BYTES)).path("version").asText("");

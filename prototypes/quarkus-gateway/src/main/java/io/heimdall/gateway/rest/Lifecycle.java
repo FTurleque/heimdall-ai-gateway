@@ -1,5 +1,6 @@
 package io.heimdall.gateway.rest;
 
+import io.heimdall.gateway.application.Admitter;
 import io.heimdall.gateway.application.EmbedUseCase;
 import io.heimdall.gateway.application.GenerateUseCase;
 import io.heimdall.gateway.application.InstructionMeter;
@@ -21,9 +22,10 @@ public class Lifecycle {
 
     private ModelKeeper keeper;
     private InstructionMeter instructions;
+    private Admitter admissions;
 
     void start(@Observes StartupEvent ignored, ModelKeeper modelKeeper, SummarizeUseCase summaries, EmbedUseCase vectors,
-            GenerateUseCase generations, InstructionMeter meter,
+            GenerateUseCase generations, InstructionMeter meter, Admitter admitter,
             GatewayConfig config, @ConfigProperty(name = "quarkus.http.idle-timeout") Duration idleTimeout,
             @ConfigProperty(name = "quarkus.http.read-timeout") Duration readTimeout) {
         // The idle delay also runs while the engine computes: it would cut requests still allowed to run.
@@ -33,6 +35,7 @@ public class Lifecycle {
         // The server closes without a log line: the deadline over the whole body must come first.
         requireBelow("heimdall.admission.body-timeout", config.admission().bodyTimeout(), "quarkus.http.read-timeout", readTimeout);
         instructions = meter;
+        admissions = admitter;
         keeper = modelKeeper;
         keeper.start();
     }
@@ -50,6 +53,9 @@ public class Lifecycle {
         }
         if (instructions != null) {
             instructions.close();
+        }
+        if (admissions != null) {
+            admissions.close();
         }
     }
 }

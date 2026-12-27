@@ -17,6 +17,8 @@ import io.heimdall.gateway.domain.EngineIdentity;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.InferencePort;
+import io.heimdall.gateway.domain.ModelLoad;
+import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.VectorPolicy;
 import java.time.Duration;
@@ -39,7 +41,7 @@ class ClientIsolationTest {
         private int calls;
 
         @Override
-        public Answer summarize(String text, OutputSchema schema, Duration remaining) {
+        public Answer summarize(String text, OutputSchema schema, Duration remaining, ModelLoading loading) {
             calls++;
             return new Answer.Text("résumé");
         }
@@ -55,8 +57,8 @@ class ClientIsolationTest {
         }
 
         @Override
-        public void load() {
-            // Nothing to load.
+        public ModelLoad modelLoad() {
+            return TestLoads.IN_MEMORY;
         }
 
         @Override
@@ -81,7 +83,8 @@ class ClientIsolationTest {
     private final CountingEngine engine = new CountingEngine();
     private final AdmissionGate gate = new AdmissionGate(1);
     private long now;
-    private final Admitter admitter = new Admitter(gate, new ClientQuota(() -> now), new RequestMetrics(Instant.EPOCH), MAX_WAIT, MAX_TOTAL);
+    private final Admitter admitter = new Admitter(gate, new ClientQuota(() -> now), new RequestMetrics(Instant.EPOCH), MAX_WAIT, MAX_TOTAL,
+            TestClients.LOAD_TIMEOUT);
     private final SummarizeUseCase summaries = new SummarizeUseCase(TestClients.policy(Map.of()), admitter, engine);
     private final EmbedUseCase vectors = new EmbedUseCase(TestClients.policy(Map.of()), admitter,
             Optional.of(new EmbedUseCase.Engine(VectorPolicy.base("embed:latest", "0.32.0", Set.of()), engine)));
