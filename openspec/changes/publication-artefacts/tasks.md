@@ -2,7 +2,7 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-42 — **(manuelle, propriétaire)** Statuer sur ARCH-014. Preuve : statut et date dans l'[index des décisions](../../../docs/architecture/arc42/09-decisions.md)
+- [x] 1.1 H-42 — **(manuelle, propriétaire)** Statuer sur ARCH-014. Preuve : ARCH-014 accepté le 27 décembre 2026, l'[index des décisions](../../../docs/architecture/arc42/09-decisions.md)
 
 ## 2. Publication
 

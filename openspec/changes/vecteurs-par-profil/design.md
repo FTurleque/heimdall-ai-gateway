@@ -183,9 +183,9 @@ Les deux formes restent admises : un poste sans manifeste de Cerebro garde sa co
 
 - **D1 — Un manifeste facultatif, pas obligatoire.** Cerebro n'est pas publié ; exiger un manifeste rendrait les vecteurs indisponibles. Écarté : retirer `heimdall.vectors.model`.
 - **D2 — Un seul espace servi.** ARCH-009 (accepté) vise un même modèle pour MINOS et JARVIS. Écarté : une politique par application, sans application qui la demande aujourd'hui ; ARIANE, qui emploie un autre modèle, n'a pas de jalon.
-- **D3 — Dimension lue dans `vector_dimension`, à la racine du manifeste** (ARCH-013, proposé). [Existant vérifié] C'est le champ du cas `embedding-sans-generation` du jeu de contrat de Watchtower. À relire quand Cerebro est publié.
+- **D3 — Dimension lue dans `vector_dimension`, à la racine du manifeste** (ARCH-013, accepté). [Existant vérifié] C'est le champ du cas `embedding-sans-generation` du jeu de contrat de Watchtower. À relire quand Cerebro est publié.
 - **D4 — Versions du moteur dans la configuration du serveur.** L'équivalence de deux versions d'Ollama se qualifie sur le poste : ce n'est pas une propriété du profil publié.
-- **D6 — Même identité qu'un profil de génération** (ARCH-013, proposé). `EmbedUseCase` lit déjà l'identité du moteur avant le lot : la comparaison n'ajoute aucun appel. `prompt_strategy` n'est pas lu : un modèle de vecteurs n'a pas d'instruction.
+- **D6 — Même identité qu'un profil de génération** (ARCH-013, accepté). `EmbedUseCase` lit déjà l'identité du moteur avant le lot : la comparaison n'ajoute aucun appel. `prompt_strategy` n'est pas lu : un modèle de vecteurs n'a pas d'instruction.
 - **D5 — Signature inchangée.** Ajouter l'identifiant du profil à la signature changerait `format` et tous les identifiants déjà relevés.
 
 ## Sécurité et confidentialité

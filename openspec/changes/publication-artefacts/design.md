@@ -99,4 +99,4 @@ Activation : pousser la première étiquette. Retour : supprimer le workflow ; l
 
 ## Open Questions
 
-- Aucune. La visibilité relève d'ARCH-014 (proposé).
+- Aucune. La visibilité relève d'ARCH-014 (accepté).

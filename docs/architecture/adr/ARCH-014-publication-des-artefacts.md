@@ -31,7 +31,7 @@ Analyse du 27 décembre 2026.
 
 ## Decision
 
-**Statut : Proposé (2026-12-27).** Décideur : propriétaire du projet.
+**Statut : Accepté (2026-12-27).** Décideur : propriétaire du projet.
 
 Ouvrir H-42 (`publication-artefacts`) et publier publiquement les artefacts d'une version.
 
