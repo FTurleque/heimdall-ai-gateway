@@ -120,4 +120,4 @@ Fusionner, puis ouvrir une nouvelle session. Retour : annuler les commits. Aucun
 
 ## Open Questions
 
-Aucune.
+Aucune. `parseCommands` perd aujourd'hui le séparateur des commandes : la tâche 1.2 le garde pour distinguer `&&` des autres.

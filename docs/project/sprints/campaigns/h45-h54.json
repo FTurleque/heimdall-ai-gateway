@@ -1,0 +1,46 @@
+{
+  "campaign": "h45-h54",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "follow_ups": true,
+  "authorized_files": [],
+  "sprints": [
+    {
+      "id": "H45-CONTROLES",
+      "changes": [
+        { "id": "fiabiliser-ci-et-contexte", "after": [], "locks": ["ci", "exploitation-doc"] },
+        { "id": "consolider-banc", "after": [], "locks": ["banc"] },
+        { "id": "renforcer-tests-java", "after": ["fiabiliser-ci-et-contexte"], "locks": ["passerelle", "ci"] }
+      ]
+    },
+    {
+      "id": "H45-PASSERELLE",
+      "changes": [
+        { "id": "demarrage-strict", "after": ["renforcer-tests-java", "consolider-banc"], "locks": ["passerelle", "banc", "exploitation-doc", "docker-gpu"] },
+        { "id": "exploitation-bornee", "after": ["fiabiliser-ci-et-contexte", "demarrage-strict"], "locks": ["passerelle", "banc", "exploitation-doc", "docker-gpu"] },
+        { "id": "structurer-adaptateur", "after": ["demarrage-strict", "exploitation-bornee", "consolider-banc"], "locks": ["passerelle", "banc", "exploitation-doc"] }
+      ]
+    },
+    {
+      "id": "H45-DOCUMENTATION",
+      "changes": [
+        { "id": "aligner-documentation", "after": ["fiabiliser-ci-et-contexte", "consolider-banc", "renforcer-tests-java", "demarrage-strict", "exploitation-bornee", "structurer-adaptateur"], "locks": ["exploitation-doc"] }
+      ]
+    }
+  ],
+  "decisions": {
+    "date": "2026-12-28",
+    "accord": "Plan approuvé par le propriétaire le 28 décembre 2026 (réponse « Approuver ») : développer les changes sur la branche locale fury/h45-h54, chacun relu par un second agent, un commit par change ; tenir à jour docs/project/fury.md ; corriger les défauts constatés et la documentation devenue fausse ; archiver les changes ; une fois tout terminé et vérifié, pousser cette branche, ouvrir une seule pull request, y activer l'auto-correction et la fusion automatique (méthode merge) dans main sur CI verte, corriger la CI, mettre à jour main en local, supprimer les branches, les worktrees et les ressources Docker d'essai créés par la campagne, archiver les sessions liées terminées, retirer du dossier principal les copies identiques à la version fusionnée. Ni tag, ni release, ni suppression d'une ressource Docker que la campagne n'a pas créée.",
+    "adr": "Aucun ADR à créer ni à modifier. Applicables : H-45 ARCH-012, ARCH-014, GEN-002 ; H-47 ARCH-007, ARCH-012 ; H-48 SEC-001, ARCH-002, ARCH-003, ARCH-006, ARCH-007, ARCH-009, ARCH-010, ARCH-011, ARCH-013 ; H-49 ARCH-005, ARCH-007, ARCH-011, ARCH-015, SEC-001 ; H-50 ARCH-002, ARCH-003, ARCH-005, ARCH-007, ARCH-009, ARCH-010, ARCH-011 ; H-51 ARCH-010, SEC-001 ; H-52 ARCH-002, ARCH-007, ARCH-008, ARCH-009, ARCH-012, ARCH-015, SEC-001. DATA-001 reste proposé.",
+    "exclusions": "H-46, H-53 et H-54 exclus par le propriétaire (réponses « L'exclure » et « Exclure les deux »). qualification-minos, qualification-jarvis et moteur-unique : pull requests et décisions dans d'autres dépôts. profil-nas : matériel et ADR. acces-distant, adaptateur-distant et arbitrage-extensions : M3 fermé.",
+    "gitleaks": "Le propriétaire autorise le téléchargement de gitleaks_8.30.1_windows_x64.zip depuis les releases GitHub de gitleaks (8 438 883 octets, SHA-256 d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e) dans le dossier temporaire de la session. Condensé différent : ne pas l'exécuter et publier le contrôle indéterminé.",
+    "jetons": "Le propriétaire vérifie lui-même la longueur de ses jetons en service avant de mettre à jour sa passerelle (réponse « Je vérifierai avant »). H-48 écrit ce préalable dans STATUS.md. Aucun agent ne lit ni n'écrit un jeton réel.",
+    "mutation": "Seuil visé 90 %. Mesure plus basse : prendre la valeur mesurée, jamais moins de 75 % ; sous 75 %, écarter le relèvement du seuil. Quatre threads PIT ; décompte de mutants différent et inexpliqué, ou expirations plus nombreuses : garder la valeur antérieure. Suite avec mutation sur le poste avant la campagne : indéterminée au moment de l'accord.",
+    "jdk": "Un écart de version de JDK sans version égale installable par setup-java garde sa justification écrite.",
+    "outillage": "node scripts/foundation/setup.mjs dans chaque worktree. JDK 21. Un seul build Maven avec mutation à la fois. Ni curl ni node -e. Aucun téléchargement de modèle ou d'image.",
+    "docker": "Une seule recette à la fois. Retirer les ressources de la campagne et du projet heimdall-h10. Ne pas toucher aux volumes heimdall_modeles et heimdall_cuda ni à l'image heimdall-gateway:local.",
+    "fusion": "Par commit de fusion. Une seule pull request pour toute la campagne, même quand le design d'un change en évoque plusieurs.",
+    "apres_fusion": "Vérifier et rapporter : CI de main verte, durée du job Mutation, étape LiveGatewayTest du job Prototype. Exécution planifiée de Dependency-Check et lecture des versions par Dependabot : indéterminées jusqu'à leur prochaine exécution."
+  }
+}

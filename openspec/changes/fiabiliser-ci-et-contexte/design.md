@@ -53,7 +53,7 @@ C4Component
         Component(contexte, "openspec/config.yaml", "YAML", "Modifié : carte des parties complète")
     }
     Container_Boundary(client, "Client de référence") {
-        Component(liveTest, "LiveGatewayTest", "JUnit", "Existant : six tests contre une passerelle lancée")
+        Component(liveTest, "LiveGatewayTest", "JUnit", "Existant : neuf exécutions contre une passerelle lancée")
     }
     Container_Boundary(banc, "Banc de mesure") {
         Component(essai, "essai-application.mjs", "Node.js", "Existant : passerelle devant un moteur simulé")
@@ -114,10 +114,10 @@ Non applicable à la passerelle. Les fils de PIT exécutent des mutants dans des
 | Constat | Preuve |
 | --- | --- |
 | AUD-DOC-22, AUD-TST-14 | Tests négatifs de `scripts/foundation/tests/negative.test.mjs` : classe inexistante, forme inconnue, capacité non citée ; et la matrice réelle, acceptée |
-| AUD-TST-13 | Journal du job « Prototype » : six tests exécutés, aucun sauté |
-| AUD-DEP-13 | Durée du job « Mutation » avant et après, sur deux exécutions |
+| AUD-TST-13 | Rapport de Surefire lu sur le poste et par l'étape du job « Prototype » : neuf exécutions, aucune sautée |
+| AUD-DEP-13 | Durée sur le poste avant et après, sur deux exécutions ; durée en CI relevée sur la pull request |
 | AUD-DEP-21 | Test négatif : versions différentes refusées |
-| AUD-DEP-15 | `verify` et exécution à la demande de `planifie.yml` |
+| AUD-DEP-15 | `verify`, `help:effective-pom` des deux modules ; exécution planifiée vérifiée après la fusion |
 | AUD-DEP-17 | Test de `setup.mjs` : 24.14 refusé, 24.15 accepté, 25 refusé, 26 accepté |
 
 ## Migration Plan

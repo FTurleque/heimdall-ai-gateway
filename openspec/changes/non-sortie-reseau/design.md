@@ -8,6 +8,8 @@
 
 [Existant vérifié] Le réseau `clients` n'est pas interne : la publication d'un port depuis un réseau interne ne fonctionne pas sous Docker Desktop (`docs/benchmarks/m1/qualification-compose.md`). C'est lui que l'essai vise d'abord.
 
+[Existant vérifié] Essai du 28 décembre 2026, conteneurs éphémères et témoin TCP sur le poste. Témoin sur l'adresse du poste dans son réseau local : joint depuis le poste, délai dépassé depuis un réseau ordinaire de Docker comme depuis un réseau sans traduction d'adresse. Ce témoin ne sait donc pas réussir et ne prouve rien ici ; la cause est indéterminée. Témoin sur la boucle locale, appelé par `host.docker.internal` : joint depuis un réseau ordinaire et depuis un réseau réglé comme `clients`, pas depuis un réseau interne.
+
 Exigences : `openspec/changes/non-sortie-reseau/specs/`.
 
 ## Goals / Non-Goals
@@ -153,4 +155,7 @@ Rien à déployer : l'essai s'ajoute à la recette. Retour : retirer la règle d
 
 ## Open Questions
 
+- [Question] Quel témoin est extérieur au poste, joignable depuis un réseau ordinaire de Docker, et conforme à EVAL-11, qui n'admet que la boucle locale ? À trancher avant la tâche 1.2.
+- [Question] La boucle locale du poste, joignable depuis `clients`, est-elle une sortie au sens d'EGR-01 ? À trancher avec le propriétaire.
+- [Question] La recette Compose ne sert que les résumés : quels modèle de vecteurs et usage de génération charger pour EGR-01-S3 ?
 - [Question] Une demande DNS peut-elle quitter le réseau `clients` par le relais de Docker ? La tâche 1.3 l'essaie sur un nom synthétique que seul le témoin connaît, ou publie le point indéterminé.

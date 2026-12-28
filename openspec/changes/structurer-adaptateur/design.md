@@ -160,9 +160,9 @@ classDiagram
 flowchart TD
     debut(["Gabarit réglé"]) --> texte{"Contient le texte<br/>une seule fois ?"}
     texte -->|Non| refus(["Arrêt, clé nommée"])
-    texte -->|Oui| ouvre{"Balise article ouverte<br/>avant le texte ?"}
+    texte -->|Oui| ouvre{"Dernière balise article<br/>avant le texte ouvrante ?"}
     ouvre -->|Non| refus
-    ouvre -->|Oui| ferme{"Balise fermée après le texte ?"}
+    ouvre -->|Oui| ferme{"Première balise après<br/>le texte fermante ?"}
     ferme -->|Non| refus
     ferme -->|Oui| accepte(["Démarrage"])
 ```
@@ -194,7 +194,7 @@ Aucune flèche ne s'ajoute : les blocs nouveaux suivent les dépendances que con
 ## Decisions
 
 - **D1 — Prouver l'identité avant de déplacer.** Les corps de référence couvrent d'abord la génération et son flux, comme `SummaryReferenceTest` le fait pour le résumé.
-- **D2 — Refuser un gabarit sans balises.** Écarté : déduire la balise du gabarit, une règle de plus à tester pour un réglage que personne n'emploie.
+- **D2 — Refuser un gabarit sans balises.** Écarté : déduire la balise du gabarit, une règle de plus à tester pour un réglage que seul le banc emploie, avec un gabarit sans balises qu'il remplace par `<article>{text}</article>`.
 - **D3 — Une valeur commune plutôt qu'un héritage.** Les records restent des records ; `RuntimeRule` porte la règle partagée.
 - **D4 — Garder le contrat HTTP.** `Answer.Text` change de composant, pas la réponse.
 - **D5 — Mesurer les lectures sans les réduire.** Chaque lecture protège une exigence. Le rapport donne le coût ; le propriétaire décide ensuite.
@@ -224,12 +224,12 @@ Aucun changement de journal ni de compteur.
 
 ## Migration Plan
 
-Une extraction par commit, tests verts à chaque pas. Un exploitant qui a réglé `heimdall.engine.message-template` vérifie ses balises. Retour : redéployer la version antérieure. Retour au fournisseur direct : chaque application rétablit son fournisseur, sans lien avec ce changement.
+Une extraction à la fois, tests verts à chaque pas, livrées en un seul commit. Un exploitant qui a réglé `heimdall.engine.message-template` vérifie ses balises. Retour : redéployer la version antérieure. Retour au fournisseur direct : chaque application rétablit son fournisseur, sans lien avec ce changement.
 
 ## Risks / Trade-offs
 
 - [Remaniement qui change une demande au moteur] → D1 ; toute différence de corps arrête la tâche.
-- [Plus de quarante fichiers touchés] → les renommages de la tâche 3.3 partent dans une PR à part.
+- [Plus de quarante fichiers touchés] → les renommages de la tâche 3.3 se font en dernier, et la relecture les lit à part.
 - [Conflit avec H-48 et H-49] → ce changement passe après eux.
 
 ## Open Questions

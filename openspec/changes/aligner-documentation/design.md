@@ -62,7 +62,7 @@ Fusionner. Retour : annuler les commits. Aucune route n'est touchée : le retour
 ## Risks / Trade-offs
 
 - [Pages périmées de nouveau] → D2, et la source unique du tableau.
-- [Diff trop large pour une relecture] → une PR par groupe de tâches.
+- [Diff trop large pour une relecture] → relecture page par page, par groupe de tâches.
 
 ## Open Questions
 

@@ -26,11 +26,11 @@ Exigences : `openspec/changes/demarrage-strict/specs/`.
 | `Operations` | `domain` | Donne l'ensemble des opérations offertes |
 | `GatewayFactory` | `rest` | Refuse une opération hors de cet ensemble, en nommant la clé |
 | `ClientPolicy` | `domain` | Refuse un jeton sous la longueur minimale |
-| `ManifestReader` | `watchtower` | Garde l'écriture exacte de la version |
+| `ManifestReader` | `watchtower` | Garde l'écriture exacte de la version, à prouver par un test avant le code |
 | `OutputSchema` | `domain` | N'admet qu'un nombre fini |
 | `EngineModels` | `ollama` | Traduit un état illisible en `UNAVAILABLE` |
 
-Aucune clé ni aucun port ne s'ajoute.
+Aucune clé ni aucun port ne s'ajoute. `/api/show`, `/api/tags`, `/api/version` et `/api/ps` illisibles gardent 502 : hors périmètre. `heimdall.admission.max-wait` garde sa règle : hors périmètre.
 
 ## Vues du changement
 
@@ -145,25 +145,25 @@ classDiagram
 
 ```mermaid
 flowchart TD
-    debut(["Démarrage"]) --> durees{"Durées positives,<br/>sous leur borne haute ?"}
-    durees -->|Non| refus(["Arrêt, clé nommée"])
-    durees -->|Oui| jetons{"Jetons distincts,<br/>de 32 caractères au moins ?"}
-    jetons -->|Non| refus
+    debut(["Démarrage"]) --> jetons{"Jetons distincts,<br/>de 32 caractères au moins ?"}
+    jetons -->|Non| refus(["Arrêt, clé nommée"])
     jetons -->|Oui| droits{"Opérations offertes ?"}
     droits -->|Non| refus
     droits -->|Oui| profils{"Manifestes lisibles et admis ?"}
     profils -->|Non| refus
-    profils -->|Oui| pret(["Passerelle à l'écoute"])
+    profils -->|Oui| durees{"Durées positives,<br/>sous leur borne haute ?"}
+    durees -->|Non| refus
+    durees -->|Oui| pret(["Passerelle à l'écoute"])
 ```
 
-L'ordre dit seulement quel message paraît en premier : aucun port n'écoute avant la fin.
+Les blocs se construisent avant le contrôle des durées de `Lifecycle`. L'ordre dit seulement quel message paraît en premier : aucun port n'écoute avant la fin.
 
 ## Decisions
 
 - **D1 — Refuser au démarrage, sans corriger.** Écarté : remplacer une durée nulle par la valeur par défaut, qui cache la faute.
 - **D2 — Un état illisible vaut 503.** [Décision] du propriétaire, 27 décembre 2026. Écarté : 502, qui dit « sortie inexploitable » alors qu'aucune inférence n'a eu lieu.
 - **D3 — 32 caractères au moins.** [Décision] du propriétaire, 27 décembre 2026. Une procédure donne un jeton tiré de 32 octets aléatoires : 43 caractères en base64url, 64 en hexadécimal, au-dessus de la borne. Écarté : une mesure d'entropie, peu sûre.
-- **D4 — Garder l'écriture exacte de la version.** Cherché dans Jackson, déjà présent : la lecture d'un nombre en décimal exact garde le zéro final. Écarté : refuser une version sans guillemets, qui arrêterait un manifeste publié valide.
+- **D4 — Garder l'écriture exacte de la version.** Cherché dans Jackson, déjà présent : lire le scalaire tel que le manifeste l'écrit ; la lecture d'un nombre en décimal exact peut retirer le zéro final, le test de PID-06-S1 tranche. Écarté : refuser une version sans guillemets, qui arrêterait un manifeste publié valide.
 - **D5 — Mécanisme.** `Duration.isPositive` (JDK 18 et suivants) et `Double.isFinite` suffisent. Aucune dépendance ne s'ajoute.
 
 ## Sécurité et confidentialité

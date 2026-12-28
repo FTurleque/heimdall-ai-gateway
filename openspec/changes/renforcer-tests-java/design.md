@@ -108,7 +108,7 @@ Le rapport de mutation publié par le job liste les paquets mesurés.
 | Constat | Preuve |
 | --- | --- |
 | AUD-TST-11 | Refus retiré volontairement dans une classe de `rest`, puis d'`ollama` : le contrôle échoue |
-| AUD-TST-12 | `EngineLinesTest` : ligne à la borne lue, un octet de plus refusé |
+| AUD-TST-12 | `EngineLinesTest` : réponse à la borne lue, fins de ligne comprises ; un octet de plus, même réparti sur plusieurs lignes, refusé |
 | AUD-TST-16 | Les deux classes passent dans les deux ordres ; aucune n'emploie `anyOf` sur un quota |
 | AUD-TST-18 | `verify -Pmutation` des deux modules au seuil retenu |
 

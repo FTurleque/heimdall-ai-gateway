@@ -33,7 +33,7 @@ L'audit du dépôt au commit `723c00f` (rapport hors dépôt) relève cinq confi
 
 - `token-rotation` : longueur minimale d'un jeton (JET-05, ajoutée)
 - `profile-identity` : version du manifeste rendue à l'identique (PID-06, ajoutée)
-- `local-summary` : Schéma de réponse facultatif (nombre non fini) et Confidentialité (état du cloud illisible)
+- `local-summary` : Schéma de réponse facultatif (nombre non fini), Confidentialité (état du cloud illisible) et Indisponibilité (PAN-01 borné à la réponse d'une inférence)
 - `local-generation` : GNR-02 (nombre non fini)
 
 ## Hors périmètre

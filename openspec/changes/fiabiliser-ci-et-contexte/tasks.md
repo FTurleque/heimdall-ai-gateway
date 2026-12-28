@@ -7,10 +7,10 @@
 
 ## 2. Chaîne de build
 
-- [ ] 2.1 H-45 — Fixer `<threads>` dans l'exécution PIT de la passerelle (AUD-DEP-13). Parties : Contrôles et CI. Fin : durée relevée sur deux exécutions, même décompte de mutants ou écart expliqué. Preuve : exécutions du job « Mutation », `docs/developer/controles.md`
-- [ ] 2.2 H-45 — Aligner le JDK des workflows et celui de l'image, puis comparer les deux dans `versions` (AUD-DEP-21). Parties : Contrôles et CI, Déploiement. Fin : un écart sans justification échoue. Preuve : `verify --only=versions,images` et test négatif
-- [ ] 2.3 H-45 — Exécuter `LiveGatewayTest` contre `benchmarks/essai-application.mjs` dans le job « Prototype » (AUD-TST-13). Parties : Contrôles et CI, Client de référence. Fin : six tests exécutés, aucun sauté ; l'étape échoue si aucun test ne s'exécute. Preuve : journal du job
-- [ ] 2.4 H-45 — Déclarer Dependency-Check dans un profil Maven et l'appeler depuis `planifie.yml` (AUD-DEP-15). Parties : Contrôles et CI. Fin : la version n'apparaît qu'une fois et Dependabot la lit. Preuve : exécution à la demande de `planifie.yml`
+- [ ] 2.1 H-45 — Fixer `<threads>` dans l'exécution PIT de la passerelle (AUD-DEP-13). Parties : Contrôles et CI. Fin : durée relevée sur le poste, deux exécutions avant et deux après, même décompte de mutants ou écart expliqué ; durée en CI indéterminée jusqu'à la pull request. Preuve : `target/pit-reports/` lu, chiffres dans `docs/developer/controles.md`
+- [ ] 2.2 H-45 — Aligner le JDK des workflows et celui de l'image, puis comparer les deux dans `versions` (AUD-DEP-21). Parties : Contrôles et CI, Déploiement. Fin : un écart sans justification échoue ; sans version égale installable par `setup-java`, l'écart garde sa justification. Preuve : `verify --only=versions,images` et test négatif
+- [ ] 2.3 H-45 — Exécuter `LiveGatewayTest` contre `benchmarks/essai-application.mjs` dans le job « Prototype » (AUD-TST-13). Parties : Contrôles et CI, Client de référence. Fin : neuf exécutions, cinq tests simples et un test à quatre cas, aucune sautée ; l'étape lit le rapport de Surefire et échoue si un test manque ou est sauté. Preuve : `essai-application.mjs` lancé sur le poste, puis `mvnw -f prototypes/java-client/pom.xml verify -Dheimdall.essai=true`, rapport de Surefire lu
+- [ ] 2.4 H-45 — Déclarer Dependency-Check dans un profil Maven et l'appeler depuis `planifie.yml` (AUD-DEP-15). Parties : Contrôles et CI. Fin : une version par module Maven, égales, aucune dans le workflow, clé de cache comprise ; un écart échoue dans `versions`. La lecture par Dependabot et l'exécution planifiée restent indéterminées avant la fusion. Preuve : `mvnw help:effective-pom` avec le profil sur les deux modules, test négatif
 - [ ] 2.5 H-45 — Resserrer `engines` et `setup.mjs` (AUD-DEP-17). Parties : Contrôles et CI. Fin : 24.14 et 25 refusés, 24.15 et 26 acceptés. Preuve : test de `scripts/foundation/tests/`
 
 ## 3. Documentation et clôture

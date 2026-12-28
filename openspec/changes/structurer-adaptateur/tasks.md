@@ -6,13 +6,13 @@
 
 ## 2. Règles communes
 
-- [ ] 2.1 H-50 — Créer `SummaryPrompt` et refuser un gabarit sans balises (Consignes parasites, AUD-ARC-11, AUD-ARC-16). Parties : Résumé, Assemblage et configuration. Fin : INJ-02, INJ-05 et INJ-06 passent ; la mutation qui retire le refus est tuée ; la classe de test figure dans `targetTests`. Preuve : test de `SummaryPrompt`, test de démarrage
-- [ ] 2.2 H-50 — Réunir la borne de sortie et les contrôles de sortie dans `domain`, et comparer la borne au contrat (AUD-ARC-11). Parties : Résumé, Moteur et disponibilité. Dépend de : 1.1. Fin : 4 000 n'apparaît qu'une fois dans le code Java. Preuve : `ContractBoundsTest`
+- [ ] 2.1 H-50 — Créer `SummaryPrompt` et refuser un gabarit sans balises (Consignes parasites, AUD-ARC-11, AUD-ARC-16). Parties : Résumé, Assemblage et configuration. Adapter `benchmarks/src/config.mjs` et les tests qui règlent le gabarit à `{text}` seul, et la règle du gabarit dans `docs/etude/exploitation.md`. Fin : INJ-02, INJ-05 et INJ-06 passent ; `<article></article>{text}<article></article>` est refusé ; `docs/benchmarks/README.md` dit que le message du banc change et que les mesures M0 ne s'y comparent pas ; la mutation qui retire le refus est tuée ; la classe de test figure dans `targetTests`. Preuve : test de `SummaryPrompt`, test de démarrage
+- [ ] 2.2 H-50 — Réunir la borne de sortie et les contrôles de sortie dans `domain`, et comparer la borne au contrat (AUD-ARC-11). Parties : Résumé, Moteur et disponibilité. Dépend de : 1.1. Fin : 4 000 n'apparaît qu'une fois dans `src/main/java`. Preuve : `ContractBoundsTest`
 - [ ] 2.3 H-50 — Créer `RuntimeRule` et `ChatBody` (AUD-ARC-12). Parties : Profils et instruction, Moteur et disponibilité. Dépend de : 1.1. Fin : corps de référence identiques. Preuve : tests de 1.1, `SummaryReferenceTest`
 
 ## 3. Assemblage et noms
 
-- [ ] 3.1 H-50 — Sortir `ClientSettings` et `UsageSettings` de `GatewayFactory` (AUD-ARC-13). Parties : Assemblage et configuration. Fin : mêmes refus et mêmes messages ; `GatewayFactory` ne lit plus aucun client. Preuve : `ClientSettingsTest`, `GenerationSettingsTest`, `VectorSettingsTest`
+- [ ] 3.1 H-50 — Sortir `ClientSettings` et `UsageSettings` de `GatewayFactory` (AUD-ARC-13). Parties : Assemblage et configuration. Fin : mêmes refus et mêmes messages ; `GatewayFactory` ne lit plus aucun client ; chaque classe nouvelle est mutée ou exclue avec sa raison. Preuve : `ClientSettingsTest`, `GenerationSettingsTest`, `VectorSettingsTest`
 - [ ] 3.2 H-50 — Déplacer la borne du schéma dans `HttpSupport` et renommer le composant d'`Answer.Text` (AUD-ARC-14). Parties : Réception HTTP, Résumé. Fin : aucune dépendance vers `SummaryResource` hors du résumé ; réponses HTTP identiques. Preuve : `ContractBoundsTest`, tests de contrat
 - [ ] 3.3 H-50 — Corriger la Javadoc et les noms de variables communs qui disent encore « résumé » (AUD-ARC-14). Dépend de : 3.2. Fin : `InferencePort` garde son nom. Preuve : revue
 

@@ -128,12 +128,12 @@ Une série interrompue nomme sa cause : code de sortie, signal ou délai.
 
 ## Migration Plan
 
-Une extraction par commit, tests verts à chaque pas. Retour : annuler les commits. Aucune route n'est touchée : le retour au fournisseur direct est sans objet.
+Une extraction à la fois, tests verts à chaque pas, livrées en un seul commit. Retour : annuler les commits. Aucune route n'est touchée : le retour au fournisseur direct est sans objet.
 
 ## Risks / Trade-offs
 
 - [Extraction qui change une série] → rejouer les séries simulées avant et après, et comparer les statuts.
-- [Signaux absents de Windows] → le test s'exécute sous Linux en CI et se déclare sauté sous Windows, avec sa raison.
+- [Signaux limités sous Windows] → une fonction pure lit `exitCode` et `signalCode` ; son test s'exécute sur les deux systèmes.
 
 ## Open Questions
 

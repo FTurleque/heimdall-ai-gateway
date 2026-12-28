@@ -26,7 +26,7 @@ Le service SHALL accepter un schéma JSON `responseSchema` dont la racine est un
 - **THEN** la réponse est 400 avec le code `INVALID_INPUT`, sans inférence
 
 #### Scenario: SCH-06 — nombre non fini
-- **GIVEN** un schéma qui attend un nombre
+- **GIVEN** un schéma qui attend un nombre, ou qui laisse libre la valeur où il se trouve
 - **WHEN** le moteur rend un nombre trop grand pour être représenté, comme `1e400`
 - **THEN** la réponse est 502 avec le code `BAD_RESPONSE`, sans nouvel essai
 
@@ -50,4 +50,20 @@ Le service SHALL exclure texte, réponse et secrets des traces et interdire tout
 #### Scenario: LOC-03 — état du cloud illisible
 - **WHEN** le moteur répond à la lecture de son état par un corps illisible ou sans cet état, pour un résumé, un lot de vecteurs ou une génération
 - **THEN** la réponse est 503 avec le code `UNAVAILABLE` et le moteur ne reçoit aucun texte
+- **AND** la place d'admission est rendue
+
+### Requirement: Indisponibilité
+Le service SHALL signaler une panne sans repli automatique ni répétition.
+
+#### Scenario: T05 — arrêt du moteur
+- **WHEN** le moteur est indisponible
+- **THEN** le service renvoie 503 avec le code `UNAVAILABLE` et ARGOS poursuit la collecte sans résumé
+
+#### Scenario: PAN-01 — réponse inexploitable
+- **WHEN** la réponse du moteur à une inférence est illisible, vide, faite seulement de blancs, incomplète ou trop longue
+- **THEN** la réponse est 502 avec le code `BAD_RESPONSE`, après un seul appel
+
+#### Scenario: PAN-02 — échéance pendant l'inférence
+- **WHEN** le moteur n'a pas répondu à l'échéance totale
+- **THEN** la réponse est 504 avec le code `TIMEOUT`, après un seul appel
 - **AND** la place d'admission est rendue

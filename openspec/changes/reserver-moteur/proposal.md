@@ -37,7 +37,7 @@ Aucune.
 - **Application et opérations** : ARGOS, MINOS et JARVIS, exécutées en conteneur ; `summary`, `vectors` et `generation`
 - **Effets coûteux à inverser** : l'emplacement du moteur, s'il passe en conteneur : poids à copier, GPU à partager, mesures à rejouer
 - **Contrats et clients** : aucun ; les applications joignent déjà la passerelle
-- **ADR** : un nouvel ADR est nécessaire, à rédiger au statut proposé. ARCH-009 et SEC-001 (acceptés) s'appliquent
+- **ADR** : un nouvel ADR est nécessaire, à rédiger au statut proposé. ARCH-009 et SEC-001 (acceptés) s'appliquent. ARCH-009 retient un Ollama et une passerelle natifs : l'option A en change un point, que l'ADR proposé doit nommer. MOT-08 suppose aussi l'arrêt de l'Ollama natif, geste du propriétaire
 - **Dépendances et licences** : aucune avant la décision
 - **Tâches du backlog** : H-53. Dépend de H-33, première part (livrée) ; précède la tâche 4.1 de `moteur-unique`
 - **Documentation durable** : `docs/architecture/arc42/07-vue-deploiement.md`, `docs/etude/exploitation.md`, `docs/architecture/risks/register.md`
