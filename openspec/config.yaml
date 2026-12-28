@@ -12,8 +12,8 @@ githubCopilot:
 context: |
   HEIMDALL — passerelle locale entre plusieurs applications (ARGOS, puis MINOS et JARVIS) et Ollama.
   Elle décide si une application peut utiliser le moteur, et quand. Elle offre des opérations étroites
-  (résumé, vecteurs), pas un relais du protocole d'Ollama. Elle ne choisit pas de règle métier, ne
-  stocke rien et n'appelle aucun service distant.
+  (résumé, vecteurs, génération), pas un relais du protocole d'Ollama. Elle ne choisit pas de règle
+  métier, ne stocke rien et n'appelle aucun service distant.
 
   Mainteneur unique : à chaque arbitrage, la question est « une seule personne peut-elle construire ET
   exploiter ça ? ». L'utilité de la passerelle face à un Ollama direct est un risque accepté (R-01) :
@@ -39,17 +39,18 @@ context: |
   reprennent. Paquets sous prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/.
   | Partie | Code | Capacités | Vues et documentation durables |
   |---|---|---|---|
-  | Réception HTTP | rest (BodyDeadline, OversizedBody, RequestIntake, ressources), docs/api/ | request-intake | arc42 §5.2, §6.2, §6.7 |
-  | Identité et admission | domain (ClientPolicy, AdmissionGate, GatewayFailure), application (Admitter) | local-summary | arc42 §5.2, §5.3, §6.2, §8.1, §8.12 |
+  | Réception HTTP | rest (BodyDeadline, OversizedBody, RequestIntake, ressources), docs/api/ | request-intake | arc42 §5.2, §6.2, §6.7, docs/architecture/diagrams/request-intake.md |
+  | Identité et admission | domain (ClientPolicy, ClientQuota, AdmissionGate, GatewayFailure), application (Admitter) | local-summary, client-isolation, token-rotation | arc42 §5.2, §5.3, §6.2, §6.8, §8.1, §8.12 |
   | Résumé | application (SummarizeUseCase), domain (InferencePort, OutputSchema) | local-summary | arc42 §5.2, §6.1, docs/etude/integration.md |
   | Vecteurs | application (EmbedUseCase), domain (EmbeddingPort, VectorPolicy, VectorProfile, VectorBatch, VectorSignature) | local-embeddings | arc42 §5.2, §6.6, docs/etude/integration.md |
-  | Profils et instruction | domain (ModelProfile, PromptStrategy), watchtower | prompt-strategy | arc42 §5.3, §8 |
-  | Moteur et disponibilité | ollama, application (ModelKeeper, Availability), rest (HealthResource) | local-summary, service-observability | arc42 §5.2, §6.3, §6.4 |
+  | Génération | rest (GenerationResource, GenerationStream), application (GenerateUseCase), domain (GenerationPort, GenerationRequest, GenerationRoute, GenerationRoutes) | local-generation, interactive-generation, usage-bounds | arc42 §5.2, §6.9, §6.10, docs/architecture/diagrams/local-generation.md, docs/etude/integration.md |
+  | Profils et instruction | domain (ModelProfile, PromptStrategy, ProfileStatus), watchtower | prompt-strategy, profile-identity | arc42 §5.3, §8, docs/architecture/diagrams/prompt-strategy.md |
+  | Moteur et disponibilité | ollama, application (ModelKeeper, ModelLoads, Availability), rest (HealthResource) | local-summary, model-loading, service-observability | arc42 §5.2, §6.3, §6.4 |
   | Mesures | application (RequestMetrics, Admission), rest (MetricsResource) | service-observability | arc42 §5.2, §8.8, docs/architecture/diagrams/service-observability.md |
   | Assemblage et configuration | rest (GatewayFactory, GatewayConfig, Lifecycle), application.properties | — | arc42 §5.2, §8.7 |
-  | Déploiement | Dockerfile, deploiement/ | gateway-deployment | arc42 §7, docs/etude/exploitation.md |
+  | Déploiement | Dockerfile, deploiement/ | gateway-deployment, shared-engine | arc42 §7, docs/etude/exploitation.md |
   | Client de référence | prototypes/java-client/ | gateway-release | docs/developer/versions.md, docs/etude/integration.md |
-  | Banc de mesure | benchmarks/ | gateway-evaluation, delegation-evaluation | docs/benchmarks/README.md |
+  | Banc de mesure | benchmarks/ | gateway-evaluation, delegation-evaluation, injection-evaluation, shared-engine | docs/benchmarks/README.md |
   | Contrôles et CI | scripts/foundation/, tools/foundation/, .github/ | gateway-release | docs/developer/controles.md |
   | Garde-fous des assistants | .claude/ | — | .claude/README.md |
   Hors du système : Ollama, ARGOS, MINOS, JARVIS et Watchtower. L'adaptateur d'un client vit dans le
@@ -83,7 +84,7 @@ context: |
   - exigence ou scénario ajouté, modifié ou renommé : sa ligne de docs/project/TRACEABILITY.md ;
   - contrat HTTP : exemples valides et invalides, arc42 §3, §6 et §8, docs/etude/integration.md, puis
     une PR distincte chez chaque client ;
-  - opération, refus ou borne : l'autre opération, et les deux profils, Windows et Compose ;
+  - opération, refus ou borne : les autres opérations, et les deux profils, Windows et Compose ;
   - modèle, instruction, corpus ou paramètre de génération : mesures publiées à rejouer ;
   - version d'Ollama : espace vectoriel à requalifier sur des témoins (R-11 ; DATA-001, proposé) ;
   - classe de test sans @QuarkusTest : liste targetTests du pom.xml, contrôlée par MutationScopeTest ;
@@ -134,7 +135,7 @@ rules:
       l'a pas accepté.
     - >-
       Nommer l'application qui a besoin du changement et les opérations concernées. Une règle valable
-      pour une opération vaut pour l'autre, ou l'écart est justifié.
+      pour une opération vaut pour les autres, ou l'écart est justifié.
     - >-
       Signaler dès la proposition tout effet coûteux à inverser, à savoir contrat HTTP, espace
       vectoriel, stockage, destination des données, nouvelle dépendance ou nouveau processus à

@@ -4,13 +4,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { MODULES, REPO, VERSIONS, archgateCommand, archgateVersion, importTool, openspec, run, sha256, walk } from './lib.mjs';
-import { CONTRACT, declaredVersions } from './versions.mjs';
+import { CONTRACT, DOCKERFILE, declaredVersions, dependencyCheckVersions, jdkVersions } from './versions.mjs';
 
 const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const ROOT = path.resolve(option('root') ?? REPO);
 const only = option('only')?.split(',').filter(Boolean);
 const REGISTRY = 'docs/architecture/adr';
 const TRACEABILITY = 'docs/project/TRACEABILITY.md';
+const CONTEXT = 'openspec/config.yaml';
+const WORKFLOWS = '.github/workflows';
+const PINNED = 'tools/foundation/versions.json';
 const PROPERTIES = 'prototypes/quarkus-gateway/src/main/resources/application.properties';
 const OPERATIONS = 'docs/etude/exploitation.md';
 const VARIABLES_HEADING = 'Variables de la passerelle';
@@ -18,6 +21,9 @@ const VARIABLES_HEADING = 'Variables de la passerelle';
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const exists = (file) => fs.existsSync(path.join(ROOT, file));
 const ensure = (problems, condition, message) => { if (!condition) problems.push(message); };
+
+/** Files that Git knows and that are present; `options` are those of git ls-files. */
+const gitFiles = (...options) => run('git', ['ls-files', '-z', ...options], { cwd: ROOT }).out.split('\0').filter((file) => file && exists(file));
 
 /** Files of the assistants. worktrees/ is never entered: it holds copies of the repository, with their dependencies. */
 function assistantFiles() {
@@ -77,6 +83,66 @@ function dockerfileImages(text) {
     if (isFrom && stage) stages.add(stage.toLowerCase());
   }
   return [...syntax, ...images];
+}
+
+/** Repositories of the applications: a test that lives there cannot be looked up here. */
+const CLIENT_REPOSITORIES = ['ARGOS', 'MINOS', 'JARVIS'];
+/** Commands of the bench that prove a requirement without a test file. */
+const BENCH_COMMANDS = ['run controles'];
+const NAMED_TEST = /`([^`]+)`(?: \(([^()]+)\))?/;
+
+/** Reason to refuse a name of the "Test" column, or undefined. The note is the text in parentheses that follows the name. */
+function testProblem(name, note, files) {
+  const checked = /^verify --only=(.+)$/.exec(name)?.[1].split(',');
+  if (checked?.every((check) => Object.hasOwn(checks, check)) || BENCH_COMMANDS.includes(name)) return undefined;
+  const isClass = /^[A-Z]\w*$/.test(name);
+  if (!isClass && !/^[\w./-]+\.mjs$/.test(name)) return 'de forme inconnue';
+  if (isClass && CLIENT_REPOSITORIES.includes(note)) return undefined;
+  const wanted = isClass ? `${name}.java` : name;
+  return files.some((file) => file === wanted || file.endsWith(`/${wanted}`)) ? undefined : 'introuvable';
+}
+
+/** Checks the "Test" column of one row of the matrix and returns the number of tests that it names. */
+function checkNamedTests(problems, label, cell, status, files) {
+  if (cell === '—') {
+    ensure(problems, status === 'à faire', `${label} : statut ${status} sans test nommé`);
+    return 0;
+  }
+  if (!new RegExp(`^${NAMED_TEST.source}(, ${NAMED_TEST.source})*$`).test(cell)) {
+    problems.push(`${label} : colonne « Test » illisible : ${cell}`);
+    return 0;
+  }
+  const names = [...cell.matchAll(new RegExp(NAMED_TEST, 'g'))];
+  for (const [, name, note] of names) {
+    const problem = testProblem(name, note, files);
+    ensure(problems, !problem, `${label} : test ${name} ${problem}`);
+  }
+  return names.length;
+}
+
+/** The JDK of the workflows is the one of the image, unless a written reason covers exactly this difference. */
+function checkJdk(problems, warnings, { image, steps }) {
+  ensure(problems, steps.length > 0, `${WORKFLOWS} : aucune étape setup-java`);
+  ensure(problems, image, `${DOCKERFILE} : version du JDK illisible`);
+  const gap = JSON.parse(read(PINNED)).jdkGap;
+  let used = false;
+  for (const { file, version } of steps) {
+    if (!version) { problems.push(`${file} : version du JDK illisible`); continue; }
+    if (!image || version === image) continue;
+    const justified = Boolean(gap?.reason) && gap.workflows === version && gap.image === image;
+    used ||= justified;
+    ensure(problems, justified, `${file} : JDK ${version}, différent de ${image} dans ${DOCKERFILE}, sans justification dans ${PINNED}`);
+  }
+  if (used) warnings.push(`JDK ${gap.workflows} des workflows, ${gap.image} de l'image : ${gap.reason}`);
+  // A reason that outlives its difference would excuse the next one.
+  ensure(problems, !gap || used, `${PINNED} : justification d'un écart de JDK absent`);
+}
+
+/** Capabilities that the map of the parts names, in the third column of the context given to each proposal. */
+async function mappedCapabilities() {
+  const { parse } = (await importTool('yaml/dist/index.js')).default;
+  const rows = parse(read(CONTEXT)).context.split('\n').filter((line) => line.startsWith('| ')).map((line) => line.split('|').slice(1, -1));
+  return new Set(rows.flatMap((cells) => (cells[2] ?? '').split(',').map((name) => name.trim())));
 }
 
 const checks = {
@@ -199,6 +265,8 @@ const checks = {
       }
     }
     ensure(problems, rows.length === requirements, `${rows.length} lignes pour ${requirements} exigences`);
+    const files = gitFiles();
+    let tests = 0;
     for (const row of rows) {
       const label = `${row[0]} ${row[2]}`;
       ensure(problems, row.length === 10 && row.every(Boolean), `${label} : dix colonnes renseignées attendues`);
@@ -206,8 +274,13 @@ const checks = {
       ensure(problems, row[9] === 'à faire' || /\]\(/.test(row[8] ?? ''), `${label} : statut ${row[9]} sans lien de preuve`);
       for (const [id] of (row[6] ?? '').matchAll(/H-\d{2}/g)) ensure(problems, backlog.includes(`| ${id} |`), `${label} : ${id} absent du backlog`);
       for (const [id] of (row[5] ?? '').matchAll(/ADR-\d{4}/g)) ensure(problems, walk(ROOT, REGISTRY).some((name) => name.includes(`/${id}-`)), `${label} : ${id} absent du registre`);
+      if (row[7]) tests += checkNamedTests(problems, label, row[7], row[9], files);
     }
-    return `${requirements} exigences`;
+    const mapped = await mappedCapabilities();
+    for (const capability of new Set(walk(ROOT, 'openspec/specs').filter((file) => file.endsWith('/spec.md')).map((file) => file.split('/')[2]))) {
+      ensure(problems, mapped.has(capability), `capacité ${capability} absente de la carte des parties de ${CONTEXT}`);
+    }
+    return `${requirements} exigences, ${tests} tests nommés`;
   },
 
   async openapi(problems) {
@@ -257,19 +330,29 @@ const checks = {
     return `${declared.size} variables documentées`;
   },
 
-  async versions(problems) {
+  async versions(problems, warnings) {
     const { contract: reference, modules } = await declaredVersions(read);
     ensure(problems, reference, `${CONTRACT} : aucune version lisible`);
     for (const { file, version } of modules) {
       if (!version) problems.push(`${file} : aucune version lisible`);
       else if (reference) ensure(problems, version === reference, `${file} : version ${version}, différente de ${reference} dans ${CONTRACT}`);
     }
+    const workflows = walk(ROOT, WORKFLOWS);
+    checkJdk(problems, warnings, await jdkVersions(read, workflows));
+    const [first, ...others] = await dependencyCheckVersions(read);
+    for (const { file, version } of [first, ...others]) ensure(problems, version, `${file} : aucune version de Dependency-Check lisible`);
+    for (const { file, version } of others) {
+      ensure(problems, !version || !first.version || version === first.version, `${file} : Dependency-Check ${version}, différent de ${first.version} dans ${first.file}`);
+    }
+    for (const file of workflows) {
+      ensure(problems, !/dependency-check(?:[\w-]*[:-]\d+\.\d|\.version["']?=)/.test(read(file)), `${file} : version de Dependency-Check écrite hors des pom.xml`);
+    }
     return reference ? `${reference}, contrat et ${modules.length} module(s) Maven` : '';
   },
 
   async images(problems) {
     const { parse } = (await importTool('yaml/dist/index.js')).default;
-    const files = run('git', ['ls-files', '-z', '-co', '--exclude-standard'], { cwd: ROOT }).out.split('\0').filter((file) => file && exists(file));
+    const files = gitFiles('-co', '--exclude-standard');
     const dockerfiles = new Set(files.filter((file) => /^((docker|container)file(\..+)?|.+\.dockerfile)$/i.test(path.posix.basename(file))));
     const composeFiles = files.filter((file) => /^(docker-)?compose([.-].+)?\.ya?ml$/.test(path.posix.basename(file)));
     ensure(problems, composeFiles.length > 0, 'aucun fichier Compose trouvé');
@@ -290,7 +373,7 @@ const checks = {
   },
 
   async privacy(problems) {
-    const files = run('git', ['ls-files', '-z', '-co', '--exclude-standard'], { cwd: ROOT }).out.split('\0').filter((file) => file && exists(file));
+    const files = gitFiles('-co', '--exclude-standard');
     const user = process.env.USERNAME ?? process.env.USER ?? '';
     const patterns = [[/[A-Z]:[\\/]+Users[\\/]+(?!<)[\w.-]+/i, 'chemin personnel'], [/\/home\/(?!runner\b)[a-z][\w-]+\//, 'chemin personnel'], [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'clé privée'],
       ...[/\bgh[pousr]_[A-Za-z0-9]{30,}\b/, /\bgithub_pat_\w{40,}\b/, /\bsk-[\w-]{24,}\b/, /\bAKIA[0-9A-Z]{16}\b/, /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/]

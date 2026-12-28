@@ -20,7 +20,8 @@
 | --- | --- |
 | `traceability`, colonne « Test » | Chaque nom de classe désigne un fichier `<Nom>.java`, chaque nom `.mjs` un fichier suivi par Git. Une commande et un test d'un autre dépôt s'écrivent dans une forme reconnue ; toute autre forme échoue |
 | `traceability`, contexte | Chaque dossier de `openspec/specs/` est cité dans la carte des parties |
-| `versions` | La version du JDK des workflows égale celle de l'étiquette de l'image, ou l'écart porte une justification lue par le contrôle |
+| `versions`, JDK | La version du JDK des workflows égale celle de l'étiquette de l'image, ou l'écart porte une justification lue par le contrôle, dans `jdkGap` de `tools/foundation/versions.json` ; une justification sans écart échoue |
+| `versions`, Dependency-Check | Les deux `pom.xml` déclarent la même version dans leur profil `dependency-check` ; aucun workflow n'en écrit une |
 | Job « Prototype » | Lance `essai-application.mjs`, exécute `LiveGatewayTest`, arrête l'essai même en échec |
 | `engines` | `^24.15.0 || >=26.0.0`, avec la même règle dans `setup.mjs` |
 
@@ -132,4 +133,4 @@ Fusionner. Retour : annuler les commits. Aucune route n'est touchée : le retour
 
 ## Open Questions
 
-- [Question] Temurin publie-t-il un JDK 21.0.13.1 que `setup-java` sait installer ? À défaut, garder l'écart avec sa justification (tâche 2.2).
+Aucune. Temurin publie un JDK 21.0.13.1+2 ([version du 18 novembre 2026](https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2)). Le code de `setup-java` 6.3.0 l'associe à la demande `21.0.13.1+2`, numéro de construction compris ; `21.0.13.1` seul n'y correspond pas. Aucun écart ne reste à justifier. L'installation en CI se constate sur la pull request.

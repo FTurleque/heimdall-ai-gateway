@@ -22,6 +22,7 @@
     <quarkus.version>3.40.2.1</quarkus.version>
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.16</jacoco.version>
+    <dependency-check.version>13.1.0</dependency-check.version>
     <jacoco.data>${project.build.directory}/jacoco.exec</jacoco.data>
   </properties>
 
@@ -250,6 +251,8 @@
                 <param>io.heimdall.gateway.rest.VectorSettingsTest</param>
                 <param>io.heimdall.gateway.rest.CancellationTest</param>
               </targetTests>
+              <!-- As for the reference client: mutants run side by side, on the four cores of the CI. -->
+              <threads>4</threads>
               <mutationThreshold>75</mutationThreshold>
               <timestampedReports>false</timestampedReports>
             </configuration>
@@ -277,6 +280,19 @@
                 <goals><goal>makeBom</goal></goals>
               </execution>
             </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!-- No execution: planifie.yml calls its goals. The same version in both modules: verify, check "versions". -->
+    <profile>
+      <id>dependency-check</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.owasp</groupId>
+            <artifactId>dependency-check-maven</artifactId>
+            <version>${dependency-check.version}</version>
           </plugin>
         </plugins>
       </build>

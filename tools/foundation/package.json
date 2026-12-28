@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Outils épinglés des contrôles de fondation de HEIMDALL",
   "engines": {
-    "node": ">=24"
+    "node": "^24.15.0 || >=26.0.0"
   },
   "dependencies": {
     "@fission-ai/openspec": "2.4.2",

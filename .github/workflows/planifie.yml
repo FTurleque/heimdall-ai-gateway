@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21.0.13"
+          java-version: "21.0.13.1+2"
           cache: maven
       - name: Mutation testing
         run: ./prototypes/quarkus-gateway/mvnw -B -f "$POM" verify -Pmutation
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21.0.13"
+          java-version: "21.0.13.1+2"
           cache: maven
       - name: Build and generate the BOM
         run: ./prototypes/quarkus-gateway/mvnw -B -f "$POM" package -Psbom
@@ -81,8 +81,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 120
     env:
-      DC_GOAL: org.owasp:dependency-check-maven:13.1.0
-      DC_CACHE_KEY: dependency-check-13.1.0-${{ github.run_id }}
+      # Version, in the "dependency-check" profile of each pom.xml: verify, check "versions", refuses another one here.
+      DC_GOAL: org.owasp:dependency-check-maven
       # Optional. Without a key the NVD download is rate limited and very slow.
       NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
     steps:
@@ -92,20 +92,25 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21.0.13"
+          java-version: "21.0.13.1+2"
           cache: maven
       - name: Locate vulnerability database
-        run: echo "DC_DATA=$RUNNER_TEMP/dependency-check-data" >> "$GITHUB_ENV"
+        # The format of the database depends on the version of the plugin, hence its place in the cache key.
+        run: |
+          version=$(sed -n 's:^ *<dependency-check\.version>\(.*\)</dependency-check\.version>$:\1:p' "$POM")
+          if [ -z "$version" ]; then echo "::error::Version de Dependency-Check introuvable dans $POM"; exit 1; fi
+          echo "DC_DATA=$RUNNER_TEMP/dependency-check-data" >> "$GITHUB_ENV"
+          echo "DC_CACHE_PREFIX=dependency-check-$version-" >> "$GITHUB_ENV"
       - name: Restore vulnerability database
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.DC_DATA }}
-          key: ${{ env.DC_CACHE_KEY }}
-          restore-keys: dependency-check-13.1.0-
+          key: ${{ env.DC_CACHE_PREFIX }}${{ github.run_id }}
+          restore-keys: ${{ env.DC_CACHE_PREFIX }}
       # Fails when the database cannot be created or updated.
       - name: Update vulnerability database
         run: >-
-          ./prototypes/quarkus-gateway/mvnw -B -f "$POM" "$DC_GOAL:update-only"
+          ./prototypes/quarkus-gateway/mvnw -B -f "$POM" -Pdependency-check "$DC_GOAL:update-only"
           -DdataDirectory="$DC_DATA"
           -DnvdApiKeyEnvironmentVariable=NVD_API_KEY
           -DfailOnError=true
@@ -113,11 +118,11 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.DC_DATA }}
-          key: ${{ env.DC_CACHE_KEY }}
+          key: ${{ env.DC_CACHE_PREFIX }}${{ github.run_id }}
       # Analyses offline against the database updated above; fails from CVSS 7.
       - name: Analyse dependencies
         run: >-
-          ./prototypes/quarkus-gateway/mvnw -B -f "$POM" "$DC_GOAL:check"
+          ./prototypes/quarkus-gateway/mvnw -B -f "$POM" -Pdependency-check "$DC_GOAL:check"
           -DdataDirectory="$DC_DATA"
           -DautoUpdate=false
           -DfailOnError=true
@@ -127,7 +132,7 @@ jobs:
         # A finding in the gateway must not hide one in the client.
         if: ${{ !cancelled() }}
         run: >-
-          ./prototypes/quarkus-gateway/mvnw -B -f "$CLIENT_POM" "$DC_GOAL:check"
+          ./prototypes/quarkus-gateway/mvnw -B -f "$CLIENT_POM" -Pdependency-check "$DC_GOAL:check"
           -DdataDirectory="$DC_DATA"
           -DautoUpdate=false
           -DfailOnError=true

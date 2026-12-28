@@ -82,12 +82,57 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21.0.13"
+          java-version: "21.0.13.1+2"
           cache: maven
       - name: Construire et vérifier le prototype
         run: ./prototypes/quarkus-gateway/mvnw -B -f prototypes/quarkus-gateway/pom.xml verify
       - name: Construire et vérifier le client de référence
         run: ./prototypes/quarkus-gateway/mvnw -B -f prototypes/java-client/pom.xml verify
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.24.0"
+      - name: Lancer la passerelle devant le moteur simulé
+        # It answers "ready" once both serve; it stops by itself when benchmarks/work/ARRET exists.
+        run: |
+          node benchmarks/essai-application.mjs > "$RUNNER_TEMP/essai-application.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/essai-application.pid"
+          for _ in $(seq 90); do
+            if curl -fsS --max-time 2 http://127.0.0.1:18098/health/ready > /dev/null 2>&1; then echo 'Passerelle prête'; exit 0; fi
+            if ! kill -0 "$(cat "$RUNNER_TEMP/essai-application.pid")" 2> /dev/null; then break; fi
+            sleep 1
+          done
+          echo "::error::La passerelle d'essai ne devient pas prête"
+          # Neither log holds a token or a text: the gateway writes statuses, counters and durations.
+          cat "$RUNNER_TEMP/essai-application.log" benchmarks/work/logs/essai-application.log || true
+          exit 1
+      - name: Essayer le client de référence contre la passerelle
+        run: |
+          ./prototypes/quarkus-gateway/mvnw -B -f prototypes/java-client/pom.xml test -Dtest=LiveGatewayTest -Dheimdall.essai=true
+          # Five plain tests and one of four cases. Maven also succeeds when every test is skipped: the report tells.
+          suite=$(grep -o '<testsuite [^>]*' prototypes/java-client/target/surefire-reports/TEST-io.heimdall.client.LiveGatewayTest.xml)
+          for expected in 'tests="9"' 'errors="0"' 'skipped="0"' 'failures="0"'; do
+            if [[ "$suite" != *" $expected"* ]]; then echo "::error::LiveGatewayTest : $expected attendu, rapport : $suite"; exit 1; fi
+          done
+          echo 'LiveGatewayTest : 9 exécutions, aucune sautée'
+      - name: Arrêter la passerelle d'essai
+        if: always()
+        run: |
+          mkdir -p benchmarks/work
+          touch benchmarks/work/ARRET
+          if [ ! -f "$RUNNER_TEMP/essai-application.pid" ]; then echo 'Essai non lancé'; exit 0; fi
+          # Neither log holds a token or a text.
+          trap 'cat "$RUNNER_TEMP/essai-application.log" benchmarks/work/logs/essai-application.log || true' EXIT
+          pid=$(cat "$RUNNER_TEMP/essai-application.pid")
+          for _ in $(seq 30); do
+            if ! kill -0 "$pid" 2> /dev/null; then echo 'Essai arrêté'; exit 0; fi
+            sleep 1
+          done
+          # SIGTERM only asks for the same stop: a script that ignored the file may ignore it too.
+          kill "$pid" || true
+          sleep 5
+          kill -9 "$pid" 2> /dev/null || true
+          echo "::error::La passerelle d'essai ne s'est pas arrêtée à la demande, processus terminé"
+          exit 1
       - name: Construire l'image de la passerelle
         run: docker build --tag heimdall-gateway:controle prototypes/quarkus-gateway
       - name: Attendre que l'image soit saine
@@ -130,7 +175,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21.0.13"
+          java-version: "21.0.13.1+2"
           cache: maven
       - name: Exécuter les tests de mutation
         run: ./prototypes/quarkus-gateway/mvnw -B -f prototypes/quarkus-gateway/pom.xml verify -Pmutation

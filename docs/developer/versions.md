@@ -162,4 +162,4 @@ mvn -f prototypes/java-client/pom.xml verify
 mvn -f prototypes/java-client/pom.xml verify -Pmutation
 ```
 
-`ContractExamplesTest` rejoue chaque exemple de réponse et de refus d'[`exemples.json`](../api/exemples.json) et du contrat. Il échoue quand un exemple n'est lu par aucune opération, ou quand une opération qui rend un corps n'en lit aucun. `LiveGatewayTest` ne s'exécute que sur demande, contre la vraie passerelle : [essayer une application sans GPU](../benchmarks/essai-application.md).
+`ContractExamplesTest` rejoue chaque exemple de réponse et de refus d'[`exemples.json`](../api/exemples.json) et du contrat. Il échoue quand un exemple n'est lu par aucune opération, ou quand une opération qui rend un corps n'en lit aucun. `LiveGatewayTest` ne s'exécute qu'avec `-Dheimdall.essai=true`, contre la vraie passerelle ; le job « Prototype » le lance à chaque pull request : [essayer une application sans GPU](../benchmarks/essai-application.md).

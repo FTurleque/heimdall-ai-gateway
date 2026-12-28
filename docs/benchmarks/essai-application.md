@@ -4,7 +4,7 @@ La vraie passerelle répond, devant le moteur simulé du banc : une application 
 
 ## Démarrer
 
-Prérequis : Node.js 24, un JDK 21 désigné par `JAVA_HOME` ou `HEIMDALL_JAVA_HOME`, Maven 3.9.
+Prérequis : Node.js 24.15 ou plus récent en version 24, ou 26 et suivantes, un JDK 21 désigné par `JAVA_HOME` ou `HEIMDALL_JAVA_HOME`, Maven 3.9.
 
 ```powershell
 mvn -f prototypes/quarkus-gateway/pom.xml package
@@ -63,4 +63,4 @@ Relevé du 26 décembre 2026, sur le poste, JDK 21 et Windows, service en `0.9.0
 - `UNAUTHENTICATED`, `FORBIDDEN`, `INVALID_INPUT`, `TOO_LARGE` et `QUOTA_EXHAUSTED` avec son délai ;
 - les pannes du tableau ci-dessus, sur une réponse entière et sur un flux.
 
-Sous Linux : `Non déterminé`. Avec une application réelle : `Non déterminé`.
+Le job « Prototype » rejoue cet essai sous Linux à chaque pull request ([contrôles](../developer/controles.md#contrôles-de-pull-request)) ; son premier résultat est `Non déterminé`. Avec une application réelle : `Non déterminé`.
