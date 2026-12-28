@@ -1,7 +1,7 @@
 # Générations sur consigne du client (H-32)
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-25  
+> **Version** : 1.0.1  
+> **LastUpdate** : 2026-12-28  
 > **But** : Mesurer ce que la passerelle rend à une demande de génération, servie, refusée ou en panne, sur moteur simulé puis sur Ollama.
 
 Changement [`generation-locale`](../../../openspec/changes/archive/2026-12-25-generation-locale/proposal.md), décision [ARCH-009](../../architecture/adr/ARCH-009-moteur-mutualise-et-generation.md). Données : [`generations-simule.json`](generations-simule.json) et [`generations-reel.json`](generations-reel.json) (issues, compteurs et durées seulement).
@@ -76,6 +76,8 @@ Le banc démarre son propre `ollama serve` sur `127.0.0.1:11500`, version 0.40.2
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `libre`, texte | 12 | 12 | 0 | 1 044,6 ms | 1 359,7 ms | 465 points de code | 608 |
 | `structure`, objet | 12 | 11 | 1 | 850,7 ms | 2 094,9 ms | — | — |
+
+Le p95 de douze demandes, comme celui des onze servies, est leur maximum : il ne décrit pas une queue de distribution.
 
 La demande structurée refusée par 502 est une sortie que la passerelle ne peut pas rendre : coupée à 400 jetons, ou non conforme au schéma. Laquelle des deux : `Non déterminé`, le journal ne porte que le code. Preuve nécessaire : une ligne de journal qui distingue les deux causes, sans contenu.
 

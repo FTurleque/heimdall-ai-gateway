@@ -111,7 +111,7 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-48 | [demarrage-strict](../../openspec/changes/demarrage-strict/tasks.md) | Oui ; les jetons de moins de 32 caractères se remplacent avant la mise à jour |
 | H-49 | [exploitation-bornee](../../openspec/changes/exploitation-bornee/tasks.md) | Après H-45 |
 | H-50 | [structurer-adaptateur](../../openspec/changes/structurer-adaptateur/tasks.md) | Après H-48 et H-49, qui modifient les mêmes classes |
-| H-51 | [consolider-banc](../../openspec/changes/consolider-banc/tasks.md) | Oui ; ses séries réelles attendent une campagne |
+| H-51 | [consolider-banc, archivé](../../openspec/changes/archive/2026-12-28-consolider-banc/tasks.md) | Réalisé le 28 décembre 2026, livraison par la campagne `h45-h54`. Séries de H-34, H-39 et H-41 à rejouer sur un Ollama réel à la prochaine montée de version d'Ollama ou de modèle, indéterminées jusque-là ([séries](../benchmarks/README.md#séries-réelles-à-rejouer)) ; l'écart de H-34 entre un flux et une réponse entière reste indéterminé après ce rejeu |
 | H-52 | [aligner-documentation](../../openspec/changes/aligner-documentation/tasks.md) | En dernier des changements de l'audit, après H-50 |
 | H-53 | [reserver-moteur](../../openspec/changes/reserver-moteur/tasks.md) | Étude : oui. Réalisation : après un ADR à proposer puis à faire accepter. Précède la bascule d'une application (`moteur-unique`) |
 | H-54 | [non-sortie-reseau](../../openspec/changes/non-sortie-reseau/tasks.md) | Oui ; le propriétaire pose et retire la règle de pare-feu. Avant la première mise en service |

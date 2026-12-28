@@ -77,16 +77,20 @@ const gateway = () => listen(async (request, response) => {
 test('un flux ne garde que son issue, ses durées et ses compteurs', async () => {
   const url = await gateway();
   const ok = await streamedGeneration(url, { token: 'ok', body: {} });
-  assert.deepEqual({ ...ok, ms: 0, premier_fragment_ms: 0 },
-    { issue: 'OK', statut: 200, flux: true, ms: 0, premier_fragment_ms: 0, fragments: 2, points_de_code: 32 });
-  assert.ok(ok.premier_fragment_ms > 0 && ok.premier_fragment_ms <= ok.ms);
+  const { ms, ouverture_ms: opened, premier_fragment_ms: first, dernier_fragment_ms: last, evenement_final_ms: final, ...kept } = ok;
+  assert.deepEqual(kept, { issue: 'OK', statut: 200, flux: true, fragments: 2, points_de_code: 32 });
+  const passages = [opened, first, last, final, ms];
+  assert.ok(opened > 0 && passages.every((value, index) => index === 0 || value >= passages[index - 1]), passages.join(' '));
   const failed = await streamedGeneration(url, { token: 'erreur', body: {} });
   assert.deepEqual([failed.issue, failed.flux, failed.fragments], ['TIMEOUT', true, 2]);
+  assert.ok(failed.evenement_final_ms >= failed.dernier_fragment_ms);
   const cut = await streamedGeneration(url, { token: 'coupe', body: {} });
-  assert.deepEqual([cut.issue, cut.flux, cut.fragments], [NO_FINAL_EVENT, true, 2]);
+  assert.deepEqual([cut.issue, cut.flux, cut.fragments, cut.evenement_final_ms], [NO_FINAL_EVENT, true, 2, null]);
   const refused = await streamedGeneration(url, { token: 'refus', body: {} });
-  assert.deepEqual({ ...refused, ms: 0 },
-    { issue: 'INVALID_INPUT', statut: 400, flux: false, ms: 0, premier_fragment_ms: null, fragments: 0, points_de_code: 0 });
+  assert.deepEqual({ ...refused, ms: 0, ouverture_ms: 0 }, {
+    issue: 'INVALID_INPUT', statut: 400, flux: false, ms: 0, ouverture_ms: 0, premier_fragment_ms: null, dernier_fragment_ms: null,
+    evenement_final_ms: null, fragments: 0, points_de_code: 0,
+  });
   assert.ok(!JSON.stringify([ok, failed, cut, refused]).includes(MARKER));
 });
 
@@ -100,17 +104,28 @@ test('un client qui part après un fragment le dit, et une demande sans réponse
   assert.deepEqual([lost.issue, lost.statut, lost.flux], ['TimeoutError', null, false]);
 });
 
-const stream = (extra = {}) => ({ issue: 'OK', statut: 200, flux: true, ms: 100, premier_fragment_ms: 20, fragments: 8, points_de_code: 50, ...extra });
+const stream = (extra = {}) => ({
+  issue: 'OK', statut: 200, flux: true, ms: 100, ouverture_ms: 5, premier_fragment_ms: 20, dernier_fragment_ms: 90, evenement_final_ms: 97,
+  fragments: 8, points_de_code: 50, ...extra,
+});
+const all = (value) => ({ p50: value, p95: value, max: value });
 
 test('une série de flux décrit ses issues et ne compte les durées que des succès', () => {
   const failed = stream({ issue: 'TIMEOUT', ms: 30_000, premier_fragment_ms: 900, fragments: 3 });
   const refused = stream({ issue: 'BUSY', statut: 429, flux: false, premier_fragment_ms: null, fragments: 0, points_de_code: 0 });
   assert.deepEqual(describeStreams([stream(), stream({ ms: 200, premier_fragment_ms: 40 }), failed, refused]), {
     demandes: 4, issues: { OK: 2, TIMEOUT: 1, BUSY: 1 }, flux_ouverts: 3, ms: { p50: 100, p95: 200, max: 200 },
-    premier_fragment_ms: { p50: 20, p95: 40, max: 40 }, fragments: { p50: 8, p95: 8, max: 8 },
-    points_de_code: { p50: 50, p95: 50, max: 50 },
+    premier_fragment_ms: { p50: 20, p95: 40, max: 40 },
+    etapes_ms: {
+      ouverture: all(5), premier_fragment: { p50: 15, p95: 35, max: 35 }, fragments: { p50: 50, p95: 70, max: 70 }, evenement_final: all(7),
+      fermeture: { p50: 3, p95: 103, max: 103 },
+    },
+    fragments: all(8), points_de_code: all(50),
   });
-  assert.deepEqual(describeStreams([refused]).premier_fragment_ms, { p50: null, p95: null, max: null });
+  assert.deepEqual(describeStreams([refused]).premier_fragment_ms, all(null));
+  // An answer that skipped a step has no duration for it.
+  const { fragments, fermeture } = describeStreams([stream({ premier_fragment_ms: null, dernier_fragment_ms: null })]).etapes_ms;
+  assert.deepEqual([fragments, fermeture], [all(null), all(3)]);
 });
 
 const series = (results) => describeStreams(results);

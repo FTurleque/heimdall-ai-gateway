@@ -11,9 +11,9 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { attempt, declaredTokens, textOf, trialManifest, usageEnvironment } from './src/bornes.mjs';
-import { ports, repoDir, workDir } from './src/config.mjs';
+import { repoDir, workDir } from './src/config.mjs';
 import { benchDir } from './src/corpus.mjs';
-import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
+import { withEngine } from './src/engine.mjs';
 import { applicationDigest, startGateway, untilReady } from './src/gateway.mjs';
 import { generation } from './src/generation.mjs';
 import { admittedStatuses, embeddedProfile } from './src/pieges.mjs';
@@ -63,21 +63,16 @@ async function onEngine(manifest, measure) {
   const profile = embeddedProfile(published);
   const { modele: model, condense_declare: declared } = profile;
   const corpus = JSON.parse(readFileSync(join(benchDir, 'corpus', 'raisonnement.json'), 'utf8'));
-  requireFreeMemory();
-  const engine = await startEngineProcess({ id: 'h43-ollama', port: ports.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() } });
-  try {
-    const { digest } = await requireModel(engine.url, model);
-    const { version } = await (await fetch(`${engine.url}/api/version`)).json();
+  return withEngine({ id: 'h43-ollama', models: [{ name: model }] }, async (engine) => {
+    const { digest } = engine.models[model];
     const { corps: { system = '' } } = await post(`${engine.url}/api/show`, { model });
     const jetons = { ...declaredTokens(published), instruction_octets: Buffer.byteLength(system.trim()) };
     return {
-      moteur: { nom: 'Ollama', version },
+      moteur: { nom: 'Ollama', version: engine.version },
       modele: { nom: model, empreinte: digest, statut_declare: profile.statut, runtime_declare: declared === null ? null : digest.startsWith(declared) },
       jetons, ...await measure({ engine, model, corpus, profile, digest, jetons }),
     };
-  } finally {
-    await engine.stop();
-  }
+  });
 }
 
 async function counts({ engine, model, corpus }) {

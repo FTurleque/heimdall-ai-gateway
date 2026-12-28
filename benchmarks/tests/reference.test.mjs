@@ -54,13 +54,16 @@ test('le moteur simulé tient plusieurs modèles, chacun avec son condensé et s
   assert.equal(await describe(PROFILE), 'Consigne.');
   assert.equal(await describe('resume:latest'), undefined);
   assert.deepEqual(await copiesOf(engine, { modele: PROFILE, condense: digest }), { exemplaires: [PROFILE], autres_versions: 0 });
-  assert.deepEqual(await copiesOf(engine, { modele: PROFILE, condense: 'f' }), { exemplaires: [], autres_versions: 1 });
+  assert.deepEqual(await copiesOf(engine, { modele: PROFILE, condense: digest.slice(0, 12) }), { exemplaires: [PROFILE], autres_versions: 0 });
+  for (const condense of ['', digest[0], digest.slice(0, 11), digest.slice(0, 12).toUpperCase(), 'xy'.repeat(6), 'f'.repeat(64)]) {
+    assert.deepEqual(await copiesOf(engine, { modele: PROFILE, condense }), { exemplaires: [], autres_versions: 1 }, `« ${condense} »`);
+  }
 });
 
 test('un modèle, un condensé ou un manifeste absent donne un résultat indéterminé, sans appel de téléchargement', async () => {
   const absent = await attempt(() => requireModel(engine, 'autre:latest'));
   assert.deepEqual([absent.resultat, absent.cause], ['indéterminé', 'modèle absent du moteur']);
-  assert.equal((await attempt(() => requireModel(engine, PROFILE, 'f'))).cause, 'autre condensé que celui du manifeste');
+  assert.equal((await attempt(() => requireModel(engine, PROFILE, 'f'.repeat(64)))).cause, 'autre condensé que celui du manifeste');
   assert.equal((await attempt(() => { throw new Error('Manifeste absent'); })).cause, 'manifeste absent');
   for (const script of ['h33.mjs', 'src/reference.mjs']) {
     const code = readFileSync(join(repoDir, 'benchmarks', script), 'utf8');

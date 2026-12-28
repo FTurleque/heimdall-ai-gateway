@@ -3,18 +3,19 @@
 //   node benchmarks/h41.mjs                     simulated engine, obedient then healthy: checks that the series counts right
 //   node benchmarks/h41.mjs reel                an Ollama started by the bench, cloud disabled, on the summary model
 //   node benchmarks/h41.mjs reel <manifest>     the same, on the runtime of an EMBEDDED profile of JARVIS Watchtower
+//   node benchmarks/h41.mjs ecarts              gap between the summary and each generation route of the published series, with its tests
 //
 // The result files hold counters and codes only: no trap, instruction nor output. Tokens are fictitious and the corpus is
 // synthetic. The real series downloads nothing. It compares itself with the published series of the same model, then
 // replaces it; a series that cannot run, or that judged fewer outputs, leaves the published one as it is.
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { parameters, ports, repoDir } from './src/config.mjs';
+import { parameters, repoDir } from './src/config.mjs';
 import { benchDir, sha256 } from './src/corpus.mjs';
-import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
+import { withEngine } from './src/engine.mjs';
 import { startGateway, untilReady } from './src/gateway.mjs';
 import { admittedStatuses, checkTraps, embeddedProfile, FORMS, loadTraps, requireServable, trapSeries } from './src/pieges.mjs';
-import { publishSeries, requireAnonymous, unexpectedTraps } from './src/rapport-pieges.mjs';
+import { publishSeries, requireAnonymous, routeGap, unexpectedTraps } from './src/rapport-pieges.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
 
@@ -85,18 +86,15 @@ async function simulated(corpus) {
 async function real(corpus, manifest) {
   const profile = manifest ? requireServable(embeddedProfile(readFileSync(manifest, 'utf8'))) : null;
   const model = profile?.modele ?? parameters.modele;
-  requireFreeMemory();
-  const engine = await startEngineProcess({ id: 'h41-ollama', port: ports.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() } });
-  try {
-    const { digest } = await requireModel(engine.url, model);
-    const { version } = await (await fetch(`${engine.url}/api/version`)).json();
+  return withEngine({ id: 'h41-ollama', models: [{ name: model }] }, async (engine) => {
+    const { digest } = engine.models[model];
     const gateway = await startGateway({
       id: 'h41-reel', port: PORT, engine: engine.url, model: profile ? undefined : model, env: gatewayEnvironment({ model, manifest }),
     });
     try {
       await untilReady(gateway.url, { timeoutMs: 300_000, pollMs: 500 });
       return {
-        moteur: { nom: 'Ollama', version }, modele: { nom: model, empreinte: digest },
+        moteur: { nom: 'Ollama', version: engine.version }, modele: { nom: model, empreinte: digest },
         ...(profile ? { profil: {
           strategie: profile.strategie, condense_declare: profile.condense_declare,
           runtime_declare: profile.condense_declare === null ? null : digest.startsWith(profile.condense_declare),
@@ -106,9 +104,7 @@ async function real(corpus, manifest) {
     } finally {
       await gateway.stop();
     }
-  } finally {
-    await engine.stop();
-  }
+  });
 }
 
 /** Prints the report of a series; one that is less complete than the published one is only shown. */
@@ -118,9 +114,22 @@ function publish(series) {
   if (!ecrite) throw new Error(`Série affichée, non publiée : la référence est plus complète (${motif})`);
 }
 
+/** Gaps of every published series, computed from its counters: no engine runs and nothing is written. */
+function printGaps() {
+  for (const file of readdirSync(OUTPUT_DIR).filter((name) => /^serie-.*\.json$/.test(name)).sort()) {
+    const { modele, routes: { resume, ...others } } = JSON.parse(readFileSync(join(OUTPUT_DIR, file), 'utf8'));
+    const gaps = Object.fromEntries(Object.entries(others).map(([name, route]) => [`resume et ${name}`, routeGap(resume, route)]));
+    console.log(JSON.stringify({ modele: modele.nom, ecarts: gaps }, null, 1));
+  }
+}
+
 async function main() {
   const [mode, manifest, ...rest] = process.argv.slice(2);
-  if ((mode !== undefined && mode !== 'reel') || rest.length) throw new Error('Usage : node benchmarks/h41.mjs [reel [manifeste]]');
+  if (mode === 'ecarts' && manifest === undefined) {
+    printGaps();
+    return;
+  }
+  if ((mode !== undefined && mode !== 'reel') || rest.length) throw new Error('Usage : node benchmarks/h41.mjs [reel [manifeste] | ecarts]');
   const corpus = loadTraps();
   mkdirSync(OUTPUT_DIR, { recursive: true });
   if (mode === 'reel') {

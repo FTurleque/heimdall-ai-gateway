@@ -10,6 +10,7 @@ import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Worker } from 'node:worker_threads';
+import { unexpectedReception } from './src/attentes.mjs';
 import { parameters, repoDir } from './src/config.mjs';
 import { argosClient, failureCode, postSummary, startGateway, untilReady } from './src/gateway.mjs';
 import { createSimulator } from './src/simulator.mjs';
@@ -193,22 +194,6 @@ async function reception(engine) {
   }
 }
 
-/** Names of the measures whose outcome is not the expected one: a failed measure is never published as a success. */
-function unexpected(result) {
-  const only = ({ statuts, demandes }, statut) => statuts[statut] === demandes;
-  const series = Object.entries(result.reception).filter(([, value]) => value.statuts);
-  const checks = {
-    ...Object.fromEntries(series.map(([name, value]) => [name, only(value, '401')])),
-    corps_interrompu: only(result.corps_interrompu, 'fermée'),
-    corps_octet_par_octet: only(result.corps_octet_par_octet, 'fermée'),
-    // The 413 comes first; the bytes still sent then count up to the bound of the gateway and the socket buffers.
-    corps_sans_fin: only(result.corps_sans_fin, '413') && result.corps_sans_fin.octets_envoyes_max < FLOOD_LIMIT_BYTES,
-    inference_longue: result.inference_longue.statut === 200,
-    delais_incoherents: result.delais_incoherents.demarrage === 'refusé',
-  };
-  return Object.entries(checks).filter(([, met]) => !met).map(([name]) => name);
-}
-
 async function main() {
   const simulator = createSimulator({ delayMs: 20, model: parameters.modele_simule });
   const engine = await simulator.listen();
@@ -219,7 +204,7 @@ async function main() {
       inference_longue: await longInference(simulator, engine, LONG_INFERENCE_MS),
       delais_incoherents: await incoherentDelays(engine),
     };
-    result.ecarts = unexpected(result);
+    result.ecarts = unexpectedReception(result, { floodLimit: FLOOD_LIMIT_BYTES });
     mkdirSync(join(repoDir, 'docs/benchmarks/h25'), { recursive: true });
     writeAtomically(OUTPUT, result);
     console.log(JSON.stringify(result, null, 1));

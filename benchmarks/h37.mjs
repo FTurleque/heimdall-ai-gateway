@@ -5,18 +5,19 @@
 //
 // The result files hold outcomes, counters and durations only. Tokens and texts are fictitious. The real series asks for
 // summaries and generations, not for vectors, and downloads nothing.
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { parameters, ports, repoDir } from './src/config.mjs';
-import { sha256 } from './src/corpus.mjs';
-import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
+import { attempt } from './src/bornes.mjs';
+import { parameters, repoDir } from './src/config.mjs';
+import { withEngine } from './src/engine.mjs';
 import { streamedGeneration } from './src/flux.mjs';
-import { failureCode, GATEWAY_APP_DIR, postSummary, startGateway, untilReady } from './src/gateway.mjs';
+import { applicationDigest, failureCode, postSummary, startGateway, untilReady } from './src/gateway.mjs';
 import { saturate } from './src/isolation.mjs';
 import {
   differences, loadGaps, loggedMeasures, publishedCounts, publishedLoads, receivedCounts, receivedLoads, unexpectedMeasures,
 } from './src/mesures.mjs';
+import { requireAnonymous } from './src/rapport-pieges.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
 import { serverTimings } from './src/timing.mjs';
@@ -112,10 +113,6 @@ async function load(url, { parallel, streams, batches }) {
   return requests;
 }
 
-/** Fingerprint of the code of the gateway: the launcher jar does not change with it. */
-const applicationDigest = () => sha256(readdirSync(GATEWAY_APP_DIR).filter((name) => name.endsWith('.jar')).sort()
-  .map((name) => sha256(readFileSync(join(GATEWAY_APP_DIR, name)))).join('\n'));
-
 async function campaign(gateway, sizes, required) {
   const requests = await load(gateway.url, sizes);
   await sleep(SETTLE_MS);
@@ -164,42 +161,26 @@ async function simulated() {
 }
 
 /** An Ollama the bench starts on its own port, cloud disabled. No vector policy is declared: every batch is refused. */
-async function real() {
-  requireFreeMemory();
-  const engine = await startEngineProcess({ id: 'mesures-ollama', port: ports.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() } });
+const real = () => withEngine({ id: 'mesures-ollama', models: [{ name: parameters.modele }] }, async (engine) => {
+  const gateway = await startGateway({
+    id: 'mesures-reel', port: PORT, engine: engine.url, model: parameters.modele, env: environment(parameters.modele),
+  });
   try {
-    const { digest } = await requireModel(engine.url, parameters.modele);
-    const { version } = await (await fetch(`${engine.url}/api/version`)).json();
-    const gateway = await startGateway({
-      id: 'mesures-reel', port: PORT, engine: engine.url, model: parameters.modele, env: environment(parameters.modele),
-    });
-    try {
-      await untilReady(gateway.url, { timeoutMs: 300_000, pollMs: 500 });
-      const measured = await campaign(gateway, { parallel: 8, streams: 5, batches: 5 }, [...COMMON, 'minos vectors UNAVAILABLE']);
-      return { moteur: 'réel', version, modele: parameters.modele, modele_empreinte: digest, ...measured, vecteurs: 'indéterminé' };
-    } finally {
-      await gateway.stop();
-    }
+    await untilReady(gateway.url, { timeoutMs: 300_000, pollMs: 500 });
+    const measured = await campaign(gateway, { parallel: 8, streams: 5, batches: 5 }, [...COMMON, 'minos vectors UNAVAILABLE']);
+    return { version: engine.version, modele: parameters.modele, modele_empreinte: engine.models[parameters.modele].digest, ...measured, vecteurs: 'indéterminé' };
   } finally {
-    await engine.stop();
+    await gateway.stop();
   }
-}
-
-/** Runs the real campaign; a campaign that cannot run is published undetermined, with its cause. */
-async function attempt(measure) {
-  try {
-    return await measure();
-  } catch (error) {
-    return { moteur: 'réel', resultat: 'indéterminé', cause: error.message };
-  }
-}
+});
 
 const onOllama = process.argv[2] === 'reel';
 if (process.argv[2] !== undefined && !onOllama) throw new Error('Usage : node benchmarks/h37.mjs [reel]');
 const result = {
   date: new Date().toISOString(), commande: `node benchmarks/h37.mjs${onOllama ? ' reel' : ''}`, node: process.version,
-  passerelle_empreinte: applicationDigest(), ...onOllama ? await attempt(real) : await simulated(),
+  passerelle_empreinte: applicationDigest(), ...onOllama ? { moteur: 'réel', ...await attempt(real) } : await simulated(),
 };
+requireAnonymous(JSON.stringify(result));
 const output = OUTPUT(onOllama ? 'reel' : 'simule');
 mkdirSync(dirname(output), { recursive: true });
 writeAtomically(output, result);

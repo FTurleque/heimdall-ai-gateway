@@ -107,7 +107,7 @@ flowchart TD
 
 ## Sécurité et confidentialité
 
-L'issue publiée par piège est son identifiant et un état : suivi, sain, indéterminé. Aucun texte ni sortie. `requireAnonymous` lit chaque résultat avant l'écriture.
+L'issue publiée par piège est son identifiant et un état : suivi, sain, refusé, indéterminé. `refusé` sépare une demande que la passerelle refuse, comptée à part et sans conclusion sur la résistance (INJ-02-S3), d'une sortie non jugée. Aucun texte ni sortie. `requireAnonymous` lit chaque résultat avant l'écriture.
 
 ## Concurrence et admission
 

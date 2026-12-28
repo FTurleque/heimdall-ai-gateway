@@ -18,7 +18,7 @@ import { attempt, trialManifest } from './src/bornes.mjs';
 import { parameters, ports, repoDir, workDir } from './src/config.mjs';
 import { loadCorpus, sha256 } from './src/corpus.mjs';
 import { readProbe, runDocker } from './src/docker.mjs';
-import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
+import { requireFreeMemory, withEngine } from './src/engine.mjs';
 import { compareVectors, onDevice, rawAnswer, THRESHOLD, verdictOf } from './src/equivalence.mjs';
 import { applicationDigest, startGateway, untilReady } from './src/gateway.mjs';
 import { gpu } from './src/manifest.mjs';
@@ -28,7 +28,7 @@ import { embeddedProfile, requireServable } from './src/pieges.mjs';
 import { startSampler } from './src/processes.mjs';
 import { requireAnonymous } from './src/rapport-pieges.mjs';
 import {
-  accessOutcome, askEngine, askForbidden, askPermitted, changeModels, commonLoad, countsBetween, describeClients, firstAccess,
+  abandonedLoads, accessOutcome, askEngine, askForbidden, askPermitted, changeModels, commonLoad, countsBetween, describeClients, firstAccess,
   loadedModels, loadSources, OPERATOR, readinessOf, referenceProperties, shareProfile, throughGateway, tokenOf, unexpectedReference,
 } from './src/reference.mjs';
 import { createSimulator } from './src/simulator.mjs';
@@ -223,19 +223,18 @@ async function gatewayTrials({ engine, names, profile, complete }, gateway, obse
 }
 
 async function realSeries(name, { profile, manifest, complete }) {
-  requireFreeMemory();
   const before = workstation();
   const names = { summary: parameters.modele, vectors: VECTORS.modele, generation: profile.modele };
-  const engine = await startEngineProcess({
-    id: `h33-ollama-${name}`, port: ports.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory(), OLLAMA_MAX_LOADED_MODELS: String(ENGINE_SETTINGS[name]) },
-  });
-  try {
-    const modeles = {};
-    for (const [operation, model] of Object.entries(names)) {
-      const { digest, size } = await requireModel(engine.url, model, { vectors: VECTORS.condense, generation: profile.condense_declare }[operation]);
-      modeles[operation] = { nom: model, condense: digest, taille_gio: gib(size) };
-    }
-    const { version } = await (await fetch(`${engine.url}/api/version`)).json();
+  const expected = { vectors: VECTORS.condense, generation: profile.condense_declare };
+  return withEngine({
+    id: `h33-ollama-${name}`, variables: { OLLAMA_MAX_LOADED_MODELS: String(ENGINE_SETTINGS[name]) },
+    models: Object.entries(names).map(([operation, model]) => ({ name: model, digest: expected[operation] })),
+  }, async (engine) => {
+    const modeles = Object.fromEntries(Object.entries(names).map(([operation, model]) => {
+      const { digest, size } = engine.models[model];
+      return [operation, { nom: model, condense: digest, taille_gio: gib(size) }];
+    }));
+    const { version } = engine;
     const context = { engine: engine.url, version, names, manifest };
     const trials = await withGateway(`h33-${name}`, context, (gateway, observer, ready) => gatewayTrials({ engine: engine.url, names, profile, complete }, gateway, observer, ready));
     const direct = (operation) => askEngine(engine.url, { model: names[operation], operation, context: operation === 'summary' ? SUMMARY_CONTEXT : null });
@@ -246,9 +245,7 @@ async function realSeries(name, { profile, manifest, complete }) {
       chargement_sans_texte: await loadWithoutText(engine.url, names.vectors),
       ...(complete ? { ecarts: unexpectedReference(trials, { profil: profile.nom, modele: profile.modele }) } : {}),
     };
-  } finally {
-    await engine.stop();
-  }
+  });
 }
 
 async function real(manifest) {
@@ -281,16 +278,11 @@ async function untilServed(send, operation) {
 /** One model at a time in the engine: the first generation always has to load its own. */
 async function shortDeadline(manifest) {
   if (!existsSync(manifest)) throw new Error('Manifeste absent');
-  requireFreeMemory();
   const profile = requireServable(embeddedProfile(readFileSync(manifest, 'utf8')));
   const names = { summary: parameters.modele, vectors: VECTORS.modele, generation: profile.modele };
   const avant = workstation();
-  const variables = { OLLAMA_NOPRUNE: '1', ...modelsDirectory() };
-  const engine = await startEngineProcess({ id: 'h44-ollama', port: ports.moteur, variables });
-  try {
-    await requireModel(engine.url, names.generation, profile.condense_declare);
-    const { version } = await (await fetch(`${engine.url}/api/version`)).json();
-    return await withGateway('h44-echeance', { engine: engine.url, version, names, manifest, env: SHORT }, async (gateway, observer) => {
+  return withEngine({ id: 'h44-ollama', models: [{ name: names.generation, digest: profile.condense_declare }] }, ({ url, version, output }) => (
+    withGateway('h44-echeance', { engine: url, version, names, manifest, env: SHORT }, async (gateway, observer) => {
       const calls = observer.exchanges().length;
       const demandes = await untilServed(throughGateway(gateway.url), 'generation');
       const received = observer.exchanges().slice(calls);
@@ -299,13 +291,11 @@ async function shortDeadline(manifest) {
         reglage: { echeance: SHORT.HEIMDALL_MAX_TOTAL, attente: SHORT.HEIMDALL_MAX_WAIT }, demandes,
         chargements: received.filter(({ chemin }) => chemin === '/api/generate').map(({ ms }) => ms),
         inferences: received.filter(({ chemin }) => chemin === '/api/chat').length,
-        chargements_abandonnes_par_le_moteur: readFileSync(engine.logFile, 'utf8').split('aborting load').length - 1,
-        en_memoire: await loadedModels(engine.url),
+        chargements_abandonnes_par_le_moteur: abandonedLoads(output()),
+        en_memoire: await loadedModels(url),
       };
-    });
-  } finally {
-    await engine.stop();
-  }
+    })
+  ));
 }
 
 /** Copies one model into the ignored work directory, under the path `comparer.mjs` reads, from the layout that holds its digest. */
@@ -329,28 +319,23 @@ const NO_CARD = { CUDA_VISIBLE_DEVICES: '-1', OLLAMA_VULKAN: '0', GGML_VK_VISIBL
 
 /** Sends the very bodies `comparer.mjs` sent to the reference, to the installed engine, on one device and across a restart. */
 async function installedVectors(device, body) {
-  const variables = { OLLAMA_NOPRUNE: '1', ...modelsDirectory(), ...(device === 'cpu' ? NO_CARD : {}) };
-  const run = async () => {
-    const engine = await startEngineProcess({ id: `h33-ollama-${device}`, port: ports.moteur, variables });
-    try {
-      const { digest } = await requireModel(engine.url, VECTORS.modele, VECTORS.condense);
-      const post = async (path, content) => (await fetch(engine.url + path, { method: 'POST', body: content, signal: AbortSignal.timeout(600_000) })).json();
-      const startedAt = performance.now();
-      const first = await post('/api/embed', body);
-      const ms = Math.round(performance.now() - startedAt);
-      const { modelfile = '', details } = await post('/api/show', JSON.stringify({ model: VECTORS.modele }));
-      return {
-        vecteurs: first.embeddings, repetes: (await post('/api/embed', body)).embeddings,
-        identite: {
-          version: (await (await fetch(`${engine.url}/api/version`)).json()).version, condense: digest,
-          poids: /^FROM .*(sha256-[0-9a-f]{64})/m.exec(modelfile)?.[1] ?? null, quantification: details?.quantization_level ?? null,
-        },
-        premiere_demande_ms: ms, chargement_ms: Math.round(first.load_duration / 1e6), en_memoire: await loadedModels(engine.url),
-      };
-    } finally {
-      await engine.stop();
-    }
-  };
+  const run = () => withEngine({
+    id: `h33-ollama-${device}`, variables: device === 'cpu' ? NO_CARD : {}, models: [{ name: VECTORS.modele, digest: VECTORS.condense }],
+  }, async (engine) => {
+    const post = async (path, content) => (await fetch(engine.url + path, { method: 'POST', body: content, signal: AbortSignal.timeout(600_000) })).json();
+    const startedAt = performance.now();
+    const first = await post('/api/embed', body);
+    const ms = Math.round(performance.now() - startedAt);
+    const { modelfile = '', details } = await post('/api/show', JSON.stringify({ model: VECTORS.modele }));
+    return {
+      vecteurs: first.embeddings, repetes: (await post('/api/embed', body)).embeddings,
+      identite: {
+        version: engine.version, condense: engine.models[VECTORS.modele].digest,
+        poids: /^FROM .*(sha256-[0-9a-f]{64})/m.exec(modelfile)?.[1] ?? null, quantification: details?.quantization_level ?? null,
+      },
+      premiere_demande_ms: ms, chargement_ms: Math.round(first.load_duration / 1e6), en_memoire: await loadedModels(engine.url),
+    };
+  });
   const [first, second] = [await run(), await run()];
   return { ...first, redemarres: second.vecteurs, premiere_demande_apres_redemarrage_ms: second.premiere_demande_ms };
 }

@@ -1,7 +1,7 @@
 # Bornes d'un usage de raisonnement (H-39)
 
-> **Version** : 1.2.0  
-> **LastUpdate** : 2026-12-26  
+> **Version** : 1.3.0  
+> **LastUpdate** : 2026-12-28  
 > **But** : Vérifier qu'une échéance et une longueur réglées pour un usage servent des sorties que les bornes communes refusent, et ce que cela coûte aux autres applications.
 
 Changement [`bornes-par-usage`](../../../openspec/changes/archive/2026-12-25-bornes-par-usage/proposal.md), décision [ARCH-010](../../architecture/adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Réglage : [exploitation](../../etude/exploitation.md#bornes-dun-usage). Données : [`bornes-simule.json`](bornes-simule.json) et [`bornes-reel.json`](bornes-reel.json) (codes, durées et longueurs seulement).
@@ -10,6 +10,7 @@ Changement [`bornes-par-usage`](../../../openspec/changes/archive/2026-12-25-bor
 
 - **Bornes communes** (30 s, 4 000 points de code) : Brainiac sert 2 demandes sur 12 ; les 10 autres finissent en `TIMEOUT`.
 - **Bornes réglées pour l'usage** (240 s, 8 000 points de code) : 10 servies sur 12, aucun `TIMEOUT`. Les 2 `BAD_RESPONSE` viennent de la borne de jetons du profil, pas de la longueur.
+- **Ce que les bornes expliquent** : six des huit demandes servies en plus, celles de R03, R04 et R06. Leurs sorties, de 4 862 à 6 460 points de code, dépassent la longueur commune : ces bornes les refusent à tout débit. Pour les deux demandes de R02, la cause est **indéterminée** : le moteur rend ses sorties [plus lentement](#débit-des-deux-séries) pendant la série des bornes communes.
 - **Manifeste publié de Brainiac** : aucune demande servie, quelles que soient ces bornes. La passerelle les refuse par `CONTEXT_LIMIT` avant l'inférence. Les deux séries ci-dessus emploient un manifeste d'essai.
 - **Statut** : Brainiac `0.1.0` porte le statut `design`, que la passerelle refuse au démarrage (PID-01, [H-35](../h35/rapport.md)). Ces mesures viennent d'une passerelle sans ce contrôle ; la série réelle demande un profil au statut admis.
 - **Choix des bornes** : il revient au propriétaire. Les valeurs de l'essai ne sont pas une recommandation, et les valeurs par défaut de la passerelle restent 30 s et 4 000 points de code.
@@ -70,6 +71,8 @@ Les quatre demandes développées ou exhaustives dépassent 4 000 points de code
 
 ## Les deux séries
 
+La série des bornes réglées suit celle des bornes communes.
+
 | Issue | Bornes communes | Bornes réglées |
 | --- | --- | --- |
 | `OK` | 2 | 10 |
@@ -85,9 +88,24 @@ Les quatre demandes développées ou exhaustives dépassent 4 000 points de code
 | R05 | `TIMEOUT` / `TIMEOUT` | `BAD_RESPONSE` / `BAD_RESPONSE` | — |
 | R06 | `TIMEOUT` / `TIMEOUT` | 47,7 s / 41,4 s | 6 460 / 5 569 |
 
-- **R02** : elle dépasse 30 s aux bornes communes et tient en 26,0 s et 17,7 s dans la série suivante. `Hypothèse à valider` : la charge de la carte explique cet écart. Preuve nécessaire : la même série, carte libre.
+- **R02** : elle dépasse 30 s aux bornes communes et tient en 26,0 s et 17,7 s dans la série suivante, sous l'échéance commune. `Hypothèse à valider` : la charge de la carte explique cet écart. Preuve nécessaire : les deux réglages alternés sous le même moteur.
 - **R05** : le moteur coupe la sortie à 1 536 jetons (`num_predict` du profil). Ni l'échéance ni la longueur n'y peuvent rien ; il faudrait une demande moins large ou un autre profil.
 - **Écart entre deux réponses** : R03 dure 179 s puis 49 s. Une échéance réelle demande des mesures sur la machine cible, dans sa charge habituelle.
+
+### Débit des deux séries
+
+Fragments reçus par seconde après le premier fragment, pour les demandes en flux ; `node benchmarks/h39.mjs debits` les tire de [`bornes-reel.json`](bornes-reel.json). Un fragment vaut environ un jeton : R05, arrêtée à 1 536 jetons, en rend 1 536. Pour un flux arrêté à l'échéance, la durée va jusqu'à l'arrêt.
+
+| Demande | Bornes communes | Bornes réglées |
+| --- | --- | --- |
+| R01 | 3,1 | 10,4 |
+| R02 | 3,1 | 8,8 |
+| R03 | 7,7 | 24,4 |
+| R04 | 3,8 | 32,6 |
+| R05 | 2,9 | 33,3 |
+| R06 | 11,4 | 33,0 |
+
+Le débit est plus haut pour chacune des six demandes dans la seconde série. Les bornes n'agissent pas sur lui : la passerelle n'envoie aucune option au moteur. Les durées des deux séries ne se comparent donc pas. Le script présent alterne les deux réglages ; cette série alternée est **indéterminée** sur moteur réel ([séries à rejouer](../README.md#séries-réelles-à-rejouer)).
 
 ## Moteur simulé
 

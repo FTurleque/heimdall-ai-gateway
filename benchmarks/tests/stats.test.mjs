@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  addedLatency, averagedMedian, counts, groupRows, latencyGrade, memoryGrade, percentile, rank, rankMedian, seriesDurations,
+  addedLatency, averagedMedian, counts, fisherExact, groupRows, latencyGrade, mcnemarExact, memoryGrade, percentile, rank, rankMedian, seriesDurations,
   spread, summarize,
 } from '../src/stats.mjs';
 
@@ -98,4 +98,24 @@ test('une dispersion et un décompte sans valeur ne valent pas zéro', () => {
   assert.deepEqual(spread([]), { p50: null, p95: null, max: null });
   assert.deepEqual(counts([200, 429, 429]), { 200: 1, 429: 2 });
   assert.deepEqual(counts([]), {});
+});
+
+const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} au lieu de ${expected}`);
+
+test('le test de Fisher redonne des valeurs connues, dans les deux sens', () => {
+  // Fisher's tea tasting: 3 of 4 against 1 of 4.
+  close(fisherExact([3, 4], [1, 4]), 34 / 70);
+  close(fisherExact([1, 4], [3, 4]), 34 / 70);
+  close(fisherExact([4, 4], [0, 4]), 2 / 70);
+  close(fisherExact([5, 10], [5, 10]), 1);
+  close(fisherExact([0, 3], [0, 5]), 1);
+  assert.equal(fisherExact([0, 0], [1, 5]), null);
+});
+
+test('le test de McNemar exact ne compte que ce qui change, et ne conclut à rien sans changement', () => {
+  close(mcnemarExact(5, 0), 2 / 32);
+  close(mcnemarExact(6, 1), 16 / 128);
+  close(mcnemarExact(1, 6), 16 / 128);
+  close(mcnemarExact(3, 3), 1);
+  close(mcnemarExact(0, 0), 1);
 });

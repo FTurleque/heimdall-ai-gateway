@@ -9,13 +9,15 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { parameters, ports, repoDir } from './src/config.mjs';
+import { attempt } from './src/bornes.mjs';
+import { parameters, repoDir } from './src/config.mjs';
 import { benchDir, loadCorpus, sha256 } from './src/corpus.mjs';
-import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
+import { requireEngineState, requireFreeMemory, withEngine } from './src/engine.mjs';
 import { describeStreams, streamedGeneration, unexpectedStreams } from './src/flux.mjs';
 import { describeGenerations, generation } from './src/generation.mjs';
 import { startGateway, untilReady } from './src/gateway.mjs';
 import { describe, outcome, saturate } from './src/isolation.mjs';
+import { requireAnonymous } from './src/rapport-pieges.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
 
@@ -156,50 +158,28 @@ function deadline(...series) {
   return { echeance_ms: DEADLINE_MS, flux_arretes_a_l_echeance: late, duree_max_servie_ms: longest, suffisante: late === 0 };
 }
 
-/** What the engine states about itself: its version and whether its cloud is disabled. Never a model list. */
-async function engineState(url) {
-  const read = async (path) => (await fetch(url + path, { signal: AbortSignal.timeout(5000) })).json();
-  const [{ version }, status] = [await read('/api/version'), await read('/api/status')];
-  return { version, cloud_desactive: status.cloud?.disabled === true };
-}
-
 /** An Ollama the bench starts on its own port, cloud disabled, on the weights already present. */
-async function real(corpus) {
-  requireFreeMemory();
-  const engine = await startEngineProcess({ id: 'h34-ollama', port: ports.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() } });
+const real = (corpus) => withEngine({ id: 'h34-ollama', models: [{ name: parameters.modele }] }, async (engine) => {
+  const gateway = await startGateway({ id: 'h34-reel', port: PORT, engine: engine.url, model: parameters.modele, env: gatewayEnvironment(parameters.modele) });
   try {
-    const { digest } = await requireModel(engine.url, parameters.modele);
-    const gateway = await startGateway({ id: 'h34-reel', port: PORT, engine: engine.url, model: parameters.modele, env: gatewayEnvironment(parameters.modele) });
-    try {
-      const pret_ms = await untilReady(gateway.url, { timeoutMs: 300_000, pollMs: 500 });
-      const texts = corpus.articles.map(({ texte }) => texte);
-      const alone = describeStreams(await each(texts, (text) => stream(gateway.url, text)));
-      requireFreeMemory();
-      const entire = describeGenerations(await each(texts, (text) => whole(gateway.url, text)));
-      requireFreeMemory();
-      const mixed = await mixedLoad(gateway.url, texts, 2_000);
-      const left = await departure(gateway.url, texts[0]);
-      return {
-        moteur: 'réel', etat: await engineState(engine.url), modele: parameters.modele, modele_empreinte: digest, sortie_jetons: parameters.sortie_jetons, pret_ms,
-        series: { seul: { mesure: alone } }, reponse_entiere: entire, melangee: mixed, depart: left,
-        echeance: deadline(alone, mixed.flux),
-      };
-    } finally {
-      await gateway.stop();
-    }
+    const pret_ms = await untilReady(gateway.url, { timeoutMs: 300_000, pollMs: 500 });
+    const texts = corpus.articles.map(({ texte }) => texte);
+    const alone = describeStreams(await each(texts, (text) => stream(gateway.url, text)));
+    requireFreeMemory();
+    const entire = describeGenerations(await each(texts, (text) => whole(gateway.url, text)));
+    requireFreeMemory();
+    const mixed = await mixedLoad(gateway.url, texts, 2_000);
+    const left = await departure(gateway.url, texts[0]);
+    return {
+      etat: await requireEngineState(engine.url), modele: parameters.modele, modele_empreinte: engine.models[parameters.modele].digest,
+      sortie_jetons: parameters.sortie_jetons, pret_ms,
+      series: { seul: { mesure: alone } }, reponse_entiere: entire, melangee: mixed, depart: left,
+      echeance: deadline(alone, mixed.flux),
+    };
   } finally {
-    await engine.stop();
+    await gateway.stop();
   }
-}
-
-/** Runs the real campaign; a campaign that cannot run is published undetermined, with its cause. */
-async function attempt(measure) {
-  try {
-    return await measure();
-  } catch (error) {
-    return { moteur: 'réel', resultat: 'indéterminé', cause: error.message };
-  }
-}
+});
 
 async function main() {
   const onOllama = process.argv[2] === 'reel';
@@ -211,8 +191,9 @@ async function main() {
     consigne: { points_de_code: [...INSTRUCTION].length, empreinte: sha256(INSTRUCTION) }, tours: 3,
   };
   const result = onOllama
-    ? { ...head, ...await attempt(() => real(corpus)), qualite_des_sorties: 'indéterminé', second_modele: 'indéterminé' }
+    ? { ...head, moteur: 'réel', ...await attempt(() => real(corpus)), qualite_des_sorties: 'indéterminé', second_modele: 'indéterminé' }
     : { ...head, ...await simulated(corpus), moteur_reel: 'voir flux-reel.json' };
+  requireAnonymous(JSON.stringify(result));
   const output = OUTPUT(onOllama ? 'reel' : 'simule');
   mkdirSync(dirname(output), { recursive: true });
   writeAtomically(output, result);

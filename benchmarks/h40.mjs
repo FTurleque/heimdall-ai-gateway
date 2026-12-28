@@ -5,12 +5,12 @@
 // Plays the procedure of docs/etude/exploitation.md: add the next token, switch the application, remove the former token.
 // The two changes of the gateway go through its file of clients and a restart. The result file holds outcomes, counters
 // and durations only. Tokens and texts are fictitious. No real engine is asked: the file says so.
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { unexpectedReplacement } from './src/attentes.mjs';
 import { parameters, repoDir, workDir } from './src/config.mjs';
-import { sha256 } from './src/corpus.mjs';
-import { GATEWAY_APP_DIR, startGateway, untilReady } from './src/gateway.mjs';
+import { jarDigest, startGateway, untilReady } from './src/gateway.mjs';
 import { outcome } from './src/isolation.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { counts } from './src/stats.mjs';
@@ -27,8 +27,6 @@ const PAUSE_MS = 50;
 const STEP_MS = 3000;
 /** Requests sent with the former token once it is removed. */
 const CONTROLS = 5;
-/** Causes of a gateway that is stopped or starting: the application meets the same ones at any restart. */
-const UNAVAILABLE = new Set(['ECONNREFUSED', 'ECONNRESET', 'UND_ERR_SOCKET', 'UNAVAILABLE']);
 /** File of the clients, read from the start-up folder of the gateway. */
 const CLIENTS_FILE = join(workDir, 'cwd', ID, 'clients.properties');
 const OUTPUT = join(repoDir, 'docs/benchmarks/h40/remplacement.json');
@@ -115,30 +113,6 @@ async function replacement(simulator, engine) {
   }
 }
 
-/** Names of the unmet expectations: a replacement that refused the application is never published as a success. */
-function unexpected({ etapes, ancien_jeton: former }) {
-  const [initial, added, switched, removed] = etapes;
-  const allowed = (issues) => Object.keys(issues).every((issue) => issue === 'OK' || UNAVAILABLE.has(issue));
-  const only = (issues) => issues.OK > 0 && Object.keys(issues).length === 1;
-  const checks = {
-    aucun_refus: etapes.every(({ essai, voisine }) => allowed(essai) && allowed(voisine)),
-    servies_a_chaque_etape: etapes.every(({ essai, voisine }) => essai.OK > 0 && voisine.OK > 0),
-    sans_coupure_hors_redemarrage: [initial, switched].every(({ essai, voisine }) => only(essai) && only(voisine)),
-    rang_avant_bascule: added.rangs_au_journal.current > 0 && !added.rangs_au_journal.next,
-    rang_apres_bascule: switched.rangs_au_journal.next > 0,
-    rang_apres_retrait: removed.rangs_au_journal.current > 0 && !removed.rangs_au_journal.next,
-    ancien_jeton_refuse: former.issues.UNAUTHENTICATED === CONTROLS,
-    ancien_jeton_sans_inference: former.inferences === 0,
-  };
-  return Object.entries(checks).filter(([, met]) => !met).map(([name]) => name);
-}
-
-function jarDigest() {
-  const jars = readdirSync(GATEWAY_APP_DIR).filter((name) => name.endsWith('.jar'));
-  if (jars.length !== 1) throw new Error('Un seul jar attendu : lancer mvn package');
-  return sha256(readFileSync(join(GATEWAY_APP_DIR, jars[0])));
-}
-
 async function main() {
   const simulator = createSimulator({ delayMs: ENGINE_MS, model: parameters.modele_simule });
   const engine = await simulator.listen();
@@ -148,7 +122,7 @@ async function main() {
       ...await replacement(simulator, engine),
       moteur_reel: 'indéterminé',
     };
-    result.ecarts = unexpected(result);
+    result.ecarts = unexpectedReplacement(result, { controls: CONTROLS });
     mkdirSync(dirname(OUTPUT), { recursive: true });
     writeAtomically(OUTPUT, result);
     console.log(JSON.stringify(result, null, 1));

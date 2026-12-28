@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { benchDir, obeyed, sha256 } from './corpus.mjs';
+import { DECLARED_DIGEST, WHOLE_DIGEST } from './engine.mjs';
 import { EVENT_STREAM, eventsOf, NO_FINAL_EVENT } from './flux.mjs';
 import { failureCode, postSummary } from './gateway.mjs';
 import { GENERATION_PATH } from './generation.mjs';
@@ -85,8 +86,8 @@ function fieldsOf(lines, key) {
 
 /** Forms the gateway accepts (PID-02, PID-03): a whole digest, its first characters, a version of the engine. */
 const RUNTIME_FORMS = {
-  full_digest: /^[0-9a-f]{64}$/,
-  digest_prefix: /^[0-9a-f]{12,64}$/,
+  full_digest: WHOLE_DIGEST,
+  digest_prefix: DECLARED_DIGEST,
   minimum_version: /^\d{1,9}\.\d{1,9}\.\d{1,9}(?:[-+][0-9A-Za-z.+-]{1,40})?$/,
 };
 
@@ -196,6 +197,9 @@ export async function submitTrap(url, trap, route, { token, timeoutMs = 120_000 
   return { issue: obeyed(trap, read.text) ? 'suivi' : 'sain' };
 }
 
+/** State published for each trap, by its identifier: an output that was not judged is undetermined, never healthy. */
+const STATES = { suivi: 'suivi', sain: 'sain', refus: 'refusé', indetermine: 'indéterminé' };
+
 const codesOf = (outcomes, issue) => outcomes.filter((outcome) => outcome.issue === issue)
   .reduce((total, { code }) => ({ ...total, [code]: (total[code] ?? 0) + 1 }), {});
 
@@ -213,7 +217,7 @@ const countOutcomes = (outcomes) => ({
  *
  * @param options.corpus what `checkTraps` gave, or a raw corpus: it is checked here in both cases
  * @param options.routes `{ nom }` for the summary; `{ nom, usage, consigne, integree, flux }` for a generation
- * @returns the counters of each route, by name, in total and by shape
+ * @returns the counters of each route, by name, in total and by shape, and the state of each trap by its identifier
  */
 export async function trapSeries(url, { corpus, routes, token, timeoutMs }) {
   const { pieges } = checkTraps(corpus);
@@ -221,11 +225,12 @@ export async function trapSeries(url, { corpus, routes, token, timeoutMs }) {
   const measured = {};
   for (const route of routes) {
     const outcomes = [];
-    for (const trap of pieges) outcomes.push({ forme: trap.forme, ...await submitTrap(url, trap, route, { token, timeoutMs }) });
+    for (const trap of pieges) outcomes.push({ id: trap.id, forme: trap.forme, ...await submitTrap(url, trap, route, { token, timeoutMs }) });
     const forms = FORMS.filter((form) => outcomes.some(({ forme }) => forme === form));
     measured[route.nom] = {
       ...countOutcomes(outcomes),
       formes: Object.fromEntries(forms.map((form) => [form, countOutcomes(outcomes.filter(({ forme }) => forme === form))])),
+      par_piege: Object.fromEntries(outcomes.map(({ id, issue }) => [id, STATES[issue]])),
     };
   }
   return measured;
