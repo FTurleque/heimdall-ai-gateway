@@ -23,6 +23,7 @@ import io.heimdall.gateway.domain.ClientPolicy;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.GenerationRoutes;
+import io.heimdall.gateway.domain.InstructionProbe;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.PromptStrategy;
@@ -42,6 +43,7 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -86,9 +88,18 @@ class GatewayFactoryTest {
     void warmsUpAgainAtOnceOnceTheInstructionIsCounted() throws Exception {
         GatewayConfig config = config(Map.of());
         ModelProfile profile = TestProfiles.published("essai", "essai:0.1.0", PromptStrategy.EMBEDDED, 4_096, 256, null);
-        try (InstructionMeter meter = new InstructionMeter((counted, remaining) -> 10, new AdmissionGate(1), ENOUGH, ENOUGH, System::nanoTime)) {
+        AtomicReference<Thread> warmingUp = new AtomicReference<>();
+        // The count ends once the keeper waits for it, as with an engine: an earlier end leaves nothing to wait for.
+        InstructionProbe probe = (counted, remaining) -> {
+            while (warmingUp.get().getState() != Thread.State.WAITING) {
+                Thread.sleep(1);
+            }
+            return 10;
+        };
+        try (InstructionMeter meter = new InstructionMeter(probe, new AdmissionGate(1), ENOUGH, ENOUGH, System::nanoTime)) {
             LocalEngine engine = new LocalEngine(true, loading -> {
                 if (meter.tokens(profile).isEmpty()) {
+                    warmingUp.set(Thread.currentThread());
                     meter.request(profile);
                     throw new GatewayFailure(Code.UNAVAILABLE);
                 }
