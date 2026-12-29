@@ -1,7 +1,7 @@
 # 8. Concepts transverses
 
-> **Version** : 1.25.1  
-> **LastUpdate** : 2026-12-29  
+> **Version** : 1.26.0  
+> **LastUpdate** : 2026-12-30  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
 Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Réalisé sur moteur simulé** : présent dans la passerelle, sans preuve sur un Ollama réel. L'opération vectorielle est [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul. **Cible** : proposé, sans code.
@@ -10,7 +10,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.1 Identité et accès
 
-- **Réalisé** : un jeton porteur par application, et un second pendant son remplacement. `domain/ClientPolicy.java` compare l'empreinte SHA-256 du jeton reçu à chacune des empreintes déclarées, en temps constant, et vérifie l'opération permise. Les deux jetons désignent la même application : mêmes droits, même file, même quota. Un jeton ne désigne jamais deux applications : répété, vide ou irrésolu, il arrête le démarrage. Un jeton de moins de 32 caractères aussi (JET-05) : la longueur n'est qu'un indice, un jeton long mais prévisible n'est pas détecté. Procédure : [remplacer un jeton](../../etude/exploitation.md#remplacer-le-jeton-dune-application).
+- **Réalisé** : un jeton porteur par application, et un second pendant son remplacement. `domain/ClientPolicy.java` compare l'empreinte SHA-256 du jeton reçu à chacune des empreintes déclarées, en temps constant, et vérifie l'opération permise. Les deux jetons désignent la même application : mêmes droits, même file, même quota. Un jeton ne désigne jamais deux applications : répété, vide ou irrésolu, il arrête le démarrage. Un jeton de moins de 32 caractères aussi (JET-05) : la longueur n'est qu'un indice, un jeton long mais prévisible n'est pas détecté. Un jeton ne porte que des caractères ASCII visibles, de `!` à `~` (JET-06) : un en-tête HTTP les transporte tels quels, et aucun ne se cache dans la configuration. Procédure : [remplacer un jeton](../../etude/exploitation.md#remplacer-le-jeton-dune-application).
 - **Réalisé** : une opération que la passerelle n'offre pas arrête le démarrage, et une application sans opération déclarée n'a aucun droit (`domain/Operations.java`, `rest/ClientSettings.java`, CFG-02).
 - **Réalisé** : le droit `generation` s'accorde comme `summary` et `vectors`. Un client qui le porte déclare ses usages ; `domain/GenerationRoutes.java` refuse par 403 un usage qu'il n'a pas, sans dire s'il existe pour un autre.
 - **Réalisé** : le droit `metrics` ouvre la seule lecture des compteurs. Il s'accorde comme un droit d'opération et n'en donne aucun autre ; une application sans lui reçoit 403.
@@ -78,10 +78,10 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : `application.properties`, surchargé par des variables `HEIMDALL_*`, lues au démarrage : moteur, hôtes permis, modèle, instruction, gabarit du message, contexte, maintien, attentes. Les clients et leurs jetons viennent d'une source protégée hors du dépôt, fichier ou environnement, jamais de Git. La file et le quota ont une valeur commune (`heimdall.admission.queued`, `heimdall.admission.hourly-quota`), qu'une application remplace par `heimdall.clients.<alias>.queued` et `heimdall.clients.<alias>.hourly-quota` ; une valeur sans sens arrête le démarrage.
 - **Réalisé** : une application déclare ses usages de génération sous `heimdall.clients.<alias>.generation.<usage>` : `model` pour un modèle de base, ou `profile-manifest` pour un profil de JARVIS Watchtower, l'un ou l'autre ; `context-tokens` et `output-tokens` bornent un modèle de base, et valent à défaut ceux du moteur. Un manifeste porte ses propres bornes en jetons. `max-total` et `max-output-length` règlent l'échéance et la longueur de sortie de l'usage, sous les plafonds `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling` : par défaut ces plafonds égalent les valeurs communes, et relever une borne demande de relever son plafond. Une demande ne peut en porter aucune (BRN-01 à BRN-04). Une route incomplète ou contradictoire arrête le démarrage (`rest/UsageSettings.java`). Référence : [exploitation](../../etude/exploitation.md#usages-de-génération).
 - **Réalisé** : `heimdall.profiles.admitted-statuses` liste les statuts des profils servis. Sans elle, une route ou une politique vectorielle vers un manifeste arrête le démarrage ; `design` et `retired` n'y sont jamais admis (`domain/ProfileStatus.java`, `rest/ProfileSettings.java`). Référence : [exploitation](../../etude/exploitation.md#servir-un-profil-publié).
-- **Réalisé** : une durée nulle ou négative arrête le démarrage, comme une durée au-dessus de sa borne haute (CFG-01) : `heimdall.engine.refresh-period`, `heimdall.engine.load-timeout`, `heimdall.admission.max-total`, `heimdall.admission.body-timeout` et la durée totale d'un usage. Le délai du corps vaut une milliseconde au moins, l'unité de son minuteur ; les autres gardent leur précision. Aucune valeur fausse n'est remplacée par une valeur par défaut.
-- **Limite** : aucun rechargement à chaud. `heimdall.admission.max-wait` n'est pas contrôlée.
+- **Réalisé** : une durée nulle ou négative arrête le démarrage, comme une durée au-dessus de sa borne haute (CFG-01) : `heimdall.engine.refresh-period`, `heimdall.engine.load-timeout`, `heimdall.admission.max-wait`, `heimdall.admission.max-total`, `heimdall.admission.body-timeout` et la durée totale d'un usage. Le délai du corps vaut une milliseconde au moins, l'unité de son minuteur ; les autres gardent leur précision. Aucune valeur fausse n'est remplacée par une valeur par défaut.
+- **Limite** : aucun rechargement à chaud.
 
-**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant, contrôles du démarrage · **Exigences** : CFG-01, CFG-02, JET-05, PID-06
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant, contrôles du démarrage · **Exigences** : CFG-01, CFG-02, JET-05, JET-06, PID-06
 
 ```mermaid
 flowchart TD
@@ -89,18 +89,18 @@ flowchart TD
     resume -->|Non| refus(["Arrêt, clé nommée"])
     resume -->|Oui| droits{"Opérations offertes ?"}
     droits -->|Non| refus
-    droits -->|Oui| jetons{"Jetons distincts,<br/>de 32 caractères au moins ?"}
+    droits -->|Oui| jetons{"Jetons en ASCII visible,<br/>de 32 caractères au moins, distincts ?"}
     jetons -->|Non| refus
     jetons -->|Oui| vecteurs{"Politique vectorielle<br/>lisible et admise ?"}
     vecteurs -->|Non| refus
     vecteurs -->|Oui| usages{"Durée totale positive,<br/>usages complets et sous leurs plafonds ?"}
     usages -->|Non| refus
-    usages -->|Oui| durees{"Autres durées positives,<br/>sous leur borne haute ?"}
+    usages -->|Oui| durees{"Autres durées positives, attente comprise,<br/>et sous leur borne haute ?"}
     durees -->|Non| refus
     durees -->|Oui| pret(["Passerelle démarrée"])
 ```
 
-L'ordre dit seulement quel message paraît en premier : une configuration refusée n'accepte aucune demande.
+Pour chaque jeton, les caractères se contrôlent avant la longueur : allonger un jeton ne corrige pas un caractère refusé. L'ordre dit seulement quel message paraît en premier : une configuration refusée n'accepte aucune demande.
 
 ## 8.8 Observabilité
 

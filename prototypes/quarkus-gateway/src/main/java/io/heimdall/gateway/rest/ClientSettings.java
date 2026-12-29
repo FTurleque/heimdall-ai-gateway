@@ -20,7 +20,8 @@ final class ClientSettings {
 
     /**
      * Refuses at start-up the reserved alias, meaningless limits, common ones included, an operation the service does not
-     * offer (CFG-02) and a token blank, unresolved, declared twice (JET-03) or too short (JET-05).
+     * offer (CFG-02) and a token blank, unresolved, declared twice (JET-03), too short (JET-05) or holding a character that is
+     * not visible ASCII (JET-06).
      */
     static ClientPolicy policy(GatewayConfig config) {
         ClientLimits common = limits("heimdall.admission", config.admission().queued(), config.admission().hourlyQuota());

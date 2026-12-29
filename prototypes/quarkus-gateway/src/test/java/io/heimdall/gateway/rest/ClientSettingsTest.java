@@ -25,7 +25,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Share of each application, from the shipped configuration and the settings of the operator (ISO-01, ISO-03), its tokens (JET-01, JET-03, JET-05) and its operations (CFG-02). */
+/** Share of each application, from the shipped configuration and the settings of the operator (ISO-01, ISO-03), its tokens (JET-01, JET-03, JET-05, JET-06) and its operations (CFG-02). */
 class ClientSettingsTest {
 
     private static final Map<String, String> CLIENTS = Map.of("heimdall.clients.argos.token", "fictif-argos-fictif-argos-fictif-argos",
@@ -144,6 +144,16 @@ class ClientSettingsTest {
         for (String key : List.of("heimdall.clients.argos.token", "heimdall.clients.argos.next-token")) {
             String message = refusal(Map.of(key, "fictif-".repeat(5).substring(0, 31)));
             assertEquals(key + " holds less than 32 characters", message);
+        }
+    }
+
+    /** A space at the end of a line of the file belongs to the value. */
+    @Test
+    void JET_06_S1_S2_S4_refusesATokenWithACharacterOutsideVisibleAsciiAndNamesItsKeyOnly() {
+        for (String key : List.of("heimdall.clients.argos.token", "heimdall.clients.argos.next-token")) {
+            for (String added : List.of(" ", "\t", "\u00e9", "\u00a0")) {
+                assertEquals(key + " holds a character that is not visible ASCII", refusal(Map.of(key, "fictif-".repeat(6) + added)));
+            }
         }
     }
 

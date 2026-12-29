@@ -12,7 +12,7 @@ import java.util.List;
  */
 public final class ClientPolicy {
 
-    /** Shortest token a client can hold, in code points (JET-05). Length is only a hint: a long token may still be guessable. */
+    /** Shortest token a client can hold, in characters (JET-05). Length is only a hint: a long token may still be guessable. */
     public static final int MIN_TOKEN_LENGTH = 32;
 
     private record Entry(String key, byte[] tokenDigest, Recognised recognised) {
@@ -21,16 +21,21 @@ public final class ClientPolicy {
     private final List<Entry> entries = new ArrayList<>();
 
     /**
-     * @param tokens one token per rank of each client at most, all distinct and of {@link #MIN_TOKEN_LENGTH} at least
-     * @throws IllegalArgumentException for a token blank, too short or declared twice; the message names the keys, never a
-     *         token
+     * @param tokens one token per rank of each client at most, all distinct, in visible ASCII and of {@link #MIN_TOKEN_LENGTH}
+     *         at least
+     * @throws IllegalArgumentException for a token blank, holding another character, too short or declared twice; the message
+     *         names the keys, never a token, a character or its position
      */
     public ClientPolicy(List<DeclaredToken> tokens) {
         for (DeclaredToken token : tokens) {
             if (token.value().isBlank()) {
                 throw new IllegalArgumentException(token.key() + " is blank");
             }
-            if (token.value().codePointCount(0, token.value().length()) < MIN_TOKEN_LENGTH) {
+            // Before the length: every character left is one unit long, and a longer token would not mend a wrong character.
+            if (!token.value().chars().allMatch(ClientPolicy::isVisibleAscii)) {
+                throw new IllegalArgumentException(token.key() + " holds a character that is not visible ASCII");
+            }
+            if (token.value().length() < MIN_TOKEN_LENGTH) {
                 throw new IllegalArgumentException(token.key() + " holds less than " + MIN_TOKEN_LENGTH + " characters");
             }
             byte[] digest = digest(token.value());
@@ -67,6 +72,11 @@ public final class ClientPolicy {
             throw new GatewayFailure(GatewayFailure.Code.FORBIDDEN, known);
         }
         return known;
+    }
+
+    /** Characters a header carries unchanged, and that an operator sees in the configuration (JET-06). */
+    private static boolean isVisibleAscii(int character) {
+        return character >= '!' && character <= '~';
     }
 
     private static byte[] digest(String token) {
