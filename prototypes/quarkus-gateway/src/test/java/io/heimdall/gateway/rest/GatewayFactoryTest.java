@@ -178,12 +178,14 @@ class GatewayFactoryTest {
 
     @Test
     void INJ_05_stopsTheStartOnATemplateWithoutTheTagsAndNamesItsKey() throws IOException {
-        for (String template : List.of("{text}", "<texte>{text}</texte>", "<article></article>{text}<article></article>")) {
+        for (String template : List.of("{text}", "<texte>{text}</texte>", "<article></article>{text}<article></article>",
+                "<article>{text} -> fin</article>", "<article>< {text}</article>")) {
             GatewayConfig config = config(Map.of("heimdall.engine.message-template", template));
             InstructionMeter instructions = factory.instructionMeter(config, factory.admissionGate(config), new ObjectMapper());
             String message = assertThrows(IllegalStateException.class,
                     () -> factory.ollama(config, factory.modelProfile(config), new ObjectMapper(), instructions)).getMessage();
-            assertEquals("heimdall.engine.message-template: the template must hold {text} exactly once, between <article> and </article>", message);
+            assertEquals("heimdall.engine.message-template: the template must hold {text} exactly once, between <article> and </article>,"
+                    + " with no open angle bracket next to it", message);
         }
     }
 

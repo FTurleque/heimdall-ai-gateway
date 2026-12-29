@@ -21,13 +21,16 @@ public record SummaryPrompt(String template) {
     /** Group of {@link #TAG} that only a closing tag fills. */
     private static final int SLASH = 2;
 
-    /** @throws IllegalArgumentException for a template that does not hold the text once between the tags (INJ-05) */
+    /**
+     * @throws IllegalArgumentException for a template that does not hold the text once between the tags, or leaves a bracket
+     *         open against it (INJ-05)
+     */
     public SummaryPrompt {
         int position = template.indexOf(TEXT_PLACEHOLDER);
         if (position < 0 || position != template.lastIndexOf(TEXT_PLACEHOLDER) || !opensLast(template.substring(0, position))
                 || !closesFirst(template.substring(position + TEXT_PLACEHOLDER.length()))) {
             throw new IllegalArgumentException("the template must hold " + TEXT_PLACEHOLDER + " exactly once, between " + OPENING_TAG
-                    + " and " + CLOSING_TAG);
+                    + " and " + CLOSING_TAG + ", with no open angle bracket next to it");
         }
     }
 
