@@ -64,6 +64,7 @@ La première ligne qui correspond à un fichier l'emporte. Deux relecteurs au pl
 - Un jeton fictif est répétitif et sans aléa, pour que Gitleaks ne le prenne pas pour une clé.
 - Une classe Java nouvelle est mutée ou exclue avec sa raison. PIT n'exécute pas les `@QuarkusTest` : un refus a aussi un test unitaire.
 - PIT varie de quelques mutants d'une exécution à l'autre, par expiration : dater chaque chiffre publié.
+- `InstructionMeter` publie un compte avant de rendre sa place : après un compte réussi, un test attend `gate.active() == 0`, il ne le lit pas une seule fois.
 - `git add` avant `verify` : un fichier non indexé échappe à des contrôles.
 - L'archivage déplace le dossier d'un changement : corriger les liens de `tasks.md`, de l'état du projet, du backlog et de la traçabilité.
 - Une capacité OpenSpec nouvelle s'ajoute à la table des parties d'`openspec/config.yaml`.

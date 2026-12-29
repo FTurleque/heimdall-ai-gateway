@@ -44,7 +44,7 @@ La règle de `main` exige aussi une branche à jour avec `main` et des conversat
 | Gitleaks | 8.30.1, empreinte SHA-256 vérifiée par le job « Secrets » | `controles.yml` |
 | Dependency-Check | 13.1.0 | Propriété `dependency-check.version` des deux `pom.xml` |
 
-Dependabot ne propose de montée ni pour Archgate, ni pour Gitleaks, ni pour Node.js, ni pour le JDK des workflows. **Proposition, à confirmer par le propriétaire** : les revoir chaque trimestre, après la mise à jour de sécurité du JDK (janvier, avril, juillet, octobre), la première fois avant le 31 janvier 2027. Dependency-Check est déclaré dans un profil Maven que Dependabot peut lire ; sa première proposition reste `Non déterminé`.
+Dependabot ne propose de montée ni pour Archgate, ni pour Gitleaks, ni pour Node.js, ni pour le JDK des workflows. **Décision du propriétaire, le 30 décembre 2026** : les revoir à la main chaque trimestre, après la mise à jour de sécurité du JDK (janvier, avril, juillet, octobre), la première fois avant le 31 janvier 2027. Dependency-Check est déclaré dans un profil Maven que Dependabot peut lire ; sa première proposition reste `Non déterminé`.
 
 `verify --only=versions` compare le JDK de chaque étape `setup-java` à celui de l'étiquette `eclipse-temurin` du Dockerfile : `21.0.13.1+2` d'un côté, `21.0.13.1_2` de l'autre. Le numéro de construction est obligatoire : sans lui, `setup-java` ne trouve pas une version à quatre nombres. Une montée de l'image proposée par Dependabot échoue donc tant que les trois workflows ne suivent pas. Si `setup-java` ne sait pas encore installer la version de l'image, `tools/foundation/versions.json` porte la justification de cet écart seulement :
 
@@ -129,7 +129,7 @@ flowchart TD
     possible -->|Non| exclue
 ```
 
-Le client de référence a sa propre exécution, au même seuil, sur tout son paquet : un mutant y fait souvent attendre une réponse, et la commande complète dure moins de trois minutes sur le poste. Le job « Mutation » enchaîne les deux dans une limite de 40 minutes ; celle de la passerelle dure de 13 à 17 minutes sur le poste. La durée du job est `Non déterminé` avant sa première exécution avec ce périmètre.
+Le client de référence a sa propre exécution, au même seuil, sur tout son paquet : un mutant y fait souvent attendre une réponse, et la commande complète dure moins de trois minutes sur le poste. Le job « Mutation » enchaîne les deux dans une limite de 40 minutes ; celle de la passerelle dure de 13 à 17 minutes sur le poste. Le job dure 18 min 18 s sur la [pull request 115](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/52616683995) et 18 min 32 s sur [`main`](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/52619841730).
 
 Chaque exécution emploie quatre fils, autant que de cœurs sur un runner de la CI. Sur `domain`, `application` et `watchtower`, le décompte de mutants est le même qu'avec un seul fil, et la phase PIT dure trois fois moins sur le poste ([relevé H-45](../benchmarks/h45/rapport.md)).
 
