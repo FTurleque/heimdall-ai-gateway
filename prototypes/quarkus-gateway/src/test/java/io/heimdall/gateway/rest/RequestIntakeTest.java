@@ -14,11 +14,7 @@ import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.TokenRank;
-import io.vertx.core.http.HttpServerResponse;
-import io.vertx.ext.web.RoutingContext;
 import jakarta.ws.rs.core.Response;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -97,23 +93,6 @@ class RequestIntakeTest {
     }
 
     private Response receive(String token, RequestIntake.Operation<Response> operation) {
-        return intake.receive("Bearer " + token, routing(), presented -> policy.authorize(presented, Operations.SUMMARY), operation);
-    }
-
-    /** A connection that stays open. */
-    private static RoutingContext routing() {
-        HttpServerResponse response = fake(HttpServerResponse.class, (proxy, method, arguments) -> switch (method.getName()) {
-            case "closed" -> false;
-            default -> throw new UnsupportedOperationException(method.getName());
-        });
-        return fake(RoutingContext.class, (proxy, method, arguments) -> switch (method.getName()) {
-            case "response" -> response;
-            case "addEndHandler" -> 0;
-            default -> throw new UnsupportedOperationException(method.getName());
-        });
-    }
-
-    private static <T> T fake(Class<T> type, InvocationHandler behaviour) {
-        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, behaviour));
+        return intake.receive("Bearer " + token, Fakes.openConnection(), presented -> policy.authorize(presented, Operations.SUMMARY), operation);
     }
 }

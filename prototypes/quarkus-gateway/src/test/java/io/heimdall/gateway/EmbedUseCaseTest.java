@@ -46,6 +46,7 @@ class EmbedUseCaseTest {
         private boolean batchDropsOne;
         private boolean overflowOnlyInBatch;
         private int limit = LIMIT;
+        private ModelLoad load = TestLoads.IN_MEMORY;
 
         @Override
         public boolean holdsModel(Duration remaining) {
@@ -60,7 +61,7 @@ class EmbedUseCaseTest {
 
         @Override
         public ModelLoad modelLoad() {
-            return TestLoads.IN_MEMORY;
+            return load;
         }
 
         @Override
@@ -167,6 +168,15 @@ class EmbedUseCaseTest {
         assertEquals(Code.UNAVAILABLE, assertThrows(GatewayFailure.class,
                 () -> unconfigured.execute(MINOS, List.of("a"), System.nanoTime())).code());
         assertEquals(List.of(), engine.journal);
+    }
+
+    @Test
+    void computesNothingWhenTheModelDoesNotLoad() {
+        engine.load = TestLoads.running(() -> {
+            throw new GatewayFailure(Code.BAD_RESPONSE);
+        });
+        assertEquals(Code.BAD_RESPONSE, refusal(List.of("a")));
+        assertEquals(List.of("identity"), engine.journal);
     }
 
     @Test

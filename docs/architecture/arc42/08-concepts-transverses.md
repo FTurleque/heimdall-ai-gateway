@@ -1,7 +1,7 @@
 # 8. Concepts transverses
 
-> **Version** : 1.21.0  
-> **LastUpdate** : 2026-12-27  
+> **Version** : 1.22.0  
+> **LastUpdate** : 2026-12-28  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
 Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Réalisé sur moteur simulé** : présent dans la passerelle, sans preuve sur un Ollama réel. L'opération vectorielle est [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul. **Cible** : proposé, sans code.
@@ -135,7 +135,8 @@ Le quota se vérifie avant l'attente : une demande refusée n'occupe jamais une 
 ## 8.13 Tests
 
 - **Réalisé** : tests unitaires, de contrat sur faux moteur, ArchUnit, JaCoCo, SpotBugs et PIT. Détail : [contrôles](../../developer/controles.md).
-- **Limite** : PIT ne modifie que `domain`, `application` et `watchtower` ; `rest` et `ollama` sont hors mutation. Le client de référence est muté en entier.
+- **Réalisé** : PIT modifie toutes les classes de la passerelle, hors exclusions nommées avec leur raison, et tout le client de référence ([périmètre](../../developer/controles.md#périmètre-de-la-mutation)).
+- **Limite** : PIT n'exécute que les tests sans Quarkus. Ce que seul un test de contrat éprouve n'est pas mesuré par la mutation.
 
 ## 8.14 Déploiement et retour arrière
 

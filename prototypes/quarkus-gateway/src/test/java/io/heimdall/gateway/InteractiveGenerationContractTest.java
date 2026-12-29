@@ -2,7 +2,6 @@ package io.heimdall.gateway;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.aMapWithSize;
-import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -286,11 +285,10 @@ class InteractiveGenerationContractTest {
 
     @Test
     void DLG_05_S1_answersARefusedRequestForEventsAsTheSameRequestWithoutEvents() throws InterruptedException {
-        String comete = "test-token-comete";
-        // Two admitted requests use the quota of this application, whichever test class sends them first.
+        // Two admitted requests use the quota of this application, which no other test class calls.
+        String dione = "test-token-dione-dione-dione-dione";
         for (int i = 0; i < 2; i++) {
-            given().auth().oauth2(comete).contentType("application/json").body("{\"text\":\"a\"}").post("/v1/summaries").then()
-                    .statusCode(anyOf(equalTo(200), equalTo(429)));
+            given().auth().oauth2(dione).contentType("application/json").body("{\"text\":\"a\"}").post("/v1/summaries").then().statusCode(200);
         }
         FakeEngine.reset();
         List<String[]> refusals = List.of(new String[] {"wrong", body("fiche", INSTRUCTION, TEXT), "401", "UNAUTHENTICATED"},
@@ -301,7 +299,7 @@ class InteractiveGenerationContractTest {
                 new String[] {ATLAS, "{\"usage\":\"fiche\",\"instruction\":\"a\",\"text\":\"b\",\"stream\":true}", "400", "INVALID_INPUT"},
                 new String[] {ATLAS, body("etroit", INSTRUCTION, TEXT.repeat(20)), "422", "CONTEXT_LIMIT"},
                 new String[] {ATLAS, body("large", INSTRUCTION, TEXT.repeat(1_400)), "413", "TOO_LARGE"},
-                new String[] {comete, body("fiche", INSTRUCTION, TEXT), "429", "QUOTA_EXHAUSTED"});
+                new String[] {dione, body("fiche", INSTRUCTION, TEXT), "429", "QUOTA_EXHAUSTED"});
         for (String[] refusal : refusals) {
             assertRefused(SseClient.post(endpoint, refusal[0], refusal[1]), Integer.parseInt(refusal[2]), refusal[3]);
             post(refusal[0], refusal[1]).statusCode(Integer.parseInt(refusal[2])).body("code", equalTo(refusal[3]));

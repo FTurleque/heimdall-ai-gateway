@@ -271,6 +271,9 @@ class GenerationContractTest {
 
     @Test
     void PID_02_S2_refusesAnotherRuntimeOfTheSameNameWithoutInferenceThenServesTheRestoredOne() {
+        // The gateway logs changes of state only: another test may have left it with a refused runtime.
+        post(BOREALIS, body("integre", null, TEXT)).statusCode(200);
+        FakeEngine.reset();
         try (LogCapture log = new LogCapture("io.heimdall.gateway.ollama.RuntimeCheck")) {
             FakeEngine.set("runtime.digest", FakeEngine.OTHER_DIGEST);
             for (int i = 0; i < 2; i++) {

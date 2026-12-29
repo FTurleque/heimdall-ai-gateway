@@ -11,7 +11,7 @@ GitHub Actions rejoue les commandes locales. [`controles.yml`](../../.github/wor
 | `mvn verify` de la passerelle et du [client de référence](versions.md#client-de-référence) : JUnit, ArchUnit, JaCoCo, SpotBugs | oui | oui | | oui |
 | `LiveGatewayTest`, client de référence contre la passerelle et le moteur simulé ([essai](../benchmarks/essai-application.md)), job « Prototype » | oui | oui | | oui |
 | Image de la passerelle : construction, puis attente de l'état sain, job « Prototype » | oui | oui | | oui |
-| `mvn verify -Pmutation` : PIT sur `domain`, `application` et `watchtower` de la passerelle, et sur le client de référence | oui | oui | oui | oui |
+| `mvn verify -Pmutation` : PIT sur la passerelle, hors [classes exclues](#périmètre-de-la-mutation), et sur le client de référence | oui | oui | oui | oui |
 | `mvn package -Psbom` : CycloneDX | oui | | oui | |
 | Gitleaks | oui | oui | | oui |
 | Revue des dépendances modifiées par la PR | | oui | | oui |
@@ -26,7 +26,7 @@ Pas de serveur SonarQube : SpotBugs, JaCoCo et PIT couvrent le prototype, et un 
 
 « Fondations (Windows) », « Fondations (Linux) », « Banc », « Prototype », « Mutation », « Dépendances » et « Secrets ». Ces noms sont ceux qu'exige la règle de la branche `main` : renommer un job impose de modifier la règle. Aucun secret n'est lu. Gitleaks lit `.gitleaks.toml` : la seule exception écarte les `apiTagsDigest` de `docs/benchmarks/m2/signature-vectorielle.json`, condensés publics de manifestes de modèles que la règle `generic-api-key` prend pour des clés.
 
-- « Prototype » exige au moins 85 % des lignes et 75 % des branches sur l'ensemble du code, et 85 % des branches dans `domain` et dans `application`, chacun pris séparément. Pour le client de référence, il exige 85 % des lignes et des branches. Il lance ensuite la passerelle devant le moteur simulé, exécute `LiveGatewayTest` et lit le rapport de Surefire : autre chose que neuf exécutions, sans échec ni test sauté, fait échouer le job. La passerelle d'essai s'arrête même après un échec. Il construit enfin l'[image](../../prototypes/quarkus-gateway/Dockerfile) et lui laisse environ 90 secondes pour devenir saine, sans réseau ni moteur : seule la vivacité est vérifiée, pas l'inférence. En cas d'échec, il affiche le journal du conteneur. L'image de base vient de Docker Hub, qui limite les téléchargements anonymes : un refus fait échouer le job, à relancer.
+- « Prototype » exige au moins 85 % des lignes et 75 % des branches sur l'ensemble du code, et 85 % des branches dans `domain`, `application`, `rest` et `ollama`, chacun pris séparément. Pour le client de référence, il exige 85 % des lignes et des branches. Il lance ensuite la passerelle devant le moteur simulé, exécute `LiveGatewayTest` et lit le rapport de Surefire : autre chose que neuf exécutions, sans échec ni test sauté, fait échouer le job. La passerelle d'essai s'arrête même après un échec. Il construit enfin l'[image](../../prototypes/quarkus-gateway/Dockerfile) et lui laisse environ 90 secondes pour devenir saine, sans réseau ni moteur : seule la vivacité est vérifiée, pas l'inférence. En cas d'échec, il affiche le journal du conteneur. L'image de base vient de Docker Hub, qui limite les téléchargements anonymes : un refus fait échouer le job, à relancer.
 - « Mutation » applique le [seuil de mutation](#périmètre-de-la-mutation).
 - « Dépendances » refuse une PR qui introduit une dépendance de vulnérabilité connue haute ou critique. Il compare les manifestes de la PR à ceux de `main` : une vulnérabilité déjà présente ne le fait pas échouer. Il lit le graphe de dépendances de GitHub, qui ne résout pas les dépendances transitives de Maven : OWASP Dependency-Check les couvre chaque semaine. Il ne s'exécute pas sur `main`.
 
@@ -60,11 +60,78 @@ La CI appelle `prototypes/quarkus-gateway/mvnw`. En local, `mvnw` donne la même
 
 ## Périmètre de la mutation
 
-PIT modifie le code de `domain`, `application` et `watchtower`, avec un seuil de 75 % de mutants détectés. Il n'exécute que les classes listées dans `targetTests` du [`pom.xml`](../../prototypes/quarkus-gateway/pom.xml) : les tests JUnit sans `@QuarkusTest`. `MutationScopeTest` échoue si l'un d'eux manque à la liste ; il écarte `ArchitectureTest` et lui-même, qui contrôlent la structure et non le comportement.
+PIT modifie toutes les classes de la passerelle, sauf celles que le [`pom.xml`](../../prototypes/quarkus-gateway/pom.xml) exclut avec leur raison, et exige 90 % de mutants détruits. Il n'exécute que les classes listées dans `targetTests` : les tests JUnit sans `@QuarkusTest`. Un refus que seul un test de contrat éprouve laisse donc ses mutants survivre.
 
-Le client de référence a sa propre exécution, au même seuil, sur tout son paquet : un mutant y fait souvent attendre une réponse, et la commande complète dure moins de trois minutes sur le poste. Le job « Mutation » enchaîne les deux dans une limite de 40 minutes.
+| Paquet | Mutants détruits | Classes exclues |
+| --- | ---: | --- |
+| `domain`, `application`, `watchtower` | 579 sur 608 (95 %) | Aucune |
+| `rest` | 222 sur 232 (96 %) | `GatewayConfig` : des interfaces sans corps, rien à modifier |
+| `ollama` | 251 sur 256 (98 %) | Aucune |
 
-Chaque exécution emploie quatre fils, autant que de cœurs sur un runner de la CI. Pour la passerelle, le décompte de mutants est le même qu'avec un seul fil, et la phase PIT dure trois fois moins sur le poste ([relevé H-45](../benchmarks/h45/rapport.md)). La durée du job avec quatre fils est `Non déterminé` avant sa première exécution.
+Relevé, survivants et durées : [rapport H-47](../benchmarks/h47/rapport.md).
+
+`MutationScopeTest` compare ces listes aux sources. Il écarte `ArchitectureTest` et lui-même, qui contrôlent la structure et non le comportement. Il échoue si :
+
+- un test sans `@QuarkusTest` manque à `targetTests` ;
+- une classe n'est ni dans `targetClasses`, ni dans `excludedClasses` ;
+- une classe est dans les deux, ou n'existe pas ;
+- l'étoile d'une exclusion écarte une autre classe que celles nommées ;
+- une ligne porte autre chose qu'un nom suivi, au plus, d'une étoile ;
+- une exclusion n'a pas de raison en commentaire sur sa ligne.
+
+Les classes de `domain`, `application` et `watchtower` entrent par leur paquet. Une classe nouvelle de `rest` ou d'`ollama` s'ajoute par son nom, suivi de `*` pour ses classes internes :
+
+1. Elle porte un refus ou une borne : écrire un test sans `@QuarkusTest`, l'ajouter à `targetTests`, et la classe à `targetClasses`.
+2. Elle ne décide rien, ou aucun test sans Quarkus ne peut l'exercer : l'ajouter à `excludedClasses`, avec sa raison sur la même ligne.
+
+Un mutant survivant qui supprime un refus se corrige par un test, même au-dessus du seuil. JaCoCo mesure aussi les tests de contrat : sa règle porte sur chaque paquet entier, `watchtower` excepté, que seul le seuil global couvre.
+
+**Type** : `C4Component` · **Portée** : mesure des tests de la passerelle
+
+```mermaid
+C4Component
+    title Mesure des tests — paquets et contrôles
+
+    Container_Boundary(controles, "Contrôles et CI") {
+        Component(pit, "PIT", "Maven, profil mutation", "Exige 90 % de mutants détruits par les tests sans Quarkus")
+        Component(jacoco, "JaCoCo", "Maven", "Exige 85 % des branches dans domain, application, rest et ollama")
+        Component(scopeTest, "MutationScopeTest", "JUnit", "Refuse une classe ou un test absent des listes de PIT")
+    }
+    Container_Boundary(passerelle, "Passerelle") {
+        Component(coeur, "domain, application", "Java", "Politique, admission et cas d'usage")
+        Component(watchtower, "watchtower", "Java", "Lecture des manifestes de profils, hors règle JaCoCo par paquet")
+        Component(rest, "rest", "Java", "Réception HTTP")
+        Component(ollamaPackage, "ollama", "Java", "Dialogue avec le moteur")
+    }
+
+    Rel(pit, coeur, "Modifie toutes les classes")
+    Rel(pit, watchtower, "Modifie toutes les classes")
+    Rel(pit, rest, "Modifie les classes nommées")
+    Rel(pit, ollamaPackage, "Modifie les classes nommées")
+    Rel(jacoco, coeur, "Mesure les branches")
+    Rel(jacoco, rest, "Mesure les branches")
+    Rel(jacoco, ollamaPackage, "Mesure les branches")
+    Rel(scopeTest, pit, "Compare les listes aux sources")
+
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
+```
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : une classe de `rest` ou d'`ollama`, de sa création à sa place dans la mutation
+
+```mermaid
+flowchart TD
+    debut(["Classe de rest ou d'ollama"]) --> refus{"Porte-t-elle un refus<br/>ou une borne ?"}
+    refus -->|Non| exclue(["Exclue, avec sa raison"])
+    refus -->|Oui| test{"Un test sans Quarkus<br/>l'exerce-t-il ?"}
+    test -->|Oui| mutee(["Mutée"])
+    test -->|Non| possible{"Peut-il s'écrire ?"}
+    possible -->|Oui| ecrire["Écrire le test"] --> mutee
+    possible -->|Non| exclue
+```
+
+Le client de référence a sa propre exécution, au même seuil, sur tout son paquet : un mutant y fait souvent attendre une réponse, et la commande complète dure moins de trois minutes sur le poste. Le job « Mutation » enchaîne les deux dans une limite de 40 minutes ; celle de la passerelle dure de 13 à 17 minutes sur le poste. La durée du job est `Non déterminé` avant sa première exécution avec ce périmètre.
+
+Chaque exécution emploie quatre fils, autant que de cœurs sur un runner de la CI. Sur `domain`, `application` et `watchtower`, le décompte de mutants est le même qu'avec un seul fil, et la phase PIT dure trois fois moins sur le poste ([relevé H-45](../benchmarks/h45/rapport.md)).
 
 ## Versions du contrat, du service et du client
 

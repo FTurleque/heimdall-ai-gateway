@@ -7,4 +7,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 |---|---:|---:|---|---|
 | fiabiliser-ci-et-contexte | 1 | 10/10 | Intégré localement | heimdall-relecteur |
 | consolider-banc | 1 | 11/11 | Intégré localement | heimdall-relecteur |
-| renforcer-tests-java | 2 | 0/9 | Prêt | — |
+| renforcer-tests-java | 2 | 9/9 | Intégré localement | heimdall-relecteur |

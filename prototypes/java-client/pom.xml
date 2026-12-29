@@ -163,7 +163,7 @@
               <jvmArgs><value>${retry.everything}</value></jvmArgs>
               <!-- A mutant often makes a test wait for an answer: mutants run side by side, on the four cores of the CI. -->
               <threads>4</threads>
-              <mutationThreshold>75</mutationThreshold>
+              <mutationThreshold>90</mutationThreshold>
               <timestampedReports>false</timestampedReports>
             </configuration>
             <executions>

@@ -99,6 +99,17 @@ class OutputSchemaTest {
     }
 
     @Test
+    void boundsTheDepthOfNestedItems() {
+        Map<String, Object> node = TEXT;
+        // The object at the top and the text at the bottom each take a level.
+        for (int depth = 2; depth < OutputSchema.MAX_DEPTH; depth++) {
+            node = Map.of("type", "array", "items", node);
+        }
+        OutputSchema.of(object(Map.of("a", node)));
+        refused(object(Map.of("a", Map.of("type", "array", "items", node))));
+    }
+
+    @Test
     void checksAnswersAgainstTheSchema() {
         OutputSchema schema = OutputSchema.of(Map.of("type", "object", "required", List.of("s"), "properties",
                 Map.of("s", TEXT, "n", Map.of("type", "number"), "b", Map.of("type", "boolean"),
