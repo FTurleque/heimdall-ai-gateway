@@ -1,7 +1,7 @@
 # Vues — réception d'une demande
 
-> **Version** : 1.2.0  
-> **LastUpdate** : 2026-12-25  
+> **Version** : 1.3.0  
+> **LastUpdate** : 2026-12-29  
 > **But** : Détailler, en UML, la réception commune à toute opération.
 
 Capacité : [`request-intake`](../../../openspec/specs/request-intake/spec.md) (ENT-01, ENT-02). Partie : Réception HTTP. Code : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/rest/`.
@@ -31,15 +31,21 @@ flowchart LR
     subgraph heimdall["HEIMDALL"]
         resume(["Demander un résumé"])
         vecteurs(["Demander des vecteurs"])
+        generation(["Demander une génération"])
+        mesures(["Lire les compteurs"])
         recevoir(["Recevoir une demande"])
         borner(["Borner taille et durée de lecture"])
         delais(["Régler les délais au démarrage"])
     end
     application --- resume
     application --- vecteurs
+    application --- generation
+    exploitant --- mesures
     exploitant --- delais
     resume -.->|inclut| recevoir
     vecteurs -.->|inclut| recevoir
+    generation -.->|inclut| recevoir
+    mesures -.->|inclut| recevoir
     recevoir -.->|inclut| borner
 ```
 

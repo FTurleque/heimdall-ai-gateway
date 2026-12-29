@@ -1,12 +1,12 @@
 # Lectures avant une inférence et mutation (H-50)
 
-> **Version** : 1.1.0  
+> **Version** : 1.1.1  
 > **LastUpdate** : 2026-12-29  
 > **But** : Publier le nombre et le coût des lectures du moteur qui entourent une inférence, par opération, avec et sans profil, et consigner la mutation du code livré.
 
 Changement `structurer-adaptateur`, constat AUD-PER-11. Vue : [lectures avant une inférence](../../architecture/diagrams/local-generation.md#séquence--lectures-avant-une-inférence).
 
-**Conclusion** : une génération lit le moteur trois fois avant son inférence, cinq avec un profil. Sur le poste, ces lectures prennent 57 ms en médiane sans profil, 196 ms avec un profil. `/api/tags`, qui donne le condensé des modèles, en fait l'essentiel : 110 à 148 ms selon la série. Un lot de vecteurs lit quatre fois avant son calcul et trois fois après, plus longtemps que le calcul d'un texte court. Ces durées viennent d'une [version antérieure du même changement](#méthode) ; celles de la version livrée sont indéterminées. Aucune lecture n'est retirée : le propriétaire décide d'une suite.
+**Conclusion** : une génération lit le moteur trois fois avant son inférence, cinq avec un profil. Sur le poste, ces lectures prennent 57 ms en médiane sans profil, 196 ms avec un profil. `/api/tags`, qui donne le condensé des modèles, en fait l'essentiel : 110 à 148 ms selon la série. Un lot de vecteurs lit quatre fois avant son calcul et trois fois après, plus longtemps que le calcul d'un texte court. Ces durées viennent d'une [version antérieure du même changement](#méthode) ; celles de la version livrée par H-50 sont indéterminées. Aucune lecture n'est retirée : le propriétaire décide d'une suite.
 
 ## Méthode
 
@@ -24,13 +24,13 @@ node benchmarks/h50.mjs reel
 | Élément | Valeur |
 | --- | --- |
 | Relevés | [`lectures-simule.json`](lectures-simule.json), [`lectures-reel.json`](lectures-reel.json), 29 décembre 2026 : 13 h 43 UTC pour Ollama, 15 h 18 UTC sur moteur simulé |
-| Empreinte de la passerelle | Moteur simulé : `a48297fd62f4`, celle de la version livrée. Ollama : `b200c42a47cb`, une version antérieure du même changement |
+| Empreinte de la passerelle | Moteur simulé : `a48297fd62f4`, celle de la version livrée par H-50. Ollama : `b200c42a47cb`, une version antérieure du même changement |
 | Ollama | 0.40.26 |
 | Texte | `granite4:7b-a1b-h`, condensé `566b725534ea` |
 | Vecteurs | `nomic-embed-text:latest`, condensé `0a109f422b47` |
 | Poste | Windows, 16 processeurs logiques, NVIDIA GeForce RTX 3060 de 12 Go, Node.js 24.18.0, JDK 21.0.13.1 |
 
-**Version mesurée sur Ollama.** Les durées portent sur la passerelle `b200c42a47cb`. La version livrée en diffère par le contrôle d'un gabarit au démarrage et par la classe qui porte la borne commune de sortie : ni les lectures, ni leur ordre, ni les corps envoyés ne changent. Ses durées sur Ollama sont **indéterminées**. Un essai du même jour, à 15 h 18 UTC, a fait les mêmes lectures sans écart, mais des compilations d'autres projets occupaient le processeur, relevé à 100 % juste après : ses durées ne sont pas retenues (449 ms en médiane avant une génération avec un profil, contre 196 ms). Le poste n'est pas redevenu calme dans la demi-heure suivante, sa charge médiane étant de 87 %. Le relevé écarté n'est pas conservé. La charge du poste pendant le relevé publié, à 13 h 43 UTC, est **indéterminée** : elle n'a pas été notée.
+**Version mesurée sur Ollama.** Les durées portent sur la passerelle `b200c42a47cb`. La version livrée par H-50 en diffère par le contrôle d'un gabarit au démarrage et par la classe qui porte la borne commune de sortie : ni les lectures, ni leur ordre, ni les corps envoyés ne changent. Ses durées sur Ollama sont **indéterminées**. Un essai du même jour, à 15 h 18 UTC, a fait les mêmes lectures sans écart, mais des compilations d'autres projets occupaient le processeur, relevé à 100 % juste après : ses durées ne sont pas retenues (449 ms en médiane avant une génération avec un profil, contre 196 ms). Le poste n'est pas redevenu calme dans la demi-heure suivante, sa charge médiane étant de 87 %. Le relevé écarté n'est pas conservé. La charge du poste pendant le relevé publié, à 13 h 43 UTC, est **indéterminée** : elle n'a pas été notée.
 
 ## Nombre de lectures
 

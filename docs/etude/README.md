@@ -18,6 +18,6 @@
 
 ## Périmètre et niveau de preuve
 
-Étude documentaire et lecture ciblée de code. Les contrats, valeurs limites, modèles de déploiement et ADR sont proposés. Les performances sont mesurées à part, sur un seul poste, par le [banc M0](../benchmarks/README.md). Aucun essai sur NAS, audit complet des consommateurs ou engagement de coût ne découle de cette étude.
+Étude documentaire et lecture ciblée de code. Le [registre](../architecture/arc42/09-decisions.md) donne le statut de chaque ADR : ARCH-009 à ARCH-015 sont acceptés, DATA-001 et l'engagement de SEC-001 pour M3 restent proposés. L'[état du projet](../project/STATUS.md) dit ce qui est livré ; le reste de l'étude est proposé. Les performances sont mesurées à part, sur un seul poste, par le [banc M0](../benchmarks/README.md). Aucun essai sur NAS, audit complet des consommateurs ou engagement de coût ne découle de cette étude.
 
 La passerelle ne possède ni documents, ni index vectoriels, ni règles de pertinence. Les opérations sur les dépôts, la recherche documentaire, la construction du contexte et les décisions métier restent dans leurs applications. Aucun fournisseur payant, déploiement réseau ou transfert de contenu réel n’est nécessaire au premier lot.

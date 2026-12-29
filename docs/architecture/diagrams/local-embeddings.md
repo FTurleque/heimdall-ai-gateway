@@ -1,10 +1,10 @@
 # Vues — vecteurs locaux
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-27  
+> **Version** : 1.1.1  
+> **LastUpdate** : 2026-12-29  
 > **But** : Détailler, en UML, le calcul d'un lot de vecteurs, son contrôle contre un profil et la signature de son espace.
 
-Capacité : [`local-embeddings`](../../../openspec/specs/local-embeddings/spec.md) (VEC-01 à VEC-09) ; politique tirée d'un profil : VEC-10 à VEC-12, changement [`vecteurs-par-profil`](../../../openspec/changes/archive/2026-12-27-vecteurs-par-profil/specs/local-embeddings/spec.md), [ARCH-013](../adr/ARCH-013-profil-de-vecteurs.md). Partie : Vecteurs. Composition de la signature : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
+Capacité : [`local-embeddings`](../../../openspec/specs/local-embeddings/spec.md) (VEC-01 à VEC-12) ; politique tirée d'un profil : VEC-10 à VEC-12, [ARCH-013](../adr/ARCH-013-profil-de-vecteurs.md). Partie : Vecteurs. Composition de la signature : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
 
 | Vue | Où |
 | --- | --- |
@@ -137,7 +137,7 @@ L'identité du moteur se lit avant et après le calcul : un modèle remplacé so
 classDiagram
     class EmbedUseCase {
         +authorize(token) Recognised
-        +execute(texts, receivedAtNanos) Embedding
+        +execute(client, texts, receivedAtNanos) Embedding
     }
     class Embedding {
         <<record>>
@@ -183,7 +183,7 @@ classDiagram
         version
         model
         dimension
-        +requireAdmitted(admittedStatuses)
+        +requireAdmitted(admitted)
         +state(identity) State
     }
     class Qualification {

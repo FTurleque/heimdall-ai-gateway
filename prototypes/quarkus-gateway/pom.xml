@@ -5,7 +5,7 @@
   <groupId>io.heimdall</groupId>
   <artifactId>heimdall-gateway</artifactId>
   <!-- Version of docs/api/heimdall.yaml: verify, check "versions", compares both. -->
-  <version>0.9.0</version>
+  <version>0.10.0</version>
   <name>HEIMDALL - Gateway</name>
   <description>Local gateway between several applications and Ollama.</description>
   <licenses>

@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.24.1  
+> **Version** : 1.25.1  
 > **LastUpdate** : 2026-12-29  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -42,7 +42,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 ## 8.4 Interfaces et versionnement
 
 - **Réalisé** : contrat [OpenAPI](../../api/heimdall.yaml), version dans le chemin `/v1`. La réponse porte `summary`, ou `output` quand la demande porte `responseSchema`.
-- **Réalisé** : `POST /v1/vectors`, décrite dans le même contrat et exposée par `rest/VectorResource.java`. Ses schémas portent le préfixe `Vector` ; les codes d'erreur sont communs à toutes les opérations. Sans politique vectorielle (`heimdall.vectors.reference-version`, avec `heimdall.vectors.model` ou `heimdall.vectors.profile-manifest`) ni client portant l'opération `vectors`, elle répond 503 `UNAVAILABLE` ; Compose et le déploiement ne les configurent pas.
+- **Réalisé** : `POST /v1/vectors`, décrite dans le même contrat et exposée par `rest/VectorResource.java`. Ses schémas portent le préfixe `Vector` ; les codes d'erreur sont communs à toutes les opérations. Un jeton inconnu reçoit 401, un client sans l'opération `vectors` 403, puis un lot valide 503 `UNAVAILABLE` tant qu'aucune politique vectorielle n'est réglée (`heimdall.vectors.reference-version`, avec `heimdall.vectors.model` ou `heimdall.vectors.profile-manifest`) ; Compose et le déploiement ne les configurent pas.
 - **Réalisé** : `POST /v1/generations`, décrite dans le même contrat et exposée par `rest/GenerationResource.java`. La demande porte `usage`, `instruction`, `text` ou `messages`, et `responseSchema`, sans autre propriété : ni modèle, ni réglage, ni fournisseur. `messages` porte une conversation entière, de rôles `user` et `assistant`, que la passerelle ne conserve pas. La réponse porte `text`, ou `output` quand la demande porte `responseSchema`. Avec l'en-tête `Accept: text/event-stream`, la réponse est un flux d'événements `fragment`, clos par un seul événement `done` ou `error` (`rest/GenerationStream.java`) ; le format du flux se choisit par cet en-tête, jamais par une propriété de la demande. Un nom d'usage suit `^[a-z0-9]+(-[a-z0-9]+)*$`, sur 64 caractères au plus. Pour un client sans le droit `generation` ou sans l'usage nommé, elle répond 403 ; Compose et le déploiement n'en configurent pas.
 - **Réalisé** : `GET /v1/metrics` rend les compteurs, dans un schéma fermé. `GET /health/ready` garde ses deux statuts, qui ne portent que sur le résumé, et son corps donne l'état de chaque opération.
 - **Réalisé** : l'en-tête `Heimdall-Profile` nomme, `identifiant@version`, le profil publié qui a servi une réponse 200, flux compris (PID-05). Il est absent pour un modèle de base, sur tout refus et sur toute réponse vectorielle, dont la signature porte déjà le condensé du modèle ; les corps de réponse ne changent pas.
@@ -53,7 +53,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.5 Erreurs
 
-- **Réalisé** : corps `{requestId, code}`, onze codes publiés, portés par `domain/GatewayFailure.java` pour toute opération, statuts traduits dans `rest/FailureResponses.java`. Le statut 429 porte `QUOTA_EXHAUSTED` quand l'application a épuisé son quota, `BUSY` quand sa file est pleine ou son attente dépassée. Aucun refus ne dit l'état d'une autre application. Aucun message brut du moteur.
+- **Réalisé** : corps `{requestId, code}`, onze codes publiés, portés par `domain/GatewayFailure.java` pour toute opération, statuts traduits dans `rest/FailureResponses.java` ; codes, statuts et conditions : [contrat](../../api/heimdall.yaml). Le statut 429 porte `QUOTA_EXHAUSTED` quand l'application a épuisé son quota, `BUSY` quand sa file est pleine ou son attente dépassée. Aucun refus ne dit l'état d'une autre application. Aucun message brut du moteur.
 - **Réalisé** : un refus `QUOTA_EXHAUSTED` porte `Retry-After`, les secondes qui restent dans l'heure ouverte de l'application, arrondies au supérieur (`domain/ClientQuota.java`, `rest/FailureResponses.java`). Un refus `BUSY` ne le porte pas : la durée d'une saturation n'est pas connue.
 - **Réalisé** : mêmes codes pour les vecteurs ; `CONTEXT_LIMIT` ajoute `textIndex`, la position du texte trop long, cherchée en soumettant les textes un à un après l'erreur du lot (`application/EmbedUseCase.java`). Une échéance atteinte pendant cette recherche donne 504 sans `textIndex` (VEC-06). Un modèle imposé par le client donne 400 sans appel au moteur.
 - **Réalisé** : un lot d'une autre dimension que celle du profil de la politique vectorielle donne 502 `BAD_RESPONSE` ; un condensé ou une version du moteur hors de ce profil donne 503 `UNAVAILABLE`, sans inférence (VEC-10, VEC-12, [essai](../../benchmarks/h36/rapport.md)).
@@ -63,6 +63,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé sur moteur simulé** : un état du cloud illisible, trop grand ou absent donne 503 `UNAVAILABLE` : aucune inférence n'a eu lieu. Les autres lectures du moteur (`/api/show`, `/api/tags`, `/api/version`, `/api/ps`) donnent 502 quand elles sont illisibles.
 - **Réalisé** : un flux de génération garde ces codes. Avant le premier fragment, un refus ou une panne est la réponse JSON ordinaire, avec son statut. Après, le statut 200 est parti : l'événement `error` porte `requestId` et le code, `BAD_RESPONSE` pour une sortie coupée, `UNAVAILABLE` ou `TIMEOUT` pour une panne ou l'échéance, et aucun fragment. Un flux clos sans événement final est une sortie incomplète.
 - **Limite** : un envoi fragmenté de plus de 262 144 octets reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
+- **Limite** : une erreur imprévue reçoit un 500 écrit par le serveur HTTP, sans `requestId` ni code : `details` donne l'identifiant de l'erreur dans le journal, `stack` est vide. Seul le mode développement ou test de Quarkus y met l'exception et sa trace. Champs contrôlés par `UnexpectedErrorContractTest`, en mode test ; `stack` vide relevé le 29 décembre 2026 sur le paquet lancé en mode normal, sans test automatique.
 
 ## 8.6 Résilience
 
@@ -103,7 +104,7 @@ L'ordre dit seulement quel message paraît en premier : une configuration refus�
 
 ## 8.8 Observabilité
 
-- **Réalisé** : une ligne de journal par demande, avec alias, rang du jeton (`token=current` ou `token=next`), issue et durées ; un jeton inconnu y laisse `client=unknown` sans rang ; en-tête `Server-Timing` ; une ligne quand le chargement du modèle change d'état ; une ligne `connection closed reason=…` quand une borne de lecture ferme une connexion, sans rien de ce que le client a envoyé (`rest/RequestCut.java`).
+- **Réalisé** : une ligne de journal par demande, avec alias, rang du jeton (`token=current` ou `token=next`), issue et durées ; un jeton inconnu y laisse `client=unknown` sans rang ; en-tête `Server-Timing` sur la réponse 200 entière d'un résumé, d'un lot ou d'une génération, et sur aucune autre, avec les seules durées d'attente et de moteur (`PublishedAnswersContractTest`) ; une ligne quand le chargement du modèle change d'état ; une ligne `connection closed reason=…` quand une borne de lecture ferme une connexion, sans rien de ce que le client a envoyé (`rest/RequestCut.java`).
 - **Réalisé** : un runtime refusé pour un profil s'écrit une fois, au changement d'état, avec le profil et la cause, sans condensé ni nom de modèle ; son rétablissement aussi (`domain/RuntimeStates.java`, appelé par `ollama/RuntimeCheck.java` et `application/EmbedUseCase.java`). La ligne d'un lot de vecteurs servi par un profil porte `profile=` et `version=`.
 - **Réalisé** : chaque chargement demandé par une demande s'écrit une fois, avec l'opération, l'issue et la durée, sans nom de modèle (`application/ModelLoads.java`).
 - **Réalisé** : un refus de quota ou de file se compte dans le journal, par alias et par issue.
@@ -131,7 +132,7 @@ L'ordre dit seulement quel message paraît en premier : une configuration refus�
 ## 8.12 Concurrence
 
 - **Réalisé** : `domain/AdmissionGate.java` admet une demande active pour le moteur et une file par application, de quatre demandes au plus, servie dans l'ordre d'arrivée. La place libre va à la file non vide dont l'application est servie depuis le plus longtemps : ce tour de rôle n'a pas de poids. Le total en attente est borné par la somme des files.
-- **Réalisé** : `domain/ClientQuota.java` compte 600 demandes admises par heure et par application, résumés et lots de vecteurs confondus. L'heure s'ouvre à la première demande admise. Le quota se réserve avant l'attente et se rend si la file est pleine ; une demande admise puis abandonnée ou expirée reste comptée. Le compteur repart de zéro au redémarrage.
+- **Réalisé** : `domain/ClientQuota.java` compte 600 demandes admises par heure et par application, toutes opérations confondues. L'heure s'ouvre à la première demande admise. Le quota se réserve avant l'attente et se rend si la file est pleine ; une demande admise puis abandonnée ou expirée reste comptée. Le compteur repart de zéro au redémarrage.
 - **Réalisé** : `application/Admitter.java` enchaîne échéance, quota, file et attente, communs à toutes les opérations ; l'échéance d'une génération est celle de son usage. Chaque demande occupe un thread virtuel, interrompu si le client part, ou dès le début du traitement s'il est déjà parti (`rest/Cancellation.java`). `application/ModelKeeper.java` tient un thread virtuel distinct ; son échauffement prend la place active à son tour, hors des files des applications et de tout quota, et sa prolongation seulement si la place est libre. Chaque chargement demandé par une demande tient aussi son fil virtuel, et la place jusqu'à sa fin.
 - **Limite** : un chargement peut tenir la place active 5 min ; les autres applications reçoivent alors `BUSY`.
 - **Réalisé** : `application/RequestMetrics.java` compte sans verrou commun aux demandes ; une lecture copie les compteurs et n'arrête aucune demande.

@@ -1,7 +1,7 @@
 # Scénarios qualité
 
-> **Version** : 1.6.3  
-> **LastUpdate** : 2026-12-25  
+> **Version** : 1.6.4  
+> **LastUpdate** : 2026-12-29  
 > **But** : Détailler chaque scénario qualité avec ses sept attributs et son propriétaire.
 
 ## QS-01
@@ -66,7 +66,7 @@
 | **Méthode de vérification** | T08 |
 | **Propriétaire** | Propriétaire du projet |
 | **État** | Partiel : deux manifestes de même dimension donnent deux signatures ([essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md#vec-03-et-t08-signature-de-lespace)). Reste indéterminé : zéro écriture dans l'index d'une application et sa restauration, à prouver chez MINOS (H-13) et JARVIS (H-14) |
-| **Décision** | [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md) |
+| **Décision** | [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé |
 
 ## QS-05
 

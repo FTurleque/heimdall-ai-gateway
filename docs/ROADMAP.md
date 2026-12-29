@@ -3,9 +3,9 @@
 **[Étude de conception](etude/README.md)** · [Architecture](architecture/README.md) · [Backlog](etude/backlog.md) · [Recette](etude/validation.md)
 
 
-**[État des jalons](project/STATUS.md)** — M1 : H-04 à H-08 et H-10 sont terminés, les quatre preuves du jalon sont réunies, avec des points indéterminés listés. M2 : H-12 est terminé ; H-11 est terminé, qualifié sur moteur simulé ; H-13 à H-15 ne sont pas lancés.
+**[État des jalons](project/STATUS.md)** — détail, preuves et pull request de chaque tâche.
 
-[ARCH-003](architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) reprend le projet jusqu'à M1. M3 n'est pas lancé.
+[ARCH-003](architecture/adr/ARCH-003-reprise-jusqu-a-m1.md) reprend le projet jusqu'à M1 ; [ARCH-009](architecture/adr/ARCH-009-moteur-mutualise-et-generation.md) ouvre le partage du moteur en M2. M3 n'est pas lancé.
 
 Les jalons sont proposés dans leur ordre de dépendance. Chaque case correspond à une preuve attendue avant de passer au jalon suivant.
 
@@ -25,9 +25,12 @@ Les jalons sont proposés dans leur ordre de dépendance. Chaque case correspond
 ## M2 — Partager le service
 
 - [x] Authentifier chaque application et déduire ses droits de son identité vérifiée. Tester l’isolation des quotas entre deux clients. Preuve : [`ClientPolicyTest`](../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientPolicyTest.java), [`ClientIsolationContractTest`](../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java) et [charge mixte](benchmarks/h11/rapport.md) sur moteur simulé ; charge sur moteur réel indéterminée.
-- [ ] Ajouter les embeddings. Vérifier le modèle, sa révision, la dimension et la compatibilité des index avant toute bascule de MINOS ou JARVIS.
+- [x] Ajouter les embeddings. Preuve : `POST /v1/vectors`, [essayée sur un Ollama réel](benchmarks/m2/essai-reel-vecteurs.md) ; profil avec GPU seulement.
+- [ ] Vérifier le modèle, sa révision, la dimension et la compatibilité des index avant toute bascule de MINOS ou JARVIS.
 - [x] Mesurer délais, erreurs et consommation sans enregistrer le contenu des requêtes. Tester les journaux avec des secrets factices. Preuve : [compteurs comparés au banc et au journal](benchmarks/h37/rapport.md), [`MetricsContractTest`](../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/MetricsContractTest.java) et [`RequestLogTest`](../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestLogTest.java) ; la consommation se lit en temps de moteur, pas en jetons.
-- [ ] Servir ARGOS, MINOS et JARVIS par un seul Ollama, à travers la passerelle, avec une opération de génération pour les tâches à consigne propre. Ouvert par [ARCH-009](architecture/adr/ARCH-009-moteur-mutualise-et-generation.md).
+- [x] Ajouter une opération de génération pour les tâches à consigne propre, en une réponse ou au fil de l'eau. Preuve : `POST /v1/generations`, mesurée sur moteur simulé et sur Ollama ([texte](benchmarks/h32/rapport.md), [flux](benchmarks/h34/rapport.md)) ; qualité des sorties indéterminée.
+- [x] Fournir un client Java de référence, à la version du contrat. Preuve : [essai contre la passerelle](benchmarks/essai-application.md) ; aucune application ne l'emploie.
+- [ ] Servir ARGOS, MINOS et JARVIS par un seul Ollama, à travers la passerelle. Ouvert par [ARCH-009](architecture/adr/ARCH-009-moteur-mutualise-et-generation.md).
 
 ## M3 — Autoriser des fournisseurs distants
 

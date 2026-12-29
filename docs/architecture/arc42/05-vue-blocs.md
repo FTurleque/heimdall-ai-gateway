@@ -1,16 +1,16 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.23.1  
+> **Version** : 1.24.1  
 > **LastUpdate** : 2026-12-29  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
-Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), avec l'opération vectorielle de M2 (H-12) réalisée et [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
+Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, qui sert trois opérations : le résumé de M1 ([ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md)), les vecteurs, [essayés sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md), et la génération, [mesurée sur moteur simulé et sur Ollama](../../benchmarks/h32/rapport.md) ([ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md)). L'essai des vecteurs du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
 
-Le détail UML de chaque capacité (cas d'utilisation, activité, états, classes) est dans les pages [réception](../diagrams/request-intake.md), [résumé](../diagrams/local-summary.md), [vecteurs](../diagrams/local-embeddings.md), [stratégie de prompt](../diagrams/prompt-strategy.md), [mesures](../diagrams/service-observability.md).
+Le détail UML de chaque capacité (cas d'utilisation, activité, états, classes) est dans les pages [réception](../diagrams/request-intake.md), [résumé](../diagrams/local-summary.md), [vecteurs](../diagrams/local-embeddings.md), [génération](../diagrams/local-generation.md), [stratégie de prompt](../diagrams/prompt-strategy.md), [mesures](../diagrams/service-observability.md), [déploiement](../diagrams/gateway-deployment.md).
 
 ## 5.1 Niveau 1 — Conteneurs
 
-**Type** : `C4Container` · **Portée** : HEIMDALL
+**Type** : `C4Container` · **Portée** : HEIMDALL. Seule ARGOS a un adaptateur, pour ses résumés ; les autres relations sont servies par la passerelle et attendent leurs applications.
 
 ```mermaid
 C4Container
@@ -18,6 +18,8 @@ C4Container
 
     Person(exploitant, "Exploitant", "Configure les clients et surveille l'état")
     System_Ext(argos, "ARGOS", "Collecte des articles et affiche leur résumé")
+    System_Ext(minos, "MINOS", "Recherche sémantique dans le code")
+    System_Ext(jarvis, "JARVIS", "Recherche documentaire et conversation")
 
     Container_Boundary(heimdall, "HEIMDALL") {
         Container(passerelle, "Passerelle", "Quarkus, Java 21", "Authentifie, admet et transmet les demandes")
@@ -27,13 +29,15 @@ C4Container
         System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
     }
 
-    Rel(argos, passerelle, "Demande un résumé", "HTTP/JSON")
-    Rel(exploitant, passerelle, "Interroge les sondes", "HTTP")
+    Rel(argos, passerelle, "Demande un résumé ou un texte", "HTTP/JSON")
+    Rel(minos, passerelle, "Demande des vecteurs", "HTTP/JSON")
+    Rel(jarvis, passerelle, "Demande des vecteurs ou un texte", "HTTP/JSON")
+    Rel(exploitant, passerelle, "Interroge sondes et compteurs", "HTTP")
     Rel(passerelle, ollama, "Demande une inférence", "HTTP/JSON")
 
     UpdateRelStyle(exploitant, passerelle, $offsetX="-60", $offsetY="-25")
     UpdateRelStyle(passerelle, ollama, $offsetY="-15")
-    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
+    UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
 ```
 
 ### Passerelle
@@ -41,8 +45,8 @@ C4Container
 | | |
 | --- | --- |
 | **Responsabilité** | Décider si une application peut utiliser le moteur, et quand |
-| **Interfaces exposées** | `POST /v1/summaries`, `POST /v1/vectors` ([essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; 503 sans politique vectorielle configurée), `GET /v1/metrics` pour le droit `metrics`, `GET /health/live`, `GET /health/ready` avec l'état de chaque opération |
-| **Interfaces consommées** | Ollama : `POST /api/chat`, `POST /api/generate`, `GET /api/ps`, `GET /api/status` ; pour les vecteurs, `POST /api/embed`, `GET /api/tags`, `GET /api/version` |
+| **Interfaces exposées** | `POST /v1/summaries`, `POST /v1/vectors` ([essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; sans politique vectorielle configurée, 503 après les refus 401 et 403), `POST /v1/generations`, en une réponse ou au fil de l'eau, `GET /v1/metrics` pour le droit `metrics`, `GET /health/live`, `GET /health/ready` avec l'état de chaque opération |
+| **Interfaces consommées** | Ollama : pour toute opération, `GET /api/status`, `GET /api/ps` ; pour les textes, `POST /api/show`, `POST /api/generate`, `POST /api/chat` ; pour les vecteurs, `POST /api/embed` ; pour les vecteurs et les profils publiés, `GET /api/tags`, `GET /api/version` |
 | **Dépendances** | Configuration locale ; aucune base |
 | **Code source** | `prototypes/quarkus-gateway/` |
 
@@ -54,7 +58,7 @@ Le client de référence est une bibliothèque Java, pas un conteneur : il s'ex�
 
 ### Réception d'une demande
 
-**Type** : `C4Component` · **Portée** : conteneur Passerelle, de la connexion à l'autorisation, pour toute opération. ARGOS figure comme client actuel ; un client des vecteurs suit le même chemin jusqu'à VectorResource.
+**Type** : `C4Component` · **Portée** : conteneur Passerelle, de la connexion à l'autorisation, pour toute opération. ARGOS figure comme client actuel ; un client des vecteurs, de la génération ou des compteurs suit le même chemin jusqu'à la ressource de son opération.
 
 ```mermaid
 C4Component
@@ -67,6 +71,8 @@ C4Component
         Component(oversizedBody, "OversizedBody", "Filtre HTTP Quarkus", "Refuse un corps annoncé au-delà de la limite du serveur et borne ce qui en est lu")
         Component(summaryResource, "SummaryResource", "Jakarta REST", "Lit la demande et traduit la réponse")
         Component(vectorResource, "VectorResource", "Jakarta REST", "Lit le lot et publie la signature")
+        Component(generationResource, "GenerationResource", "Jakarta REST", "Lit l'usage, la consigne, le texte ou la conversation et le schéma ; choisit la réponse entière ou le flux")
+        Component(metricsResource, "MetricsResource", "Jakarta REST", "Rend les compteurs à une application qui porte le droit metrics")
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client par son jeton, courant ou suivant, et son droit")
         Component(clientSettings, "ClientSettings", "Java", "Lit les jetons de chaque application et refuse au démarrage un jeton répété, court, vide ou irrésolu")
@@ -76,9 +82,13 @@ C4Component
     Rel(bodyDeadline, oversizedBody, "Transmet, échéance armée")
     Rel(oversizedBody, summaryResource, "Transmet un résumé")
     Rel(oversizedBody, vectorResource, "Transmet un lot")
+    Rel(oversizedBody, generationResource, "Transmet une génération")
+    Rel(oversizedBody, metricsResource, "Transmet une lecture")
     Rel(summaryResource, requestIntake, "Confie la réception")
     Rel(vectorResource, requestIntake, "Confie la réception")
-    Rel(requestIntake, clientPolicy, "Vérifie le droit par le cas d'usage")
+    Rel(generationResource, requestIntake, "Confie la réception")
+    Rel(metricsResource, requestIntake, "Confie la réception")
+    Rel(requestIntake, clientPolicy, "Vérifie le droit sur l'opération")
     Rel(clientSettings, clientPolicy, "Construit au démarrage")
 
     UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
@@ -498,7 +508,7 @@ Chaque règle reste avec la donnée qu'elle protège ; `rest` ajoute le nom de l
 | ModelProfile | RuntimeRule | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java`, statuts dans `domain/ProfileStatus.java`, versions du moteur dans `domain/EngineVersion.java` |
 | ManifestReader | ModelProfile, VectorProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, que lisent `ClientSettings`, `UsageSettings` et `ProfileSettings`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide, de moins de 32 caractères ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés (JET-05) ; une opération absente de `Operations` aussi (CFG-02). La politique vectorielle nomme `heimdall.vectors.reference-version` et soit un modèle, `heimdall.vectors.model`, soit un manifeste d'embeddings, `heimdall.vectors.profile-manifest` ; les deux, ou aucun des deux, arrêtent le démarrage (VEC-11). `heimdall.vectors.equivalent-versions` est facultative. Sans politique, `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. Un manifeste, du résumé, d'un usage ou des vecteurs, n'est admis que si son statut figure dans `heimdall.profiles.admitted-statuses` et s'il déclare le condensé de son runtime (PID-01, PID-02, [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md)). L'échéance (`max-total`) et la longueur de sortie (`max-output-length`) d'un usage restent sous deux plafonds, `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling`, égaux par défaut aux valeurs communes ; une valeur nulle, négative ou au-delà arrête le démarrage en nommant la clé de l'usage et celle du plafond (BRN-03). `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale ou un plafond d'échéance qui atteint le délai d'inactivité, et lance `ModelKeeper`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, que lisent `ClientSettings`, `UsageSettings` et `ProfileSettings`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide, de moins de 32 caractères ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés (JET-05) ; une opération absente de `Operations` aussi (CFG-02). La politique vectorielle nomme `heimdall.vectors.reference-version` et soit un modèle, `heimdall.vectors.model`, soit un manifeste d'embeddings, `heimdall.vectors.profile-manifest` ; les deux, ou aucun des deux, arrêtent le démarrage (VEC-11). `heimdall.vectors.equivalent-versions` est facultative. Sans politique, `EmbedUseCase` n'a pas de moteur approuvé et refuse par 503 `UNAVAILABLE` chaque lot valide d'un client qui a le droit `vectors` ; un jeton inconnu reçoit 401 et un client sans ce droit 403. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. Un manifeste, du résumé, d'un usage ou des vecteurs, n'est admis que si son statut figure dans `heimdall.profiles.admitted-statuses` et s'il déclare le condensé de son runtime (PID-01, PID-02, [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md)). L'échéance (`max-total`) et la longueur de sortie (`max-output-length`) d'un usage restent sous deux plafonds, `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling`, égaux par défaut aux valeurs communes ; une valeur nulle, négative ou au-delà arrête le démarrage en nommant la clé de l'usage et celle du plafond (BRN-03). `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale ou un plafond d'échéance qui atteint le délai d'inactivité, et lance `ModelKeeper`.
 
 ## 5.3 Niveau 3 — Code
 
@@ -599,10 +609,10 @@ classDiagram
     }
     class InferencePort {
         <<interface>>
-        +summarize(text, schema, remaining) Answer
+        +summarize(text, schema, remaining, loading) Answer
         +ready(remaining) boolean
         +reachable(remaining) boolean
-        +load() void
+        +modelLoad() ModelLoad
     }
     class Answer {
         <<interface>>
@@ -621,7 +631,7 @@ classDiagram
         <<record>>
         model
         dimension
-        +requireAdmitted(admittedStatuses)
+        +requireAdmitted(admitted)
         +state(identity) State
     }
     class RuntimeStates {
@@ -663,7 +673,7 @@ classDiagram
     class ModelProfile {
         +messages(instruction, user) List~ChatMessage~
         +requireInstructionOwner(operation, instructionSet)
-        +requireAdmitted(admittedStatuses)
+        +requireAdmitted(admitted)
         +label() String
     }
     class Qualification {

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: HEIMDALL — pilote local proposé
-  version: 0.9.0
+  title: HEIMDALL — passerelle locale vers Ollama
+  version: 0.10.0
 servers:
   - url: http://127.0.0.1:8085
 paths:
@@ -35,6 +35,8 @@ paths:
           headers:
             Heimdall-Profile:
               $ref: '#/components/headers/ProfileName'
+            Server-Timing:
+              $ref: '#/components/headers/ServerTiming'
           content:
             application/json:
               schema:
@@ -96,6 +98,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Failure'
+        '500':
+          $ref: '#/components/responses/Unexpected'
         '502':
           description: Réponse du moteur incomplète, illisible, trop grande ou non conforme au schéma
           content:
@@ -150,6 +154,9 @@ paths:
             Un vecteur par texte, dans l'ordre reçu, de la dimension annoncée par la signature,
             composé de nombres finis. Les vecteurs de l'exemple sont raccourcis à trois
             composantes.
+          headers:
+            Server-Timing:
+              $ref: '#/components/headers/ServerTiming'
           content:
             application/json:
               schema:
@@ -229,6 +236,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VectorFailure'
+        '500':
+          $ref: '#/components/responses/Unexpected'
         '502':
           description: >-
             BAD_RESPONSE : vecteur manquant ou en trop, dimension différente, valeur non
@@ -308,6 +317,8 @@ paths:
           headers:
             Heimdall-Profile:
               $ref: '#/components/headers/ProfileName'
+            Server-Timing:
+              $ref: '#/components/headers/ServerTiming'
           content:
             application/json:
               schema:
@@ -398,6 +409,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Failure'
+        '500':
+          $ref: '#/components/responses/Unexpected'
         '502':
           description: >-
             BAD_RESPONSE : sortie interrompue à la borne de jetons de l'usage, blanche, illisible, plus
@@ -480,6 +493,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Failure'
+        '500':
+          $ref: '#/components/responses/Unexpected'
   /health/live:
     get:
       operationId: live
@@ -534,6 +549,30 @@ components:
         type: integer
         minimum: 1
         maximum: 3600
+    ServerTiming:
+      description: >-
+        Durées de la demande en millisecondes, et rien d'autre : queue pour l'attente d'une place, engine pour le temps
+        passé avec la place. Présent sur la réponse 200 entière d'un résumé, d'un lot ou d'une génération ; absent d'un
+        flux, dont les en-têtes partent avant la fin, et de toute autre réponse.
+      schema:
+        type: string
+        pattern: '^queue;dur=[0-9]+\.[0-9]{3}, engine;dur=[0-9]+\.[0-9]{3}$'
+      example: queue;dur=1.252, engine;dur=842.317
+  responses:
+    Unexpected:
+      description: >-
+        Erreur imprévue. Le serveur HTTP écrit cette réponse : elle ne porte ni requestId ni code. details donne
+        l'identifiant sous lequel le journal du service décrit l'erreur, stack est vide ; ni message ni trace n'y figure.
+        Envoyer Accept: application/json pour recevoir ce corps. Une demande dont Accept préfère text/html,
+        application/xhtml+xml, application/xml ou text/xml reçoit du HTML ; celle qui préfère text/plain, ou qui vient de
+        curl ou de wget sans préférence, du texte.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UnexpectedFailure'
+          example:
+            details: Error id 7c1d36d9-089b-469d-836c-443cb22a8cdc-1
+            stack: ''
   securitySchemes:
     clientToken:
       type: http
@@ -746,6 +785,19 @@ components:
           format: uuid
         code:
           $ref: '#/components/schemas/ErrorCode'
+    UnexpectedFailure:
+      description: Corps d'une erreur imprévue. Le client n'en lit que le statut HTTP.
+      type: object
+      additionalProperties: false
+      required: [details, stack]
+      properties:
+        details:
+          description: Error id, puis l'identifiant de l'erreur dans le journal du service.
+          type: string
+          minLength: 1
+        stack:
+          description: Vide dans le service livré. Le serveur n'y écrit une trace qu'en mode développement ou test.
+          type: string
     OperationStates:
       description: >-
         État de chaque opération. summary : modèle approuvé échauffé et présent dans le moteur. vectors : politique vectorielle déclarée

@@ -1,6 +1,6 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.18.1  
+> **Version** : 1.18.2  
 > **LastUpdate** : 2026-12-29  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
@@ -275,7 +275,7 @@ En file, la demande est retirée ; elle reste comptée dans le quota de son appl
 
 ## 6.6 Calculer des vecteurs
 
-**Déclencheur** : une application envoie un lot de textes. **Effet** : un vecteur par texte et la signature de leur espace, ou aucun vecteur. **Reprise** : aucune répétition. **État** : `EmbedUseCase` enchaîne ces étapes ; sans politique vectorielle configurée, la réponse est 503 `UNAVAILABLE` sans appel au moteur. Quand la politique nomme un manifeste, le modèle doit avoir le condensé et le moteur la version minimale que ce manifeste déclare ([ARCH-013](../adr/ARCH-013-profil-de-vecteurs.md)). Contrat : [OpenAPI](../../api/heimdall.yaml). Composition de la signature : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
+**Déclencheur** : une application envoie un lot de textes. **Effet** : un vecteur par texte et la signature de leur espace, ou aucun vecteur. **Reprise** : aucune répétition. **État** : `EmbedUseCase` enchaîne ces étapes ; un jeton inconnu reçoit 401, un client sans le droit `vectors` 403, puis, sans politique vectorielle configurée, la réponse est 503 `UNAVAILABLE` sans appel au moteur. Quand la politique nomme un manifeste, le modèle doit avoir le condensé et le moteur la version minimale que ce manifeste déclare ([ARCH-013](../adr/ARCH-013-profil-de-vecteurs.md)). Contrat : [OpenAPI](../../api/heimdall.yaml). Composition de la signature : [DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé.
 
 **Type** : `sequenceDiagram` · **Portée** : lot accepté, [essayé sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md)
 

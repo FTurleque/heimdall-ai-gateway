@@ -2,9 +2,9 @@
 
 ## 1. Préalable
 
-- [ ] 1.1 H-14 — Constater que H-11 et H-12 sont terminés. Preuve : `openspec/changes/archive/2026-12-25-isolation-clients/tasks.md` et `openspec/changes/archive/2026-12-23-contrat-vectoriel/tasks.md`
+- [x] 1.1 H-14 — Constater que H-11 et H-12 sont terminés. Preuve : `openspec/changes/archive/2026-12-25-isolation-clients/tasks.md` et `openspec/changes/archive/2026-12-23-contrat-vectoriel/tasks.md`. Constaté le 29 décembre 2026 : les deux changements sont archivés, toutes leurs tâches cochées ; T07 par `ClientIsolationContractTest`, signature de T08 par `VectorContractTest`, sur moteur simulé
 - [ ] 1.2 H-14 — Relever la signature de la collection Qdrant, en lecture seule. Reprend les données « Non déterminé » de `docs/benchmarks/m2/releve-partage.md`. Preuve : tableau dans `docs/etude/integration.md`
-- [ ] 1.3 H-14 — **(manuelle, propriétaire)** Statuer sur ARCH-009 et sur DATA-001. Preuve : statuts et dates dans `docs/architecture/adr/`
+- [ ] 1.3 H-14 — **(manuelle, propriétaire)** Statuer sur DATA-001, proposé. ARCH-009 est accepté depuis le 25 décembre 2026. Preuve : statut et date dans `docs/architecture/adr/`
 - [ ] 1.5 H-14 — Relever, en lecture seule, l'usage des modèles de vision présents dans le moteur de JARVIS. Fin : usage nommé, ou « aucun appel dans le code » avec la recherche faite. Preuve : ligne de `docs/benchmarks/m2/releve-partage.md`, section 2
 - [ ] 1.4 H-14 — Configurer la politique vectorielle et un client `vectors` dans le profil d'essai, et qualifier la version d'Ollama déployée. Dépend de : 1.3. Parties : Déploiement. Fin : `POST /v1/vectors` rend 200 et la signature attendue ; sans le droit, 403. Preuve : rapport dans `docs/benchmarks/`
 

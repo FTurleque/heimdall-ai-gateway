@@ -1,10 +1,10 @@
 # Vues — mesures et disponibilité
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-27  
+> **Version** : 1.1.1  
+> **LastUpdate** : 2026-12-29  
 > **But** : Détailler, en UML, les compteurs d'usage, l'état par opération et le délai d'un refus de quota.
 
-Capacité : `service-observability` (OBS-01 à OBS-05), dans le changement [mesures-et-disponibilite](../../../openspec/changes/archive/2026-12-25-mesures-et-disponibilite/specs/service-observability/spec.md). Parties : Mesures, Moteur et disponibilité, Identité et admission. Code : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`.
+Capacité : [`service-observability`](../../../openspec/specs/service-observability/spec.md) (OBS-01 à OBS-05). Parties : Mesures, Moteur et disponibilité, Identité et admission. Code : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`.
 
 | Vue | Où |
 | --- | --- |
@@ -144,8 +144,8 @@ Chaque réponse donne `ready` ou `unavailable` à son opération. Le statut HTTP
 ```mermaid
 classDiagram
     class RequestMetrics {
-        +record(alias, operation, outcome)
-        +recordAdmitted(alias, operation, queued, engine)
+        +record(client, operation, outcome)
+        +recordAdmitted(client, operation, queued, engine)
         +snapshot() Snapshot
     }
     class Snapshot {

@@ -1,6 +1,6 @@
 # Vues — résumé local
 
-> **Version** : 1.4.1  
+> **Version** : 1.4.2  
 > **LastUpdate** : 2026-12-29  
 > **But** : Détailler, en UML, la validation, l'admission, le moteur et la réponse d'un résumé.
 
@@ -150,7 +150,7 @@ stateDiagram-v2
     rendue --> [*]
 ```
 
-Résumés, lots de vecteurs et échauffement partagent la place active. Les files non vides sont servies à tour de rôle, chacune dans l'ordre d'arrivée ; l'échauffement prend son tour hors de ces files et de tout quota. Choix de la demande suivante : [chapitre 8.12](../arc42/08-concepts-transverses.md#812-concurrence). Le permis se rend à la fin du traitement local, quelle qu'en soit l'issue : une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
+Résumés, lots de vecteurs, générations et échauffement partagent la place active. Les files non vides sont servies à tour de rôle, chacune dans l'ordre d'arrivée ; l'échauffement prend son tour hors de ces files et de tout quota. Choix de la demande suivante : [chapitre 8.12](../arc42/08-concepts-transverses.md#812-concurrence). Le permis se rend à la fin du traitement local, quelle qu'en soit l'issue : une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
 
 ## États : disponibilité
 

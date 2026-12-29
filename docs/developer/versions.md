@@ -123,7 +123,7 @@ classDiagram
 | `HeimdallRefusal` | La passerelle a répondu par un code du contrat. `retryAfter()` accompagne le seul `QUOTA_EXHAUSTED` |
 | `GatewayUnreachable` | Aucune connexion n'a pu s'ouvrir : rien n'est parti |
 | `UnknownOutcome` | La demande a pu être servie : connexion rompue, délai dépassé ou flux clos sans événement final |
-| `UnexpectedAnswer` | Réponse hors du contrat connu : code, forme ou taille inattendus, redirection. Seul le statut HTTP est gardé |
+| `UnexpectedAnswer` | Réponse hors du contrat connu : code, forme ou taille inattendus, redirection ; ou erreur imprévue (500), sans code. Seul le statut HTTP est gardé |
 | `SpaceMismatch` | Vecteurs d'un autre espace, non remis ; les deux identifiants sont donnés |
 
 Règles de construction :

@@ -1,6 +1,6 @@
 # Licences relevées
 
-Relevé du 13 décembre 2026, à partir des paquets installés et des métadonnées Ollama. Ce n'est pas un avis juridique. La licence de HEIMDALL reste à décider.
+Relevé du 13 décembre 2026, à partir des paquets installés et des métadonnées Ollama. Ce n'est pas un avis juridique. HEIMDALL est sous « tous droits réservés » : [LICENSE](../../../LICENSE).
 
 ## Candidats
 

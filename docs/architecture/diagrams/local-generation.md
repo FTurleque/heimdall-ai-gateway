@@ -1,10 +1,10 @@
 # Vues — génération locale
 
-> **Version** : 1.5.1  
+> **Version** : 1.5.2  
 > **LastUpdate** : 2026-12-29  
 > **But** : Détailler, en UML, la route d'un usage et ses bornes, la règle d'instruction, les lectures qui précèdent une inférence, l'ordre des refus d'une génération et les états de son flux.
 
-Capacités : `usage-bounds` (BRN-01 à BRN-04), cadrée par le changement [`bornes-par-usage`](../../../openspec/changes/archive/2026-12-25-bornes-par-usage/proposal.md), `local-generation` (GNR-01 à GNR-10), décrite par sa [spécification](../../../openspec/specs/local-generation/spec.md), et `interactive-generation` (DLG-01 à DLG-08), décrite par sa [spécification](../../../openspec/specs/interactive-generation/spec.md). Parties : Génération, Profils et instruction. Décisions : [ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md), [ARCH-010](../adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Sources : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`.
+Capacités : `usage-bounds` (BRN-01 à BRN-04), décrite par sa [spécification](../../../openspec/specs/usage-bounds/spec.md), `local-generation` (GNR-01 à GNR-10), décrite par sa [spécification](../../../openspec/specs/local-generation/spec.md), et `interactive-generation` (DLG-01 à DLG-08), décrite par sa [spécification](../../../openspec/specs/interactive-generation/spec.md). Parties : Génération, Profils et instruction. Décisions : [ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md), [ARCH-010](../adr/ARCH-010-exploitation-de-la-passerelle-partagee.md). Sources : `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`.
 
 | Vue | Où |
 | --- | --- |
@@ -89,7 +89,7 @@ classDiagram
         +withMaxTotal(declared, ceiling) GenerationRoute
         +withMaxOutputLength(declared, ceiling) GenerationRoute
         +accept(request) void
-        +requireRoom(request, runtimeInstructionBytes) void
+        +room(request, carriedBytes, carriedTokens) Room
         +messages(request) List~ChatMessage~
     }
     class RuntimeRule {
@@ -105,8 +105,8 @@ classDiagram
     }
     class GenerationPort {
         <<interface>>
-        +generate(route, request, remaining) Answer
-        +stream(route, request, remaining, sink) StreamEnd
+        +generate(route, request, remaining, loading) Answer
+        +stream(route, request, remaining, loading, sink) StreamEnd
     }
     class FragmentSink {
         <<interface>>

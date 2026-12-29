@@ -18,7 +18,7 @@ Les licences de ce qu'une version embarque sont dans le [rapport H-42](h42/rappo
 
 ## Reproduire
 
-Prérequis : Node.js 24+, Java 21, Maven 3.9 ou `prototypes/quarkus-gateway/mvnw`, uv, npm, Ollama et le modèle `granite4:7b-a1b-h` déjà présent. `preparer` télécharge environ 550 Mo dans `.cache/` et `node_modules/` ; les autres commandes n'utilisent pas le réseau.
+Prérequis : Node.js 24.15 ou plus récent en version 24, ou 26 et suivantes, Java 21, Maven 3.9 ou `prototypes/quarkus-gateway/mvnw`, uv, npm, Ollama et le modèle `granite4:7b-a1b-h` déjà présent. `preparer` télécharge environ 550 Mo dans `.cache/` et `node_modules/` ; les autres commandes n'utilisent pas le réseau.
 
 | Étape | PowerShell | Linux | Durée relevée |
 | --- | --- | --- | --- |

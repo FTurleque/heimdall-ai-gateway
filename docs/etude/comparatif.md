@@ -11,7 +11,7 @@ Résultats : [rapport M0](../benchmarks/m0/rapport-m0.md). Cette page garde la g
 | Portkey Gateway | [Routage, reprises et bascules configurables](https://github.com/Portkey-AI/gateway). | Démontrer le chemin Ollama local, l’administration sans compte distant et l’isolation des quotas avec la seule édition testée. Désactiver les reprises automatiques du POC. | [Dépôt MIT](https://github.com/Portkey-AI/gateway/blob/main/LICENSE). Ne créditer aucune fonction hébergée à l’édition locale sans preuve. |
 | Quarkus minimal | [Client REST](https://quarkus.io/guides/rest-client), délais configurables et intégration à l’écosystème Java existant. | Développer et maintenir admission, politiques, métriques, traduction des erreurs, gestion des identités et adaptateurs. | [Quarkus Apache 2.0](https://github.com/quarkusio/quarkus/blob/main/LICENSE). Temps de développement et de maintenance à chiffrer. |
 
-Les licences indiquées concernent le code cité. Archiver la version exacte, les licences des dépendances, de chaque poids et les conditions du fournisseur avant toute redistribution. La licence de HEIMDALL reste à décider.
+Les licences indiquées concernent le code cité. Archiver la version exacte, les licences des dépendances, de chaque poids et les conditions du fournisseur avant toute redistribution. HEIMDALL est sous « tous droits réservés » : voir [LICENSE](../../LICENSE).
 
 ## Règle de décision M0
 

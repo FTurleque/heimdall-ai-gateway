@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.25.4  
+> **Version** : 1.25.5  
 > **LastUpdate** : 2026-12-29  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -156,7 +156,7 @@ stateDiagram-v2
 | **État** | Ouvert : les versions en service chez MINOS et JARVIS sont mesurées compatibles avec la référence ([comparaison du 18 décembre 2026](../../benchmarks/m2/compatibilite-versions-minos-jarvis.md)), pour `nomic-embed-text` seul, sur un seul poste et un corpus synthétique. Ollama 0.40.26, native sous Windows, atteint le seuil face à la référence 0.40.21 sous Linux : 22 vecteurs identiques sur carte, cosinus minimal de 1 à six décimales sur processeur ([mesure du 27 décembre 2026](../../benchmarks/h33/rapport.md#vecteurs-selon-la-version)). Le propriétaire la déclare équivalente à 0.40.21 le 27 décembre 2026, pour `nomic-embed-text` seul. Les index existants, les autres modèles et les autres versions postérieures à la référence restent indéterminés |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
 | **Signal précoce** | Version du moteur différente de la référence ; cosinus des textes témoins sous 0,999 ([mesure](../../benchmarks/m2/signature-vectorielle.md)) |
-| **Mitigation** | Version de référence du moteur dans la signature ; qualifier une version avant de la déployer ([DATA-001](../adr/DATA-001-compatibilite-vectorielle.md)) |
+| **Mitigation** | Version de référence du moteur dans la signature ; qualifier une version avant de la déployer ([DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Qualification de la version déployée, H-13 |
 
