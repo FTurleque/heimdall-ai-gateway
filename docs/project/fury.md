@@ -8,7 +8,7 @@ Ce que les agents d'une campagne doivent savoir de ce dépôt et que [ses consig
 
 ## Contrôles par zone
 
-Durées relevées sur le poste le 28 décembre 2026.
+Durées relevées sur le poste les 28 et 29 décembre 2026. Elles doublent quand un autre projet compile.
 
 | Zone | Contrôle ciblé, lancé par l'agent | Durée |
 | --- | --- | --- |
@@ -16,10 +16,10 @@ Durées relevées sur le poste le 28 décembre 2026.
 | `scripts/foundation/**` | le même, puis `node --test scripts/foundation/tests/negative.test.mjs` | 50 s |
 | `benchmarks/**` | `node --test "benchmarks/tests/*.test.mjs"` | 20 s |
 | `.claude/**` | `node --test ".claude/hooks/tests/*.test.mjs"` | 1 s |
-| `prototypes/**` | `prototypes/quarkus-gateway/mvnw -B -f prototypes/<module>/pom.xml verify` | non déterminée |
+| `prototypes/**` | `prototypes/quarkus-gateway/mvnw -B -f prototypes/<module>/pom.xml verify` | passerelle : environ 6 min |
 
-Suite complète, lancée par le pilote : tous les contrôles ci-dessus, avec `-Pmutation` sur les deux modules Maven.
-Seulement dans la CI : fondations sous Linux, Dependency-Check, Gitleaks s'il manque au poste. Une exécution de pull request dure environ 23 minutes, fixées par le job « Mutation ».
+Suite complète, lancée par le pilote : tous les contrôles ci-dessus, avec `-Pmutation` sur les deux modules Maven : 13 à 28 min pour la passerelle, 2 min 20 pour le client.
+Seulement dans la CI : fondations sous Linux, Dependency-Check, Gitleaks s'il manque au poste. La durée d'une exécution de pull request est celle du job « Mutation », limité à 40 minutes.
 
 ## Relecteurs par zone
 
@@ -35,7 +35,7 @@ La première ligne qui correspond à un fichier l'emporte. Deux relecteurs au pl
 
 | Besoin | Démarrer | Arrêter et tout retirer |
 | --- | --- | --- |
-| Recette Compose, projet `heimdall-h10` | `node benchmarks/h10.mjs`, après `mvnw package` | `docker rm --force heimdall-h10-chargement`, puis `docker compose -f prototypes/quarkus-gateway/deploiement/compose.yaml -p heimdall-h10 --profile simulateur --profile negatif --profile outils down --remove-orphans --volumes`, puis `docker image rm heimdall-gateway:h10 heimdall-gateway:h10-gardee` |
+| Recette Compose, projet `heimdall-h10` | `node benchmarks/h10.mjs`, après `mvnw package` ; plus de 6 min avant la première demande | `docker rm --force heimdall-h10-chargement`, puis `docker compose -f prototypes/quarkus-gateway/deploiement/compose.yaml -p heimdall-h10 --profile simulateur --profile negatif --profile outils down --remove-orphans --volumes`, puis `docker image rm heimdall-gateway:h10 heimdall-gateway:h10-gardee` |
 
 `down` exige que `HEIMDALL_CLIENTS_FILE` et `HEIMDALL_MODELS_DIR` aient une valeur, quelle qu'elle soit. Une seule recette ou mesure sur GPU à la fois. Si le projet `heimdall-h10` existe déjà, ne pas le lancer. Les volumes `heimdall_modeles` et `heimdall_cuda` et l'image `heimdall-gateway:local` appartiennent au propriétaire.
 
@@ -62,4 +62,13 @@ La première ligne qui correspond à un fichier l'emporte. Deux relecteurs au pl
 - Un seul build Maven avec mutation à la fois.
 - Archiver un changement qui modifie une exigence laisse deux lignes dans [la traçabilité](TRACEABILITY.md) : les fusionner, avec tous les scénarios et toutes les preuves, puis relancer `verify`.
 - Un jeton fictif est répétitif et sans aléa, pour que Gitleaks ne le prenne pas pour une clé.
-- Une classe Java nouvelle est mutée ou exclue avec sa raison.
+- Une classe Java nouvelle est mutée ou exclue avec sa raison. PIT n'exécute pas les `@QuarkusTest` : un refus a aussi un test unitaire.
+- PIT varie de quelques mutants d'une exécution à l'autre, par expiration : dater chaque chiffre publié.
+- `git add` avant `verify` : un fichier non indexé échappe à des contrôles.
+- L'archivage déplace le dossier d'un changement : corriger les liens de `tasks.md`, de l'état du projet, du backlog et de la traçabilité.
+- Une capacité OpenSpec nouvelle s'ajoute à la table des parties d'`openspec/config.yaml`.
+- Une série simulée du banc remplace son relevé publié : ne la lancer que pour le publier.
+- Changer `src/main` ou un `pom.xml` change l'empreinte de la passerelle : un rapport nomme la version mesurée.
+- Un jeton d'application a au moins 32 caractères, fictif compris.
+- Avant une mesure, relever la charge du processeur. `OLLAMA_MODELS` peut désigner un dossier sans le modèle de vecteurs.
+- Une erreur imprévue se provoque dans un test par un `@Alternative` de `src/test`, sans réglage invalide.
