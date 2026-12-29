@@ -5,6 +5,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { after, afterEach, before, mock, test } from 'node:test';
 import { GATEWAY_JAR, argosClient, failureCode, postSummary, queueTime, readiness, startGateway, untilReady } from '../src/gateway.mjs';
 import { leakedSecrets } from '../src/qualification.mjs';
+import { reservedPort } from './ports.mjs';
 
 const TOKEN = 'jeton-fictif-jeton-fictif-jeton-fictif';
 const servers = [];
@@ -14,12 +15,8 @@ async function listen(handler) {
   await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
   return `http://127.0.0.1:${server.address().port}`;
 }
-/** Address of a port that has just been released: nothing listens there. */
-async function closedAddress() {
-  const url = await listen(() => {});
-  await new Promise((resolve) => { servers.pop().close(resolve); });
-  return url;
-}
+/** Address where nothing listens. */
+const closedAddress = async () => `http://127.0.0.1:${await reservedPort()}`;
 afterEach(() => { for (const server of servers.splice(0)) { server.closeAllConnections(); server.close(); } });
 
 /** Stands for the gateway jar: it answers with its arguments and variables. */
@@ -41,7 +38,7 @@ before(() => {
 after(() => { mock.restoreAll(); syncBuiltinESMExports(); });
 
 test('la passerelle démarre avec le jar, les options et les variables demandés', async () => {
-  const port = Number(new URL(await closedAddress()).port);
+  const port = await reservedPort();
   const gateway = await startGateway({
     id: 'test-passerelle', port, engine: 'http://127.0.0.1:11500', model: 'm', jvm: ['-Xmx256m'], env: argosClient(TOKEN),
   });

@@ -457,3 +457,5 @@ Les séries réelles de ces scripts ne sont pas rejouées : `withEngine` est pro
 ```powershell
 node --test "benchmarks/tests/*.test.mjs"
 ```
+
+Les fichiers de test tournent en même temps. Un test qui attend un port fermé, ou qui démarre un processus sur un port choisi, le demande à `reservedPort` (`benchmarks/tests/ports.mjs`) : hors des ports éphémères, il ne sert à aucun autre fichier ni à aucune connexion sortante. Un serveur du test écoute sur le port 0.

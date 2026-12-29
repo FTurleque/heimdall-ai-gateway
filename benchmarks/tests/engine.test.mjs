@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
-import { createServer } from 'node:net';
 import os from 'node:os';
 import { join } from 'node:path';
 import { after, afterEach, before, beforeEach, mock, test } from 'node:test';
@@ -14,6 +13,7 @@ import {
 } from '../src/engine.mjs';
 import { portOpen } from '../src/processes.mjs';
 import { abandonedLoads } from '../src/reference.mjs';
+import { reservedPort } from './ports.mjs';
 
 /** Stands for `ollama serve`: it lists one model, and forgets it when it is unloaded. */
 const FAKE_ENGINE = `
@@ -62,10 +62,7 @@ let free = 2 * MINIMUM_FREE_BYTES;
 let engine;
 let port;
 beforeEach(async () => {
-  const server = createServer();
-  await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
-  ({ port } = server.address());
-  await new Promise((resolve) => { server.close(resolve); });
+  port = await reservedPort();
   models = [{ name: parameters.modele, digest: DIGEST }];
 });
 afterEach(async () => { free = 2 * MINIMUM_FREE_BYTES; await engine?.stop(); engine = undefined; });

@@ -9,6 +9,7 @@ import {
 import { embeddedProfile } from '../src/pieges.mjs';
 import { endOf, startProcess } from '../src/processes.mjs';
 import { createSimulator } from '../src/simulator.mjs';
+import { reservedPort } from './ports.mjs';
 
 const usage = { alias: 'jarvis', usage: 'raisonnement', token: 'jeton-fictif-essai-jeton-fictif-essai' };
 
@@ -90,8 +91,9 @@ test('la référence garde des nombres et un motif d’arrêt, jamais la sortie'
     // A connection kept open would fail in its own way once the server is closed.
     response.writeHead(status, { 'content-type': 'application/json', connection: 'close' }).end(JSON.stringify(answer));
   });
-  await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
-  const engine = `http://127.0.0.1:${server.address().port}`;
+  const port = await reservedPort();
+  await new Promise((resolve) => { server.listen(port, '127.0.0.1', resolve); });
+  const engine = `http://127.0.0.1:${port}`;
   try {
     const { ms, ...kept } = await engineReference(engine, { model: 'local:7b', text: 'Texte.', timeoutMs: 5_000 });
     assert.ok(ms >= 0);
@@ -119,7 +121,7 @@ test('un essai impossible publie une raison fixe et un code, jamais le message',
 });
 
 test('un démarrage manqué publie sa raison fixe, sans port, nom de processus ni chemin', async () => {
-  const port = await new Promise((resolve) => { const probe = createServer().listen(0, '127.0.0.1', () => { const { port: free } = probe.address(); probe.close(() => resolve(free)); }); });
+  const port = await reservedPort();
   const start = (id, script, options = {}) => attempt(() => startProcess({ id, file: process.execPath, args: ['-e', script], port, ready: '/', timeoutMs: 8_000, ...options }));
   const published = async (trial, cause) => assert.deepEqual(await trial, { resultat: 'indéterminé', cause, code: 'Error' });
   await published(start('essai-ollama', 'process.exit(3)'), 'moteur mort au démarrage, sur un code de sortie');

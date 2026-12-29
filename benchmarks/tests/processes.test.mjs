@@ -1,19 +1,12 @@
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
-import { createServer } from 'node:net';
 import { mock, test } from 'node:test';
 import { endOf, startProcess } from '../src/processes.mjs';
-
-const freePort = () => new Promise((resolve) => {
-  const server = createServer().listen(0, '127.0.0.1', () => {
-    const { port } = server.address();
-    server.close(() => resolve(port));
-  });
-});
+import { reservedPort } from './ports.mjs';
 
 const run = async (mark) => {
-  const port = await freePort();
+  const port = await reservedPort();
   const script = `console.log('${mark}'); require('node:http').createServer((q, r) => r.end()).listen(${port}, '127.0.0.1');`;
   const started = await startProcess({ id: 'essai-journal', file: process.execPath, args: ['-e', script], port, ready: '/' });
   await started.stop();
@@ -47,7 +40,7 @@ test('un processus tué par un signal pendant son démarrage échoue avant le d�
   try {
     const startedAt = performance.now();
     await assert.rejects(startProcess({
-      id: 'essai-signal', file: process.execPath, args: ['-e', 'setInterval(() => {}, 1000)'], port: await freePort(), ready: '/', timeoutMs: 8_000,
+      id: 'essai-signal', file: process.execPath, args: ['-e', 'setInterval(() => {}, 1000)'], port: await reservedPort(), ready: '/', timeoutMs: 8_000,
     }), /essai-signal ne démarre pas \(signal SIGKILL\)/);
     assert.ok(performance.now() - startedAt < 7_000);
   } finally {
@@ -57,7 +50,7 @@ test('un processus tué par un signal pendant son démarrage échoue avant le d�
 });
 
 test('un processus jamais prêt est arrêté au délai, avec sa durée', async () => {
-  const port = await freePort();
+  const port = await reservedPort();
   await assert.rejects(startProcess({
     id: 'essai-delai', file: process.execPath, args: ['-e', 'setInterval(() => {}, 1000)'], port, ready: '/', timeoutMs: 300,
   }), /essai-delai n'est pas prêt après 300 ms/);
