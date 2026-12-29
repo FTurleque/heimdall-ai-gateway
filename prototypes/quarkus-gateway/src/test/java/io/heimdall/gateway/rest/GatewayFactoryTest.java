@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
 import io.heimdall.gateway.TestProfiles;
 import io.heimdall.gateway.application.Admitter;
 import io.heimdall.gateway.application.Availability;
@@ -28,6 +29,8 @@ import io.heimdall.gateway.domain.PromptStrategy;
 import io.smallrye.config.PropertiesConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -37,6 +40,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -81,7 +85,7 @@ class GatewayFactoryTest {
     void warmsUpAgainAtOnceOnceTheInstructionIsCounted() throws Exception {
         GatewayConfig config = config(Map.of());
         ModelProfile profile = TestProfiles.published("essai", "essai:0.1.0", PromptStrategy.EMBEDDED, 4_096, 256, null);
-        try (InstructionMeter meter = new InstructionMeter((counted, remaining) -> 10, new AdmissionGate(1), ENOUGH)) {
+        try (InstructionMeter meter = new InstructionMeter((counted, remaining) -> 10, new AdmissionGate(1), ENOUGH, ENOUGH, System::nanoTime)) {
             LocalEngine engine = new LocalEngine(true, loading -> {
                 if (meter.tokens(profile).isEmpty()) {
                     meter.request(profile);
@@ -100,6 +104,37 @@ class GatewayFactoryTest {
         }
     }
 
+    @Test
+    void PRS_09_S3_S5_measuresAgainOnlyAfterTheRefreshPeriodOfTheConfiguration() throws Exception {
+        assertEquals(1, failedMeasures("1H"));
+        assertEquals(2, failedMeasures("1MS"));
+    }
+
+    /** Measures that an engine out of order receives for two requests more than a millisecond apart. */
+    private int failedMeasures(String period) throws Exception {
+        ModelProfile profile = TestProfiles.published("essai", "essai:0.1.0", PromptStrategy.EMBEDDED, 4_096, 256, null);
+        AtomicInteger calls = new AtomicInteger();
+        HttpServer engine = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        engine.createContext("/", exchange -> {
+            calls.incrementAndGet();
+            exchange.sendResponseHeaders(500, -1);
+            exchange.close();
+        });
+        engine.start();
+        GatewayConfig config = config(Map.of("heimdall.engine.url", "http://127.0.0.1:" + engine.getAddress().getPort(),
+                "heimdall.engine.refresh-period", period));
+        try (InstructionMeter meter = factory.instructionMeter(config, new AdmissionGate(1), new ObjectMapper())) {
+            meter.request(profile);
+            assertFalse(meter.awaitCount(profile));
+            Thread.sleep(5);
+            meter.request(profile);
+            assertFalse(meter.awaitCount(profile));
+        } finally {
+            engine.stop(0);
+        }
+        return calls.get();
+    }
+
     /** Without a measure of the instruction in progress, a failure waits for the shipped period, far above the patience of this test. */
     @Test
     void waitsForTheNextPeriodWhenNoCountExplainsTheFailure() throws Exception {
@@ -112,7 +147,7 @@ class GatewayFactoryTest {
             second.countDown();
             throw new GatewayFailure(Code.UNAVAILABLE);
         });
-        try (InstructionMeter meter = new InstructionMeter((counted, remaining) -> 10, new AdmissionGate(1), ENOUGH);
+        try (InstructionMeter meter = new InstructionMeter((counted, remaining) -> 10, new AdmissionGate(1), ENOUGH, ENOUGH, System::nanoTime);
                 ModelKeeper keeper = factory.modelKeeper(config, new AdmissionGate(1), failing, meter, profile)) {
             keeper.start();
             assertTrue(first.await(ENOUGH.toSeconds(), TimeUnit.SECONDS), "never tried");

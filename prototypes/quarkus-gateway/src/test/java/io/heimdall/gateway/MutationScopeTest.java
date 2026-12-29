@@ -76,6 +76,14 @@ class MutationScopeTest {
         assertEquals(Set.of(), targeted, "names of the mutation profile without a source");
     }
 
+    /** Without a star, PIT leaves the nested classes out and nothing tells it. The star of a package covers them. */
+    @Test
+    void changesTheNestedClassesOfEveryClassNamed() throws IOException {
+        Set<String> alone = PARAMETER.matcher(withoutComments(block("targetClasses"))).results().filter(found -> found.group(2).isEmpty())
+                .map(found -> found.group(1)).collect(Collectors.toCollection(TreeSet::new));
+        assertEquals(Set.of(), alone, "names of <targetClasses> without a star at their end");
+    }
+
     /** The star of an exclusion is there for the nested classes, and PIT excludes a class even when it is listed to be changed. */
     @Test
     void excludesNoOtherClassThanTheOnesNamed() throws IOException {

@@ -1,14 +1,14 @@
 # Vues — déploiement de la passerelle
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-24  
-> **But** : Détailler, en UML et C4, la protection des jetons, les images et les limites du profil Compose.
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-29  
+> **But** : Détailler, en UML et C4, la protection des jetons, les images, les limites et les journaux du profil Compose.
 
-Capacité : [`gateway-deployment`](../../../openspec/specs/gateway-deployment/spec.md) (DPL-01 à DPL-03). Parties : Déploiement, Contrôles et CI. Sources : `prototypes/quarkus-gateway/deploiement/` et `scripts/foundation/verify.mjs`.
+Capacité : [`gateway-deployment`](../../../openspec/specs/gateway-deployment/spec.md) (DPL-01 à DPL-04). Parties : Déploiement, Contrôles et CI. Sources : `prototypes/quarkus-gateway/deploiement/` et `scripts/foundation/verify.mjs`.
 
 | Vue | Où |
 | --- | --- |
-| Déploiement (C4) | [Chapitre 7](../arc42/07-vue-deploiement.md#73-profil-docker-compose) pour les réseaux ; [Déploiement : secret et volumes](#déploiement--secret-et-volumes) pour le secret et les volumes |
+| Déploiement (C4) | [Chapitre 7](../arc42/07-vue-deploiement.md#73-profil-docker-compose) pour les réseaux et la borne des journaux ; [Déploiement : secret et volumes](#déploiement--secret-et-volumes) pour le secret et les volumes |
 | Séquence avec refus | [Séquence : démarrage du profil](#séquence--démarrage-du-profil) |
 | Activité | [Activité : contrôle d'une image](#activité--contrôle-dune-image) |
 | États | [États : jugement des limites](#états--jugement-des-limites) |
@@ -129,8 +129,8 @@ stateDiagram-v2
     reussi --> [*]
 ```
 
-Un relevé manquant ne vaut pas réussite.
+Un relevé manquant ne vaut pas réussite. La borne des journaux (DPL-04) suit la même règle, par `containerLogBound` et `logVerdict` : une taille ou un nombre de fichiers absent échoue, un conteneur non relevé est indéterminé, et tous doivent réussir.
 
 ## Preuves
 
-`verify --only=images`, [tests négatifs](../../../scripts/foundation/tests/negative.test.mjs), [`qualification.test.mjs`](../../../benchmarks/tests/qualification.test.mjs), [rapport H-23](../../benchmarks/h23/rapport.md), [rapport H-29](../../benchmarks/h29/rapport.md). Lecture du secret sous Linux par l'utilisateur 10001 : indéterminée.
+`verify --only=images`, [tests négatifs](../../../scripts/foundation/tests/negative.test.mjs), [`qualification.test.mjs`](../../../benchmarks/tests/qualification.test.mjs), [rapport H-23](../../benchmarks/h23/rapport.md), [rapport H-29](../../benchmarks/h29/rapport.md), [rapport H-49](../../benchmarks/h49/rapport.md). Lecture du secret sous Linux par l'utilisateur 10001 : indéterminée.

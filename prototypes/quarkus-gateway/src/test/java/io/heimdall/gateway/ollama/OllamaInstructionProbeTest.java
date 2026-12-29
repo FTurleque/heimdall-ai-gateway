@@ -166,7 +166,7 @@ class OllamaInstructionProbeTest {
         AdmissionGate gate = new AdmissionGate(1);
         // Read by the measure and by the summaries alike: a normal stop with a count.
         answers.put("/api/chat", "{\"message\":{\"content\":\"Sortie.\"},\"done\":true,\"done_reason\":\"stop\",\"prompt_eval_count\":1000}");
-        try (InstructionMeter meter = new InstructionMeter(probe(), gate, ENOUGH)) {
+        try (InstructionMeter meter = new InstructionMeter(probe(), gate, ENOUGH, ENOUGH, System::nanoTime)) {
             OllamaAdapter adapter = summaries(meter);
             try (ModelKeeper keeper = new ModelKeeper(adapter, gate, Duration.ofMillis(5), ENOUGH, () -> meter.awaitCount(PROFILE))) {
                 keeper.start();
@@ -193,7 +193,7 @@ class OllamaInstructionProbeTest {
         status = 400;
         answers.put("/api/chat", "{\"error\":\"request exceeds the available context size\"}");
         CountDownLatch refused = new CountDownLatch(1);
-        try (InstructionMeter meter = new InstructionMeter(probe(), gate, ENOUGH);
+        try (InstructionMeter meter = new InstructionMeter(probe(), gate, ENOUGH, ENOUGH, System::nanoTime);
                 ModelKeeper keeper = new ModelKeeper(summaries(meter), gate, Duration.ofHours(1), ENOUGH, () -> {
                     boolean obtained = meter.awaitCount(PROFILE);
                     refused.countDown();

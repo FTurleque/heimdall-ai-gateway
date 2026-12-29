@@ -17,8 +17,10 @@ import io.heimdall.gateway.domain.ModelLoad;
 import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.OutputSchema;
 import java.time.Duration;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,6 +38,9 @@ class ModelLoadsTest {
     private static final Duration LONG = Duration.ofSeconds(10);
     private static final Client ARGOS = TestClients.client("argos", TestClients.COMMON, SummarizeUseCase.OPERATION);
 
+    /** A thread in a timed wait reports one or the other, depending on the JDK 21 update. */
+    private static final Set<Thread.State> PARKED = EnumSet.of(Thread.State.WAITING, Thread.State.TIMED_WAITING);
+
     /** Engine whose load ends when the test says so. */
     private static final class ColdEngine implements InferencePort {
         private final CountDownLatch loading = new CountDownLatch(1);
@@ -45,6 +50,8 @@ class ModelLoadsTest {
         private volatile RuntimeException failure;
         private volatile boolean ignoresTheInterruption;
         private volatile boolean interrupted;
+        /** Thread that an interrupted load lets wait before it ends, or null. */
+        private volatile Thread closing;
         private volatile boolean loaded;
         private volatile Thread worker;
         private volatile Duration limitOfTheLoad;
@@ -99,6 +106,9 @@ class ModelLoadsTest {
                 } catch (InterruptedException e) {
                     interrupted = true;
                     if (!ignoresTheInterruption) {
+                        while (closing != null && !PARKED.contains(closing.getState()) && end.getCount() > 0) {
+                            Thread.sleep(2);
+                        }
                         throw e;
                     }
                 }
@@ -223,8 +233,9 @@ class ModelLoadsTest {
     }
 
     @Test
-    void closeInterruptsTheLoadsAndFreesTheirSlot() {
+    void closeInterruptsTheLoadsWaitsForTheirEndAndFreesTheirSlot() {
         assertEquals(Code.TIMEOUT, refusal(useCase(SHORT)));
+        engine.closing = Thread.currentThread();
         admitter.close();
         assertTrue(engine.interrupted);
         assertFalse(engine.worker.isAlive());

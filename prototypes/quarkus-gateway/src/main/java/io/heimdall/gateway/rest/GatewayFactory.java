@@ -140,7 +140,7 @@ public class GatewayFactory {
     InstructionMeter instructionMeter(GatewayConfig config, AdmissionGate gate, ObjectMapper json) {
         GatewayConfig.Engine engine = config.engine();
         return new InstructionMeter(new OllamaInstructionProbe(new OllamaInstructionProbe.Settings(engine.url(),
-                engine.allowedHosts().orElse(Set.of()), engine.keepAlive()), json), gate, engine.loadTimeout());
+                engine.allowedHosts().orElse(Set.of()), engine.keepAlive()), json), gate, engine.loadTimeout(), engine.refreshPeriod(), System::nanoTime);
     }
 
     @Produces

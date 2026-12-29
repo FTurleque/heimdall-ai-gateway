@@ -35,7 +35,7 @@ La première ligne qui correspond à un fichier l'emporte. Deux relecteurs au pl
 
 | Besoin | Démarrer | Arrêter et tout retirer |
 | --- | --- | --- |
-| Recette Compose, projet `heimdall-h10` | `node benchmarks/h10.mjs`, après `mvnw package` | `docker rm --force heimdall-h10-chargement`, puis `docker compose -f prototypes/quarkus-gateway/deploiement/compose.yaml -p heimdall-h10 --profile simulateur --profile negatif --profile outils down --remove-orphans --volumes`, puis `docker image rm heimdall-gateway:h10` |
+| Recette Compose, projet `heimdall-h10` | `node benchmarks/h10.mjs`, après `mvnw package` | `docker rm --force heimdall-h10-chargement`, puis `docker compose -f prototypes/quarkus-gateway/deploiement/compose.yaml -p heimdall-h10 --profile simulateur --profile negatif --profile outils down --remove-orphans --volumes`, puis `docker image rm heimdall-gateway:h10 heimdall-gateway:h10-gardee` |
 
 `down` exige que `HEIMDALL_CLIENTS_FILE` et `HEIMDALL_MODELS_DIR` aient une valeur, quelle qu'elle soit. Une seule recette ou mesure sur GPU à la fois. Si le projet `heimdall-h10` existe déjà, ne pas le lancer. Les volumes `heimdall_modeles` et `heimdall_cuda` et l'image `heimdall-gateway:local` appartiennent au propriétaire.
 

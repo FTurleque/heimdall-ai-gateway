@@ -5,7 +5,13 @@
 #   docker compose -f prototypes/quarkus-gateway/deploiement/compose.yaml up -d --build
 name: heimdall
 
+# Docker bounds no journal by default: three files of 10 MiB at most for each container (DPL-04).
 x-durcissement: &durcissement
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   restart: "no"

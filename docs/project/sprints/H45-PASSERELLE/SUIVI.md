@@ -6,5 +6,5 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | Change | Vague | Tâches | État | Relecteur |
 |---|---:|---:|---|---|
 | demarrage-strict | 3 | 12/12 | Intégré localement | heimdall-relecteur, heimdall-auditeur |
-| exploitation-bornee | 4 | 0/8 | Prêt | — |
-| structurer-adaptateur | 5 | 0/11 | En attente | — |
+| exploitation-bornee | 4 | 8/8 | Intégré localement | heimdall-relecteur, heimdall-auditeur |
+| structurer-adaptateur | 5 | 0/11 | Prêt | — |

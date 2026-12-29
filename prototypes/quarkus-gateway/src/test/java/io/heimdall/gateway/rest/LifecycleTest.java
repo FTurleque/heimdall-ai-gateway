@@ -116,7 +116,7 @@ class LifecycleTest {
         InstructionMeter meter = new InstructionMeter((profile, remaining) -> {
             endless.run();
             return 1;
-        }, new AdmissionGate(1), PATIENCE);
+        }, new AdmissionGate(1), PATIENCE, PATIENCE, System::nanoTime);
         Reception reception = new Reception(Operations.SUMMARY);
         SummarizeUseCase summaries = new SummarizeUseCase(reception.clients, reception.admitter,
                 new LocalEngine(true, loading -> loading.await(TestLoads.running(endless))));

@@ -1,6 +1,7 @@
 package io.heimdall.gateway;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.heimdall.gateway.domain.AdmissionGate;
@@ -15,9 +16,11 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.function.Executable;
@@ -143,22 +146,24 @@ class AdmissionGateTest {
     }
 
     @Test
-    void wakesTheWaiterWhenItsTurnComes() throws InterruptedException {
+    void wakesTheWaiterWhenItsTurnComes() throws Exception {
         Permit running = gate.enter(ARGOS).await(Duration.ZERO);
-        Thread waiting = Thread.ofVirtual().start(() -> awaitAndClose(gate.enter(MINOS)));
+        FutureTask<Integer> served = service(MINOS);
+        Thread waiting = Thread.ofVirtual().start(served);
         awaitParked(waiting);
         running.close();
-        waiting.join();
+        assertEquals(1, served.get());
         assertIdle();
     }
 
     @Test
     void cancelledWaiterFreesItsPlace() throws InterruptedException {
         try (Permit running = gate.enter(ARGOS).await(Duration.ZERO)) {
-            Thread waiting = Thread.ofVirtual().start(() -> awaitAndClose(gate.enter(ARGOS)));
+            FutureTask<Integer> cancelled = service(ARGOS);
+            Thread waiting = Thread.ofVirtual().start(cancelled);
             awaitParked(waiting);
             waiting.interrupt();
-            waiting.join();
+            assertInstanceOf(InterruptedException.class, assertThrows(ExecutionException.class, cancelled::get).getCause());
             assertEquals(0, gate.queued());
             assertEquals(1, gate.active());
         }
@@ -274,12 +279,13 @@ class AdmissionGateTest {
         return places;
     }
 
-    private static void awaitAndClose(Place place) {
-        try {
-            place.await(LONG).close();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+    /** Waits for the slot in the thread that runs it, then frees it. Gives the active requests seen meanwhile, or the failure of the wait. */
+    private FutureTask<Integer> service(Client client) {
+        return new FutureTask<>(() -> {
+            try (Permit served = gate.enter(client).await(LONG)) {
+                return gate.active();
+            }
+        });
     }
 
     private static void awaitParked(Thread waiter) throws InterruptedException {

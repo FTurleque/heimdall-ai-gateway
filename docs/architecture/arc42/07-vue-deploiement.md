@@ -1,7 +1,7 @@
 # 7. Vue de déploiement
 
-> **Version** : 1.9.0  
-> **LastUpdate** : 2026-12-27  
+> **Version** : 1.10.0  
+> **LastUpdate** : 2026-12-29  
 > **But** : Décrire les nœuds, les zones réseau et la façon de déployer et de revenir en arrière.
 
 Secret, volumes, démarrage et limites du profil Compose sont détaillés dans les [vues du déploiement](../diagrams/gateway-deployment.md).
@@ -14,7 +14,7 @@ Secret, volumes, démarrage et limites du profil Compose sont détaillés dans l
 | Applications actuelles | ARGOS, MINOS et JARVIS, chacune avec son conteneur Ollama | Celles de chaque application | Réseau Docker de chaque application | Existant, sans HEIMDALL |
 | Windows natif | Profil de référence | Articles d'ARGOS | Boucle locale | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-windows.md)) |
 | Windows natif, trois applications | [Profil de référence partagé](#profil-de-référence-partagé) | Celles d'ARGOS, de MINOS et de JARVIS | Boucle locale et `host.docker.internal` | Cible, essayée avec des clients synthétiques ([rapport H-33](../../benchmarks/h33/rapport.md)) ; aucune application basculée |
-| Docker Compose | Moteur isolé du poste | Articles d'ARGOS | Passerelle seule publiée | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-compose.md)), requalifié en H-23 ([rapport](../../benchmarks/h23/rapport.md)) et en H-29 sur les images désignées par le Compose et le Dockerfile ([rapport](../../benchmarks/h29/rapport.md)) ; sortie réseau non éprouvée par sonde |
+| Docker Compose | Moteur isolé du poste | Articles d'ARGOS | Passerelle seule publiée | Qualifié en H-10 ([rapport](../../benchmarks/m1/qualification-compose.md)), requalifié en H-23 ([rapport](../../benchmarks/h23/rapport.md)) et en H-29 sur les images désignées par le Compose et le Dockerfile ([rapport](../../benchmarks/h29/rapport.md)), puis en H-49 avec des journaux bornés ([rapport](../../benchmarks/h49/rapport.md)) ; sortie réseau non éprouvée par sonde |
 | NAS Synology DS1522+ | Facultatif | `Non déterminé` | `Non déterminé` | À qualifier, H-15 |
 
 ## 7.2 Profil Windows natif
@@ -79,7 +79,7 @@ C4Deployment
 
 ## 7.3 Profil Docker Compose
 
-**Type** : `C4Deployment` · **Portée** : moteur isolé · Qualifié en H-10, H-23 et H-29 ([`compose.yaml`](../../../prototypes/quarkus-gateway/deploiement/compose.yaml))
+**Type** : `C4Deployment` · **Portée** : moteur isolé · **Exigences** : DPL-01 à DPL-04 · Qualifié en H-10, H-23, H-29 et H-49 ([`compose.yaml`](../../../prototypes/quarkus-gateway/deploiement/compose.yaml))
 
 ```mermaid
 C4Deployment
@@ -89,13 +89,13 @@ C4Deployment
         Deployment_Node(conteneurArgos, "Conteneur ou processus client", "Docker ou Windows") {
             Container_Ext(argos, "ARGOS", "Application cliente", "Collecte des articles et affiche leur résumé")
         }
-        Deployment_Node(conteneurPasserelle, "Conteneur passerelle", "JRE 21, relié aux deux réseaux, clients lus dans un secret") {
+        Deployment_Node(conteneurPasserelle, "Conteneur passerelle", "JRE 21, relié aux deux réseaux, clients lus dans un secret, journal borné") {
             Container(passerelle, "Passerelle", "Quarkus, Java 21", "Authentifie, admet et transmet les demandes")
         }
     }
 
     Deployment_Node(reseauInference, "Réseau inférence", "Interne, aucun port publié") {
-        Deployment_Node(conteneurOllama, "Conteneur moteur", "Docker") {
+        Deployment_Node(conteneurOllama, "Conteneur moteur", "Docker, journal borné") {
             Container_Ext(ollama, "Ollama", "Serveur en conteneur", "Exécute les modèles locaux")
         }
     }
@@ -115,6 +115,7 @@ La passerelle vise alors le moteur par son nom : ce nom figure dans `heimdall.en
 | Jetons des clients | Fichier de l'exploitant, hors du dépôt, monté en lecture seule comme secret Compose. L'environnement du conteneur n'en porte que le chemin ; [`demarrer.sh`](../../../prototypes/quarkus-gateway/deploiement/demarrer.sh) refuse de démarrer sans lui | DPL-01 |
 | Images | Version complète et empreinte `sha256`, contrôlées par `verify --only=images` | DPL-02 |
 | Ressources | Mémoire et nombre de processus bornés pour chaque conteneur ; valeurs et mesures dans le [rapport H-23](../../benchmarks/h23/rapport.md#ressources) | DPL-03 |
+| Journaux | Pilote `json-file` de Docker : trois fichiers de 10 Mio au plus pour chaque conteneur, copie des poids et recette comprises ([relevé](../../benchmarks/h49/rapport.md#journaux)). Le profil Windows natif n'a pas ce pilote | DPL-04 |
 | Santé | L'image et le Compose interrogent `/health/live` ; `/health/ready` dépend du moteur | — |
 | Comptes | Passerelle : utilisateur 10001. Moteur et copie des poids : root sans aucune capacité ([essai](../../benchmarks/h23/rapport.md#exécution-sans-root)) | — |
 
@@ -139,7 +140,7 @@ La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 | **Artefact publié** | À chaque étiquette de version, une archive, le jar du client et une image `ghcr.io` désignée par son empreinte ([ARCH-014](../adr/ARCH-014-publication-des-artefacts.md), [contenu](../../developer/versions.md#publier-une-version)). Aucune version publiée à ce jour ; le Compose construit l'image sur le poste par défaut |
 | **Procédure** | [Guide d'exploitation](../../etude/exploitation.md) |
 | **Interruption de service** | Oui, une seule instance ; les clients continuent sans résumé |
-| **Retour arrière** | Suspendre les admissions, rétablir le fournisseur direct des clients, restaurer les versions |
+| **Retour arrière** | Avant une mise à jour, garder l'image ou le dossier en service sous le nom de son commit. Pour revenir : arrêter la passerelle, ce qui ferme sa file, retirer les clés que la version antérieure ne connaît pas, puis relancer son artefact. Le moteur et le Compose ne reviennent pas avec l'image ([procédure](../../etude/exploitation.md#revenir-à-la-version-précédente), [rejouée sous Compose](../../benchmarks/h49/rapport.md#retour-à-la-version-précédente)). À défaut, chaque application rétablit son fournisseur direct |
 | **Migration de données** | Aucune : la passerelle ne stocke rien |
 
 ### Traçabilité
@@ -150,4 +151,4 @@ La passerelle appelle `/api/status`, `/api/generate`, `/api/ps` et `/api/chat`.
 | Artefacts publiés | `.github/workflows/publication.yml`, `scripts/publication/`, [répétition locale](../../benchmarks/h42/rapport.md) | Hypothèse à valider : le workflow publie. Preuve nécessaire : la première étiquette du propriétaire | — |
 | Profil de référence partagé | [Rapport H-33](../../benchmarks/h33/rapport.md), clients synthétiques | Hypothèse à valider : la charge des applications réelles tient dans ce profil. Preuve nécessaire : la charge rejouée par `moteur-unique` | [R-16](../risks/register.md#r-16), [R-17](../risks/register.md#r-17), [R-19](../risks/register.md#r-19) |
 | ARGOS sur l'hôte | — | La [recette](../../benchmarks/m1/recette-argos.md) lance ARGOS en processus Windows. Hypothèse à valider : un ARGOS en conteneur joint la passerelle par un hôte déclaré dans `ARGOS_IA_HEIMDALL_HOTES_HTTP`. Preuve nécessaire : essai sur ce profil d'ARGOS | — |
-| Compose | `prototypes/quarkus-gateway/deploiement/compose.yaml`, `prototypes/quarkus-gateway/Dockerfile`, [rapport H-10](../../benchmarks/m1/qualification-compose.md), [rapport H-23](../../benchmarks/h23/rapport.md), [rapport H-29](../../benchmarks/h29/rapport.md) | Hypothèse à valider : absence de route sortante. Preuve nécessaire : essai avec un pare-feu sortant ou un poste hors réseau | [D-05](../risks/register.md#d-05) |
+| Compose | `prototypes/quarkus-gateway/deploiement/compose.yaml`, `prototypes/quarkus-gateway/Dockerfile`, [rapport H-10](../../benchmarks/m1/qualification-compose.md), [rapport H-23](../../benchmarks/h23/rapport.md), [rapport H-29](../../benchmarks/h29/rapport.md), [rapport H-49](../../benchmarks/h49/rapport.md) | Hypothèse à valider : absence de route sortante. Preuve nécessaire : essai avec un pare-feu sortant ou un poste hors réseau | [D-05](../risks/register.md#d-05) |

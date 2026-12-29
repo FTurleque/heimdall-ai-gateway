@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aiCallRows, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls, engineRequests, errorTail, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakedSecrets, resourceVerdict, verdict } from '../src/qualification.mjs';
+import { aiCallRows, allPrivate, argosMessage, cgroupUsage, containerLimits, containerLogBound, containerRemotes, countEngineCalls, engineRequests, errorTail, establishedRemotes, followed, hostileReviews, isOpaqueId, isPrivate, leakScan, leakedSecrets, logVerdict, previousImageTag, resourceVerdict, verdict } from '../src/qualification.mjs';
 import { createSimulator } from '../src/simulator.mjs';
 
 test('les appels au moteur se comptent sur les seules lignes POST /api/chat', () => {
@@ -44,6 +44,27 @@ test('une fuite se nomme sans jamais rendre la valeur', () => {
   assert.deepEqual(leakedSecrets(['rien', 'ligne avec SENTINELLE-2'], secrets), ['sentinelle']);
   assert.deepEqual(leakedSecrets(['rien'], secrets), []);
   assert.ok(!JSON.stringify(leakedSecrets(['h10-secret-1'], secrets)).includes('h10-secret-1'));
+});
+
+test('un relevé de fuites compte ce qu’il a examiné, et nomme les journaux qu’il n’a pas lus', () => {
+  const secrets = { jeton: 'jeton-fictif-jeton-fictif-jeton-fictif' };
+  const clean = leakScan({ journaux: { passerelle: 'prête', moteur: '' }, corps: ['{"code":"BUSY"}', ''], causes: ['ECONNREFUSED'] }, secrets);
+  assert.deepEqual(clean, {
+    journaux_examines: 1, corps_d_erreur_examines: 1, causes_d_echec_examinees: 1, journaux_non_lus: ['moteur'], secrets_trouves: [],
+  });
+  const nothing = { journaux: {}, corps: [], causes: [] };
+  for (const place of [{ journaux: { passerelle_anterieure: secrets.jeton } }, { corps: [secrets.jeton] }, { causes: [secrets.jeton] }]) {
+    assert.deepEqual(leakScan({ ...nothing, ...place }, secrets).secrets_trouves, ['jeton']);
+  }
+});
+
+test('l’étiquette de la version antérieure est lisible, propre au profil compose et jamais celle de la recette', () => {
+  const reserved = ['h10', 'h10-gardee'];
+  assert.equal(previousImageTag(undefined, 'windows', reserved), undefined);
+  assert.equal(previousImageTag('b1f4b57', 'compose', reserved), 'b1f4b57');
+  for (const tag of ['', '-x', 'a/b', 'a:b', 'a'.repeat(129)]) assert.throws(() => previousImageTag(tag, 'compose', reserved), /Étiquette/);
+  assert.throws(() => previousImageTag('b1f4b57', 'windows', reserved), /profil compose/);
+  for (const tag of reserved) assert.throws(() => previousImageTag(tag, 'compose', reserved), /réservée/);
 });
 
 test('une fin de sortie d’erreur se publie sans jeton ni dossier personnel', () => {
@@ -158,6 +179,31 @@ test('DPL-03 n’est réussi que si chaque relevé existe, est borné et sans ar
   assert.equal(resourceVerdict({ running: { ...running, arrets_memoire: 1 } }, 'réussi'), 'échoué');
   assert.equal(resourceVerdict({ running: { ...running, processus_limite: null } }, 'réussi'), 'échoué');
   assert.equal(resourceVerdict({ running }, 'échoué'), 'échoué');
+});
+
+const withLog = (Config) => ({ HostConfig: { LogConfig: { Type: 'json-file', Config } } });
+const BOUNDED = { 'max-size': '10m', 'max-file': '3' };
+
+test('DPL-04-S1 : un conteneur annonce la taille et le nombre de ses fichiers de journal', () => {
+  const bound = containerLogBound(withLog(BOUNDED));
+  assert.deepEqual(bound, { pilote: 'json-file', taille_max: '10m', fichiers_max: 3, verdict: 'réussi' });
+  assert.equal(logVerdict([bound, bound]), 'réussi');
+});
+
+test('DPL-04-S2 : une borne absente échoue, un relevé absent est indéterminé', () => {
+  const unbounded = [
+    null, {}, { 'max-size': '10m' }, { 'max-file': '3' }, { ...BOUNDED, 'max-size': '-1' }, { ...BOUNDED, 'max-size': '0' }, { ...BOUNDED, 'max-file': '0' },
+  ].map((config) => containerLogBound(withLog(config)));
+  assert.deepEqual(unbounded.map(({ verdict: own }) => own), unbounded.map(() => 'échoué'));
+  assert.deepEqual(unbounded[1], { pilote: 'json-file', taille_max: null, fichiers_max: null, verdict: 'échoué' });
+  const missing = [undefined, null, {}, { HostConfig: {} }].map(containerLogBound);
+  assert.deepEqual(missing.map(({ verdict: own }) => own), missing.map(() => 'indéterminé'));
+
+  const bounded = containerLogBound(withLog(BOUNDED));
+  assert.equal(logVerdict([bounded, unbounded[1]]), 'échoué');
+  assert.equal(logVerdict([bounded, missing[0]]), 'indéterminé');
+  assert.equal(logVerdict([missing[0], unbounded[1]]), 'échoué');
+  assert.equal(logVerdict([]), 'indéterminé');
 });
 
 test('un contrôle non observé est indéterminé, jamais réussi', () => {

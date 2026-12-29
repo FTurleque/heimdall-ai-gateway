@@ -37,7 +37,7 @@ La règle de `main` exige aussi une branche à jour avec `main` et des conversat
 | Élément | Version | Où la changer |
 | --- | --- | --- |
 | Images de runner | `ubuntu-26.04`, `windows-2025` | `controles.yml`, `planifie.yml`, `publication.yml` |
-| JDK | Temurin 21.0.13.1+2, celui de l'[image](../../prototypes/quarkus-gateway/Dockerfile) | `controles.yml`, `planifie.yml`, `publication.yml` |
+| JDK | Temurin 21.0.13.1+2, celui de l'[image](../../prototypes/quarkus-gateway/Dockerfile) | `controles.yml`, `planifie.yml`, `publication.yml` ; à la main, sans contrôle, le minimum du poste dans [l'exploitation](../etude/exploitation.md#windows-natif--profil-de-référence) |
 | Maven | Celle de [`maven-wrapper.properties`](../../prototypes/quarkus-gateway/.mvn/wrapper/maven-wrapper.properties), empreinte SHA-256 vérifiée par le wrapper | `prototypes/quarkus-gateway/.mvn/wrapper/maven-wrapper.properties` |
 | Node.js | 24.24.0 | `controles.yml`, `publication.yml` |
 | Archgate | 0.61.0, empreinte SHA-256 vérifiée par `setup` | `tools/foundation/versions.json` |
