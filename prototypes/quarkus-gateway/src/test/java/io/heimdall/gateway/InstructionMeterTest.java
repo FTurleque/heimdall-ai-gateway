@@ -206,7 +206,8 @@ class InstructionMeterTest {
             patient.request(OTHER);
             patient.awaitCount(OTHER);
             assertEquals(1_234, patient.tokens(OTHER).orElseThrow());
-            assertEquals(0, gate.active());
+            // The count is published before the measure frees the slot.
+            await(() -> gate.active() == 0);
         }
     }
 
