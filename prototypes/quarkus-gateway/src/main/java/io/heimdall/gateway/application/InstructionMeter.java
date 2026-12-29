@@ -89,7 +89,7 @@ public final class InstructionMeter implements InstructionCounts, AutoCloseable 
      */
     public boolean awaitCount(ModelProfile profile) throws InterruptedException {
         Thread worker = measuring.get();
-        if (profile.strategy() != PromptStrategy.EMBEDDED || worker == null || counts.containsKey(profile)) {
+        if (profile.runtime().strategy() != PromptStrategy.EMBEDDED || worker == null || counts.containsKey(profile)) {
             return false;
         }
         worker.join();

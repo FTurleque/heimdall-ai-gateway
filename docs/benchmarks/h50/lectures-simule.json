@@ -1,0 +1,485 @@
+{
+ "date": "2026-12-29T15:18:08.595Z",
+ "commande": "node benchmarks/h50.mjs",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "a48297fd62f4f12196f78ebb119496226ace60f9050c0fb5c2bf70fb48b16a87",
+ "moteur": "simulé",
+ "demandes_par_serie": 5,
+ "series": {
+  "sans_profil": {
+   "resume": {
+    "demandes": 5,
+    "avant": {
+     "suites": {
+      "/api/status /api/ps": 5
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 11.78,
+       "p95": 13.89,
+       "max": 13.89
+      },
+      "/api/ps": {
+       "p50": 12.38,
+       "p95": 17.86,
+       "max": 17.86
+      }
+     },
+     "ensemble_ms": {
+      "p50": 25.38,
+      "p95": 29.64,
+      "max": 29.64
+     }
+    },
+    "apres": {
+     "suites": {
+      "": 5
+     },
+     "par_lecture_ms": {},
+     "ensemble_ms": {
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+     }
+    },
+    "inference_ms": {
+     "p50": 27.13,
+     "p95": 32.86,
+     "max": 32.86
+    },
+    "demande_ms": {
+     "p50": 75,
+     "p95": 95,
+     "max": 95
+    }
+   },
+   "generation": {
+    "demandes": 5,
+    "avant": {
+     "suites": {
+      "/api/status /api/show /api/ps": 5
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 10.96,
+       "p95": 13.14,
+       "max": 13.14
+      },
+      "/api/show": {
+       "p50": 12.77,
+       "p95": 14.07,
+       "max": 14.07
+      },
+      "/api/ps": {
+       "p50": 12.2,
+       "p95": 12.59,
+       "max": 12.59
+      }
+     },
+     "ensemble_ms": {
+      "p50": 36.17,
+      "p95": 38.35,
+      "max": 38.35
+     }
+    },
+    "apres": {
+     "suites": {
+      "": 5
+     },
+     "par_lecture_ms": {},
+     "ensemble_ms": {
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+     }
+    },
+    "inference_ms": {
+     "p50": 27.33,
+     "p95": 28.32,
+     "max": 28.32
+    },
+    "demande_ms": {
+     "p50": 91,
+     "p95": 95,
+     "max": 95
+    }
+   },
+   "flux": {
+    "demandes": 5,
+    "avant": {
+     "suites": {
+      "/api/status /api/show /api/ps": 5
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 5.15,
+       "p95": 12.97,
+       "max": 12.97
+      },
+      "/api/show": {
+       "p50": 12.95,
+       "p95": 15.89,
+       "max": 15.89
+      },
+      "/api/ps": {
+       "p50": 12.57,
+       "p95": 13.27,
+       "max": 13.27
+      }
+     },
+     "ensemble_ms": {
+      "p50": 31.61,
+      "p95": 38.54,
+      "max": 38.54
+     }
+    },
+    "apres": {
+     "suites": {
+      "": 5
+     },
+     "par_lecture_ms": {},
+     "ensemble_ms": {
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+     }
+    },
+    "inference_ms": {
+     "p50": 244.51,
+     "p95": 247.5,
+     "max": 247.5
+    },
+    "demande_ms": {
+     "p50": 297,
+     "p95": 322,
+     "max": 322
+    }
+   },
+   "vecteurs": {
+    "demandes": 5,
+    "avant": {
+     "suites": {
+      "/api/status /api/tags /api/version /api/ps": 5
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 9.96,
+       "p95": 13.76,
+       "max": 13.76
+      },
+      "/api/tags": {
+       "p50": 8.5,
+       "p95": 14.18,
+       "max": 14.18
+      },
+      "/api/version": {
+       "p50": 12.54,
+       "p95": 13.74,
+       "max": 13.74
+      },
+      "/api/ps": {
+       "p50": 12.63,
+       "p95": 13.91,
+       "max": 13.91
+      }
+     },
+     "ensemble_ms": {
+      "p50": 36.32,
+      "p95": 54.31,
+      "max": 54.31
+     }
+    },
+    "apres": {
+     "suites": {
+      "/api/status /api/tags /api/version": 5
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 12.21,
+       "p95": 13.62,
+       "max": 13.62
+      },
+      "/api/tags": {
+       "p50": 12.88,
+       "p95": 13.69,
+       "max": 13.69
+      },
+      "/api/version": {
+       "p50": 12.13,
+       "p95": 13.44,
+       "max": 13.44
+      }
+     },
+     "ensemble_ms": {
+      "p50": 38.03,
+      "p95": 39.37,
+      "max": 39.37
+     }
+    },
+    "inference_ms": {
+     "p50": 27.07,
+     "p95": 28.2,
+     "max": 28.2
+    },
+    "demande_ms": {
+     "p50": 144,
+     "p95": 150,
+     "max": 150
+    }
+   }
+  },
+  "avec_profil": {
+   "resume": {
+    "demandes": 5,
+    "avant": {
+     "suites": {
+      "/api/status /api/tags /api/version /api/ps": 5
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 12,
+       "p95": 13.86,
+       "max": 13.86
+      },
+      "/api/tags": {
+       "p50": 12.63,
+       "p95": 12.93,
+       "max": 12.93
+      },
+      "/api/version": {
+       "p50": 12.46,
+       "p95": 15.95,
+       "max": 15.95
+      },
+      "/api/ps": {
+       "p50": 12.86,
+       "p95": 18.35,
+       "max": 18.35
+      }
+     },
+     "ensemble_ms": {
+      "p50": 50.84,
+      "p95": 57.35,
+      "max": 57.35
+     }
+    },
+    "apres": {
+     "suites": {
+      "": 5
+     },
+     "par_lecture_ms": {},
+     "ensemble_ms": {
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+     }
+    },
+    "inference_ms": {
+     "p50": 27.58,
+     "p95": 29.4,
+     "max": 29.4
+    },
+    "demande_ms": {
+     "p50": 112,
+     "p95": 122,
+     "max": 122
+    }
+   },
+   "generation": {
+    "demandes": 5,
+    "avant": {
+     "suites": {
+      "/api/status /api/tags /api/version /api/show /api/ps": 5
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 11.71,
+       "p95": 13.31,
+       "max": 13.31
+      },
+      "/api/tags": {
+       "p50": 10.18,
+       "p95": 11.26,
+       "max": 11.26
+      },
+      "/api/version": {
+       "p50": 12.22,
+       "p95": 13.88,
+       "max": 13.88
+      },
+      "/api/show": {
+       "p50": 10.92,
+       "p95": 12.21,
+       "max": 12.21
+      },
+      "/api/ps": {
+       "p50": 12.37,
+       "p95": 16.7,
+       "max": 16.7
+      }
+     },
+     "ensemble_ms": {
+      "p50": 57.19,
+      "p95": 59.71,
+      "max": 59.71
+     }
+    },
+    "apres": {
+     "suites": {
+      "": 5
+     },
+     "par_lecture_ms": {},
+     "ensemble_ms": {
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+     }
+    },
+    "inference_ms": {
+     "p50": 26.82,
+     "p95": 27.89,
+     "max": 27.89
+    },
+    "demande_ms": {
+     "p50": 122,
+     "p95": 127,
+     "max": 127
+    }
+   },
+   "flux": {
+    "demandes": 5,
+    "avant": {
+     "suites": {
+      "/api/status /api/tags /api/version /api/show /api/ps": 5
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 12.03,
+       "p95": 12.98,
+       "max": 12.98
+      },
+      "/api/tags": {
+       "p50": 9.77,
+       "p95": 12.03,
+       "max": 12.03
+      },
+      "/api/version": {
+       "p50": 12.05,
+       "p95": 22.38,
+       "max": 22.38
+      },
+      "/api/show": {
+       "p50": 13.7,
+       "p95": 15.43,
+       "max": 15.43
+      },
+      "/api/ps": {
+       "p50": 11.07,
+       "p95": 11.27,
+       "max": 11.27
+      }
+     },
+     "ensemble_ms": {
+      "p50": 51.16,
+      "p95": 65.91,
+      "max": 65.91
+     }
+    },
+    "apres": {
+     "suites": {
+      "": 5
+     },
+     "par_lecture_ms": {},
+     "ensemble_ms": {
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+     }
+    },
+    "inference_ms": {
+     "p50": 243.04,
+     "p95": 253.39,
+     "max": 253.39
+    },
+    "demande_ms": {
+     "p50": 342,
+     "p95": 431,
+     "max": 431
+    }
+   },
+   "vecteurs": {
+    "demandes": 5,
+    "avant": {
+     "suites": {
+      "/api/status /api/tags /api/version /api/ps": 5
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 10.64,
+       "p95": 12.89,
+       "max": 12.89
+      },
+      "/api/tags": {
+       "p50": 9.43,
+       "p95": 12.78,
+       "max": 12.78
+      },
+      "/api/version": {
+       "p50": 8.88,
+       "p95": 18.68,
+       "max": 18.68
+      },
+      "/api/ps": {
+       "p50": 12.55,
+       "p95": 18.01,
+       "max": 18.01
+      }
+     },
+     "ensemble_ms": {
+      "p50": 43.37,
+      "p95": 49.21,
+      "max": 49.21
+     }
+    },
+    "apres": {
+     "suites": {
+      "/api/status /api/tags /api/version": 5
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 10,
+       "p95": 11.77,
+       "max": 11.77
+      },
+      "/api/tags": {
+       "p50": 13.2,
+       "p95": 14.56,
+       "max": 14.56
+      },
+      "/api/version": {
+       "p50": 12.24,
+       "p95": 14.27,
+       "max": 14.27
+      }
+     },
+     "ensemble_ms": {
+      "p50": 33.59,
+      "p95": 40.14,
+      "max": 40.14
+     }
+    },
+    "inference_ms": {
+     "p50": 25.08,
+     "p95": 33.05,
+     "max": 33.05
+    },
+    "demande_ms": {
+     "p50": 153,
+     "p95": 181,
+     "max": 181
+    }
+   }
+  }
+ },
+ "ecarts": []
+}

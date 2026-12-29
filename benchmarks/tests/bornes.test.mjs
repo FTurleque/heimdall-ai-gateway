@@ -32,6 +32,8 @@ test('le manifeste d’essai garde le modèle et porte ses propres bornes en jet
   assert.match(manifest, /^status: candidate$/m);
   assert.match(manifest, /^ {2}digest_prefix: "012345678901"$/m);
   assert.equal(manifest.includes('minimum_version'), false);
+  assert.match(manifest, /^prompt_strategy: EMBEDDED$/m);
+  assert.match(trialManifest({ modele: 'm' }, { contexte: 2, sortie: 1, strategie: 'INJECTED' }), /^prompt_strategy: INJECTED$/m);
   assert.deepEqual(declaredTokens(manifest), { contexte: 16_384, sortie: 1_536 });
   assert.throws(() => declaredTokens('generation: {num_ctx: 8192}\n'), /sortie maximale/);
   assert.throws(() => declaredTokens('candidate_generation: {num_ctx: 1, num_predict: 1}\n'), /sortie maximale/);

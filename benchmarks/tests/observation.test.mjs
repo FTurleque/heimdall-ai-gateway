@@ -5,10 +5,12 @@ import { createObserver, endOfAnswer, errorCause, largestAccepted, loggedRefusal
 import { createSimulator, SIMULATED_SUMMARY } from '../src/simulator.mjs';
 
 const simulator = createSimulator({ delayMs: 1 });
+let engine;
 let observer;
 let url;
 before(async () => {
-  observer = createObserver(await simulator.listen());
+  engine = await simulator.listen();
+  observer = createObserver(engine);
   url = await observer.listen();
 });
 after(async () => {
@@ -30,6 +32,21 @@ test('le relais rend la réponse du moteur et ne garde ni message ni sortie', as
   }
   const kept = JSON.stringify(observer.exchanges());
   for (const text of ['été', SIMULATED_SUMMARY.slice(0, 12)]) assert.equal(kept.includes(text), false);
+});
+
+test('le relais garde les décimales demandées d’une durée, aucune par défaut', async () => {
+  await chat();
+  assert.equal(Number.isInteger(observer.exchanges().at(-1).ms), true);
+  const precise = createObserver(engine, { decimals: 2 });
+  try {
+    const address = await precise.listen();
+    for (let index = 0; index < 5; index += 1) await (await fetch(`${address}/api/version`)).arrayBuffer();
+    const durations = precise.exchanges().map(({ ms }) => ms);
+    assert.equal(durations.some((ms) => !Number.isInteger(ms)), true);
+    assert.deepEqual(durations, durations.map((ms) => Number(ms.toFixed(2))));
+  } finally {
+    await precise.close();
+  }
 });
 
 test('le relais refuse un chemin inconnu du moteur, dont une adresse entière', async () => {

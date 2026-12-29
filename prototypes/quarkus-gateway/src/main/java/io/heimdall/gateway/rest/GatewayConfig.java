@@ -1,7 +1,7 @@
 package io.heimdall.gateway.rest;
 
-import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.Operations;
+import io.heimdall.gateway.domain.OutputCheck;
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.ConfigValue;
 import io.smallrye.config.WithName;
@@ -49,6 +49,7 @@ public interface GatewayConfig {
         /** Instruction of the summary: required for a base model or an INJECTED profile, refused for an EMBEDDED one. */
         Optional<String> instruction();
 
+        /** User message of the summary: {@code {text}} once, between {@code <article>} and {@code </article>} (INJ-05). */
         String messageTemplate();
 
         int contextTokens();
@@ -169,7 +170,7 @@ public interface GatewayConfig {
         /** Total time of a request, {@link Admission#maxTotal()} when absent. */
         Optional<Duration> maxTotal();
 
-        /** Longest output in code points, {@link GenerationRoute#COMMON_OUTPUT_LENGTH} when absent. */
+        /** Longest output in code points, {@link OutputCheck#COMMON_OUTPUT_LENGTH} when absent. */
         OptionalInt maxOutputLength();
     }
 }

@@ -64,11 +64,11 @@ PIT modifie toutes les classes de la passerelle, sauf celles que le [`pom.xml`](
 
 | Paquet | Mutants détruits | Classes exclues |
 | --- | ---: | --- |
-| `domain`, `application`, `watchtower` | 579 sur 608 (95 %) | Aucune |
-| `rest` | 222 sur 232 (96 %) | `GatewayConfig` : des interfaces sans corps, rien à modifier |
-| `ollama` | 251 sur 256 (98 %) | Aucune |
+| `domain`, `application`, `watchtower` | 620 sur 650 (95 %) | Aucune |
+| `rest` | 239 sur 248 (96 %) | `GatewayConfig` : des interfaces sans corps, rien à modifier |
+| `ollama` | 238 sur 242 (98 %) | Aucune |
 
-Relevé, survivants et durées : [rapport H-47](../benchmarks/h47/rapport.md).
+Relevé du 29 décembre 2026 : [rapport H-50](../benchmarks/h50/rapport.md#mutation-du-code-livré). Survivants et durées : [rapport H-47](../benchmarks/h47/rapport.md).
 
 `MutationScopeTest` compare ces listes aux sources. Il écarte `ArchitectureTest` et lui-même, qui contrôlent la structure et non le comportement. Il échoue si :
 

@@ -16,6 +16,7 @@ import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.RuntimeRule;
 import io.heimdall.gateway.ollama.OllamaAdapter;
 import io.smallrye.config.EnvConfigSource;
 import io.smallrye.config.PropertiesConfigSource;
@@ -60,8 +61,8 @@ class GenerationSettingsTest {
                 ARGOS + "fiche-reglementaire.output-tokens", "300", ARGOS + "analyse.model", "autre:1b",
                 ARGOS + "analyse.context-tokens", "4096", ARGOS + "analyse.output-tokens", "128"), Map.of());
         // The bounds a usage leaves out are those of the engine in the shipped configuration.
-        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 300, COMMON_TOTAL, 4_000, Optional.empty()), routes.route(client("argos"), "fiche-reglementaire"));
-        assertEquals(new GenerationRoute("autre:1b", PromptStrategy.INJECTED, 4_096, 128, COMMON_TOTAL, 4_000, Optional.empty()), routes.route(client("argos"), "analyse"));
+        assertEquals(new GenerationRoute("local:7b", new RuntimeRule(PromptStrategy.INJECTED, 16_384, 300), COMMON_TOTAL, 4_000, Optional.empty()), routes.route(client("argos"), "fiche-reglementaire"));
+        assertEquals(new GenerationRoute("autre:1b", new RuntimeRule(PromptStrategy.INJECTED, 4_096, 128), COMMON_TOTAL, 4_000, Optional.empty()), routes.route(client("argos"), "analyse"));
     }
 
     @Test
@@ -70,14 +71,14 @@ class GenerationSettingsTest {
                 Map.of());
         assertEquals("local:7b", routes.route(client("argos"), "fiche").model());
         assertEquals("autre:1b", routes.route(client("jarvis"), "fiche").model());
-        assertEquals(400, routes.route(client("jarvis"), "fiche").outputTokens());
+        assertEquals(400, routes.route(client("jarvis"), "fiche").runtime().outputTokens());
     }
 
     @Test
     void takesTheModelTheStrategyAndTheBoundsOfAManifest() throws IOException {
         GenerationRoutes routes = routes(Map.of("heimdall.clients.jarvis.generation.approfondir.profile-manifest", MANIFEST, STATUSES, "experimental"),
                 Map.of());
-        assertEquals(new GenerationRoute("modele-integre", PromptStrategy.EMBEDDED, 4_096, 256, COMMON_TOTAL, 4_000, PROFILE), routes.route(client("jarvis"), "approfondir"));
+        assertEquals(new GenerationRoute("modele-integre", new RuntimeRule(PromptStrategy.EMBEDDED, 4_096, 256), COMMON_TOTAL, 4_000, PROFILE), routes.route(client("jarvis"), "approfondir"));
     }
 
     @Test
@@ -94,7 +95,7 @@ class GenerationSettingsTest {
     void readsARouteFromVariables() throws IOException {
         GenerationRoutes routes = routes(Map.of(), Map.of("HEIMDALL_CLIENTS_ARGOS_GENERATION_FICHE_MODEL", "local:7b",
                 "HEIMDALL_CLIENTS_ARGOS_GENERATION_FICHE_OUTPUT_TOKENS", "200"));
-        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 200, COMMON_TOTAL, 4_000, Optional.empty()), routes.route(client("argos"), "fiche"));
+        assertEquals(new GenerationRoute("local:7b", new RuntimeRule(PromptStrategy.INJECTED, 16_384, 200), COMMON_TOTAL, 4_000, Optional.empty()), routes.route(client("argos"), "fiche"));
     }
 
     @ParameterizedTest
@@ -182,7 +183,7 @@ class GenerationSettingsTest {
         GenerationRoutes routes = routes(Map.of(), Map.of("HEIMDALL_GENERATION_MAX_TOTAL_CEILING", "120S",
                 "HEIMDALL_GENERATION_MAX_OUTPUT_LENGTH_CEILING", "8000", usage + "PROFILE_MANIFEST", MANIFEST, usage + "MAX_TOTAL", "60S",
                 "HEIMDALL_PROFILES_ADMITTED_STATUSES", "experimental", usage + "MAX_OUTPUT_LENGTH", "6000"));
-        assertEquals(new GenerationRoute("modele-integre", PromptStrategy.EMBEDDED, 4_096, 256, Duration.ofSeconds(60), 6_000, PROFILE),
+        assertEquals(new GenerationRoute("modele-integre", new RuntimeRule(PromptStrategy.EMBEDDED, 4_096, 256), Duration.ofSeconds(60), 6_000, PROFILE),
                 routes.route(client("argos"), "fiche"));
     }
 

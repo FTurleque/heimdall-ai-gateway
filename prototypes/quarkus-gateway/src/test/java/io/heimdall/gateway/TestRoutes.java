@@ -1,7 +1,9 @@
 package io.heimdall.gateway;
 
 import io.heimdall.gateway.domain.GenerationRoute;
+import io.heimdall.gateway.domain.OutputCheck;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.RuntimeRule;
 import java.time.Duration;
 import java.util.Optional;
 
@@ -23,7 +25,7 @@ public final class TestRoutes {
     }
 
     static GenerationRoute route(String model, PromptStrategy strategy, int contextTokens, int outputTokens) {
-        return new GenerationRoute(model, strategy, contextTokens, outputTokens, MAX_TOTAL, GenerationRoute.COMMON_OUTPUT_LENGTH,
+        return new GenerationRoute(model, new RuntimeRule(strategy, contextTokens, outputTokens), MAX_TOTAL, OutputCheck.COMMON_OUTPUT_LENGTH,
                 Optional.empty());
     }
 }

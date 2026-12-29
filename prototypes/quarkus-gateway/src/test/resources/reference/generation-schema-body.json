@@ -1,0 +1,27 @@
+{
+  "model" : "modele-fiche",
+  "stream" : false,
+  "keep_alive" : 300,
+  "messages" : [ {
+    "role" : "system",
+    "content" : "Consigne synthétique : réponds en une phrase."
+  }, {
+    "role" : "user",
+    "content" : "Texte synthétique de référence. La ville fictive de Brumeval ouvre un jardin."
+  } ],
+  "options" : {
+    "temperature" : 0,
+    "seed" : 42,
+    "num_ctx" : 8192,
+    "num_predict" : 300
+  },
+  "format" : {
+    "required" : [ "resume" ],
+    "properties" : {
+      "resume" : {
+        "type" : "string"
+      }
+    },
+    "type" : "object"
+  }
+}

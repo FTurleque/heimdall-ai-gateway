@@ -8,7 +8,7 @@ public interface InferencePort {
     /**
      * Produces a complete answer within the remaining time.
      *
-     * @param schema schema the answer must follow, or {@code null} for a plain summary
+     * @param schema schema the answer must follow, or {@code null} for a plain text
      * @param loading called before the inference, once the request passed every check
      * @throws GatewayFailure CONTEXT_LIMIT, BAD_RESPONSE, UNAVAILABLE or TIMEOUT
      * @throws InterruptedException when the caller is cancelled

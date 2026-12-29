@@ -26,6 +26,7 @@ import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.ollama.OllamaAdapter;
 import io.smallrye.config.PropertiesConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
 import java.io.IOException;
@@ -173,6 +174,27 @@ class GatewayFactoryTest {
         String token = Reception.AUTHORIZATION.substring("Bearer ".length());
         assertEquals(Code.FORBIDDEN, assertThrows(GatewayFailure.class, () -> factory.generate(reception.clients, new GenerationRoutes(Map.of()),
                 reception.admitter, null).authorize(token)).code());
+    }
+
+    @Test
+    void INJ_05_stopsTheStartOnATemplateWithoutTheTagsAndNamesItsKey() throws IOException {
+        for (String template : List.of("{text}", "<texte>{text}</texte>", "<article></article>{text}<article></article>")) {
+            GatewayConfig config = config(Map.of("heimdall.engine.message-template", template));
+            InstructionMeter instructions = factory.instructionMeter(config, factory.admissionGate(config), new ObjectMapper());
+            String message = assertThrows(IllegalStateException.class,
+                    () -> factory.ollama(config, factory.modelProfile(config), new ObjectMapper(), instructions)).getMessage();
+            assertEquals("heimdall.engine.message-template: the template must hold {text} exactly once, between <article> and </article>", message);
+        }
+    }
+
+    /** The message is built before the runtime is looked at: a runtime never described is refused with it. */
+    @Test
+    void givesTheAdapterTheTemplateOfTheConfiguration() throws IOException {
+        GatewayConfig config = config(Map.of());
+        InstructionMeter instructions = factory.instructionMeter(config, factory.admissionGate(config), new ObjectMapper());
+        OllamaAdapter adapter = factory.ollama(config, factory.modelProfile(config), new ObjectMapper(), instructions);
+        assertEquals(Code.UNAVAILABLE, assertThrows(GatewayFailure.class,
+                () -> adapter.summarize("Texte.", null, Duration.ofSeconds(5), needed -> { })).code());
     }
 
     @Test

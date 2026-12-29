@@ -18,6 +18,8 @@ final class HttpSupport {
 
     /** Status of a request the client abandoned. */
     static final int CLIENT_CLOSED_REQUEST = 499;
+    /** Bound the contract publishes for a response schema, once serialised. */
+    static final int MAX_SCHEMA_BYTES = 4_096;
 
     private static final Logger LOG = Logger.getLogger(HttpSupport.class);
     private static final String BEARER = "Bearer ";
@@ -54,14 +56,13 @@ final class HttpSupport {
     /**
      * Reads the response schema of a request, absent when the node is {@code null}.
      *
-     * @param maxBytes bound of the schema once serialised
-     * @throws GatewayFailure INVALID_INPUT for a schema above the bound or outside the accepted subset
+     * @throws GatewayFailure INVALID_INPUT for a schema above {@link #MAX_SCHEMA_BYTES} or outside the accepted subset
      */
-    static OutputSchema responseSchema(ObjectMapper json, JsonNode node, int maxBytes) {
+    static OutputSchema responseSchema(ObjectMapper json, JsonNode node) {
         if (node == null) {
             return null;
         }
-        if (!node.isObject() || serializedSize(json, node) > maxBytes) {
+        if (!node.isObject() || serializedSize(json, node) > MAX_SCHEMA_BYTES) {
             throw new GatewayFailure(Code.INVALID_INPUT);
         }
         return OutputSchema.of(json.convertValue(node, Map.class));

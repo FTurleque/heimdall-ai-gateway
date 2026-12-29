@@ -15,6 +15,7 @@ import io.heimdall.gateway.domain.ModelLoad;
 import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.OutputSchema;
+import io.heimdall.gateway.domain.SummaryPrompt;
 import io.heimdall.gateway.ollama.OllamaAdapter;
 import java.net.URI;
 import java.time.Duration;
@@ -31,18 +32,18 @@ import org.junit.jupiter.api.Timeout;
 @Timeout(10)
 class EnginePolicyTest {
 
-    private static OllamaAdapter adapter(String url, String model, String template, String... allowedHosts) {
+    private static OllamaAdapter adapter(String url, String model, String... allowedHosts) {
         return new OllamaAdapter(new OllamaAdapter.Settings(URI.create(url), Set.of(allowedHosts), ModelProfile.base(model, 8192, 400),
-                Optional.of("instruction"), template, 42, Duration.ofMinutes(5)), new ObjectMapper(), TestProfiles.NO_COUNTS);
+                Optional.of("instruction"), new SummaryPrompt("<article>{text}</article>"), 42, Duration.ofMinutes(5)), new ObjectMapper(), TestProfiles.NO_COUNTS);
     }
 
     @Test
     void acceptsLoopbackAndTheHostsTheOperatorNames() {
         for (String url : new String[] {"http://127.0.0.1:11434", "http://localhost:11434", "http://[::1]:11434",
                 "http://127.1.2.3"}) {
-            assertDoesNotThrow(() -> adapter(url, "local:7b", "{text}"), url);
+            assertDoesNotThrow(() -> adapter(url, "local:7b"), url);
         }
-        assertDoesNotThrow(() -> adapter("http://ollama:11434", "local:7b", "{text}", "ollama"));
+        assertDoesNotThrow(() -> adapter("http://ollama:11434", "local:7b", "ollama"));
     }
 
     @Test
@@ -50,23 +51,16 @@ class EnginePolicyTest {
         for (String url : new String[] {"http://ollama:11434", "http://192.168.1.10:11434", "https://api.example.invalid",
                 "http://127.0.0.1.example.invalid", "ftp://127.0.0.1", "http://user@127.0.0.1", "http://127.0.0.1?a=b",
                 "http://127.0.0.1#a", "//127.0.0.1:11434"}) {
-            assertThrows(IllegalStateException.class, () -> adapter(url, "local:7b", "{text}", "autre"), url);
+            assertThrows(IllegalStateException.class, () -> adapter(url, "local:7b", "autre"), url);
         }
         for (String model : new String[] {"gpt-oss:120b-cloud", "kimi:cloud", "Kimi:CLOUD"}) {
-            assertThrows(IllegalStateException.class, () -> adapter("http://127.0.0.1:11434", model, "{text}"), model);
-        }
-    }
-
-    @Test
-    void refusesATemplateThatDoesNotHoldTheTextOnce() {
-        for (String template : new String[] {"sans texte", "{text} puis {text}"}) {
-            assertThrows(IllegalStateException.class, () -> adapter("http://127.0.0.1:11434", "local:7b", template), template);
+            assertThrows(IllegalStateException.class, () -> adapter("http://127.0.0.1:11434", model), model);
         }
     }
 
     @Test
     void anUnreachableEngineIsNeitherReadyNorLoaded() {
-        OllamaAdapter adapter = adapter("http://127.0.0.1:1", "local:7b", "{text}");
+        OllamaAdapter adapter = adapter("http://127.0.0.1:1", "local:7b");
         assertFalse(adapter.reachable(Duration.ofSeconds(1)));
         assertFalse(adapter.ready(Duration.ofSeconds(1)));
         assertThrows(GatewayFailure.class, () -> adapter.modelLoad().run(Duration.ofSeconds(3)));

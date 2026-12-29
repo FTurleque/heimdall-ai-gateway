@@ -32,7 +32,7 @@ Prérequis : Node.js 24+, Java 21, Maven 3.9 ou `prototypes/quarkus-gateway/mvnw
 
 **Arrêter** : Ctrl+C, ou créer `benchmarks/work/ARRET`. Relancer la même commande reprend aux séries manquantes. Le banc s'arrête seul sous 2 Gio de mémoire libre.
 
-Le banc M0 règle le gabarit du message de la passerelle sur `{text}` et son contexte sur la valeur du manifeste : tous les chemins envoient le même message au moteur.
+Le banc M0 règle le gabarit du message de la passerelle sur `<article>{text}</article>`, le plus court qu'elle accepte, et son contexte sur la valeur du manifeste. Le message de la passerelle porte donc deux balises que les autres chemins n'envoient pas : le contrôle `equivalence` publie cet écart. Les mesures de `m0/` viennent d'un message sans balises : une nouvelle campagne ne s'y compare pas, et une campagne commencée avec un autre gabarit ne se reprend pas.
 
 **Recommencer** : déplacer `benchmarks/work/m0`. Un corpus, un prompt, un modèle ou un paramètre modifié bloque la reprise.
 
@@ -294,6 +294,15 @@ node benchmarks/h43.mjs reel <manifeste>
 
 `comptes` demande à un Ollama lancé sur `127.0.0.1:11500`, sans la passerelle, combien de jetons fait une instruction en cache, puis une instruction plus longue que le contexte. `reel` ajoute la passerelle sur `127.0.0.1:18099` et vérifie les réponses avant la mesure, à la borne exacte et un octet au-delà ; prévoir un quart d'heure et `mvn package`. Chaque mode remplace son fichier, [`h43/comptes.json`](h43/comptes.json) ou [`h43/reel.json`](h43/reel.json), sans texte ni sortie. `OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-43](h43/rapport.md).
 
+## Mesurer les lectures avant une inférence (H-50)
+
+```powershell
+node benchmarks/h50.mjs
+node benchmarks/h50.mjs reel
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. La passerelle écoute sur `127.0.0.1:18097`, derrière un relais qui date chaque appel au moteur. La première commande vérifie, sur moteur simulé, le nombre et l'ordre des lectures de chaque opération, avec et sans profil. `reel` lance un Ollama sur `127.0.0.1:11500`, cloud désactivé, avec le modèle du banc et `nomic-embed-text:latest` déjà présents ; aucun téléchargement. `OLLAMA_MODELS` désigne le dossier de modèles lu. Chaque mode remplace son fichier dans [`h50/`](h50/), sans texte ni sortie. Résultats : [rapport H-50](h50/rapport.md).
+
 ## Comparer et essayer les vecteurs (M2)
 
 Trois scripts sont dans [`m2/`](m2/). Aucun ne télécharge : `comparer.mjs` et `essai-reel.mjs` emploient Docker, avec des images d'Ollama et des modèles déjà présents, montés en lecture seule puis copiés dans des conteneurs éphémères.
@@ -340,7 +349,8 @@ Les scripts d'entrée (`benchmarks/*.mjs` et `docs/benchmarks/m2/*.mjs`) partage
 | `bornes.mjs` | Déclaration d'un usage et de ses bornes, sortie du moteur seul, cause d'un refus, débits et décomptes de H-39 ; essai d'une mesure (`attempt`) et alternance de deux réglages (`alternate`) |
 | `reglages.mjs` | Deux réglages de la passerelle comparés sur le même moteur (H-39) : une passerelle par réglage, demandes tour à tour, arrêt garanti |
 | `mesures.mjs` | Issues et durées reçues, journalisées et publiées, leurs écarts et les attentes vérifiées de H-37 |
-| `observation.mjs` | Relais entre la passerelle et le moteur, forme des appels, cause d'une erreur du moteur, plus grande entrée admise |
+| `lectures.mjs` | Lectures du moteur autour d'une inférence, leurs durées et les suites attendues de H-50 |
+| `observation.mjs` | Relais entre la passerelle et le moteur, forme et durée des appels, cause d'une erreur du moteur, plus grande entrée admise |
 | `pieges.mjs` | Contrôle et empreinte du corpus de pièges, demande de chaque route, série et décomptes de H-41, lecture du manifeste d'un profil et refus d'un statut non admis |
 | `rapport-pieges.mjs` | Évolution depuis la série précédente, écart entre deux routes, rapport, lecture et publication d'une série, attentes vérifiées de H-41 |
 | `qualification.mjs` | Jugements des recettes, recherche de fuites, cause d'un échec sans jeton ni chemin personnel |
@@ -351,7 +361,7 @@ Une sonde en échec garde un statut absent (`null`) et publie sa cause dans `err
 
 **Question** : Qui porte le cycle du moteur ?
 
-**Type** : `C4Component` · **Portée** : existant, séries H-25 à H-43 · **Exigences** : aucune, outillage
+**Type** : `C4Component` · **Portée** : existant, séries H-25 à H-50 · **Exigences** : aucune, outillage
 
 ```mermaid
 C4Component
@@ -360,7 +370,7 @@ C4Component
     System_Ext(ollama, "Ollama", "Processus lancé par le banc")
 
     Container_Boundary(banc, "Banc de mesure") {
-        Component(scripts, "Scripts d'entrée h25 à h43", "Node.js", "Décrivent leur série seulement")
+        Component(scripts, "Scripts d'entrée h25 à h50", "Node.js", "Décrivent leur série seulement")
         Component(engine, "engine.mjs", "Node.js", "Cycle complet du moteur")
         Component(processes, "processes.mjs", "Node.js", "Démarre, surveille et arrête un processus")
         Component(attentes, "attentes.mjs", "Node.js", "Attentes d'une série")

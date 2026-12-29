@@ -7,8 +7,8 @@ import java.util.Map;
 /** Complete and conforming result of one inference. */
 public sealed interface Answer {
 
-    /** Plain summary, returned when the client gives no schema. */
-    record Text(String summary) implements Answer {
+    /** Plain text, returned when the client gives no schema. */
+    record Text(String text) implements Answer {
     }
 
     /** Object following the schema of the client. */

@@ -5,4 +5,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État | Relecteur |
 |---|---:|---:|---|---|
-| aligner-documentation | 6 | 0/11 | En attente | — |
+| aligner-documentation | 6 | 0/11 | Prêt | — |

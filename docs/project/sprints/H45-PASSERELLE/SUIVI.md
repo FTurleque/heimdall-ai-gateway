@@ -7,4 +7,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 |---|---:|---:|---|---|
 | demarrage-strict | 3 | 12/12 | Intégré localement | heimdall-relecteur, heimdall-auditeur |
 | exploitation-bornee | 4 | 8/8 | Intégré localement | heimdall-relecteur, heimdall-auditeur |
-| structurer-adaptateur | 5 | 0/11 | Prêt | — |
+| structurer-adaptateur | 5 | 11/11 | Intégré localement | heimdall-relecteur, heimdall-auditeur |

@@ -8,6 +8,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.InputText;
+import io.heimdall.gateway.domain.OutputCheck;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
@@ -45,7 +46,7 @@ class ContractBoundsTest {
 
     @Test
     void boundsTheResponseSchemaAsPublished() {
-        assertEquals(published("/components/schemas/ResponseSchema"), SummaryResource.MAX_SCHEMA_BYTES);
+        assertEquals(published("/components/schemas/ResponseSchema"), HttpSupport.MAX_SCHEMA_BYTES);
     }
 
     @Test
@@ -65,6 +66,13 @@ class ContractBoundsTest {
         JsonNode input = contract.at("/components/schemas/GenerationInput/properties");
         assertEquals(InputText.MAX_LENGTH, input.at("/instruction/maxLength").asInt());
         assertEquals(InputText.MAX_LENGTH, input.at("/text/maxLength").asInt());
+    }
+
+    /** One bound for a summary and for the usage that declares none; a usage raises its own only after its ceiling. */
+    @Test
+    void boundsTheCommonOutputAsPublishedAndAsShipped() throws IOException {
+        assertEquals(OutputCheck.COMMON_OUTPUT_LENGTH, contract.at("/components/schemas/Result/properties/summary/maxLength").asInt());
+        assertEquals(String.valueOf(OutputCheck.COMMON_OUTPUT_LENGTH), shipped().getProperty("heimdall.generation.max-output-length-ceiling"));
     }
 
     @Test

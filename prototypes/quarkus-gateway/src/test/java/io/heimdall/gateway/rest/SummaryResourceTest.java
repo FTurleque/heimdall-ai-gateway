@@ -63,9 +63,9 @@ class SummaryResourceTest {
         assertEquals(200, summarize(Reception.padded("{\"text\":\"a\"}", SummaryResource.MAX_BODY_BYTES)).getStatus());
         engine.texts.clear();
         refused(413, Code.TOO_LARGE, Reception.padded("{\"text\":\"a\"}", SummaryResource.MAX_BODY_BYTES + 1));
-        assertEquals(200, summarize(withSchemaOf(SummaryResource.MAX_SCHEMA_BYTES)).getStatus());
+        assertEquals(200, summarize(withSchemaOf(HttpSupport.MAX_SCHEMA_BYTES)).getStatus());
         engine.texts.clear();
-        refused(400, Code.INVALID_INPUT, withSchemaOf(SummaryResource.MAX_SCHEMA_BYTES + 1));
+        refused(400, Code.INVALID_INPUT, withSchemaOf(HttpSupport.MAX_SCHEMA_BYTES + 1));
     }
 
     @Test

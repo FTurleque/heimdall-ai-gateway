@@ -11,6 +11,7 @@ import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.ModelProfile.Qualification;
 import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.RuntimeRule;
 import io.heimdall.gateway.domain.VectorProfile;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -105,7 +106,8 @@ public final class ManifestReader {
         int outputTokens = positive(root.path("generation").path("num_predict"), "generation.num_predict");
         Qualification qualification = qualification(root, identity);
         try {
-            return new ModelProfile(identity.id(), identity.version(), model, strategy, contextTokens, outputTokens, Optional.of(qualification));
+            return new ModelProfile(identity.id(), identity.version(), model, new RuntimeRule(strategy, contextTokens, outputTokens),
+                    Optional.of(qualification));
         } catch (IllegalArgumentException e) {
             throw invalid("generation");
         }

@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
@@ -42,17 +43,24 @@ class HttpSupportTest {
 
     @Test
     void boundsASchemaByItsSizeOnceSerialised() throws Exception {
-        assertNull(HttpSupport.responseSchema(JSON, null, 1));
-        JsonNode schema = JSON.readTree("{ \"type\" : \"object\" }");
-        int size = "{\"type\":\"object\"}".length();
-        assertEquals("object", HttpSupport.responseSchema(JSON, schema, size).definition().get("type"));
-        assertEquals(Code.INVALID_INPUT, failure(() -> HttpSupport.responseSchema(JSON, schema, size - 1)));
+        assertNull(HttpSupport.responseSchema(JSON, null));
+        assertEquals("object", HttpSupport.responseSchema(JSON, schemaOf(HttpSupport.MAX_SCHEMA_BYTES)).definition().get("type"));
+        JsonNode longer = schemaOf(HttpSupport.MAX_SCHEMA_BYTES + 1);
+        assertEquals(Code.INVALID_INPUT, failure(() -> HttpSupport.responseSchema(JSON, longer)));
+    }
+
+    /** Schema of a given size once serialised: the blanks of its source do not count. */
+    private static JsonNode schemaOf(int size) throws IOException {
+        String before = "{\"type\":\"object\",\"properties\":{\"";
+        String after = "\":{\"type\":\"string\"}}}";
+        String source = before + "p".repeat(size - before.length() - after.length()) + after;
+        return JSON.readTree(source.replace(",", " ,\n ").replace("}}}", " } } }"));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"null", "[]", "\"object\"", "{\"type\":\"array\"}", "{\"type\":\"object\",\"$ref\":\"#\"}"})
     void refusesASchemaOutsideTheAcceptedSubset(String schema) {
-        assertEquals(Code.INVALID_INPUT, failure(() -> HttpSupport.responseSchema(JSON, JSON.readTree(schema), 1_000)));
+        assertEquals(Code.INVALID_INPUT, failure(() -> HttpSupport.responseSchema(JSON, JSON.readTree(schema))));
     }
 
     @Test

@@ -121,7 +121,7 @@ class GenerationResourceTest {
     void boundsTheBodyAndTheSchema() {
         assertEquals(200, generate(Reception.padded(BASE, GenerationResource.MAX_BODY_BYTES)).getStatus());
         assertEquals(413, generate(Reception.padded(BASE, GenerationResource.MAX_BODY_BYTES + 1)).getStatus());
-        String longSchema = "{\"type\":\"object\",\"properties\":{\"" + "p".repeat(SummaryResource.MAX_SCHEMA_BYTES) + "\":{\"type\":\"string\"}}}";
+        String longSchema = "{\"type\":\"object\",\"properties\":{\"" + "p".repeat(HttpSupport.MAX_SCHEMA_BYTES) + "\":{\"type\":\"string\"}}}";
         assertEquals(400, generate(BASE.replace("}", ",\"responseSchema\":" + longSchema + "}")).getStatus());
         assertEquals(1, engine.requests.size());
     }

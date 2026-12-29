@@ -30,12 +30,14 @@ export function usageEnvironment({ alias, usage, token, route, bounds }) {
  * Manifest of the trial: the status and the runtime of a published profile, with its digest and the oldest engine it
  * accepts, and the context the gateway checks a request against. The gateway sends no option to an EMBEDDED runtime: the
  * engine keeps the context the runtime was built with.
+ *
+ * @param options.strategie owner of the instruction: INJECTED for a runtime that carries none
  */
-export const trialManifest = ({ modele, statut, condense_declare: digest, moteur_minimum: moteur }, { contexte, sortie, id = 'essai' }) => `${[
+export const trialManifest = ({ modele, statut, condense_declare: digest, moteur_minimum: moteur }, { contexte, sortie, id = 'essai', strategie = 'EMBEDDED' }) => `${[
   'schema_version: 1', `id: ${id}`, 'version: "0"', `status: ${statut}`, 'runtime:', '  provider: ollama', `  model_name: ${JSON.stringify(modele)}`,
   `  digest_prefix: "${digest}"`,
   ...(moteur ? [`  minimum_version: "${moteur}"`] : []),
-  'prompt_strategy: EMBEDDED', `generation: {num_ctx: ${contexte}, num_predict: ${sortie}}`,
+  `prompt_strategy: ${strategie}`, `generation: {num_ctx: ${contexte}, num_predict: ${sortie}}`,
 ].join('\n')}\n`;
 
 /** Bounds in tokens that a manifest states for its generations, on one line. */

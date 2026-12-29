@@ -11,6 +11,7 @@ import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.ModelProfile.Qualification;
 import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.RuntimeRule;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -127,7 +128,7 @@ class ProfileIdentityTest {
         assertEquals(Optional.of("essai@0.1.0"), TestProfiles.embedded("essai", "runtime-discret", 4_096, 256).label());
         assertEquals(Optional.empty(), ModelProfile.base("local:7b", 8_192, 400).label());
         assertThrows(IllegalArgumentException.class,
-                () -> new ModelProfile("p", "1", "m", PromptStrategy.EMBEDDED, 512, 10, null));
+                () -> new ModelProfile("p", "1", "m", new RuntimeRule(PromptStrategy.EMBEDDED, 512, 10), null));
     }
 
     private static Qualification qualified(String digest, String minimum) {

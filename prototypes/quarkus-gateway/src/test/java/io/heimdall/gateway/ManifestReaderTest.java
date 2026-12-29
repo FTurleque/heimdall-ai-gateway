@@ -9,6 +9,7 @@ import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.ModelProfile.Qualification;
 import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.RuntimeRule;
 import io.heimdall.gateway.domain.VectorProfile;
 import io.heimdall.gateway.watchtower.ManifestReader;
 import java.io.IOException;
@@ -71,12 +72,12 @@ class ManifestReaderTest {
     @Test
     void readsTheFieldsTheServiceNeeds() throws IOException {
         ModelProfile profile = ManifestReader.read(manifest(VALID));
-        assertEquals(new ModelProfile("essai-embedded", "0.1.0", "essai-embedded:0.1.0", PromptStrategy.EMBEDDED, 8192, 512,
+        assertEquals(new ModelProfile("essai-embedded", "0.1.0", "essai-embedded:0.1.0", new RuntimeRule(PromptStrategy.EMBEDDED, 8192, 512),
                 Optional.of(new Qualification(ProfileStatus.EXPERIMENTAL, Optional.of("0a109f422b47"), EngineVersion.parse("0.31.2")))),
                 profile);
         assertEquals(profile, ManifestReader.readServed(manifest(VALID)));
         assertEquals(PromptStrategy.INJECTED,
-                ManifestReader.read(manifest(VALID.replace("EMBEDDED\n", "INJECTED\n"))).strategy());
+                ManifestReader.read(manifest(VALID.replace("EMBEDDED\n", "INJECTED\n"))).runtime().strategy());
     }
 
     @Test
@@ -297,8 +298,8 @@ class ManifestReaderTest {
         Path alfred = Path.of("src/test/resources/profiles/alfred-0.1.1.yaml");
         ModelProfile profile = ManifestReader.read(alfred);
         assertEquals("jarvis-alfred:0.1.1", profile.model());
-        assertEquals(PromptStrategy.EMBEDDED, profile.strategy());
-        assertTrue(profile.contextTokens() > profile.outputTokens());
+        assertEquals(PromptStrategy.EMBEDDED, profile.runtime().strategy());
+        assertTrue(profile.runtime().contextTokens() > profile.runtime().outputTokens());
         assertEquals(new Qualification(ProfileStatus.EXPERIMENTAL, Optional.of("c9742c11f5ec"), EngineVersion.parse("0.31.2")),
                 profile.qualification().orElseThrow());
     }

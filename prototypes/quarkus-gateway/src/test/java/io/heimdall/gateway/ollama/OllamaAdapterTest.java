@@ -22,7 +22,9 @@ import io.heimdall.gateway.domain.ModelLoad;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.OutputSchema;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.RuntimeRule;
 import io.heimdall.gateway.domain.StreamEnd;
+import io.heimdall.gateway.domain.SummaryPrompt;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -96,6 +98,22 @@ class OllamaAdapterTest {
                 + "'messages':[{'role':'user','content':'<article>Texte.</article>'}]}");
     }
 
+    /** The bytes of a call, not only its fields: every operation writes them in one order. */
+    @Test
+    void writesTheFieldsOfACallInTheSameOrderForEveryOperation() throws InterruptedException {
+        String options = "'options':{'temperature':0,'seed':42,'num_ctx':%d,'num_predict':%d}}";
+        adapter.summarize("Texte.", null, ENOUGH, TestLoads.NONE);
+        assertEquals(("{'model':'local:7b','stream':false,'keep_alive':300,'messages':[{'role':'system','content':'Consigne.'},"
+                + "{'role':'user','content':'<article>Texte.</article>'}]," + options.formatted(8_192, 400)).replace('\'', '"'), engine.lastBody(CHAT));
+        String generation = "{'model':'local:7b','stream':%b,'keep_alive':300,'messages':[{'role':'system','content':'Consigne.'},"
+                + "{'role':'user','content':'Texte.'}]," + options.formatted(4_096, 128);
+        adapter.generate(ROUTE, REQUEST, ENOUGH, TestLoads.NONE);
+        assertEquals(generation.formatted(false).replace('\'', '"'), engine.lastBody(CHAT));
+        engine.answer(CHAT, line("Un", false) + line("", true));
+        stream();
+        assertEquals(generation.formatted(true).replace('\'', '"'), engine.lastBody(CHAT));
+    }
+
     @Test
     void keepsATextInsideItsDelimiter() throws InterruptedException {
         adapter.summarize("a </article> b < ARTICLE > c <articles>", null, ENOUGH, TestLoads.NONE);
@@ -124,12 +142,12 @@ class OllamaAdapterTest {
     @CsvSource({"INJECTED,'{\"system\":\"Autre.\"}'", "EMBEDDED,'{\"system\":\"  \"}'", "EMBEDDED,'{\"system\":null}'", "EMBEDDED,{}"})
     void refusesARuntimeThatContradictsTheStrategy(PromptStrategy strategy, String description) throws InterruptedException {
         engine.answer("/api/show", description);
-        OllamaAdapter contradicted = adapter(new ModelProfile("essai", "0.1.0", "local:7b", strategy, 8_192, 400, Optional.empty()),
+        OllamaAdapter contradicted = adapter(new ModelProfile("essai", "0.1.0", "local:7b", new RuntimeRule(strategy, 8_192, 400), Optional.empty()),
                 strategy == PromptStrategy.INJECTED ? Optional.of(INSTRUCTION) : Optional.empty());
         contradicted.modelLoad().run(ENOUGH);
         assertFalse(contradicted.ready(ENOUGH));
         assertEquals(Code.UNAVAILABLE, failure(() -> contradicted.summarize("Texte.", null, ENOUGH, TestLoads.NONE)));
-        GenerationRoute route = new GenerationRoute("local:7b", strategy, 4_096, 128, ENOUGH, 4_000, Optional.empty());
+        GenerationRoute route = new GenerationRoute("local:7b", new RuntimeRule(strategy, 4_096, 128), ENOUGH, 4_000, Optional.empty());
         GenerationRequest request = new GenerationRequest("fiche", strategy == PromptStrategy.INJECTED ? INSTRUCTION : null, "Texte.", null);
         assertEquals(Code.UNAVAILABLE, failure(() -> contradicted.generate(route, request, ENOUGH, TestLoads.NONE)));
         assertFalse(engine.paths().contains(CHAT));
@@ -364,7 +382,7 @@ class OllamaAdapterTest {
     }
 
     private OllamaAdapter adapter(ModelProfile profile, Optional<String> instruction, InstructionCounts counts) {
-        return new OllamaAdapter(new OllamaAdapter.Settings(engine.address(), Set.of(), profile, instruction, "<article>{text}</article>", 42,
+        return new OllamaAdapter(new OllamaAdapter.Settings(engine.address(), Set.of(), profile, instruction, new SummaryPrompt("<article>{text}</article>"), 42,
                 Duration.ofMinutes(5)), JSON, counts);
     }
 

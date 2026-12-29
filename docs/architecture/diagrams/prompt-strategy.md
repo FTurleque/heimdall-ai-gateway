@@ -1,6 +1,6 @@
 # Vues — stratégie de prompt
 
-> **Version** : 1.3.0  
+> **Version** : 1.4.0  
 > **LastUpdate** : 2026-12-29  
 > **But** : Détailler, en UML, qui possède l'instruction système d'un modèle, quel runtime la passerelle accepte et ce qu'elle lui envoie.
 
@@ -330,15 +330,20 @@ classDiagram
         id
         version
         model
-        contextTokens
-        outputTokens
+        runtime
         +base(model, contextTokens, outputTokens)$ ModelProfile
         +requireInstructionOwner(operation, instructionSet)
         +messages(instruction, user) List~ChatMessage~
-        +sendsOptions() boolean
-        +acceptsRuntime(carriesInstruction) boolean
         +requireAdmitted(admittedStatuses)
         +label() String
+    }
+    class RuntimeRule {
+        <<record>>
+        strategy
+        contextTokens
+        outputTokens
+        +sendsOptions() boolean
+        +acceptsRuntime(carriesInstruction) boolean
     }
     class Qualification {
         <<record>>
@@ -379,7 +384,8 @@ classDiagram
         <<adapter>>
     }
     ManifestReader ..> ModelProfile : produit
-    ModelProfile --> PromptStrategy : déclare
+    ModelProfile --> RuntimeRule : porte
+    RuntimeRule --> PromptStrategy : déclare
     ModelProfile ..> ChatMessage : construit
     ModelProfile --> Qualification : porte, ou aucune
     Qualification --> ProfileStatus : déclare
@@ -389,7 +395,7 @@ classDiagram
     OllamaAdapter --> ModelProfile : applique
 ```
 
-La règle vit dans `ModelProfile` ; l'adaptateur l'applique sans tester lui-même le nom d'un profil. `read` rend le verdict commun avec Watchtower ; `readServed` exige en plus le condensé du runtime.
+La règle vit dans `ModelProfile` et dans sa `RuntimeRule`, que porte aussi la route d'un usage ; l'adaptateur l'applique sans tester lui-même le nom d'un profil. `read` rend le verdict commun avec Watchtower ; `readServed` exige en plus le condensé du runtime.
 
 ## Preuves
 

@@ -18,6 +18,7 @@ import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.InstructionCounts;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.SummaryPrompt;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -178,9 +179,9 @@ class OllamaInstructionProbeTest {
             }
             assertEquals(2, chats.size(), "one measure, one warm-up");
             assertFalse(chats.getLast().contains("truncate"));
-            // 4,096 tokens of context, 256 of output, 64 of template and 1,000 of instruction leave 2,776.
-            adapter.summarize("a".repeat(2_776), null, ENOUGH, TestLoads.NONE);
-            GatewayFailure refusal = assertThrows(GatewayFailure.class, () -> adapter.summarize("a".repeat(2_777), null, ENOUGH, TestLoads.NONE));
+            // 4,096 tokens of context, 256 of output, 64 of template, 1,000 of instruction and 19 of delimiters leave 2,757.
+            adapter.summarize("a".repeat(2_757), null, ENOUGH, TestLoads.NONE);
+            GatewayFailure refusal = assertThrows(GatewayFailure.class, () -> adapter.summarize("a".repeat(2_758), null, ENOUGH, TestLoads.NONE));
             assertEquals(Code.CONTEXT_LIMIT, refusal.code());
             assertEquals(3, chats.size());
         }
@@ -226,7 +227,7 @@ class OllamaInstructionProbeTest {
         };
         OllamaAdapter adapter = summaries(none);
         adapter.modelLoad().run(ENOUGH);
-        String longest = "a".repeat(3_776);
+        String longest = "a".repeat(3_757);
         assertEquals(Code.UNAVAILABLE, assertThrows(GatewayFailure.class, () -> adapter.summarize(longest, null, ENOUGH, TestLoads.NONE)).code());
         assertEquals(1, requests.get());
         assertEquals(Code.CONTEXT_LIMIT, assertThrows(GatewayFailure.class, () -> adapter.summarize(longest + "a", null, ENOUGH, TestLoads.NONE)).code());
@@ -235,7 +236,7 @@ class OllamaInstructionProbeTest {
     }
 
     private OllamaAdapter summaries(InstructionCounts counts) {
-        return new OllamaAdapter(new OllamaAdapter.Settings(engine(), Set.of(), PROFILE, Optional.empty(), "{text}", 42, ENOUGH),
+        return new OllamaAdapter(new OllamaAdapter.Settings(engine(), Set.of(), PROFILE, Optional.empty(), new SummaryPrompt("<article>{text}</article>"), 42, ENOUGH),
                 JSON, counts);
     }
 

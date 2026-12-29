@@ -48,8 +48,9 @@ export function endOfAnswer(text) {
  *
  * @param engine address of the engine
  * @param options.onError receives the message of an engine error, for the console of the workstation only
+ * @param options.decimals decimals kept of a duration in milliseconds: some states of an engine take less than one
  */
-export function createObserver(engine, { onError = () => {} } = {}) {
+export function createObserver(engine, { onError = () => {}, decimals = 0 } = {}) {
   const exchanges = [];
   let blocked = false;
 
@@ -96,7 +97,7 @@ export function createObserver(engine, { onError = () => {} } = {}) {
       exchange.coupure = failureCode(error);
       response.destroy();
     }
-    exchange.ms = Math.round(performance.now() - startedAt);
+    exchange.ms = Number((performance.now() - startedAt).toFixed(decimals));
     exchanges.push(exchange);
     response.end();
   });

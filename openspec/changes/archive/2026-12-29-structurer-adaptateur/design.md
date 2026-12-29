@@ -20,13 +20,15 @@ Exigences : `openspec/changes/structurer-adaptateur/specs/`.
 
 | Bloc | Paquet | Change |
 | --- | --- | --- |
-| `SummaryPrompt` | `domain` | Nouveau : gabarit, balise, neutralisation ; refuse un gabarit sans balises |
+| `SummaryPrompt` | `domain` | Nouveau : gabarit, balise, neutralisation ; refuse un gabarit sans balises, ou dont un chevron ouvert touche au texte |
 | `RuntimeRule` | `domain` | Nouveau : stratégie, contexte, sortie ; `sendsOptions` et `acceptsRuntime` une seule fois |
-| `ModelProfile`, `GenerationRoute` | `domain` | Portent une `RuntimeRule` ; la borne commune de sortie a une seule constante |
+| `ModelProfile`, `GenerationRoute` | `domain` | Portent une `RuntimeRule` |
 | `Answer.Text` | `domain` | Composant `text` ; la réponse HTTP garde ses champs `summary` et `text` |
+| `OutputCheck` | `domain` | Nouveau : longueur et sortie blanche, pour une réponse entière comme pour un flux ; porte la seule constante de la borne commune de sortie |
 | `ChatBody` | `ollama` | Nouveau : corps de `/api/chat` pour les deux opérations |
 | `OllamaAdapter` | `ollama` | Ne garde que l'enchaînement des appels et la lecture |
 | `ClientSettings`, `UsageSettings` | `rest` | Nouveaux : lisent les clients et les usages, avec leurs refus |
+| `ProfileSettings` | `rest` | Nouveau : lit le modèle ou le profil de chaque opération et les statuts admis, que `UsageSettings` partage avec le résumé et les vecteurs |
 | `GatewayFactory` | `rest` | Ne garde que l'assemblage |
 | `HttpSupport` | `rest` | Porte la borne du schéma, commune aux opérations |
 
@@ -60,17 +62,22 @@ C4Component
         Component(factory, "GatewayFactory", "Java, paquet rest", "Modifié : assemble seulement")
         Component(clientSettings, "ClientSettings", "Java, paquet rest", "Nouveau : lit les applications")
         Component(usageSettings, "UsageSettings", "Java, paquet rest", "Nouveau : lit les usages et leurs bornes")
+        Component(profileSettings, "ProfileSettings", "Java, paquet rest", "Nouveau : lit les profils")
         Component(prompt, "SummaryPrompt", "Java, paquet domain", "Nouveau : gabarit et balises")
         Component(rule, "RuntimeRule", "Java, paquet domain", "Nouveau : règles du runtime")
+        Component(output, "OutputCheck", "Java, paquet domain", "Nouveau : longueur et sortie blanche")
         Component(adapter, "OllamaAdapter", "Java, paquet ollama", "Modifié : enchaîne les appels")
         Component(body, "ChatBody", "Java, paquet ollama", "Nouveau : corps de l'appel")
     }
 
     Rel(factory, clientSettings, "Fait lire")
     Rel(factory, usageSettings, "Fait lire")
+    Rel(factory, profileSettings, "Fait lire")
+    Rel(usageSettings, profileSettings, "Demande le profil d'un usage")
     Rel(factory, prompt, "Construit, ou refuse le gabarit")
     Rel(adapter, prompt, "Demande le message")
     Rel(adapter, body, "Construit la demande")
+    Rel(adapter, output, "Fait contrôler la sortie")
     Rel(body, rule, "Lit les options permises")
     Rel(adapter, ollama, "Demande une inférence", "HTTP/JSON, boucle locale")
 ```
@@ -90,15 +97,26 @@ sequenceDiagram
     adapter->>ollama: GET /api/status
     alt Cloud désactivé
         opt Route qui nomme un profil
-            adapter->>ollama: GET /api/tags et GET /api/version
+            adapter->>ollama: GET /api/tags
+            break Modèle absent ou condensé différent
+                adapter-->>useCase: UNAVAILABLE
+            end
+            opt Manifeste avec une version minimale du moteur
+                adapter->>ollama: GET /api/version
+                break Moteur trop ancien
+                    adapter-->>useCase: UNAVAILABLE
+                end
+            end
         end
         adapter->>ollama: POST /api/show
-        alt Runtime attendu
+        alt Modèle absent, ou runtime contraire à la stratégie
+            adapter-->>useCase: UNAVAILABLE
+        else Demande sans place dans le contexte
+            adapter-->>useCase: CONTEXT_LIMIT, ou UNAVAILABLE si seul le compte manque
+        else Runtime attendu
             adapter->>ollama: GET /api/ps, puis chargement si besoin
             adapter->>ollama: POST /api/chat
             adapter-->>useCase: Sortie
-        else Runtime différent ou absent
-            adapter-->>useCase: UNAVAILABLE
         end
     else Cloud actif ou état illisible
         adapter-->>useCase: UNAVAILABLE
@@ -126,7 +144,11 @@ classDiagram
     }
     class GenerationRoute {
         <<record>>
+    }
+    class OutputCheck {
         +COMMON_OUTPUT_LENGTH int
+        +add(piece) void
+        +requireContent() void
     }
     class SummaryPrompt {
         <<record>>
@@ -149,6 +171,7 @@ classDiagram
     ChatBody --> RuntimeRule : options permises
     OllamaAdapter --> ChatBody
     OllamaAdapter --> SummaryPrompt
+    OllamaAdapter --> OutputCheck
     OllamaAdapter --> Answer : renvoie
 ```
 
@@ -164,7 +187,9 @@ flowchart TD
     ouvre -->|Non| refus
     ouvre -->|Oui| ferme{"Première balise après<br/>le texte fermante ?"}
     ferme -->|Non| refus
-    ferme -->|Oui| accepte(["Démarrage"])
+    ferme -->|Oui| chevron{"Chevron laissé ouvert<br/>contre le texte ?"}
+    chevron -->|Oui| refus
+    chevron -->|Non| accepte(["Démarrage"])
 ```
 
 ### Les dépendances d'ARCH-007 tiennent-elles ?
@@ -174,11 +199,11 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph gateway["io.heimdall.gateway"]
-        rest["rest<br/>ClientSettings, UsageSettings"]
+        rest["rest<br/>ClientSettings, UsageSettings, ProfileSettings"]
         application["application"]
         ollama["ollama<br/>ChatBody"]
         watchtower["watchtower"]
-        domain["domain<br/>RuntimeRule, SummaryPrompt"]
+        domain["domain<br/>RuntimeRule, SummaryPrompt, OutputCheck"]
     end
     rest --> application
     rest --> ollama
@@ -224,7 +249,7 @@ Aucun changement de journal ni de compteur.
 
 ## Migration Plan
 
-Une extraction à la fois, tests verts à chaque pas, livrées en un seul commit. Un exploitant qui a réglé `heimdall.engine.message-template` vérifie ses balises. Retour : redéployer la version antérieure. Retour au fournisseur direct : chaque application rétablit son fournisseur, sans lien avec ce changement.
+Une extraction à la fois, tests verts à chaque pas. Un exploitant qui a réglé `heimdall.engine.message-template` vérifie ses balises. Retour : redéployer la version antérieure. Retour au fournisseur direct : chaque application rétablit son fournisseur, sans lien avec ce changement.
 
 ## Risks / Trade-offs
 

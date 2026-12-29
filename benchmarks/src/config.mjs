@@ -15,6 +15,7 @@ export const parameters = {
   graine: 42,
   contexte_jetons: 8192,
   sortie_jetons: 400,
+  gabarit_passerelle: '<article>{text}</article>',
   delai_simule_ms: 200,
   delai_client_ms: 120_000,
   series: [1, 2, 3],
@@ -51,8 +52,8 @@ function quarkus(id, { env, ...definition } = {}) {
       env: {
         HEIMDALL_PORT: String(ports.quarkus), HEIMDALL_ENGINE_URL: context.engine, HEIMDALL_ENGINE_MODEL: context.model,
         HEIMDALL_ENGINE_INSTRUCTION: context.prompt,
-        // Every path sends the engine the same message and context size: the gateway adds nothing of its own.
-        HEIMDALL_ENGINE_MESSAGE_TEMPLATE: '{text}', HEIMDALL_ENGINE_CONTEXT_TOKENS: String(parameters.contexte_jetons),
+        // The gateway refuses a template without its tags: they are all it adds to the message of the other paths.
+        HEIMDALL_ENGINE_MESSAGE_TEMPLATE: parameters.gabarit_passerelle, HEIMDALL_ENGINE_CONTEXT_TOKENS: String(parameters.contexte_jetons),
         HEIMDALL_CLIENTS_ARGOS_TOKEN: context.tokens.argos, HEIMDALL_CLIENTS_ARGOS_OPERATIONS: 'summary',
         HEIMDALL_CLIENTS_MORPHEUS_TOKEN: context.tokens.morpheus,
         ...env,

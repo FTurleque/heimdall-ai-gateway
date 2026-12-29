@@ -216,6 +216,7 @@
                 <param>io.heimdall.gateway.application.*</param>
                 <param>io.heimdall.gateway.watchtower.*</param>
                 <param>io.heimdall.gateway.ollama.BoundedBody*</param>
+                <param>io.heimdall.gateway.ollama.ChatBody*</param>
                 <param>io.heimdall.gateway.ollama.Deadlines*</param>
                 <param>io.heimdall.gateway.ollama.EngineAddress*</param>
                 <param>io.heimdall.gateway.ollama.EngineHttp*</param>
@@ -226,9 +227,9 @@
                 <param>io.heimdall.gateway.ollama.OllamaEmbeddings*</param>
                 <param>io.heimdall.gateway.ollama.OllamaInstructionProbe*</param>
                 <param>io.heimdall.gateway.ollama.RuntimeCheck*</param>
-                <param>io.heimdall.gateway.ollama.StrippedLength*</param>
                 <param>io.heimdall.gateway.rest.BodyDeadline*</param>
                 <param>io.heimdall.gateway.rest.Cancellation*</param>
+                <param>io.heimdall.gateway.rest.ClientSettings*</param>
                 <param>io.heimdall.gateway.rest.FailureResponses*</param>
                 <param>io.heimdall.gateway.rest.GatewayFactory*</param>
                 <param>io.heimdall.gateway.rest.GenerationResource*</param>
@@ -238,9 +239,11 @@
                 <param>io.heimdall.gateway.rest.Lifecycle*</param>
                 <param>io.heimdall.gateway.rest.MetricsResource*</param>
                 <param>io.heimdall.gateway.rest.OversizedBody*</param>
+                <param>io.heimdall.gateway.rest.ProfileSettings*</param>
                 <param>io.heimdall.gateway.rest.RequestCut*</param>
                 <param>io.heimdall.gateway.rest.RequestIntake*</param>
                 <param>io.heimdall.gateway.rest.SummaryResource*</param>
+                <param>io.heimdall.gateway.rest.UsageSettings*</param>
                 <param>io.heimdall.gateway.rest.VectorResource*</param>
               </targetClasses>
               <!-- One class per line, with its reason. -->
@@ -254,6 +257,9 @@
                 <param>io.heimdall.gateway.ClientQuotaTest</param>
                 <param>io.heimdall.gateway.ClientIsolationTest</param>
                 <param>io.heimdall.gateway.SummarizeUseCaseTest</param>
+                <param>io.heimdall.gateway.SummaryPromptTest</param>
+                <param>io.heimdall.gateway.OutputCheckTest</param>
+                <param>io.heimdall.gateway.RuntimeRuleTest</param>
                 <param>io.heimdall.gateway.OutputSchemaTest</param>
                 <param>io.heimdall.gateway.EnginePolicyTest</param>
                 <param>io.heimdall.gateway.ModelKeeperTest</param>
@@ -277,7 +283,6 @@
                 <param>io.heimdall.gateway.AvailabilityTest</param>
                 <param>io.heimdall.gateway.rest.GenerationStreamTest</param>
                 <param>io.heimdall.gateway.rest.RequestIntakeTest</param>
-                <param>io.heimdall.gateway.ollama.StrippedLengthTest</param>
                 <param>io.heimdall.gateway.ollama.EngineBytesTest</param>
                 <param>io.heimdall.gateway.ollama.EngineModelsTest</param>
                 <param>io.heimdall.gateway.ollama.RuntimeDeadlineTest</param>
