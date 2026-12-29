@@ -185,7 +185,7 @@ class GatewayFactoryTest {
             String message = assertThrows(IllegalStateException.class,
                     () -> factory.ollama(config, factory.modelProfile(config), new ObjectMapper(), instructions)).getMessage();
             assertEquals("heimdall.engine.message-template: the template must hold {text} exactly once, between <article> and </article>,"
-                    + " with no open angle bracket next to it", message);
+                    + " with no angle bracket left open before or after it", message);
         }
     }
 

@@ -30,7 +30,7 @@ public record SummaryPrompt(String template) {
         if (position < 0 || position != template.lastIndexOf(TEXT_PLACEHOLDER) || !opensLast(template.substring(0, position))
                 || !closesFirst(template.substring(position + TEXT_PLACEHOLDER.length()))) {
             throw new IllegalArgumentException("the template must hold " + TEXT_PLACEHOLDER + " exactly once, between " + OPENING_TAG
-                    + " and " + CLOSING_TAG + ", with no open angle bracket next to it");
+                    + " and " + CLOSING_TAG + ", with no angle bracket left open before or after it");
         }
     }
 

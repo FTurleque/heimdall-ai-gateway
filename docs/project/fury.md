@@ -68,7 +68,8 @@ La première ligne qui correspond à un fichier l'emporte. Deux relecteurs au pl
 - L'archivage déplace le dossier d'un changement : corriger les liens de `tasks.md`, de l'état du projet, du backlog et de la traçabilité.
 - Une capacité OpenSpec nouvelle s'ajoute à la table des parties d'`openspec/config.yaml`.
 - Une série simulée du banc remplace son relevé publié : ne la lancer que pour le publier.
-- Changer `src/main` ou un `pom.xml` change l'empreinte de la passerelle : un rapport nomme la version mesurée.
+- Changer `src/main` ou la version du projet change l'empreinte de la passerelle : un rapport nomme la version mesurée.
 - Un jeton d'application a au moins 32 caractères, fictif compris.
+- Ne pas lancer deux suites du banc à la fois dans un même worktree : elles écrivent les mêmes journaux.
 - Avant une mesure, relever la charge du processeur. `OLLAMA_MODELS` peut désigner un dossier sans le modèle de vecteurs.
 - Une erreur imprévue se provoque dans un test par un `@Alternative` de `src/test`, sans réglage invalide.
