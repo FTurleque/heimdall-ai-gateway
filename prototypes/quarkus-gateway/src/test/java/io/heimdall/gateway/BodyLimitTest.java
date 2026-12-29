@@ -34,7 +34,7 @@ class BodyLimitTest {
     /** Half of the read delay. */
     private static final Duration PATIENCE = Duration.ofSeconds(5);
     private static final long FLOOD = 64L << 20;
-    private static final String MINOS = "test-token-minos";
+    private static final String MINOS = "test-token-minos-test-token-minos";
 
     @Inject
     AdmissionGate gate;

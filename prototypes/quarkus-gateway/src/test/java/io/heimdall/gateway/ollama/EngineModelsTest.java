@@ -11,6 +11,7 @@ import io.heimdall.gateway.TestProfiles;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.ModelProfile;
+import io.heimdall.gateway.domain.SummaryPrompt;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -86,7 +87,7 @@ class EngineModelsTest {
     void findsTheModelInMemoryUnderTheDefaultTag(String loaded, boolean expected) throws InterruptedException {
         listed.set(loaded);
         OllamaAdapter adapter = new OllamaAdapter(new OllamaAdapter.Settings(engine(), Set.of(), ModelProfile.base("local", 8_192, 400),
-                Optional.of("Consigne synthétique."), "{text}", 42, ENOUGH), new ObjectMapper(), TestProfiles.NO_COUNTS);
+                Optional.of("Consigne synthétique."), new SummaryPrompt("<article>{text}</article>"), 42, ENOUGH), new ObjectMapper(), TestProfiles.NO_COUNTS);
         assertEquals(expected, adapter.modelLoad().done(ENOUGH));
         assertTrue(adapter.ready(ENOUGH), "ready whatever the engine has in memory");
     }

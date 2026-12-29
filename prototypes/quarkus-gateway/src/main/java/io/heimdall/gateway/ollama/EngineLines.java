@@ -95,7 +95,7 @@ final class EngineLines implements BodySubscriber<Void>, AutoCloseable {
      * @throws InterruptedException when the caller is cancelled
      */
     String next(Duration remaining) throws InterruptedException {
-        Object event = events.poll(remaining.toNanos(), TimeUnit.NANOSECONDS);
+        Object event = events.poll(TimeUnit.NANOSECONDS.convert(remaining), TimeUnit.NANOSECONDS);
         if (event instanceof String text) {
             return text;
         }

@@ -12,7 +12,7 @@ OpenSpec porte le comportement exigé. Version épinglée dans `tools/foundation
 
 Le schéma par défaut est `detailed-uml`, dérivé de `spec-driven` 2.4.1. Le champ `schema` de `.openspec.yaml` fixe celui d'un changement : `resume-local` reste en `spec-driven`.
 
-Le schéma dit comment remplir chaque artefact. `openspec/config.yaml` porte ce qui est propre à HEIMDALL : contexte, carte des parties, invariants, vues exigées et règles de preuve. La CLI joint les deux à la sortie de `openspec instructions`.
+Le schéma dit comment remplir chaque artefact. `openspec/config.yaml` porte ce qui est propre à HEIMDALL : contexte, carte des parties, invariants, vues exigées et règles de preuve. La CLI joint les deux à la sortie de `openspec instructions`. `verify --only=traceability` échoue quand une capacité de `openspec/specs/` manque à la carte des parties : l'archivage qui crée une capacité l'y ajoute.
 
 ## Vues UML d'un changement
 

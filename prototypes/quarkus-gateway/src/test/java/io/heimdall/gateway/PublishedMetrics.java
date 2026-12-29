@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 /** Counters read through the HTTP contract. They last as long as the server: a test compares two readings. */
 record PublishedMetrics(Map<String, Integer> requests, Map<String, Integer> admitted, Map<String, Integer> engineMs) {
 
-    static final String TOKEN = "test-token-vigie";
+    static final String TOKEN = "test-token-vigie-test-token-vigie";
     private static final Pattern LINE = Pattern.compile("^(\\w+) client=(\\S+) .*?\\boutcome=(\\w+)");
 
     static PublishedMetrics read() {

@@ -11,22 +11,16 @@ import java.util.OptionalInt;
  * Model the server calls for one usage of one application, the owner of its system instruction and its bounds.
  *
  * @param model runtime name in the engine
- * @param strategy owner of the system instruction (ARCH-005)
- * @param contextTokens context size of the runtime
- * @param outputTokens tokens reserved for the answer
+ * @param runtime owner of the system instruction and bounds in tokens (ARCH-005)
  * @param maxTotal time a request of the usage has, from its reception to its last output
  * @param maxOutputLength longest output the application receives, in code points, without the blanks at its edges
  * @param profile published profile the route comes from, empty for a base model
  */
-public record GenerationRoute(String model, PromptStrategy strategy, int contextTokens, int outputTokens, Duration maxTotal,
-        int maxOutputLength, Optional<ModelProfile> profile) {
-
-    /** Longest output of a usage that declares none, in code points. */
-    public static final int COMMON_OUTPUT_LENGTH = 4_000;
+public record GenerationRoute(String model, RuntimeRule runtime, Duration maxTotal, int maxOutputLength, Optional<ModelProfile> profile) {
 
     public GenerationRoute {
-        if (model == null || model.isBlank() || strategy == null || outputTokens <= 0 || outputTokens >= contextTokens) {
-            throw new IllegalArgumentException("A model, a prompt strategy and an output bound below the context are required");
+        if (model == null || model.isBlank() || runtime == null) {
+            throw new IllegalArgumentException("A model and the rule of its runtime are required");
         }
         if (maxTotal == null || !maxTotal.isPositive() || maxOutputLength <= 0) {
             throw new IllegalArgumentException("A total time and an output length above zero are required");
@@ -38,14 +32,13 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
 
     /** A base model called directly runs the instruction of the application. */
     public static GenerationRoute base(String model, int contextTokens, int outputTokens, Duration maxTotal, int maxOutputLength) {
-        return new GenerationRoute(model, PromptStrategy.INJECTED, contextTokens, outputTokens, maxTotal, maxOutputLength,
+        return new GenerationRoute(model, new RuntimeRule(PromptStrategy.INJECTED, contextTokens, outputTokens), maxTotal, maxOutputLength,
                 Optional.empty());
     }
 
     /** A published profile brings its model, its strategy and the token bounds it was qualified with. */
     public static GenerationRoute of(ModelProfile profile, Duration maxTotal, int maxOutputLength) {
-        return new GenerationRoute(profile.model(), profile.strategy(), profile.contextTokens(), profile.outputTokens(), maxTotal,
-                maxOutputLength, Optional.of(profile));
+        return new GenerationRoute(profile.model(), profile.runtime(), maxTotal, maxOutputLength, Optional.of(profile));
     }
 
     /**
@@ -58,7 +51,7 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
         if (!declared.isPositive() || declared.compareTo(ceiling) > 0) {
             throw new IllegalArgumentException(declared + " is not above zero and at most " + ceiling);
         }
-        return new GenerationRoute(model, strategy, contextTokens, outputTokens, declared, maxOutputLength, profile);
+        return new GenerationRoute(model, runtime, declared, maxOutputLength, profile);
     }
 
     /**
@@ -71,7 +64,7 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
         if (declared <= 0 || declared > ceiling) {
             throw new IllegalArgumentException(declared + " is not above zero and at most " + ceiling);
         }
-        return new GenerationRoute(model, strategy, contextTokens, outputTokens, maxTotal, declared, profile);
+        return new GenerationRoute(model, runtime, maxTotal, declared, profile);
     }
 
     /**
@@ -89,7 +82,7 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
                 || codePoints(instruction) + codePoints(request.turns()) > InputText.MAX_LENGTH) {
             throw new GatewayFailure(GatewayFailure.Code.INVALID_INPUT);
         }
-        if ((instruction != null) != (strategy == PromptStrategy.INJECTED)) {
+        if ((instruction != null) != (runtime.strategy() == PromptStrategy.INJECTED)) {
             throw new GatewayFailure(GatewayFailure.Code.INVALID_INPUT);
         }
         if (room(request, 0, OptionalInt.empty()) != InputBound.Room.FITS) {
@@ -105,7 +98,7 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
      */
     public InputBound.Room room(GenerationRequest request, int carriedBytes, OptionalInt carriedTokens) {
         List<ChatMessage> turns = request.turns();
-        return new InputBound(contextTokens, outputTokens)
+        return new InputBound(runtime.contextTokens(), runtime.outputTokens())
                 .decide(utf8Length(request.instruction()) + utf8Length(turns), turns.size(), carriedBytes, carriedTokens);
     }
 
@@ -115,23 +108,13 @@ public record GenerationRoute(String model, PromptStrategy strategy, int context
      */
     public List<ChatMessage> messages(GenerationRequest request) {
         List<ChatMessage> turns = request.turns();
-        if (strategy == PromptStrategy.EMBEDDED) {
+        if (runtime.strategy() == PromptStrategy.EMBEDDED) {
             return turns;
         }
         List<ChatMessage> messages = new ArrayList<>(turns.size() + 1);
         messages.add(new ChatMessage(ChatMessage.SYSTEM, request.instruction()));
         messages.addAll(turns);
         return List.copyOf(messages);
-    }
-
-    /** A profile with its own instruction runs with the generation parameters it was qualified with. */
-    public boolean sendsOptions() {
-        return strategy == PromptStrategy.INJECTED;
-    }
-
-    /** An EMBEDDED runtime carries its instruction; an INJECTED one carries none. */
-    public boolean acceptsRuntime(boolean carriesInstruction) {
-        return carriesInstruction == (strategy == PromptStrategy.EMBEDDED);
     }
 
     /** One text, or a conversation of the user and the assistant that the user ends: never both, and no blank content. */

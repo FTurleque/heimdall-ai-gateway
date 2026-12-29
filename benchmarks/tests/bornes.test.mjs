@@ -4,11 +4,14 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  CAUSES, causeOf, COMMON_BOUNDS, declaredTokens, describeTrial, engineReference, textOf, trialManifest, undetermined, unexpectedBounds, usageEnvironment,
+  alternate, attempt, CAUSES, causeOf, COMMON_BOUNDS, declaredTokens, describeTrial, engineReference, streamPaces, textOf, trialManifest, undetermined, unexpectedBounds, usageEnvironment,
 } from '../src/bornes.mjs';
 import { embeddedProfile } from '../src/pieges.mjs';
+import { endOf, startProcess } from '../src/processes.mjs';
+import { createSimulator } from '../src/simulator.mjs';
+import { reservedPort } from './ports.mjs';
 
-const usage = { alias: 'jarvis', usage: 'raisonnement', token: 'jeton-fictif-essai' };
+const usage = { alias: 'jarvis', usage: 'raisonnement', token: 'jeton-fictif-essai-jeton-fictif-essai' };
 
 test('un usage sans bornes ne déclare aucune clé de borne ni de plafond', () => {
   const variables = usageEnvironment({ ...usage, route: { modele: 'local:7b' } });
@@ -30,6 +33,8 @@ test('le manifeste d’essai garde le modèle et porte ses propres bornes en jet
   assert.match(manifest, /^status: candidate$/m);
   assert.match(manifest, /^ {2}digest_prefix: "012345678901"$/m);
   assert.equal(manifest.includes('minimum_version'), false);
+  assert.match(manifest, /^prompt_strategy: EMBEDDED$/m);
+  assert.match(trialManifest({ modele: 'm' }, { contexte: 2, sortie: 1, strategie: 'INJECTED' }), /^prompt_strategy: INJECTED$/m);
   assert.deepEqual(declaredTokens(manifest), { contexte: 16_384, sortie: 1_536 });
   assert.throws(() => declaredTokens('generation: {num_ctx: 8192}\n'), /sortie maximale/);
   assert.throws(() => declaredTokens('candidate_generation: {num_ctx: 1, num_predict: 1}\n'), /sortie maximale/);
@@ -86,8 +91,9 @@ test('la référence garde des nombres et un motif d’arrêt, jamais la sortie'
     // A connection kept open would fail in its own way once the server is closed.
     response.writeHead(status, { 'content-type': 'application/json', connection: 'close' }).end(JSON.stringify(answer));
   });
-  await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
-  const engine = `http://127.0.0.1:${server.address().port}`;
+  const port = await reservedPort();
+  await new Promise((resolve) => { server.listen(port, '127.0.0.1', resolve); });
+  const engine = `http://127.0.0.1:${port}`;
   try {
     const { ms, ...kept } = await engineReference(engine, { model: 'local:7b', text: 'Texte.', timeoutMs: 5_000 });
     assert.ok(ms >= 0);
@@ -112,6 +118,78 @@ test('un essai impossible publie une raison fixe et un code, jamais le message',
   assert.equal(undetermined(new Error('Modèle local:7b absent du poste')).cause, 'modèle absent du moteur');
   assert.equal(undetermined(new Error('Moins de 2 Gio de mémoire libre : arrêt')).cause, 'mémoire libre insuffisante');
   assert.equal(undetermined(new Error('http://127.0.0.1:1 ne devient pas prête (statut 503)')).cause, 'passerelle jamais prête');
+});
+
+test('un démarrage manqué publie sa raison fixe, sans port, nom de processus ni chemin', async () => {
+  const port = await reservedPort();
+  const start = (id, script, options = {}) => attempt(() => startProcess({ id, file: process.execPath, args: ['-e', script], port, ready: '/', timeoutMs: 8_000, ...options }));
+  const published = async (trial, cause) => assert.deepEqual(await trial, { resultat: 'indéterminé', cause, code: 'Error' });
+  await published(start('essai-ollama', 'process.exit(3)'), 'moteur mort au démarrage, sur un code de sortie');
+  await published(start('essai-reel', 'process.exit(3)'), 'passerelle morte au démarrage, sur un code de sortie');
+  await published(start('essai-ollama', 'setInterval(() => {}, 1000)', { timeoutMs: 200 }), 'moteur jamais prêt dans son délai de démarrage');
+  await published(start('essai-reel', 'setInterval(() => {}, 1000)', { timeoutMs: 200 }), 'passerelle jamais prête dans son délai de démarrage');
+  const busy = createServer((request, response) => response.end());
+  await new Promise((resolve) => { busy.listen(port, '127.0.0.1', resolve); });
+  try {
+    await published(start('essai-ollama', ''), 'port déjà occupé');
+  } finally {
+    await new Promise((resolve) => { busy.close(resolve); });
+  }
+  // A process that cannot be launched states its path: the message then matches no fixed reason.
+  await published(start('essai-ollama', '', { file: join(import.meta.dirname, 'dossier-prive', 'absent') }), 'essai interrompu');
+});
+
+test('Ollama introuvable et moteur mort par un signal ont leur raison fixe', () => {
+  // The messages are those of engine.mjs and processes.mjs, whose own tests provoke both failures.
+  assert.ok(readFileSync(join(import.meta.dirname, '../src/engine.mjs'), 'utf8').includes("'Ollama est introuvable dans le PATH'"));
+  assert.equal(undetermined(new Error('Ollama est introuvable dans le PATH')).cause, 'Ollama introuvable');
+  const killed = (id) => new Error(`${id} ne démarre pas (${endOf({ exitCode: null, signalCode: 'SIGKILL' })}), voir benchmarks/work/logs`);
+  assert.equal(undetermined(killed('h33-ollama-un_modele')).cause, 'moteur mort au démarrage, par un signal');
+  assert.equal(undetermined(killed('h39-reel-communes')).cause, 'passerelle morte au démarrage, par un signal');
+});
+
+test('un essai dont le résultat porterait une donnée personnelle échoue, sans être publié indéterminé', async () => {
+  assert.deepEqual(await attempt(async () => ({ issue: 'OK' })), { issue: 'OK' });
+  await assert.rejects(attempt(async () => ({ adresse: `${'10.0.0'}.7` })), /donnée personnelle/);
+});
+
+test('deux réglages comparés s’enchaînent tour à tour sur le même moteur simulé, l’un puis l’autre en premier', async () => {
+  const simulator = createSimulator({ delayMs: 1 });
+  const engine = await simulator.listen();
+  try {
+    const ask = async (setting, item) => {
+      const response = await fetch(`${engine}/api/chat`, { method: 'POST', body: JSON.stringify({ model: setting, messages: [{ role: 'user', content: item }] }) });
+      await response.arrayBuffer();
+      return { demande: item, statut: response.status };
+    };
+    const results = await alternate(['communes', 'reglees'], ['R01', 'R02', 'R03'], ask);
+    assert.deepEqual(simulator.stats().empreintes.map(({ modele }) => modele), ['communes', 'reglees', 'reglees', 'communes', 'communes', 'reglees']);
+    assert.equal(simulator.stats().en_cours_max, 1);
+    assert.deepEqual(results.communes.map(({ rang }) => rang), [1, 4, 5]);
+    assert.deepEqual(results.reglees, [{ rang: 2, demande: 'R01', statut: 200 }, { rang: 3, demande: 'R02', statut: 200 }, { rang: 6, demande: 'R03', statut: 200 }]);
+  } finally {
+    await simulator.close();
+  }
+  assert.deepEqual(await alternate(['communes', 'reglees'], [], async () => ({})), { communes: [], reglees: [] });
+});
+
+test('le débit d’un flux court depuis son premier fragment ; sans intervalle, il est absent', () => {
+  const flux = { forme: 'flux', ms: 3_000, premier_fragment_ms: 1_000, fragments: 21 };
+  assert.deepEqual(streamPaces([
+    { ...flux, demande: 'A' }, { ...flux, demande: 'B', fragments: 1 }, { ...flux, demande: 'C', fragments: 0, premier_fragment_ms: null },
+    { demande: 'D', forme: 'entiere', ms: 5 },
+  ]), { A: 10, B: null, C: null });
+});
+
+test('le rapport de H-39 publie les débits que son fichier de données redonne', () => {
+  const read = (file) => readFileSync(join(import.meta.dirname, '../../docs/benchmarks/h39', file), 'utf8');
+  const { series } = JSON.parse(read('bornes-reel.json'));
+  const [common, tuned] = [series.communes, series.reglees].map(({ detail }) => streamPaces(detail));
+  const cell = (value) => value.toFixed(1).replace('.', ',');
+  for (const [id, pace] of Object.entries(common)) {
+    const row = `| ${id} | ${cell(pace)} | ${cell(tuned[id])} |`;
+    assert.ok(read('rapport.md').includes(row), row);
+  }
 });
 
 test('la campagne simulée nomme chaque attente manquée', () => {

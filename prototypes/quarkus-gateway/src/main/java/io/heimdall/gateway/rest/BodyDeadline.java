@@ -11,7 +11,8 @@ import jakarta.enterprise.event.Observes;
  * Closes the connection of a request whose body is not whole in time. The server applies its read timeout to each wait
  * for bytes: a client that sends one byte now and then never reaches it. This deadline covers the whole body, counted
  * from the end of the headers, and stops with it: the time the engine takes is not counted. {@link Lifecycle} keeps it
- * below the read timeout of the server, which closes without a log line.
+ * at one millisecond at least, the unit of the timer, and below the read timeout of the server, which closes without a
+ * log line.
  */
 @ApplicationScoped
 public class BodyDeadline {

@@ -43,3 +43,15 @@ Le profil Compose SHALL borner la mémoire et le nombre de processus de chaque c
 #### Scenario: DPL-03-S2 — limite absente ou non relevée
 - **WHEN** la recette relève un conteneur sans limite, puis un conteneur dont un relevé manque
 - **THEN** elle publie « échoué » pour le premier et « indéterminé » pour le second
+
+### Requirement: DPL-04 — Journaux bornés par conteneur
+Le profil Compose SHALL borner la taille et le nombre des fichiers de journal de chaque conteneur qu'il démarre.
+
+#### Scenario: DPL-04-S1 — bornes appliquées
+- **GIVEN** tous les services du profil démarrés, recette comprise
+- **WHEN** l'exploitant inspecte chaque conteneur
+- **THEN** chacun annonce une taille maximale et un nombre maximal de fichiers de journal
+
+#### Scenario: DPL-04-S2 — borne absente ou non relevée
+- **WHEN** la recette relève un conteneur sans borne, puis un conteneur dont le relevé manque
+- **THEN** elle publie « échoué » pour le premier et « indéterminé » pour le second

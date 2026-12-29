@@ -33,7 +33,8 @@ import org.junit.jupiter.api.Timeout;
 
 /**
  * PRS-08 and PRS-09 through the HTTP contract, with a profile whose instruction exceeds its context in bytes. A count
- * lasts as long as the service: each test has a profile, hence a usage, of its own.
+ * lasts as long as the service: each test has a profile, hence a usage, of its own. No refresh period ends during these
+ * tests; {@link InstructionRetryContractTest} has a short one.
  */
 @QuarkusTest
 @QuarkusTestResource(FakeEngine.class)
@@ -41,7 +42,7 @@ import org.junit.jupiter.api.Timeout;
 @Timeout(30)
 class InstructionCountContractTest {
 
-    private static final List<String> USAGES = List.of("borne", "flux", "trop-long", "echec", "courte", "remplace");
+    private static final List<String> USAGES = List.of("borne", "flux", "trop-long", "echec", "voisin", "courte", "relance", "remplace");
 
     /** Two active slots: a request reaches the engine while a measure holds one of them. */
     public static class LongInstructions implements QuarkusTestProfile {
@@ -63,10 +64,10 @@ class InstructionCountContractTest {
         }
     }
 
-    private static final String TOKEN = "test-token-borealis";
+    private static final String TOKEN = "test-token-borealis-test-token-borealis";
     private static final String MARKER = "BALISE-INSTRUCTION";
     /** 4,096 tokens of context, 256 of output, 64 of template and 1,000 counted for the instruction leave this many bytes. */
-    private static final int ROOM = 2_776;
+    static final int ROOM = 2_776;
     /** Bytes the same context leaves to a text without any instruction. */
     private static final int ROOM_WITHOUT_INSTRUCTION = 3_776;
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -79,6 +80,16 @@ class InstructionCountContractTest {
 
     @BeforeEach
     void longInstruction() throws InterruptedException {
+        prepare(gate);
+    }
+
+    @AfterEach
+    void release() throws InterruptedException {
+        finish(gate);
+    }
+
+    /** Leaves an engine at rest, whose runtime carries an instruction longer than the context in bytes. */
+    static void prepare(AdmissionGate gate) throws InterruptedException {
         FakeEngine.reset();
         PromptStrategyContractTest.awaitReadiness(200);
         await(() -> gate.active() == 0);
@@ -86,8 +97,7 @@ class InstructionCountContractTest {
         FakeEngine.set("show." + FakeEngine.EMBEDDED_MODEL, "{\"system\":\"" + MARKER + "i".repeat(5_000) + "\"}");
     }
 
-    @AfterEach
-    void release() throws InterruptedException {
+    static void finish(AdmissionGate gate) throws InterruptedException {
         FakeEngine.set("count.hold", "0");
         await(() -> gate.active() == 0);
     }
@@ -120,7 +130,7 @@ class InstructionCountContractTest {
         SseClient.Reply deferred = SseClient.post(endpoint, TOKEN, body("flux", ROOM));
         assertEquals(503, deferred.status());
         assertTrue(deferred.body().contains("UNAVAILABLE"));
-        awaitMeasure(1);
+        awaitMeasure(gate, 1);
         SseClient.Reply served = SseClient.post(endpoint, TOKEN, body("flux", ROOM));
         assertEquals(200, served.status());
         assertEquals(List.of("Trois ", "faits ", "conservés."), served.fragments());
@@ -136,23 +146,18 @@ class InstructionCountContractTest {
         assertEquals(0, FakeEngine.calls());
     }
 
+    /** The engine counts again after the failure: a new measure of the failed profile would show by a served request. */
     @Test
-    void PRS_09_S3_measuresAgainAfterAFailure() throws InterruptedException {
-        try (LogCapture log = new LogCapture(InstructionMeter.class.getName())) {
-            FakeEngine.set("count.status", "500");
-            deferUntilMeasured("echec", 1);
-            deferUntilMeasured("echec", 2);
-            FakeEngine.set("count.status", "200");
-            FakeEngine.set("count.answer", FakeEngine.COMPLETE);
-            deferUntilMeasured("echec", 3);
-            FakeEngine.set("count.answer", FakeEngine.counted(1_000));
-            deferUntilMeasured("echec", 4);
-            await(() -> log.lines().size() >= 3);
-            assertEquals(List.of("profile instruction not counted: profile=essai-echec version=0.1.0 cause=UNAVAILABLE",
-                    "profile instruction not counted: profile=essai-echec version=0.1.0 cause=BAD_RESPONSE",
-                    "profile instruction counted: profile=essai-echec version=0.1.0 tokens=1000"), log.lines());
-        }
-        post("echec", ROOM).statusCode(200);
+    void PRS_09_S3_S6_measuresAnotherProfileButNotTheOneThatJustFailed() throws InterruptedException {
+        FakeEngine.set("count.status", "500");
+        deferUntilMeasured(gate, "echec", 1);
+        FakeEngine.set("count.status", "200");
+        refused(post("echec", ROOM), 503, "UNAVAILABLE");
+        deferUntilMeasured(gate, "voisin", 2);
+        post("voisin", ROOM).statusCode(200);
+        refused(post("echec", ROOM), 503, "UNAVAILABLE");
+        assertEquals(2, FakeEngine.counts());
+        assertEquals(1, FakeEngine.calls());
     }
 
     @Test
@@ -162,21 +167,11 @@ class InstructionCountContractTest {
         assertEquals(0, FakeEngine.counts());
     }
 
-    @Test
-    void PRS_08_S4_dropsTheCountOfARuntimeReplacedDuringTheMeasure() throws InterruptedException {
-        FakeEngine.set("count.hold", "1");
-        refused(post("remplace", ROOM), 503, "UNAVAILABLE");
-        await(() -> FakeEngine.counts() == 1);
-        FakeEngine.set("runtime.digest", FakeEngine.OTHER_DIGEST);
-        FakeEngine.set("count.hold", "0");
-        awaitMeasure(1);
-        FakeEngine.set("runtime.digest", FakeEngine.DIGEST);
-        deferUntilMeasured("remplace", 2);
-        post("remplace", ROOM).statusCode(200);
-    }
-
-    /** Repeats a deferred request until its measure starts: the previous one frees its slot just before it lets another start. */
-    private void deferUntilMeasured(String usage, int rank) throws InterruptedException {
+    /**
+     * Repeats a deferred request until its measure starts: the previous one frees its slot just before it lets another
+     * start, and the refresh period may not be over.
+     */
+    static void deferUntilMeasured(AdmissionGate gate, String usage, int rank) throws InterruptedException {
         while (FakeEngine.counts() < rank) {
             refused(post(usage, ROOM), 503, "UNAVAILABLE");
             // A measure that started shows well within this time: a second request must not ask for one more.
@@ -185,15 +180,15 @@ class InstructionCountContractTest {
                 Thread.sleep(5);
             }
         }
-        awaitMeasure(rank);
+        awaitMeasure(gate, rank);
     }
 
     /** Waits for the end of a measure: the engine received it and its slot is free. */
-    private void awaitMeasure(int rank) throws InterruptedException {
+    static void awaitMeasure(AdmissionGate gate, int rank) throws InterruptedException {
         await(() -> FakeEngine.counts() == rank && gate.active() == 0);
     }
 
-    private static ValidatableResponse post(String usage, int bytes) {
+    static ValidatableResponse post(String usage, int bytes) {
         return given().header("Authorization", "Bearer " + TOKEN).contentType("application/json").body(body(usage, bytes))
                 .post("/v1/generations").then();
     }
@@ -202,12 +197,12 @@ class InstructionCountContractTest {
         return "{\"usage\":\"" + usage + "\",\"text\":\"" + "a".repeat(bytes) + "\"}";
     }
 
-    private static void refused(ValidatableResponse response, int status, String code) {
+    static void refused(ValidatableResponse response, int status, String code) {
         String body = response.statusCode(status).body("code", equalTo(code)).extract().asString();
         assertFalse(body.contains(MARKER), body);
     }
 
-    private static void await(BooleanSupplier condition) throws InterruptedException {
+    static void await(BooleanSupplier condition) throws InterruptedException {
         long deadline = System.nanoTime() + 10_000_000_000L;
         while (!condition.getAsBoolean()) {
             assertTrue(System.nanoTime() < deadline, "condition not met in time");

@@ -42,8 +42,8 @@ import org.junit.jupiter.api.Timeout;
 @Timeout(30)
 class VectorContractTest {
 
-    private static final String MINOS = "test-token-minos";
-    private static final String ARGOS = "test-token-argos";
+    private static final String MINOS = "test-token-minos-test-token-minos";
+    private static final String ARGOS = "test-token-argos-test-token-argos";
     private static final String SECRET_TEXT = "Le dossier SENTINELLE-42 contient trois faits.";
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Path EXAMPLES = Path.of("..", "..", "docs", "api", "exemples.json");
@@ -226,12 +226,17 @@ class VectorContractTest {
     }
 
     @Test
-    void sendsNothingToAnEngineWhoseCloudIsNotDisabled() {
-        for (String status : List.of("{\"cloud\":{\"disabled\":false,\"source\":\"none\"}}", "{}", "not json")) {
+    void LOC_03_sendsNothingToAnEngineThatDoesNotStateItsCloudDisabled() {
+        for (String status : FakeEngine.UNTRUSTED_STATES) {
             FakeEngine.set("cloud", status);
-            vectors(SECRET_TEXT).statusCode(org.hamcrest.Matchers.anyOf(equalTo(503), equalTo(502)));
+            refused(vectors(SECRET_TEXT), 503, "UNAVAILABLE");
+            assertEquals(0, gate.active());
         }
         assertEquals(0, FakeEngine.embedCalls());
+        assertEquals("", FakeEngine.get("embed.body"));
+        FakeEngine.set("cloud", FakeEngine.CLOUD_DISABLED);
+        vectors(SECRET_TEXT).statusCode(200);
+        assertTrue(FakeEngine.get("embed.body").contains("SENTINELLE-42"));
     }
 
     @Test
@@ -337,7 +342,7 @@ class VectorContractTest {
         refused(given().contentType("application/json").body(batch("a")).post("/v1/vectors").then(), 401, "UNAUTHENTICATED");
         refused(post("wrong", batch("a")), 401, "UNAUTHENTICATED");
         refused(post(ARGOS, batch("a")), 403, "FORBIDDEN");
-        refused(post("test-token-morpheus", batch("a")), 403, "FORBIDDEN");
+        refused(post("test-token-morpheus-test-token-morpheus", batch("a")), 403, "FORBIDDEN");
         refused(given().auth().oauth2(MINOS).contentType("application/json").body("{\"text\":\"a\"}").post("/v1/summaries").then(), 403,
                 "FORBIDDEN");
         assertEquals(0, FakeEngine.embedCalls());

@@ -5,6 +5,7 @@ import io.heimdall.gateway.domain.InstructionCounts;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.RuntimeRule;
 import io.heimdall.gateway.domain.VectorProfile;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -45,7 +46,7 @@ public final class TestProfiles {
     /** @param minimumVersion {@code null} when the manifest declares none */
     public static ModelProfile published(String id, String model, PromptStrategy strategy, int contextTokens, int outputTokens,
             String minimumVersion) {
-        return new ModelProfile(id, "0.1.0", model, strategy, contextTokens, outputTokens, Optional.of(new ModelProfile.Qualification(
+        return new ModelProfile(id, "0.1.0", model, new RuntimeRule(strategy, contextTokens, outputTokens), Optional.of(new ModelProfile.Qualification(
                 ProfileStatus.EXPERIMENTAL, Optional.of(DIGEST), Optional.ofNullable(minimumVersion).flatMap(EngineVersion::parse))));
     }
 }

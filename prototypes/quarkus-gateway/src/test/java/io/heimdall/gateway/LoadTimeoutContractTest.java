@@ -67,7 +67,7 @@ class LoadTimeoutContractTest {
     }
 
     private static ValidatableResponse generate() {
-        return given().auth().oauth2("test-token-atlas").contentType("application/json")
+        return given().auth().oauth2("test-token-atlas-test-token-atlas").contentType("application/json")
                 .body("{\"usage\":\"analyse\",\"instruction\":\"Consigne.\",\"text\":\"Un texte.\"}").post("/v1/generations").then();
     }
 

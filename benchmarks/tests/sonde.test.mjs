@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { createSimulator } from '../src/simulator.mjs';
+import { reservedPort } from './ports.mjs';
 
 const SCRIPT = join(import.meta.dirname, '../src/sonde.mjs');
 const simulator = createSimulator({ delayMs: 1 });
@@ -40,7 +41,7 @@ test('la sonde rend le statut, le texte et la durée en une ligne', async () => 
 
 test("la sonde nomme la cause d'une connexion refusée", async () => {
   const closed = createSimulator();
-  const address = await closed.listen();
+  const address = await closed.listen(await reservedPort());
   await closed.close();
   const answer = JSON.parse((await probe(`${address}/api/version`)).stdout);
   assert.equal(answer.statut, null);

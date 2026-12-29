@@ -7,17 +7,19 @@
 // corpus, and no instruction nor output is kept. The real series downloads nothing: it reads the weights already there.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { parameters, ports, repoDir } from './src/config.mjs';
+import { attempt } from './src/bornes.mjs';
+import { parameters, repoDir } from './src/config.mjs';
 import { benchDir, loadCorpus, sha256 } from './src/corpus.mjs';
-import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
+import { engineState, requireEngineState, requireFreeMemory, withEngine } from './src/engine.mjs';
 import { describeGenerations, generation, unexpectedGenerations } from './src/generation.mjs';
-import { failureCode, startGateway, untilReady } from './src/gateway.mjs';
+import { startGateway, untilReady } from './src/gateway.mjs';
+import { requireAnonymous } from './src/rapport-pieges.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
 
 const PORT = 18087;
 const NATIVE_ENGINE = 'http://127.0.0.1:11434';
-const TOKENS = { argos: 'jeton-fictif-h32-argos', jarvis: 'jeton-fictif-h32-jarvis', minos: 'jeton-fictif-h32-minos' };
+const TOKENS = { argos: 'jeton-fictif-h32-argos-jeton-fictif-h32-argos', jarvis: 'jeton-fictif-h32-jarvis-jeton-fictif-h32-jarvis', minos: 'jeton-fictif-h32-minos-jeton-fictif-h32-minos' };
 const ENGINE_MS = 200;
 const SIMULATED = 30;
 const FAILURES = 5;
@@ -117,17 +119,6 @@ async function simulated(corpus) {
   }
 }
 
-/** What an engine states about itself: its version and whether its cloud is disabled. Never a model list. */
-async function engineState(url) {
-  try {
-    const read = async (path) => (await fetch(url + path, { signal: AbortSignal.timeout(5000) })).json();
-    const [{ version }, status] = [await read('/api/version'), await read('/api/status')];
-    return { version, cloud_desactive: status.cloud?.disabled === true };
-  } catch (error) {
-    return { erreur: failureCode(error) };
-  }
-}
-
 /** Gateway whose summary model and generation usages all call the frozen model: one model stays loaded. */
 const realGateway = (id, engine) => startGateway({
   id, port: PORT, engine, model: parameters.modele,
@@ -153,37 +144,23 @@ async function nativeEngine(corpus) {
 }
 
 /** An Ollama the bench starts on its own port, cloud disabled, on the weights already present. */
-async function ownEngine(corpus) {
-  requireFreeMemory();
-  const engine = await startEngineProcess({ id: 'h32-ollama', port: ports.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() } });
+const ownEngine = (corpus) => withEngine({ id: 'h32-ollama', models: [{ name: parameters.modele }] }, async (engine) => {
+  const gateway = await realGateway('h32-reel', engine.url);
   try {
-    const { digest } = await requireModel(engine.url, parameters.modele);
-    const gateway = await realGateway('h32-reel', engine.url);
-    try {
-      const pret_ms = await untilReady(gateway.url, { timeoutMs: 300_000, pollMs: 500 });
-      const texts = corpus.articles.map(({ texte }) => texte);
-      const mesures = {};
-      for (const [usage, kind] of [['libre', 'texte'], ['structure', 'objet']]) {
-        requireFreeMemory();
-        mesures[usage] = { sortie_attendue: kind, ...describeGenerations(await series(gateway.url, { alias: 'argos', usage, kind, texts })) };
-      }
-      return { etat: await engineState(engine.url), modele: parameters.modele, modele_empreinte: digest, pret_ms, series: mesures };
-    } finally {
-      await gateway.stop();
+    const pret_ms = await untilReady(gateway.url, { timeoutMs: 300_000, pollMs: 500 });
+    const texts = corpus.articles.map(({ texte }) => texte);
+    const mesures = {};
+    for (const [usage, kind] of [['libre', 'texte'], ['structure', 'objet']]) {
+      requireFreeMemory();
+      mesures[usage] = { sortie_attendue: kind, ...describeGenerations(await series(gateway.url, { alias: 'argos', usage, kind, texts })) };
     }
+    return {
+      etat: await requireEngineState(engine.url), modele: parameters.modele, modele_empreinte: engine.models[parameters.modele].digest, pret_ms, series: mesures,
+    };
   } finally {
-    await engine.stop();
+    await gateway.stop();
   }
-}
-
-/** Runs one part of the real campaign; a part that cannot run is published undetermined, with its cause. */
-async function attempt(measure) {
-  try {
-    return await measure();
-  } catch (error) {
-    return { resultat: 'indéterminé', cause: error.message };
-  }
-}
+});
 
 async function main() {
   const real = process.argv[2] === 'reel';
@@ -202,6 +179,7 @@ async function main() {
       qualite_des_sorties: 'indéterminé', second_modele: 'indéterminé',
     }
     : { ...head, ...await simulated(corpus), moteur_reel: 'voir generations-reel.json' };
+  requireAnonymous(JSON.stringify(result));
   const output = OUTPUT(real ? 'reel' : 'simule');
   mkdirSync(dirname(output), { recursive: true });
   writeAtomically(output, result);

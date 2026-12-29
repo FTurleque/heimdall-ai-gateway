@@ -4,7 +4,7 @@ La vraie passerelle répond, devant le moteur simulé du banc : une application 
 
 ## Démarrer
 
-Prérequis : Node.js 24, un JDK 21 désigné par `JAVA_HOME` ou `HEIMDALL_JAVA_HOME`, Maven 3.9.
+Prérequis : Node.js 24.15 ou plus récent en version 24, ou 26 et suivantes, un JDK 21 désigné par `JAVA_HOME` ou `HEIMDALL_JAVA_HOME`, Maven 3.9.
 
 ```powershell
 mvn -f prototypes/quarkus-gateway/pom.xml package
@@ -24,9 +24,9 @@ Les jetons sont fictifs et ne valent que pour cet essai.
 
 | Jeton | Droits | Ce qu'il permet d'essayer |
 | --- | --- | --- |
-| `jeton-fictif-essai` | `summary`, `vectors`, `generation`, `metrics` | Chaque opération ; usage `fiche` à l'échéance commune, usage `courte` à l'échéance de 2 s |
-| `jeton-fictif-quota` | `summary`, une demande par heure | Le refus `QUOTA_EXHAUSTED` et `Retry-After`, dès la seconde demande |
-| `jeton-fictif-restreinte` | `metrics` | Le refus `FORBIDDEN` d'une inférence |
+| `jeton-fictif-essai-jeton-fictif-essai` | `summary`, `vectors`, `generation`, `metrics` | Chaque opération ; usage `fiche` à l'échéance commune, usage `courte` à l'échéance de 2 s |
+| `jeton-fictif-quota-jeton-fictif-quota` | `summary`, une demande par heure | Le refus `QUOTA_EXHAUSTED` et `Retry-After`, dès la seconde demande |
+| `jeton-fictif-restreinte-jeton-fictif-restreinte` | `metrics` | Le refus `FORBIDDEN` d'une inférence |
 
 Les deux usages mènent à un modèle de base : la demande porte une `instruction`. Une autre déclaration se fait dans `SETTINGS` du [script](../../benchmarks/essai-application.mjs), selon le [fichier des clients](../etude/exploitation.md#fichier-des-clients).
 
@@ -63,4 +63,4 @@ Relevé du 26 décembre 2026, sur le poste, JDK 21 et Windows, service en `0.9.0
 - `UNAUTHENTICATED`, `FORBIDDEN`, `INVALID_INPUT`, `TOO_LARGE` et `QUOTA_EXHAUSTED` avec son délai ;
 - les pannes du tableau ci-dessus, sur une réponse entière et sur un flux.
 
-Sous Linux : `Non déterminé`. Avec une application réelle : `Non déterminé`.
+Le job « Prototype » rejoue cet essai sous Linux à chaque pull request ([contrôles](../developer/controles.md#contrôles-de-pull-request)) ; son premier résultat est `Non déterminé`. Avec une application réelle : `Non déterminé`.

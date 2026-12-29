@@ -1,6 +1,7 @@
 // Reference profile (H-33): three applications, each with its own rights, behind one gateway and one engine.
 // A result holds outcomes, counters, durations and memory; never a text, an output nor a vector.
 import { setTimeout as sleep } from 'node:timers/promises';
+import { holdsDigest } from './engine.mjs';
 import { failureCode, postSummary, readiness } from './gateway.mjs';
 import { GENERATION_PATH } from './generation.mjs';
 import { counts, spread } from './stats.mjs';
@@ -19,7 +20,7 @@ export const OPERATIONS = ['summary', 'vectors', 'generation'];
 export const SHARED_USAGE = 'question';
 export const ABSENT_USAGE = 'absent';
 
-export const tokenOf = (client) => `jeton-fictif-${client}`;
+export const tokenOf = (client) => `jeton-fictif-${client}-jeton-fictif-${client}`;
 
 const forward = (path) => path.replaceAll('\\', '/');
 
@@ -90,12 +91,15 @@ export async function askForbidden(url, inferences) {
 /** Every operation inside the rights of each application (MOT-02-S2). */
 export const askPermitted = (url) => inTurn(url, Object.entries(CLIENTS).flatMap(([client, operations]) => operations.map((operation) => [client, operation])));
 
-/** Models an engine lists under a digest, and how many other tags share the name of the profile. */
+/** Loads that an engine gave up, read from what one run of it wrote. */
+export const abandonedLoads = (output) => output.split('aborting load').length - 1;
+
+/** Models an engine lists under a digest, whole or by its first characters, and how many other tags share the name of the profile. */
 export async function copiesOf(engine, { modele, condense }) {
   const { models } = await (await fetch(`${engine}/api/tags`)).json();
-  const same = models.filter(({ digest }) => digest === condense).map(({ name }) => name);
+  const same = models.filter(({ digest }) => holdsDigest(digest, condense)).map(({ name }) => name);
   const family = `${modele.split(':')[0]}:`;
-  return { exemplaires: same, autres_versions: models.filter(({ name, digest }) => name.startsWith(family) && digest !== condense).length };
+  return { exemplaires: same, autres_versions: models.filter(({ name, digest }) => name.startsWith(family) && !holdsDigest(digest, condense)).length };
 }
 
 /**

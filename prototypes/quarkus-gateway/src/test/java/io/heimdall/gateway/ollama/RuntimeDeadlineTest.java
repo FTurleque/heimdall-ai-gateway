@@ -15,7 +15,9 @@ import io.heimdall.gateway.domain.GatewayFailure.Code;
 import io.heimdall.gateway.domain.GenerationRequest;
 import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.ModelProfile;
+import io.heimdall.gateway.domain.OutputCheck;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.SummaryPrompt;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -54,7 +56,7 @@ class RuntimeDeadlineTest {
     private static final long LATEST_MS = 1_450;
     private static final ModelProfile PROFILE =
             TestProfiles.published("essai", "essai:0.1.0", PromptStrategy.EMBEDDED, 4_096, 256, "0.31.2");
-    private static final GenerationRoute ROUTE = GenerationRoute.of(PROFILE, ENOUGH, GenerationRoute.COMMON_OUTPUT_LENGTH);
+    private static final GenerationRoute ROUTE = GenerationRoute.of(PROFILE, ENOUGH, OutputCheck.COMMON_OUTPUT_LENGTH);
     private static final GenerationRequest REQUEST = new GenerationRequest("essai", null, "Texte synthétique.", null);
 
     private static final Map<String, String> ANSWERS = Map.of(
@@ -81,7 +83,7 @@ class RuntimeDeadlineTest {
         server.createContext("/", this::answer);
         server.start();
         adapter = new OllamaAdapter(new OllamaAdapter.Settings(URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
-                Set.of(), PROFILE, Optional.empty(), "{text}", 42, ENOUGH), new ObjectMapper(), TestProfiles.NO_COUNTS);
+                Set.of(), PROFILE, Optional.empty(), new SummaryPrompt("<article>{text}</article>"), 42, ENOUGH), new ObjectMapper(), TestProfiles.NO_COUNTS);
         adapter.modelLoad().run(ENOUGH);
         assertTrue(adapter.ready(ENOUGH), "control");
         for (String operation : List.of("summary", "generation", "stream")) {

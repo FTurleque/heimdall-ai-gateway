@@ -165,8 +165,9 @@ public final class AdmissionGate {
          */
         public Permit await(Duration maxWait) throws InterruptedException {
             try {
+                // The conversion saturates: a failure here would lose the slot, or leave the request in the queue.
                 // A slot handed over while the wait expires is kept: it is no longer in the queue.
-                if (turn.await(maxWait.toNanos(), TimeUnit.NANOSECONDS) || !leaveQueue()) {
+                if (turn.await(TimeUnit.NANOSECONDS.convert(maxWait), TimeUnit.NANOSECONDS) || !leaveQueue()) {
                     return new Permit();
                 }
             } catch (InterruptedException cancelled) {

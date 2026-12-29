@@ -251,7 +251,7 @@ async function chargeMixte() {
   const missions = buildMissions();
   checkCampaign(manifest, missions);
   const engine = await delegationEngine();
-  const token = `h19-${randomBytes(12).toString('hex')}`;
+  const token = `h19-${randomBytes(16).toString('hex')}`;
   requireFreeMemory();
   const gateway = await startGateway({
     id: 'h19-passerelle', port: PORTS.passerelle, engine: engine.url, model: SETTINGS.modele_local, env: argosClient(token),

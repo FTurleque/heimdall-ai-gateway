@@ -1,7 +1,7 @@
 # Conversations et réponses au fil de l'eau (H-34)
 
-> **Version** : 1.0.0  
-> **LastUpdate** : 2026-12-25  
+> **Version** : 1.1.0  
+> **LastUpdate** : 2026-12-28  
 > **But** : Mesurer la durée jusqu'au premier fragment et la durée totale d'une génération en flux, seule puis sous charge mixte, sur moteur simulé puis sur Ollama.
 
 Changement [`generation-interactive`](../../../openspec/changes/archive/2026-12-25-generation-interactive/proposal.md), décision [ARCH-009](../../architecture/adr/ARCH-009-moteur-mutualise-et-generation.md). Données : [`flux-simule.json`](flux-simule.json) et [`flux-reel.json`](flux-reel.json) (issues, compteurs et durées seulement).
@@ -18,8 +18,8 @@ node benchmarks/h34.mjs reel
 
 - **Passerelle** : jar du prototype, réglages livrés, sur `127.0.0.1:18088`. JARVIS porte le droit `generation` et l'usage `dialogue` ; ARGOS porte le droit `summary`.
 - **Demande** : une conversation de trois tours, `user`, `assistant`, `user`. Le premier tour est un article du corpus synthétique `benchmarks/corpus/corpus.json`, de 500 à 2 000 caractères ; les deux autres sont deux phrases synthétiques du banc. Consigne : `benchmarks/prompts/generation-texte-v1.txt` (223 points de code). Les fichiers de résultats n'en gardent que la longueur et l'empreinte.
-- **Flux** : la demande porte `Accept: text/event-stream`. La durée jusqu'au premier fragment et la durée totale courent depuis l'envoi de la demande ; la durée totale s'arrête à l'événement final.
-- **Charge mixte** : huit connexions d'ARGOS demandent des résumés sans pause, plus que sa place et sa file n'en tiennent, pendant que JARVIS demande ses flux l'un après l'autre.
+- **Flux** : la demande porte `Accept: text/event-stream`. La durée jusqu'au premier fragment et la durée totale courent depuis l'envoi de la demande ; la durée totale s'arrête à la fermeture du flux, après l'événement final.
+- **Charge mixte** : huit connexions d'ARGOS demandent des résumés, plus que sa place et sa file n'en tiennent, pendant que JARVIS demande ses flux l'un après l'autre. Une connexion redemande aussitôt après un résumé servi, et 50 ms après un refus.
 - **Issue** : `OK` après l'événement `done`, le code de l'événement `error` ou du refus, `SANS_ISSUE` pour un flux clos sans événement final. Une demande ne garde ni consigne, ni message, ni fragment ; d'une sortie, le nombre de fragments et de points de code.
 
 Jetons et textes sont fictifs. Poste Windows, Node 24.18.0 ; d'autres services y tournent. Matériel : non relevé. Une exécution par série.
@@ -72,7 +72,7 @@ Le banc démarre son propre `ollama serve` sur `127.0.0.1:11500`, version 0.40.2
 
 Le p95 de douze demandes est leur maximum. Sous charge mixte, ARGOS reçoit 35 résumés et 723 refus `BUSY`, et aucune autre issue. L'attente d'un flux dans la file n'est pas isolée de sa durée jusqu'au premier fragment : `Non déterminé`. Preuve nécessaire : la durée d'attente du journal de la passerelle, relevée par flux.
 
-Le flux, seul, dure 148,9 ms de plus en médiane que la réponse entière de la même conversation ; il rend son premier fragment 463,1 ms avant qu'elle n'arrive.
+La médiane du flux, seul, dépasse de 148,9 ms celle de la réponse entière des mêmes conversations. La cause est **indéterminée** : les deux séries se suivent, une fois chacune, et ces données ne décomposent pas la durée du flux. La médiane du premier fragment est inférieure de 463,1 ms à celle de la réponse entière. Le script présent relève chaque étape d'un flux : ouverture, premier fragment, suite des fragments, événement final, fermeture ; ce relevé reste à faire sur moteur réel ([séries à rejouer](../README.md#séries-réelles-à-rejouer)). Il donnera la durée de chaque étape, pas la cause de l'écart : la réponse entière n'est pas décomposée.
 
 **Départ du client** : après un départ au premier fragment, la demande suivante est servie sans attente (0 ms dans la file).
 

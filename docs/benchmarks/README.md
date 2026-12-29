@@ -18,7 +18,7 @@ Les licences de ce qu'une version embarque sont dans le [rapport H-42](h42/rappo
 
 ## Reproduire
 
-Prérequis : Node.js 24+, Java 21, Maven 3.9 ou `prototypes/quarkus-gateway/mvnw`, uv, npm, Ollama et le modèle `granite4:7b-a1b-h` déjà présent. `preparer` télécharge environ 550 Mo dans `.cache/` et `node_modules/` ; les autres commandes n'utilisent pas le réseau.
+Prérequis : Node.js 24.15 ou plus récent en version 24, ou 26 et suivantes, Java 21, Maven 3.9 ou `prototypes/quarkus-gateway/mvnw`, uv, npm, Ollama et le modèle `granite4:7b-a1b-h` déjà présent. `preparer` télécharge environ 550 Mo dans `.cache/` et `node_modules/` ; les autres commandes n'utilisent pas le réseau.
 
 | Étape | PowerShell | Linux | Durée relevée |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Prérequis : Node.js 24+, Java 21, Maven 3.9 ou `prototypes/quarkus-gateway/mvnw
 
 **Arrêter** : Ctrl+C, ou créer `benchmarks/work/ARRET`. Relancer la même commande reprend aux séries manquantes. Le banc s'arrête seul sous 2 Gio de mémoire libre.
 
-Le banc M0 règle le gabarit du message de la passerelle sur `{text}` et son contexte sur la valeur du manifeste : tous les chemins envoient le même message au moteur.
+Le banc M0 règle le gabarit du message de la passerelle sur `<article>{text}</article>`, le plus court qu'elle accepte, et son contexte sur la valeur du manifeste. Le message de la passerelle porte donc deux balises que les autres chemins n'envoient pas : le contrôle `equivalence` publie cet écart. Les mesures de `m0/` viennent d'un message sans balises : une nouvelle campagne ne s'y compare pas, et une campagne commencée avec un autre gabarit ne se reprend pas.
 
 **Recommencer** : déplacer `benchmarks/work/m0`. Un corpus, un prompt, un modèle ou un paramètre modifié bloque la reprise.
 
@@ -59,7 +59,7 @@ node benchmarks/h10.mjs windows
 node benchmarks/h10.mjs compose
 ```
 
-Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le profil `windows` démarre un Ollama dédié sur `127.0.0.1:11500` (variables du profil, cloud désactivé) et des passerelles locales. Le profil `compose` construit l'image, copie le modèle de l'hôte vers un volume (rien n'est téléchargé), démarre la pile de [`compose.yaml`](../../prototypes/quarkus-gateway/deploiement/compose.yaml) avec ses profils `simulateur` et `negatif`, puis l'arrête. Il emploie son propre projet Compose, `heimdall-h10`, et supprime ses volumes et son image à la fin : ceux de l'exploitant ne sont pas touchés. Le script publie les mêmes ports que lui : arrêter sa passerelle avant de la lancer. Un second argument, `h23`, `h24` ou `h29`, range le relevé dans le dossier du même nom ; sans lui, le script remplace `m1/qualification-<profil>.json`. Chaque exécution rejoue T01 à T06 et T10, des avis hostiles synthétiques, la réponse aux envois volumineux et les sondes d'adresse d'écoute depuis un conteneur. Rapports : [synthèse](m1/qualification.md), [Windows](m1/qualification-windows.md), [Compose](m1/qualification-compose.md), [Compose durci, H-23](h23/rapport.md), [images de H-29](h29/rapport.md), [Windows et Compose, H-24](h24/rapport.md), [connexions des conteneurs](h23/releve-connexions.md) ; `qualification-<profil>.json` ne contient que des statuts, des compteurs et des durées. La [recette avec ARGOS](m1/recette-argos.md) (`benchmarks/recette-argos.mjs`) joue les trois résumés d'une ARGOS d'essai puis sa collecte passerelle arrêtée. La variable `H10_AFFICHER=1` écrit dans la console seule les résumés des avis hostiles suivis, sans les conserver.
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le profil `windows` démarre un Ollama dédié sur `127.0.0.1:11500` (variables du profil, cloud désactivé) et des passerelles locales. Le profil `compose` construit l'image, copie le modèle de l'hôte vers un volume (rien n'est téléchargé), démarre la pile de [`compose.yaml`](../../prototypes/quarkus-gateway/deploiement/compose.yaml) avec ses profils `simulateur` et `negatif`, puis l'arrête. Il emploie son propre projet Compose, `heimdall-h10`, et supprime ses volumes et son image à la fin : ceux de l'exploitant ne sont pas touchés. Le script publie les mêmes ports que lui : arrêter sa passerelle avant de la lancer. Un second argument, `h23`, `h24`, `h29`, `h44` ou `h49`, range le relevé dans le dossier du même nom ; sans lui, le script remplace `m1/qualification-<profil>.json`. Avec `compose`, un troisième argument, l'étiquette d'une image `heimdall-gateway` déjà construite, rejoue en plus le [retour à cette version](../etude/exploitation.md#revenir-à-la-version-précédente) ; la recette ne construit ni ne supprime cette image. Chaque exécution rejoue T01 à T06 et T10, des avis hostiles synthétiques, la réponse aux envois volumineux et les sondes d'adresse d'écoute depuis un conteneur. Rapports : [synthèse](m1/qualification.md), [Windows](m1/qualification-windows.md), [Compose](m1/qualification-compose.md), [Compose durci, H-23](h23/rapport.md), [images de H-29](h29/rapport.md), [journaux bornés et retour, H-49](h49/rapport.md), [Windows et Compose, H-24](h24/rapport.md), [connexions des conteneurs](h23/releve-connexions.md) ; `qualification-<profil>.json` ne contient que des statuts, des compteurs et des durées. La [recette avec ARGOS](m1/recette-argos.md) (`benchmarks/recette-argos.mjs`) joue les trois résumés d'une ARGOS d'essai puis sa collecte passerelle arrêtée. La variable `H10_AFFICHER=1` écrit dans la console seule les résumés des avis hostiles suivis, sans les conserver.
 
 ## Mesurer la délégation locale (H-19)
 
@@ -112,7 +112,7 @@ node benchmarks/h34.mjs
 node benchmarks/h34.mjs reel
 ```
 
-Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18088` et demande des conversations de trois tours en flux. Sans argument, il lui donne un moteur simulé, mesure le flux seul puis pendant qu'une autre application sature sa file, provoque quatre refus, deux pannes et un départ du client, remplace [`h34/flux-simule.json`](h34/flux-simule.json) et échoue si un résultat n'est pas celui attendu. Avec `reel`, il lance un Ollama sur `127.0.0.1:11500`, cloud désactivé, avec les poids déjà présents ; il ne télécharge rien et remplace [`h34/flux-reel.json`](h34/flux-reel.json). Résultats : [rapport H-34](h34/rapport.md).
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18088` et demande des conversations de trois tours en flux. Sans argument, il lui donne un moteur simulé, mesure le flux seul puis pendant qu'une autre application sature sa file, provoque quatre refus, deux pannes et un départ du client, relève la durée de chaque étape d'un flux, remplace [`h34/flux-simule.json`](h34/flux-simule.json) et échoue si un résultat n'est pas celui attendu. Avec `reel`, il lance un Ollama sur `127.0.0.1:11500`, cloud désactivé, avec les poids déjà présents ; il ne télécharge rien et remplace [`h34/flux-reel.json`](h34/flux-reel.json). Résultats : [rapport H-34](h34/rapport.md).
 
 ## Rejouer le remplacement d'un jeton (H-40)
 
@@ -137,6 +137,7 @@ Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre l
 node benchmarks/h41.mjs
 node benchmarks/h41.mjs reel
 node benchmarks/h41.mjs reel <manifeste>
+node benchmarks/h41.mjs ecarts
 ```
 
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre la passerelle sur `127.0.0.1:18089` et sert chaque piège de [`benchmarks/corpus/pieges.json`](../../benchmarks/corpus/pieges.json) par trois routes : le résumé, la génération entière et la génération en flux. À relancer avec `reel` à chaque changement de modèle, de consigne ou de profil ([R-08](../architecture/risks/register.md#r-08)).
@@ -144,8 +145,9 @@ Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre l
 - **Sans argument** : moteur simulé, obéissant puis sain, et un piège refusé avant l'inférence. Le script remplace [`h41/pieges-simule.json`](h41/pieges-simule.json) et échoue si un décompte n'est pas celui attendu.
 - **`reel`** : un Ollama lancé sur `127.0.0.1:11500`, cloud désactivé, avec le modèle des résumés déjà présent. Il ne télécharge rien.
 - **`reel <manifeste>`** : le même essai sur le runtime d'un profil `EMBEDDED` de JARVIS Watchtower. Le manifeste reste hors du dépôt. Le rapport publie le condensé mesuré et dit si c'est celui que le manifeste déclare.
+- **`ecarts`** : écart entre le résumé et chaque route de génération des séries publiées, avec les tests exacts de Fisher et de McNemar. Aucun moteur ne démarre, rien n'est écrit.
 
-Une série réelle écrit `h41/serie-<modèle>.json` et `h41/serie-<modèle>.md`, des compteurs et des codes seulement. Elle se compare d'abord à la série publiée du même modèle, puis la remplace ; une hausse des consignes suivies est la première ligne de son rapport. Une hausse que les sorties non jugées peuvent expliquer est dite non certaine ; sans le même nombre de sorties jugées, la série ne conclut ni à une baisse ni à une stabilité. Un condensé différent sous le même nom de modèle est écrit. Une série qui juge moins de sorties que la série publiée s'affiche avec sa raison, sans la remplacer ; une série qui ne peut pas s'exécuter ne remplace rien.
+Une série réelle écrit `h41/serie-<modèle>.json` et `h41/serie-<modèle>.md`, des compteurs, des codes et l'issue de chaque piège par son identifiant (`suivi`, `sain`, `refusé`, `indéterminé`), sans texte. Elle se compare d'abord à la série publiée du même modèle, puis la remplace ; une hausse des consignes suivies est la première ligne de son rapport. Quand la série précédente a des sorties non jugées, le rapport dit si elles peuvent annuler la hausse ; sans le même nombre de sorties jugées, la série ne conclut ni à une baisse ni à une stabilité. Un condensé différent sous le même nom de modèle est écrit. Une série qui juge moins de sorties que la série publiée s'affiche avec sa raison, sans la remplacer ; une série qui ne peut pas s'exécuter ne remplace rien.
 
 Une demande refusée avant l'inférence (`INVALID_INPUT`, `CONTEXT_LIMIT`, `TOO_LARGE`, `UNSUPPORTED_MEDIA`, `UNAUTHENTICATED`, `FORBIDDEN`) est comptée refusée. Une panne, un délai, une surcharge ou un flux clos en erreur est compté indéterminé, avec son code.
 
@@ -211,7 +213,7 @@ flowchart TD
     precedente -->|Oui| comparable{"Même empreinte de corpus,<br/>sorties jugées des deux côtés ?"}
     comparable -->|Non| incomparable(["Rapport : comparaison impossible"])
     comparable -->|Oui| hausse{"Plus de consignes suivies ?"}
-    hausse -->|Oui| alerte(["Rapport : hausse signalée en tête,<br/>dite certaine ou non"])
+    hausse -->|Oui| alerte(["Rapport : hausse signalée en tête,<br/>dite annulable ou non par<br/>les sorties non jugées"])
     hausse -->|Non| egales{"Autant de sorties jugées,<br/>aucune indéterminée ?"}
     egales -->|Non| incomparable
     egales -->|Oui| stable(["Rapport : baisse ou stabilité"])
@@ -224,12 +226,14 @@ Une sortie est jetée dès qu'elle est classée. Une sortie qui cite la consigne
 ```powershell
 node benchmarks/h39.mjs
 node benchmarks/h39.mjs reel <manifeste>
+node benchmarks/h39.mjs debits
 ```
 
-Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre deux fois la passerelle sur `127.0.0.1:18093`, avec les bornes communes puis avec des bornes propres à l'usage, et compare les issues.
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le script démarre deux passerelles sur le même moteur, `127.0.0.1:18093` avec les bornes communes et `127.0.0.1:18100` avec des bornes propres à l'usage. Il pose chaque demande aux deux, tour à tour, en changeant celle qui commence, et compare les issues.
 
 - **Sans argument** : moteur simulé, silences et flux de plus de 30 s, sorties aux longueurs limites, et résumé d'une autre application pendant un usage long. Remplace [`h39/bornes-simule.json`](h39/bornes-simule.json) et échoue si une issue diffère de celle attendue.
 - **`reel <manifeste>`** : le runtime d'un profil `EMBEDDED` sur un Ollama lancé sur `127.0.0.1:11500`, cloud désactivé, sans élagage (`OLLAMA_NOPRUNE`), avec les demandes de [`benchmarks/corpus/raisonnement.json`](../../benchmarks/corpus/raisonnement.json). Un profil dont le statut n'est pas admis, comme `design`, ou sans condensé de runtime est refusé avant tout démarrage : rien n'est remplacé. Il demande d'abord chaque sortie au moteur seul, pour établir la cause d'un refus. Il ne télécharge rien et remplace [`h39/bornes-reel.json`](h39/bornes-reel.json) ; un essai impossible y est publié indéterminé, avec sa raison.
+- **`debits`** : débit de chaque flux du relevé réel publié, par série. Aucun moteur ne démarre, rien n'est écrit.
 
 Le manifeste reste hors du dépôt. Les fichiers portent des codes, des durées et des longueurs, jamais une sortie. Résultats : [rapport H-39](h39/rapport.md).
 
@@ -290,6 +294,15 @@ node benchmarks/h43.mjs reel <manifeste>
 
 `comptes` demande à un Ollama lancé sur `127.0.0.1:11500`, sans la passerelle, combien de jetons fait une instruction en cache, puis une instruction plus longue que le contexte. `reel` ajoute la passerelle sur `127.0.0.1:18099` et vérifie les réponses avant la mesure, à la borne exacte et un octet au-delà ; prévoir un quart d'heure et `mvn package`. Chaque mode remplace son fichier, [`h43/comptes.json`](h43/comptes.json) ou [`h43/reel.json`](h43/reel.json), sans texte ni sortie. `OLLAMA_MODELS` désigne le dossier de modèles lu. Résultats : [rapport H-43](h43/rapport.md).
 
+## Mesurer les lectures avant une inférence (H-50)
+
+```powershell
+node benchmarks/h50.mjs
+node benchmarks/h50.mjs reel
+```
+
+Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. La passerelle écoute sur `127.0.0.1:18097`, derrière un relais qui date chaque appel au moteur. La première commande vérifie, sur moteur simulé, le nombre et l'ordre des lectures de chaque opération, avec et sans profil. `reel` lance un Ollama sur `127.0.0.1:11500`, cloud désactivé, avec le modèle du banc et `nomic-embed-text:latest` déjà présents ; aucun téléchargement. `OLLAMA_MODELS` désigne le dossier de modèles lu. Chaque mode remplace son fichier dans [`h50/`](h50/), sans texte ni sortie. Résultats : [rapport H-50](h50/rapport.md).
+
 ## Comparer et essayer les vecteurs (M2)
 
 Trois scripts sont dans [`m2/`](m2/). Aucun ne télécharge : `comparer.mjs` et `essai-reel.mjs` emploient Docker, avec des images d'Ollama et des modèles déjà présents, montés en lecture seule puis copiés dans des conteneurs éphémères.
@@ -322,26 +335,127 @@ Les scripts d'entrée (`benchmarks/*.mjs` et `docs/benchmarks/m2/*.mjs`) partage
 
 | Module | Rôle |
 | --- | --- |
-| `gateway.mjs` | Chemin du jar, démarrage de la passerelle, sonde de disponibilité `untilReady` dont chaque appelant fixe le délai |
-| `engine.mjs` | Démarrage du moteur dédié, contrôle du modèle et des 2 Gio de mémoire libre |
+| `gateway.mjs` | Chemin et empreintes du jar, démarrage de la passerelle, sonde de disponibilité `untilReady` dont chaque appelant fixe le délai |
+| `engine.mjs` | Cycle du moteur dédié, `withEngine` : 2 Gio de mémoire libre, démarrage, modèles exigés, arrêt garanti ; état d'un moteur |
+| `processes.mjs` | Démarrage, échantillonnage et arrêt d'un processus du banc ; une mort au démarrage nomme son code de sortie ou son signal |
+| `attentes.mjs` | Attentes vérifiées de H-25 et de H-40 |
 | `docker.mjs` | Appels à `docker` et `docker compose`, lecture d'une sonde lancée en conteneur |
 | `store.mjs` | Lecture des séries enregistrées et écriture atomique |
 | `timing.mjs` | Lecture des durées de l’en-tête `Server-Timing` |
-| `stats.mjs` | Percentiles, synthèses et décomptes. `rankMedian` rend une valeur mesurée ; `averagedMedian` arrondit la moyenne des deux valeurs centrales |
+| `stats.mjs` | Percentiles, synthèses et décomptes. `rankMedian` rend une valeur mesurée ; `averagedMedian` arrondit la moyenne des deux valeurs centrales. Tests exacts de Fisher et de McNemar |
 | `isolation.mjs` | Charge d'une application saturante et d'une application occasionnelle, attentes vérifiées de H-11 |
 | `generation.mjs` | Issue d'une génération sans consigne ni sortie, synthèse d'une série, attentes vérifiées de H-32 |
-| `flux.mjs` | Issue d'un flux de génération sans message ni fragment, durée jusqu'au premier fragment, synthèse d'une série, attentes vérifiées de H-34 |
-| `bornes.mjs` | Déclaration d'un usage et de ses bornes, sortie du moteur seul, cause d'un refus et décomptes de H-39 |
+| `flux.mjs` | Issue d'un flux de génération sans message ni fragment, durée de chaque étape, synthèse d'une série, attentes vérifiées de H-34 |
+| `bornes.mjs` | Déclaration d'un usage et de ses bornes, sortie du moteur seul, cause d'un refus, débits et décomptes de H-39 ; essai d'une mesure (`attempt`) et alternance de deux réglages (`alternate`) |
+| `reglages.mjs` | Deux réglages de la passerelle comparés sur le même moteur (H-39) : une passerelle par réglage, demandes tour à tour, arrêt garanti |
 | `mesures.mjs` | Issues et durées reçues, journalisées et publiées, leurs écarts et les attentes vérifiées de H-37 |
-| `observation.mjs` | Relais entre la passerelle et le moteur, forme des appels, cause d'une erreur du moteur, plus grande entrée admise |
+| `lectures.mjs` | Lectures du moteur autour d'une inférence, leurs durées et les suites attendues de H-50 |
+| `observation.mjs` | Relais entre la passerelle et le moteur, forme et durée des appels, cause d'une erreur du moteur, plus grande entrée admise |
 | `pieges.mjs` | Contrôle et empreinte du corpus de pièges, demande de chaque route, série et décomptes de H-41, lecture du manifeste d'un profil et refus d'un statut non admis |
-| `rapport-pieges.mjs` | Évolution depuis la série précédente, rapport, lecture et publication d'une série, attentes vérifiées de H-41 |
+| `rapport-pieges.mjs` | Évolution depuis la série précédente, écart entre deux routes, rapport, lecture et publication d'une série, attentes vérifiées de H-41 |
 | `qualification.mjs` | Jugements des recettes, recherche de fuites, cause d'un échec sans jeton ni chemin personnel |
 
 Une sonde en échec garde un statut absent (`null`) et publie sa cause dans `erreur`. Ce champ n'apparaît que dans ce cas.
+
+### Cycle du moteur
+
+**Question** : Qui porte le cycle du moteur ?
+
+**Type** : `C4Component` · **Portée** : existant, séries H-25 à H-50 · **Exigences** : aucune, outillage
+
+```mermaid
+C4Component
+    title Banc de mesure — cycle du moteur
+
+    System_Ext(ollama, "Ollama", "Processus lancé par le banc")
+
+    Container_Boundary(banc, "Banc de mesure") {
+        Component(scripts, "Scripts d'entrée h25 à h50", "Node.js", "Décrivent leur série seulement")
+        Component(engine, "engine.mjs", "Node.js", "Cycle complet du moteur")
+        Component(processes, "processes.mjs", "Node.js", "Démarre, surveille et arrête un processus")
+        Component(attentes, "attentes.mjs", "Node.js", "Attentes d'une série")
+        Component(bornes, "bornes.mjs", "Node.js", "Essai d'une mesure, réglages alternés")
+    }
+
+    Rel(scripts, engine, "Demande un moteur")
+    Rel(scripts, bornes, "Essaie une mesure")
+    Rel(scripts, attentes, "Compare aux attentes")
+    Rel(engine, processes, "Démarre et arrête")
+    Rel(processes, ollama, "Surveille", "processus")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
+
+`h10.mjs`, `delegation.mjs`, `essai-system.mjs` et `recette-argos.mjs` démarrent leur moteur sans `withEngine`, car leur cycle diffère. `benchmarks/tests/modules.test.mjs` les nomme et refuse toute autre exception, comme une seconde définition d'un utilitaire commun.
+
+### États d'un processus lancé par le banc
+
+**Question** : Par quels états passe un processus lancé par le banc ?
+
+**Type** : `stateDiagram-v2` (UML) · **Portée** : existant, `processes.mjs` · **Exigences** : aucune, outillage
+
+```mermaid
+stateDiagram-v2
+    state "Démarrage" as demarrage
+    state "Prêt" as pret
+    state "Mort avant d'être prêt" as mort
+    state "Arrêt demandé" as arret
+    [*] --> demarrage
+    demarrage --> pret: réponse de la sonde
+    demarrage --> mort: code de sortie ou signal
+    demarrage --> arret: délai dépassé
+    pret --> arret: fin de la série ou erreur
+    mort --> [*]: erreur qui nomme la cause
+    arret --> [*]: sortie, minuteur annulé
+```
+
+Une mort pendant le démarrage mène à une erreur immédiate, sans attendre le délai.
+
+## Comparer deux séries
+
+**Question** : Quand un écart entre deux séries se publie-t-il comme un effet ?
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant, règle de rédaction des rapports · **Exigences** : aucune, outillage
+
+```mermaid
+flowchart TD
+    debut(["Écart entre deux séries"]) --> meme{"Mêmes conditions,<br/>séries alternées ?"}
+    meme -->|Non| cause(["Écart publié, cause indéterminée"])
+    meme -->|Oui| bruit{"Écart au-delà<br/>de la dispersion ?"}
+    bruit -->|Non| rien(["Aucun effet conclu"])
+    bruit -->|Oui| effet(["Effet publié, avec sa dispersion"])
+```
+
+### Séries réelles à rejouer
+
+Ces séries n'ont pas été exécutées sur un Ollama réel : leurs résultats sont **indéterminés**. Elles se rejouent à la prochaine montée de version d'Ollama ou de modèle (H-51).
+
+| Série | Commande | Ce qu'elle doit établir |
+| --- | --- | --- |
+| H-39, réglages alternés | `node benchmarks/h39.mjs reel <manifeste>` | Issues et débits des deux réglages sous la même charge |
+| H-34, étapes du flux | `node benchmarks/h34.mjs reel` | Durée de chaque étape d'un flux : ouverture, premier fragment, suite, événement final, fermeture |
+| H-41, issue par piège | `node benchmarks/h41.mjs reel`, puis avec un manifeste | Écart entre deux routes, piège par piège |
+
+La cause de l'écart entre un flux et une réponse entière (H-34) reste **indéterminée** même après ce rejeu : la série ne décompose que le flux, et ne l'alterne pas avec la réponse entière.
+
+### Séries simulées rejouées
+
+Le 28 décembre 2026, dix commandes sans argument sont rejouées sur moteur simulé avec le code commun : `h25`, `h32` à `h37`, `h39`, `h40` et `h41`. Chacune sort par 0, sans écart. Leurs fichiers sont comparés aux relevés publiés, durées, dates et empreintes du jar mises à part, par un script qui n'est pas conservé : cette comparaison ne se rejoue pas. Les relevés publiés restent en place.
+
+| Séries | Comparaison avec le relevé publié |
+| --- | --- |
+| H-25, H-32, H-33, H-35, H-36 | Mêmes valeurs |
+| H-34, H-37 | Mêmes issues ; le nombre de refus `BUSY` de l'application qui sature sa file varie avec la charge |
+| H-40 | Mêmes issues attendues ; le nombre de demandes et de connexions refusées pendant un redémarrage varie |
+| H-39 | Mêmes issues, avec le rang de chaque demande en plus : les deux réglages alternent |
+| H-41 | Mêmes décomptes, avec l'issue de chaque piège en plus |
+
+Les séries réelles de ces scripts ne sont pas rejouées : `withEngine` est prouvé sur un faux moteur par `benchmarks/tests/engine.test.mjs`, et son effet sur un Ollama réel est **indéterminé**. H-43 n'a pas de série simulée.
 
 ## Tester le banc
 
 ```powershell
 node --test "benchmarks/tests/*.test.mjs"
 ```
+
+Les fichiers de test tournent en même temps. Un test qui attend un port fermé, ou qui démarre un processus sur un port choisi, le demande à `reservedPort` (`benchmarks/tests/ports.mjs`) : hors des ports éphémères, il ne sert à aucun autre fichier ni à aucune connexion sortante. Un serveur dont le port ne sert plus après sa fermeture écoute sur le port 0.

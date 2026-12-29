@@ -5,7 +5,7 @@
   <groupId>io.heimdall</groupId>
   <artifactId>heimdall-gateway</artifactId>
   <!-- Version of docs/api/heimdall.yaml: verify, check "versions", compares both. -->
-  <version>0.9.0</version>
+  <version>0.10.0</version>
   <name>HEIMDALL - Gateway</name>
   <description>Local gateway between several applications and Ollama.</description>
   <licenses>
@@ -22,6 +22,7 @@
     <quarkus.version>3.40.2.1</quarkus.version>
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.16</jacoco.version>
+    <dependency-check.version>13.1.0</dependency-check.version>
     <jacoco.data>${project.build.directory}/jacoco.exec</jacoco.data>
   </properties>
 
@@ -153,12 +154,14 @@
                     <limit><counter>BRANCH</counter><minimum>0.75</minimum></limit>
                   </limits>
                 </rule>
-                <!-- Policy and admission code: each package holds the threshold on its own. -->
+                <!-- Policy, admission, reception and engine code: each package holds the threshold on its own. -->
                 <rule>
                   <element>PACKAGE</element>
                   <includes>
                     <include>io.heimdall.gateway.domain</include>
                     <include>io.heimdall.gateway.application</include>
+                    <include>io.heimdall.gateway.rest</include>
+                    <include>io.heimdall.gateway.ollama</include>
                   </includes>
                   <limits>
                     <limit><counter>BRANCH</counter><minimum>0.85</minimum></limit>
@@ -204,18 +207,59 @@
               </dependency>
             </dependencies>
             <configuration>
+              <!--
+                Every class is mutated here or excluded below: MutationScopeTest fails for a class absent from both. The
+                classes of rest and ollama are named one by one, because only a test without Quarkus kills their mutants.
+              -->
               <targetClasses>
                 <param>io.heimdall.gateway.domain.*</param>
                 <param>io.heimdall.gateway.application.*</param>
                 <param>io.heimdall.gateway.watchtower.*</param>
+                <param>io.heimdall.gateway.ollama.BoundedBody*</param>
+                <param>io.heimdall.gateway.ollama.ChatBody*</param>
+                <param>io.heimdall.gateway.ollama.Deadlines*</param>
+                <param>io.heimdall.gateway.ollama.EngineAddress*</param>
+                <param>io.heimdall.gateway.ollama.EngineHttp*</param>
+                <param>io.heimdall.gateway.ollama.EngineLines*</param>
+                <param>io.heimdall.gateway.ollama.EngineLoad*</param>
+                <param>io.heimdall.gateway.ollama.EngineModels*</param>
+                <param>io.heimdall.gateway.ollama.OllamaAdapter*</param>
+                <param>io.heimdall.gateway.ollama.OllamaEmbeddings*</param>
+                <param>io.heimdall.gateway.ollama.OllamaInstructionProbe*</param>
+                <param>io.heimdall.gateway.ollama.RuntimeCheck*</param>
+                <param>io.heimdall.gateway.rest.BodyDeadline*</param>
+                <param>io.heimdall.gateway.rest.Cancellation*</param>
+                <param>io.heimdall.gateway.rest.ClientSettings*</param>
+                <param>io.heimdall.gateway.rest.FailureResponses*</param>
+                <param>io.heimdall.gateway.rest.GatewayFactory*</param>
+                <param>io.heimdall.gateway.rest.GenerationResource*</param>
+                <param>io.heimdall.gateway.rest.GenerationStream*</param>
+                <param>io.heimdall.gateway.rest.HealthResource*</param>
+                <param>io.heimdall.gateway.rest.HttpSupport*</param>
+                <param>io.heimdall.gateway.rest.Lifecycle*</param>
+                <param>io.heimdall.gateway.rest.MetricsResource*</param>
+                <param>io.heimdall.gateway.rest.OversizedBody*</param>
+                <param>io.heimdall.gateway.rest.ProfileSettings*</param>
+                <param>io.heimdall.gateway.rest.RequestCut*</param>
+                <param>io.heimdall.gateway.rest.RequestIntake*</param>
+                <param>io.heimdall.gateway.rest.SummaryResource*</param>
+                <param>io.heimdall.gateway.rest.UsageSettings*</param>
+                <param>io.heimdall.gateway.rest.VectorResource*</param>
               </targetClasses>
-              <!-- List every plain JUnit test of domain, application or manifest code: unlisted ones kill no mutant. -->
+              <!-- One class per line, with its reason. -->
+              <excludedClasses>
+                <param>io.heimdall.gateway.rest.GatewayConfig*</param> <!-- Interfaces without a body: nothing to mutate. -->
+              </excludedClasses>
+              <!-- List every plain JUnit test: unlisted ones kill no mutant. -->
               <targetTests>
                 <param>io.heimdall.gateway.AdmissionGateTest</param>
                 <param>io.heimdall.gateway.ClientPolicyTest</param>
                 <param>io.heimdall.gateway.ClientQuotaTest</param>
                 <param>io.heimdall.gateway.ClientIsolationTest</param>
                 <param>io.heimdall.gateway.SummarizeUseCaseTest</param>
+                <param>io.heimdall.gateway.SummaryPromptTest</param>
+                <param>io.heimdall.gateway.OutputCheckTest</param>
+                <param>io.heimdall.gateway.RuntimeRuleTest</param>
                 <param>io.heimdall.gateway.OutputSchemaTest</param>
                 <param>io.heimdall.gateway.EnginePolicyTest</param>
                 <param>io.heimdall.gateway.ModelKeeperTest</param>
@@ -239,7 +283,7 @@
                 <param>io.heimdall.gateway.AvailabilityTest</param>
                 <param>io.heimdall.gateway.rest.GenerationStreamTest</param>
                 <param>io.heimdall.gateway.rest.RequestIntakeTest</param>
-                <param>io.heimdall.gateway.ollama.StrippedLengthTest</param>
+                <param>io.heimdall.gateway.ollama.DeadlinesTest</param>
                 <param>io.heimdall.gateway.ollama.EngineBytesTest</param>
                 <param>io.heimdall.gateway.ollama.EngineModelsTest</param>
                 <param>io.heimdall.gateway.ollama.RuntimeDeadlineTest</param>
@@ -249,8 +293,24 @@
                 <param>io.heimdall.gateway.rest.ClientSettingsTest</param>
                 <param>io.heimdall.gateway.rest.VectorSettingsTest</param>
                 <param>io.heimdall.gateway.rest.CancellationTest</param>
+                <param>io.heimdall.gateway.ollama.BoundedBodyTest</param>
+                <param>io.heimdall.gateway.ollama.EngineLinesTest</param>
+                <param>io.heimdall.gateway.ollama.EngineHttpTest</param>
+                <param>io.heimdall.gateway.ollama.OllamaAdapterTest</param>
+                <param>io.heimdall.gateway.ollama.OllamaEmbeddingsTest</param>
+                <param>io.heimdall.gateway.rest.GatewayFactoryTest</param>
+                <param>io.heimdall.gateway.rest.HttpSupportTest</param>
+                <param>io.heimdall.gateway.rest.FailureResponsesTest</param>
+                <param>io.heimdall.gateway.rest.SummaryResourceTest</param>
+                <param>io.heimdall.gateway.rest.VectorResourceTest</param>
+                <param>io.heimdall.gateway.rest.GenerationResourceTest</param>
+                <param>io.heimdall.gateway.rest.MetricsResourceTest</param>
+                <param>io.heimdall.gateway.rest.HealthResourceTest</param>
+                <param>io.heimdall.gateway.rest.RequestBoundsTest</param>
               </targetTests>
-              <mutationThreshold>75</mutationThreshold>
+              <!-- As for the reference client: mutants run side by side, on the four cores of the CI. -->
+              <threads>4</threads>
+              <mutationThreshold>90</mutationThreshold>
               <timestampedReports>false</timestampedReports>
             </configuration>
             <executions>
@@ -277,6 +337,19 @@
                 <goals><goal>makeBom</goal></goals>
               </execution>
             </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!-- No execution: planifie.yml calls its goals. The same version in both modules: verify, check "versions". -->
+    <profile>
+      <id>dependency-check</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.owasp</groupId>
+            <artifactId>dependency-check-maven</artifactId>
+            <version>${dependency-check.version}</version>
           </plugin>
         </plugins>
       </build>

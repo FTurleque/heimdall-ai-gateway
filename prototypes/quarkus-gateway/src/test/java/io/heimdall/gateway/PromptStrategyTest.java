@@ -14,6 +14,8 @@ import com.sun.net.httpserver.HttpServer;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.RuntimeRule;
+import io.heimdall.gateway.domain.SummaryPrompt;
 import io.heimdall.gateway.ollama.OllamaAdapter;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -101,7 +103,7 @@ class PromptStrategyTest {
 
     private OllamaAdapter adapter(ModelProfile profile, String instruction, ObjectMapper json) {
         return new OllamaAdapter(new OllamaAdapter.Settings(URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
-                Set.of(), profile, Optional.ofNullable(instruction), "<article>{text}</article>", 42, Duration.ofMinutes(5)), json, TestProfiles.NO_COUNTS);
+                Set.of(), profile, Optional.ofNullable(instruction), new SummaryPrompt("<article>{text}</article>"), 42, Duration.ofMinutes(5)), json, TestProfiles.NO_COUNTS);
     }
 
     /** Loads as the model keeper does, then summarises. */
@@ -290,10 +292,11 @@ class PromptStrategyTest {
     @Test
     void aProfileNeedsCompleteBounds() {
         assertThrows(IllegalArgumentException.class,
-                () -> new ModelProfile("p", "1", "m", PromptStrategy.EMBEDDED, 512, 512, Optional.empty()));
-        assertThrows(IllegalArgumentException.class, () -> new ModelProfile("p", "1", "m", null, 512, 10, Optional.empty()));
-        assertThrows(IllegalArgumentException.class, () -> new ModelProfile(" ", "1", "m", PromptStrategy.INJECTED, 512, 10, Optional.empty()));
-        assertThrows(IllegalArgumentException.class, () -> new ModelProfile("p", "1", "m", PromptStrategy.INJECTED, 512, 0, Optional.empty()));
+                () -> new ModelProfile("p", "1", "m", new RuntimeRule(PromptStrategy.EMBEDDED, 512, 512), Optional.empty()));
+        assertThrows(IllegalArgumentException.class, () -> new ModelProfile("p", "1", "m", new RuntimeRule(null, 512, 10), Optional.empty()));
+        assertThrows(IllegalArgumentException.class, () -> new ModelProfile("p", "1", "m", null, Optional.empty()));
+        assertThrows(IllegalArgumentException.class, () -> new ModelProfile(" ", "1", "m", new RuntimeRule(PromptStrategy.INJECTED, 512, 10), Optional.empty()));
+        assertThrows(IllegalArgumentException.class, () -> new ModelProfile("p", "1", "m", new RuntimeRule(PromptStrategy.INJECTED, 512, 0), Optional.empty()));
     }
 
     /**

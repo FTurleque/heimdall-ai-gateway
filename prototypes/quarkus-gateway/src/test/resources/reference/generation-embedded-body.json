@@ -1,0 +1,9 @@
+{
+  "model" : "modele-integre",
+  "stream" : false,
+  "keep_alive" : 300,
+  "messages" : [ {
+    "role" : "user",
+    "content" : "Texte synthétique de référence. La ville fictive de Brumeval ouvre un jardin."
+  } ]
+}

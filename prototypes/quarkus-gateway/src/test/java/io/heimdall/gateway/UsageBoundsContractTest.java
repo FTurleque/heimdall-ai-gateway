@@ -43,7 +43,7 @@ class UsageBoundsContractTest {
     }
 
     private static final String PATH = "/v1/generations";
-    private static final String ATLAS = "test-token-atlas";
+    private static final String ATLAS = "test-token-atlas-test-token-atlas";
 
     @Inject
     AdmissionGate gate;

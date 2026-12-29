@@ -36,6 +36,35 @@ export const spread = (values) => ({
 /** Number of occurrences of each value. */
 export const counts = (values) => values.reduce((total, value) => ({ ...total, [value]: (total[value] ?? 0) + 1 }), {});
 
+const logFactorial = (n) => { let sum = 0; for (let i = 2; i <= n; i += 1) sum += Math.log(i); return sum; };
+const logChoose = (n, k) => logFactorial(n) - logFactorial(k) - logFactorial(n - k);
+
+/**
+ * Fisher's exact test, two-sided: probability of two proportions at least as unlikely as `a` of `n` and `b` of `m` when both
+ * samples follow the same one. It takes the samples as independent. Null when a sample is empty.
+ */
+export function fisherExact([a, n], [b, m]) {
+  if (n === 0 || m === 0) return null;
+  const total = a + b;
+  const probability = (k) => Math.exp(logChoose(n, k) + logChoose(m, total - k) - logChoose(n + m, total));
+  // The margin keeps the tables as likely as the observed one, which rounding could leave out.
+  const observed = probability(a) * (1 + 1e-9);
+  let sum = 0;
+  for (let k = Math.max(0, total - m); k <= Math.min(n, total); k += 1) if (probability(k) <= observed) sum += probability(k);
+  return Math.min(1, sum);
+}
+
+/**
+ * McNemar's exact test, two-sided, for the same items measured twice: `gained` and `lost` count the items whose outcome
+ * changed, one way and the other. Without any change nothing tells the measures apart: 1.
+ */
+export function mcnemarExact(gained, lost) {
+  const n = gained + lost;
+  let tail = 0;
+  for (let k = 0; k <= Math.min(gained, lost); k += 1) tail += Math.exp(logChoose(n, k) - n * Math.LN2);
+  return Math.min(1, 2 * tail);
+}
+
 const GROUP = ['profil', 'phase', 'candidat', 'concurrence', 'serie'];
 const keyOf = (row, fields) => fields.map((field) => row[field]).join('|');
 

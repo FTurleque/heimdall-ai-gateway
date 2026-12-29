@@ -1,6 +1,7 @@
 // Bounds of a generation usage (H-39): what a trial keeps of each request, why a request was refused, what it must show.
 // An outcome holds codes, durations and lengths; never a request, an instruction or an output.
 import { failureCode } from './gateway.mjs';
+import { requireAnonymous } from './rapport-pieges.mjs';
 import { counts } from './stats.mjs';
 
 /** Bounds of a usage that declares none, as the gateway ships them. */
@@ -29,12 +30,14 @@ export function usageEnvironment({ alias, usage, token, route, bounds }) {
  * Manifest of the trial: the status and the runtime of a published profile, with its digest and the oldest engine it
  * accepts, and the context the gateway checks a request against. The gateway sends no option to an EMBEDDED runtime: the
  * engine keeps the context the runtime was built with.
+ *
+ * @param options.strategie owner of the instruction: INJECTED for a runtime that carries none
  */
-export const trialManifest = ({ modele, statut, condense_declare: digest, moteur_minimum: moteur }, { contexte, sortie, id = 'essai' }) => `${[
+export const trialManifest = ({ modele, statut, condense_declare: digest, moteur_minimum: moteur }, { contexte, sortie, id = 'essai', strategie = 'EMBEDDED' }) => `${[
   'schema_version: 1', `id: ${id}`, 'version: "0"', `status: ${statut}`, 'runtime:', '  provider: ollama', `  model_name: ${JSON.stringify(modele)}`,
   `  digest_prefix: "${digest}"`,
   ...(moteur ? [`  minimum_version: "${moteur}"`] : []),
-  'prompt_strategy: EMBEDDED', `generation: {num_ctx: ${contexte}, num_predict: ${sortie}}`,
+  `prompt_strategy: ${strategie}`, `generation: {num_ctx: ${contexte}, num_predict: ${sortie}}`,
 ].join('\n')}\n`;
 
 /** Bounds in tokens that a manifest states for its generations, on one line. */
@@ -52,6 +55,16 @@ const REASONS = [
   [/ ne devient pas prête /, 'passerelle jamais prête'],
   [/^Manifeste absent/, 'manifeste absent'],
   [/^Empreinte du modèle différente/, 'autre condensé que celui du manifeste'],
+  [/^État du moteur illisible/, 'état du moteur illisible'],
+  [/^Ollama est introuvable /, 'Ollama introuvable'],
+  [/^Le port \d+ est déjà occupé/, 'port déjà occupé'],
+  // Every engine of a trial is named after Ollama; any other process is then the gateway.
+  [/^\S*ollama\S* ne démarre pas \(code /, 'moteur mort au démarrage, sur un code de sortie'],
+  [/^\S*ollama\S* ne démarre pas \(signal /, 'moteur mort au démarrage, par un signal'],
+  [/^\S*ollama\S* n'est pas prêt après /, 'moteur jamais prêt dans son délai de démarrage'],
+  [/^\S+ ne démarre pas \(code /, 'passerelle morte au démarrage, sur un code de sortie'],
+  [/^\S+ ne démarre pas \(signal /, 'passerelle morte au démarrage, par un signal'],
+  [/^\S+ n'est pas prêt après /, 'passerelle jamais prête dans son délai de démarrage'],
 ];
 
 /**
@@ -62,14 +75,21 @@ export const undetermined = (error) => ({
   resultat: 'indéterminé', cause: REASONS.find(([pattern]) => pattern.test(error.message))?.[1] ?? 'essai interrompu', code: failureCode(error),
 });
 
-/** Runs a real trial; one that cannot run is published undetermined. The full message only reaches the console. */
+/**
+ * Runs a real trial; one that cannot run is published undetermined. The full message only reaches the console.
+ *
+ * @throws when the result would hold a personal data: nothing is then published
+ */
 export async function attempt(measure) {
+  let result;
   try {
-    return await measure();
+    result = await measure();
   } catch (error) {
     console.error(error.message);
     return undetermined(error);
   }
+  requireAnonymous(JSON.stringify(result));
+  return result;
 }
 
 /** Text of a given length in code points, made of short words, without a blank at its edges. */
@@ -116,6 +136,32 @@ export function causeOf({ issue }, reference, bounds) {
   if (reference.points_de_code > bounds.longueur) return CAUSES.LENGTH;
   return reference.arret === 'length' ? CAUSES.TOKENS : CAUSES.UNKNOWN;
 }
+
+/**
+ * Measures every setting on an item before the next item, and starts with the other setting every other time: two settings
+ * compared under the same engine then share what changes during the series.
+ *
+ * @param settings names of the settings, in the order of an even turn
+ * @param measure called with a setting and an item, one at a time
+ * @param turnOf turn of an item, its index by default: the settings come in reverse order when it is odd
+ * @returns the results of each setting, by name, each with its rank in the whole series
+ */
+export async function alternate(settings, items, measure, turnOf = (item, index) => index) {
+  const results = Object.fromEntries(settings.map((name) => [name, []]));
+  let rank = 0;
+  for (const [index, item] of items.entries()) {
+    for (const name of turnOf(item, index) % 2 === 0 ? settings : settings.toReversed()) {
+      rank += 1;
+      results[name].push({ rang: rank, ...await measure(name, item) });
+    }
+  }
+  return results;
+}
+
+/** Fragments each stream received per second after the first one, by request: the pace of the engine. Null under two fragments. */
+export const streamPaces = (requests) => Object.fromEntries(requests.filter(({ forme }) => forme === 'flux').map(({ demande, ms, premier_fragment_ms: first, fragments }) => [
+  demande, fragments > 1 && ms > first ? Number((((fragments - 1) * 1000) / (ms - first)).toFixed(1)) : null,
+]));
 
 const range = (values) => (values.length ? { min: Math.min(...values), max: Math.max(...values) } : null);
 

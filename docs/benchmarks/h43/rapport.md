@@ -1,7 +1,7 @@
 # Compte des jetons d'une instruction par Ollama (H-43)
 
-> **Version** : 1.1.1  
-> **LastUpdate** : 2026-12-26  
+> **Version** : 1.1.2  
+> **LastUpdate** : 2026-12-28  
 > **But** : Établir ce que vaut le compte de jetons rapporté par Ollama quand l'instruction est en cache et quand elle dépasse le contexte, puis ce que la passerelle en fait.
 
 Changement [`compte-des-jetons`](../../../openspec/changes/archive/2026-12-26-compte-des-jetons/proposal.md), tâches 1.2 et 4.1. Données : [`comptes.json`](comptes.json) et [`reel.json`](reel.json) (codes, comptes et durées seulement).
@@ -57,7 +57,7 @@ Manifeste d'essai : contexte de 8 192 et sortie de 1 536 du manifeste publié, s
 | Texte de 4 917 octets, borne exacte | 200 | 200 |
 | Texte de 4 918 octets | 422 `CONTEXT_LIMIT` | 422 `CONTEXT_LIMIT` |
 
-La borne : 8 192 − 1 536 de sortie − 64 de gabarit − 1 675 d'instruction. Sans compte, les 8 066 octets de l'instruction ne laissent aucune place. La mesure du second profil dure environ 10 s, modèle déjà chargé ; la demande suivante l'attend dans sa file. L'Ollama du poste occupe la carte graphique pendant l'essai : les durées n'ont pas valeur de mesure.
+La borne : 8 192 − 1 536 de sortie − 64 de gabarit − 1 675 d'instruction. Sans compte, les 8 066 octets de l'instruction ne laissent aucune place. La demande qui suit la mesure du second profil l'attend dans sa file. Cette mesure a paru durer environ 10 s, modèle déjà chargé : aucun fichier de données ne porte cette durée, elle est donc **indéterminée**. L'Ollama du poste occupe la carte graphique pendant l'essai : les durées n'ont pas valeur de mesure.
 
 ## Indéterminé
 

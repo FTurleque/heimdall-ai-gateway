@@ -1,14 +1,14 @@
 # 1. Introduction et objectifs
 
-> **Version** : 1.2.0  
-> **LastUpdate** : 2026-12-14  
+> **Version** : 1.3.0  
+> **LastUpdate** : 2026-12-29  
 > **But** : Présenter la mission du système, ses parties prenantes et ses objectifs qualité priorisés.
 
 ## 1.1 Résumé du système
 
 Plusieurs applications personnelles utilisent un moteur d'IA local, Ollama, [chacune avec sa propre instance](07-vue-deploiement.md#71-environnements). HEIMDALL doit leur permettre de partager un seul moteur, de contrôler leurs accès et de maîtriser où vont les données. Le premier usage est le résumé d'un article pour ARGOS.
 
-[ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) reprend le projet jusqu'à M1, sans besoin de partage démontré. Aucune capacité n'est livrée ; le dépôt contient un banc de mesure et un prototype.
+[ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md) reprend le projet jusqu'à M1, sans besoin de partage démontré ; [ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md) ouvre le partage du moteur et la génération. La passerelle de `prototypes/quarkus-gateway/` sert le résumé, les vecteurs et la génération, et publie des compteurs d'usage ([interfaces](05-vue-blocs.md#passerelle)). Un [client Java de référence](05-vue-blocs.md#client-de-référence) l'accompagne. Aucune version n'est publiée ; l'avancement est dans l'[état du projet](../../project/STATUS.md).
 
 ## 1.2 Objectifs métier
 
@@ -42,4 +42,4 @@ Une même personne tient aujourd'hui ces rôles. La distinction sert à attribue
 
 | Élément | Preuve | Question ouverte | Risque |
 | --- | --- | --- | --- |
-| Absence de capacité livrée | [État du projet](../../project/STATUS.md) | Le besoin de contrôle par client est-il réel ? | [R-01](../risks/register.md#r-01) |
+| Opérations livrées, aucune version publiée | [État du projet](../../project/STATUS.md), [contrat](../../api/heimdall.yaml) | Le besoin de contrôle par client est-il réel ? | [R-01](../risks/register.md#r-01) |

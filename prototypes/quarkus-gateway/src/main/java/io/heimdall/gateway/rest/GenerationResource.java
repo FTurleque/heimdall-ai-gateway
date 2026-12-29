@@ -150,7 +150,7 @@ public class GenerationResource {
         }
         return new GenerationRequest(root.get("usage").textValue(), instruction == null ? null : instruction.textValue(),
                 text == null ? null : text.textValue(), messages(root.get("messages")),
-                HttpSupport.responseSchema(json, root.get("responseSchema"), SummaryResource.MAX_SCHEMA_BYTES));
+                HttpSupport.responseSchema(json, root.get("responseSchema")));
     }
 
     /**
@@ -187,7 +187,7 @@ public class GenerationResource {
 
     private static Map<String, Object> result(UUID requestId, Answer answer) {
         return switch (answer) {
-            case Answer.Text text -> Map.of("requestId", requestId, "text", text.summary());
+            case Answer.Text(String text) -> Map.of("requestId", requestId, "text", text);
             case Answer.Structured structured -> Map.of("requestId", requestId, "output", structured.output());
         };
     }

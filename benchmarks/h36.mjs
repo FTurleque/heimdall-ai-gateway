@@ -7,9 +7,9 @@
 // statuses, counters, durations, digests and signature fields only: no text nor vector. Nothing is downloaded.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parameters, ports, repoDir, workDir } from './src/config.mjs';
+import { parameters, repoDir, workDir } from './src/config.mjs';
 import { sha256 } from './src/corpus.mjs';
-import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
+import { withEngine } from './src/engine.mjs';
 import { applicationDigest, startGateway } from './src/gateway.mjs';
 import { gpu } from './src/manifest.mjs';
 import { createObserver, loggedRefusals } from './src/observation.mjs';
@@ -19,7 +19,7 @@ import { writeAtomically } from './src/store.mjs';
 import { askBatch, embeddingManifest, PROFILE, trialsOf, unexpectedTrials, vectorEnvironment, vectorState } from './src/vecteurs.mjs';
 
 const PORT = 18096;
-const TOKEN = 'jeton-fictif-essai';
+const TOKEN = 'jeton-fictif-essai-jeton-fictif-essai';
 const OUTPUT_DIR = join(repoDir, 'docs/benchmarks/h36');
 const LABEL = `${PROFILE.id}@${PROFILE.version}`;
 /** Judged requests of a trial, after a first one that may have to load the model. */
@@ -133,25 +133,23 @@ async function load(engine) {
 }
 
 async function real() {
-  requireFreeMemory();
   const carte = gpu();
-  const engine = await startEngineProcess({ id: 'h36-ollama', port: ports.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() } });
-  const observer = createObserver(engine.url);
-  try {
-    const { digest } = await requireModel(engine.url, REAL.modele);
-    const { version } = await (await fetch(`${engine.url}/api/version`)).json();
-    const chargementMs = await load(engine);
-    const series = await runTrials({ observer, engine: await observer.listen(), version, modele: REAL.modele }, { condense: digest, dimension: REAL.dimension });
-    return {
-      moteur: { nom: 'Ollama', version }, carte_avant_essai: carte,
-      modele: { nom: REAL.modele, condense: digest, condense_attendu: digest.startsWith(REAL.condense_attendu), dimension_declaree: REAL.dimension },
-      chargement_hors_passerelle_ms: chargementMs,
-      ...series,
-    };
-  } finally {
-    await observer.close();
-    await engine.stop();
-  }
+  return withEngine({ id: 'h36-ollama', models: [{ name: REAL.modele }] }, async (engine) => {
+    const observer = createObserver(engine.url);
+    try {
+      const { version, models: { [REAL.modele]: { digest } } } = engine;
+      const chargementMs = await load(engine);
+      const series = await runTrials({ observer, engine: await observer.listen(), version, modele: REAL.modele }, { condense: digest, dimension: REAL.dimension });
+      return {
+        moteur: { nom: 'Ollama', version }, carte_avant_essai: carte,
+        modele: { nom: REAL.modele, condense: digest, condense_attendu: digest.startsWith(REAL.condense_attendu), dimension_declaree: REAL.dimension },
+        chargement_hors_passerelle_ms: chargementMs,
+        ...series,
+      };
+    } finally {
+      await observer.close();
+    }
+  });
 }
 
 async function main() {

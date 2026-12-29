@@ -16,6 +16,7 @@ import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.InputBound.Room;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.RuntimeRule;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -109,26 +110,16 @@ class GenerationRouteTest {
         assertEquals(List.of(new ChatMessage(ChatMessage.SYSTEM, INSTRUCTION), new ChatMessage(ChatMessage.USER, "Texte.")),
                 INJECTED.messages(request(INSTRUCTION, "Texte.")));
         assertEquals(List.of(new ChatMessage(ChatMessage.USER, "Texte.")), EMBEDDED.messages(request(null, "Texte.")));
-        assertTrue(INJECTED.sendsOptions());
-        assertFalse(EMBEDDED.sendsOptions());
-    }
-
-    @Test
-    void acceptsTheRuntimeItsStrategyDescribes() {
-        assertTrue(INJECTED.acceptsRuntime(false));
-        assertFalse(INJECTED.acceptsRuntime(true));
-        assertTrue(EMBEDDED.acceptsRuntime(true));
-        assertFalse(EMBEDDED.acceptsRuntime(false));
     }
 
     @Test
     void takesItsModelStrategyAndBoundsFromAProfile() {
         ModelProfile profile = TestProfiles.embedded("essai", "essai:0.1.0", 4_096, 256);
         GenerationRoute route = GenerationRoute.of(profile, TestRoutes.MAX_TOTAL, 4_000);
-        assertEquals(new GenerationRoute("essai:0.1.0", PromptStrategy.EMBEDDED, 4_096, 256, TestRoutes.MAX_TOTAL, 4_000, Optional.of(profile)), route);
+        assertEquals(new GenerationRoute("essai:0.1.0", new RuntimeRule(PromptStrategy.EMBEDDED, 4_096, 256), TestRoutes.MAX_TOTAL, 4_000, Optional.of(profile)), route);
         assertEquals(Optional.of(profile), route.withMaxTotal(CEILING, CEILING).withMaxOutputLength(9_000, 9_000).profile(), "the bounds of a usage keep its profile");
         assertEquals(Optional.empty(), GenerationRoute.base("local:7b", 8_192, 400, CEILING, 4_000).profile());
-        assertEquals(PromptStrategy.INJECTED, INJECTED.strategy());
+        assertEquals(PromptStrategy.INJECTED, INJECTED.runtime().strategy());
     }
 
     @Test
@@ -137,9 +128,10 @@ class GenerationRouteTest {
         assertThrows(IllegalArgumentException.class, () -> TestRoutes.base(" ", 8_192, 400));
         assertThrows(IllegalArgumentException.class, () -> TestRoutes.route("local:7b", null, 8_192, 400));
         assertThrows(IllegalArgumentException.class, () -> TestRoutes.base("local:7b", 8_192, 0));
+        assertThrows(IllegalArgumentException.class, () -> new GenerationRoute("local:7b", null, CEILING, 4_000, Optional.empty()));
         assertThrows(IllegalArgumentException.class, () -> TestRoutes.base("local:7b", 400, 400));
         assertThrows(IllegalArgumentException.class,
-                () -> new GenerationRoute("local:7b", PromptStrategy.INJECTED, 8_192, 400, CEILING, 4_000, null));
+                () -> new GenerationRoute("local:7b", new RuntimeRule(PromptStrategy.INJECTED, 8_192, 400), CEILING, 4_000, null));
         assertDoesNotThrow(() -> TestRoutes.base("local:7b", 401, 400));
         assertDoesNotThrow(() -> TestRoutes.base("local:7b", 8_192, 1));
     }
@@ -157,8 +149,8 @@ class GenerationRouteTest {
 
     @Test
     void BRN_03_S1_takesABoundAtItsCeilingAndKeepsTheRest() {
-        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 400, CEILING, 4_000, Optional.empty()), INJECTED.withMaxTotal(CEILING, CEILING));
-        assertEquals(new GenerationRoute("local:7b", PromptStrategy.INJECTED, 16_384, 400, INJECTED.maxTotal(), 9_000, Optional.empty()),
+        assertEquals(new GenerationRoute("local:7b", new RuntimeRule(PromptStrategy.INJECTED, 16_384, 400), CEILING, 4_000, Optional.empty()), INJECTED.withMaxTotal(CEILING, CEILING));
+        assertEquals(new GenerationRoute("local:7b", new RuntimeRule(PromptStrategy.INJECTED, 16_384, 400), INJECTED.maxTotal(), 9_000, Optional.empty()),
                 INJECTED.withMaxOutputLength(9_000, 9_000));
         assertEquals(1, INJECTED.withMaxOutputLength(1, 9_000).maxOutputLength());
         assertEquals(Duration.ofNanos(1), INJECTED.withMaxTotal(Duration.ofNanos(1), CEILING).maxTotal());

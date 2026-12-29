@@ -4,17 +4,20 @@ import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.heimdall.gateway.domain.EngineVersion;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.ModelProfile.Qualification;
 import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.RuntimeRule;
 import io.heimdall.gateway.domain.VectorProfile;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Iterator;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.yaml.snakeyaml.LoaderOptions;
@@ -23,6 +26,10 @@ import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.events.AliasEvent;
 import org.yaml.snakeyaml.events.Event;
 import org.yaml.snakeyaml.events.NodeEvent;
+import org.yaml.snakeyaml.nodes.MappingNode;
+import org.yaml.snakeyaml.nodes.Node;
+import org.yaml.snakeyaml.nodes.NodeTuple;
+import org.yaml.snakeyaml.nodes.ScalarNode;
 import org.yaml.snakeyaml.reader.UnicodeReader;
 
 /**
@@ -39,6 +46,7 @@ public final class ManifestReader {
     public static final int MAX_DEPTH = 20;
 
     private static final int SCHEMA_VERSION = 1;
+    private static final String VERSION = "version";
     private static final String PROVIDER = "ollama";
     /** Type of a profile that computes vectors and generates no text. */
     private static final String EMBEDDING = "embedding";
@@ -98,7 +106,8 @@ public final class ManifestReader {
         int outputTokens = positive(root.path("generation").path("num_predict"), "generation.num_predict");
         Qualification qualification = qualification(root, identity);
         try {
-            return new ModelProfile(identity.id(), identity.version(), model, strategy, contextTokens, outputTokens, Optional.of(qualification));
+            return new ModelProfile(identity.id(), identity.version(), model, new RuntimeRule(strategy, contextTokens, outputTokens),
+                    Optional.of(qualification));
         } catch (IllegalArgumentException e) {
             throw invalid("generation");
         }
@@ -125,7 +134,7 @@ public final class ManifestReader {
     private record Identity(String id, String version, ProfileStatus status) {
 
         static Identity of(JsonNode root) {
-            return new Identity(name(root.path("id"), "id"), name(root.path("version"), "version"),
+            return new Identity(name(root.path("id"), "id"), name(root.path(VERSION), VERSION),
                     ProfileStatus.of(root.path("status").textValue()).orElseThrow(() -> invalid("status")));
         }
     }
@@ -157,9 +166,11 @@ public final class ManifestReader {
             }
             byte[] content = Files.readAllBytes(manifest);
             requireNoAnchor(content);
-            JsonNode root = YAML.readTree(content);
-            if (root == null || !root.isObject()) {
+            if (!(YAML.readTree(content) instanceof ObjectNode root)) {
                 throw invalid("file");
+            }
+            if (text(root.path(VERSION)) != null) {
+                root.put(VERSION, writtenVersion(content));
             }
             return root;
         } catch (IOException e) {
@@ -181,6 +192,26 @@ public final class ManifestReader {
         } catch (YAMLException e) {
             throw invalid("file");
         }
+    }
+
+    /** Version of the root as the manifest writes it: the parser reads {@code 1.10} as a number, without its last zero (PID-06). */
+    private static String writtenVersion(byte[] content) {
+        try {
+            // Only the first document counts, as for the parser.
+            Iterator<Node> documents = new Yaml(new LoaderOptions()).composeAll(new UnicodeReader(new ByteArrayInputStream(content))).iterator();
+            if (documents.hasNext() && documents.next() instanceof MappingNode root) {
+                for (NodeTuple field : root.getValue()) {
+                    if (field.getKeyNode() instanceof ScalarNode key && VERSION.equals(key.getValue())
+                            && field.getValueNode() instanceof ScalarNode version) {
+                        return version.getValue();
+                    }
+                }
+            }
+        } catch (YAMLException e) {
+            // Its message quotes the file: neither it nor the exception goes further.
+            throw invalid(VERSION);
+        }
+        throw invalid(VERSION);
     }
 
     /** No default value: a manifest without its strategy would reproduce the silent replacement ARCH-005 forbids. */
@@ -234,7 +265,7 @@ public final class ManifestReader {
         return value;
     }
 
-    /** Scalar as written; YAML reads {@code 0.1} as a number, which still names a version. */
+    /** Text of a scalar, whatever its type, {@code null} for anything else. */
     private static String text(JsonNode node) {
         return node.isValueNode() && !node.isNull() ? node.asText() : null;
     }

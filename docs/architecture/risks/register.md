@@ -1,7 +1,7 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.25.3  
-> **LastUpdate** : 2026-12-27  
+> **Version** : 1.25.5  
+> **LastUpdate** : 2026-12-29  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
 Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 et R-14 à R-19 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
@@ -156,7 +156,7 @@ stateDiagram-v2
 | **État** | Ouvert : les versions en service chez MINOS et JARVIS sont mesurées compatibles avec la référence ([comparaison du 18 décembre 2026](../../benchmarks/m2/compatibilite-versions-minos-jarvis.md)), pour `nomic-embed-text` seul, sur un seul poste et un corpus synthétique. Ollama 0.40.26, native sous Windows, atteint le seuil face à la référence 0.40.21 sous Linux : 22 vecteurs identiques sur carte, cosinus minimal de 1 à six décimales sur processeur ([mesure du 27 décembre 2026](../../benchmarks/h33/rapport.md#vecteurs-selon-la-version)). Le propriétaire la déclare équivalente à 0.40.21 le 27 décembre 2026, pour `nomic-embed-text` seul. Les index existants, les autres modèles et les autres versions postérieures à la référence restent indéterminés |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
 | **Signal précoce** | Version du moteur différente de la référence ; cosinus des textes témoins sous 0,999 ([mesure](../../benchmarks/m2/signature-vectorielle.md)) |
-| **Mitigation** | Version de référence du moteur dans la signature ; qualifier une version avant de la déployer ([DATA-001](../adr/DATA-001-compatibilite-vectorielle.md)) |
+| **Mitigation** | Version de référence du moteur dans la signature ; qualifier une version avant de la déployer ([DATA-001](../adr/DATA-001-compatibilite-vectorielle.md), proposé) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Qualification de la version déployée, H-13 |
 
@@ -237,10 +237,10 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Profil `EMBEDDED` à longue instruction refusé ou différé |
-| **État** | Ouvert, réduit : la passerelle fait compter l'instruction par le moteur (`application/InstructionMeter.java`, `domain/InputBound.java`). Avec Brainiac `0.1.0` dans son contexte de 8 192, 1 675 jetons comptés pour 8 066 octets, et un texte servi jusqu'à 4 917 octets ([essai](../../benchmarks/h43/rapport.md#par-la-passerelle)). Restent : un 503 par profil après chaque démarrage, un 503 permanent si l'instruction dépasse le contexte, et un compte trop bas si une version d'Ollama ignore `truncate: false`. Le statut `design` de Brainiac arrête toujours le démarrage (PID-01), et son runtime qualifié n'est pas essayé |
+| **État** | Ouvert, réduit : la passerelle fait compter l'instruction par le moteur (`application/InstructionMeter.java`, `domain/InputBound.java`). Avec Brainiac `0.1.0` dans son contexte de 8 192, 1 675 jetons comptés pour 8 066 octets, et un texte servi jusqu'à 4 917 octets ([essai](../../benchmarks/h43/rapport.md#par-la-passerelle)). Restent : un 503 par profil après chaque démarrage, une mesure qui échoue par échéance et se répète, un 503 permanent si l'instruction dépasse le contexte, et un compte trop bas si une version d'Ollama ignore `truncate: false`. Quand le moteur ne répond pas, une mesure tient la place active jusqu'à `heimdall.engine.load-timeout` (5 min par défaut), la rend pendant `heimdall.engine.refresh-period` (30 s), puis la reprend à la première demande qui a besoin du compte ; les autres applications reçoivent alors surtout 429 `BUSY`. Le statut `design` de Brainiac arrête toujours le démarrage (PID-01), et son runtime qualifié n'est pas essayé |
 | **Probabilité · impact · exposition** | Faible · Moyen · Faible |
 | **Signal précoce** | Ligne `profile instruction not counted`, avec sa cause ; 503 répétés sur un usage |
-| **Mitigation** | Compte par le moteur, sans troncature permise (PRS-08, PRS-09). Envoyer une demande d'essai après un démarrage ([exploitation](../../etude/exploitation.md#profil-à-longue-instruction)). Rejouer `benchmarks/h43.mjs comptes` à chaque montée de version d'Ollama |
+| **Mitigation** | Compte par le moteur, sans troncature permise (PRS-08, PRS-09). Une mesure échouée ne se relance qu'après `heimdall.engine.refresh-period` : la place se libère entre deux essais (`InstructionMeterTest`). Envoyer une demande d'essai après un démarrage ([exploitation](../../etude/exploitation.md#profil-à-longue-instruction)). Rejouer `benchmarks/h43.mjs comptes` à chaque montée de version d'Ollama |
 | **Propriétaire** | Propriétaire |
 | **Échéance** | Avant de déclarer un usage sur Brainiac, H-14 |
 

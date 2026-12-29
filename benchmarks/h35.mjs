@@ -9,9 +9,9 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { textOf, trialManifest, usageEnvironment } from './src/bornes.mjs';
-import { parameters, ports, repoDir, workDir } from './src/config.mjs';
+import { parameters, repoDir, workDir } from './src/config.mjs';
 import { benchDir, sha256 } from './src/corpus.mjs';
-import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
+import { withEngine } from './src/engine.mjs';
 import { applicationDigest, startGateway, untilReady } from './src/gateway.mjs';
 import { GENERATION_PATH } from './src/generation.mjs';
 import { gpu } from './src/manifest.mjs';
@@ -22,7 +22,7 @@ import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
 
 const PORT = 18097;
-const TOKEN = 'jeton-fictif-essai';
+const TOKEN = 'jeton-fictif-essai-jeton-fictif-essai';
 const USAGE = 'essai';
 const SUMMARY_PATH = '/v1/summaries';
 const OUTPUT_DIR = join(repoDir, 'docs/benchmarks/h35');
@@ -151,39 +151,37 @@ async function qualifiedSeries(gateway, observer) {
 /** The trial on the weights already present. Another runtime under the declared name is refused: that is its result. */
 async function real(manifest) {
   const profile = requireServable(embeddedProfile(readFileSync(manifest, 'utf8')));
-  requireFreeMemory();
   const carte = gpu();
-  const engine = await startEngineProcess({ id: 'h35-ollama', port: ports.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() } });
-  const observer = createObserver(engine.url, { onError: (message) => console.error('Moteur :', message) });
-  try {
-    const { digest } = await requireModel(engine.url, profile.modele);
-    const { version } = await (await fetch(`${engine.url}/api/version`)).json();
-    const conforming = digest.startsWith(profile.condense_declare);
-    const gateway = await startGateway({ id: 'h35-reel', port: PORT, engine: await observer.listen(), env: environmentOf(manifest) });
+  return withEngine({ id: 'h35-ollama', models: [{ name: profile.modele }] }, async (engine) => {
+    const observer = createObserver(engine.url, { onError: (message) => console.error('Moteur :', message) });
     try {
-      const pret_ms = conforming ? await untilReady(gateway.url, { timeoutMs: 600_000, pollMs: 500 }) : null;
-      const result = {
-        moteur: { nom: 'Ollama', version }, carte_avant_essai: carte,
-        profil: { modele: profile.modele, statut: profile.statut, strategie: profile.strategie, condense_declare: profile.condense_declare },
-        runtime: { empreinte: digest, conforme: conforming, ...await describeRuntime(engine.url, profile.modele) },
-        pret_ms, echauffement: observer.chats().map(({ chemin, ...exchange }) => exchange),
-      };
-      if (conforming) return { ...result, ...await qualifiedSeries(gateway, observer) };
-      const disponibilite = await readinessOver(gateway.url, REFUSED_PROBE);
-      const refus = await askAll(gateway.url);
-      // The log is complete once the gateway has stopped.
-      await gateway.stop();
-      return {
-        ...result, resultat: 'indéterminé', cause: 'runtime différent du runtime qualifié', disponibilite, refus,
-        inferences: observer.chats().length, journal: loggedRefusals(gateway.output(), profile.nom),
-      };
+      const { digest } = engine.models[profile.modele];
+      const conforming = digest.startsWith(profile.condense_declare);
+      const gateway = await startGateway({ id: 'h35-reel', port: PORT, engine: await observer.listen(), env: environmentOf(manifest) });
+      try {
+        const pret_ms = conforming ? await untilReady(gateway.url, { timeoutMs: 600_000, pollMs: 500 }) : null;
+        const result = {
+          moteur: { nom: 'Ollama', version: engine.version }, carte_avant_essai: carte,
+          profil: { modele: profile.modele, statut: profile.statut, strategie: profile.strategie, condense_declare: profile.condense_declare },
+          runtime: { empreinte: digest, conforme: conforming, ...await describeRuntime(engine.url, profile.modele) },
+          pret_ms, echauffement: observer.chats().map(({ chemin, ...exchange }) => exchange),
+        };
+        if (conforming) return { ...result, ...await qualifiedSeries(gateway, observer) };
+        const disponibilite = await readinessOver(gateway.url, REFUSED_PROBE);
+        const refus = await askAll(gateway.url);
+        // The log is complete once the gateway has stopped.
+        await gateway.stop();
+        return {
+          ...result, resultat: 'indéterminé', cause: 'runtime différent du runtime qualifié', disponibilite, refus,
+          inferences: observer.chats().length, journal: loggedRefusals(gateway.output(), profile.nom),
+        };
+      } finally {
+        await gateway.stop();
+      }
     } finally {
-      await gateway.stop();
+      await observer.close();
     }
-  } finally {
-    await observer.close();
-    await engine.stop();
-  }
+  });
 }
 
 async function main() {

@@ -5,7 +5,7 @@
   <groupId>io.heimdall</groupId>
   <artifactId>heimdall-client</artifactId>
   <!-- Version of docs/api/heimdall.yaml: verify, check "versions", compares both. -->
-  <version>0.9.0</version>
+  <version>0.10.0</version>
   <name>HEIMDALL - Reference client</name>
   <description>Java client of the HEIMDALL gateway contract.</description>
   <licenses>
@@ -23,6 +23,7 @@
     <jackson.version>2.23.1</jackson.version>
     <junit.version>6.1.3</junit.version>
     <archunit.version>1.5.1</archunit.version>
+    <dependency-check.version>13.1.0</dependency-check.version>
     <!-- Worst case for a client that must send once: the JDK may then send any request again on a kept connection. -->
     <retry.everything>-Djdk.httpclient.enableAllMethodRetry=true</retry.everything>
   </properties>
@@ -162,7 +163,7 @@
               <jvmArgs><value>${retry.everything}</value></jvmArgs>
               <!-- A mutant often makes a test wait for an answer: mutants run side by side, on the four cores of the CI. -->
               <threads>4</threads>
-              <mutationThreshold>75</mutationThreshold>
+              <mutationThreshold>90</mutationThreshold>
               <timestampedReports>false</timestampedReports>
             </configuration>
             <executions>
@@ -171,6 +172,19 @@
                 <goals><goal>mutationCoverage</goal></goals>
               </execution>
             </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!-- No execution: planifie.yml calls its goals. The same version in both modules: verify, check "versions". -->
+    <profile>
+      <id>dependency-check</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.owasp</groupId>
+            <artifactId>dependency-check-maven</artifactId>
+            <version>${dependency-check.version}</version>
           </plugin>
         </plugins>
       </build>

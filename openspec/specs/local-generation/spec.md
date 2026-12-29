@@ -50,6 +50,11 @@ Le service SHALL rendre, en réponse entière, un objet conforme dans `output` q
 - **WHEN** une application autorisée la soumet en demandant un flux
 - **THEN** le texte arrive par événements de fragment, et aucune réponse ne porte `text` ni `output`
 
+#### Scenario: GNR-02-S5 — nombre non fini
+- **GIVEN** un schéma qui attend un nombre et un moteur simulé qui rend `1e400`
+- **WHEN** la demande est soumise
+- **THEN** la réponse est 502 avec le code `BAD_RESPONSE`, sans sortie ni nouvelle tentative
+
 ### Requirement: GNR-03 — Route choisie par le serveur
 Le service SHALL choisir le modèle et ses paramètres d'après l'application authentifiée et l'usage nommé, et refuser toute propriété autre que `usage`, `instruction`, `text`, `messages` et `responseSchema`.
 

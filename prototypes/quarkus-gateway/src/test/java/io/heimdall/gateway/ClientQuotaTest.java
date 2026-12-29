@@ -10,7 +10,9 @@ import io.heimdall.gateway.domain.ClientQuota;
 import io.heimdall.gateway.domain.GatewayFailure;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -135,6 +137,7 @@ class ClientQuotaTest {
     void simultaneousRequestsShareTheExactQuota() throws InterruptedException {
         Client refused = TestClients.client("refused", new ClientLimits(4, 700));
         AtomicInteger admitted = new AtomicInteger();
+        List<GatewayFailure.Code> refusals = new CopyOnWriteArrayList<>();
         List<Thread> requests = new ArrayList<>();
         for (int i = 0; i < 700; i++) {
             requests.add(Thread.ofVirtual().start(() -> {
@@ -143,7 +146,7 @@ class ClientQuotaTest {
                     quota.reserve(ARGOS);
                     admitted.incrementAndGet();
                 } catch (GatewayFailure exhausted) {
-                    assertEquals(GatewayFailure.Code.QUOTA_EXHAUSTED, exhausted.code());
+                    refusals.add(exhausted.code());
                 }
             }));
         }
@@ -151,6 +154,7 @@ class ClientQuotaTest {
             request.join();
         }
         assertEquals(600, admitted.get());
+        assertEquals(Collections.nCopies(100, GatewayFailure.Code.QUOTA_EXHAUSTED), refusals);
         reserve(refused, 700);
         assertExhausted(refused);
     }

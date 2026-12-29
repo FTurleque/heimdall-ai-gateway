@@ -9,17 +9,19 @@ import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.ModelProfile.Qualification;
 import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.PromptStrategy;
+import io.heimdall.gateway.domain.RuntimeRule;
 import io.heimdall.gateway.domain.VectorProfile;
 import io.heimdall.gateway.watchtower.ManifestReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** A profile manifest declares its prompt strategy (PRS-01) and its identity (PID-01 to PID-03), or the service refuses it at load time. */
+/** A profile manifest declares its prompt strategy (PRS-01) and its identity (PID-01 to PID-03, PID-06), or the service refuses it at load time. */
 class ManifestReaderTest {
 
     private static final String VALID = """
@@ -70,12 +72,12 @@ class ManifestReaderTest {
     @Test
     void readsTheFieldsTheServiceNeeds() throws IOException {
         ModelProfile profile = ManifestReader.read(manifest(VALID));
-        assertEquals(new ModelProfile("essai-embedded", "0.1.0", "essai-embedded:0.1.0", PromptStrategy.EMBEDDED, 8192, 512,
+        assertEquals(new ModelProfile("essai-embedded", "0.1.0", "essai-embedded:0.1.0", new RuntimeRule(PromptStrategy.EMBEDDED, 8192, 512),
                 Optional.of(new Qualification(ProfileStatus.EXPERIMENTAL, Optional.of("0a109f422b47"), EngineVersion.parse("0.31.2")))),
                 profile);
         assertEquals(profile, ManifestReader.readServed(manifest(VALID)));
         assertEquals(PromptStrategy.INJECTED,
-                ManifestReader.read(manifest(VALID.replace("EMBEDDED\n", "INJECTED\n"))).strategy());
+                ManifestReader.read(manifest(VALID.replace("EMBEDDED\n", "INJECTED\n"))).runtime().strategy());
     }
 
     @Test
@@ -152,6 +154,43 @@ class ManifestReaderTest {
         }
         assertEquals(Optional.empty(), read(VALID.replace("  minimum_version: 0.31.2\n", "")).minimumEngineVersion());
         assertEquals(Optional.empty(), read(VALID.replace("minimum_version: 0.31.2", "minimum_version: null")).minimumEngineVersion());
+    }
+
+    @Test
+    void PID_06_S1_S2_keepsTheVersionAsWrittenWithOrWithoutQuotes() throws IOException {
+        for (String written : List.of("1.10", "1.0", "2", "010", "1_0", "0x1F", "1e3", "True", "0.1.0", "1.10-rc.1")) {
+            for (String form : List.of(written, '"' + written + '"', "'" + written + "'", written + "  # reviewed")) {
+                assertEquals(written, ManifestReader.read(manifest(VALID.replace("\nversion: 0.1.0", "\nversion: " + form))).version(), form);
+                assertEquals(written, ManifestReader.readServedEmbedding(manifest(EMBEDDING.replace("\nversion: 0.1.0", "\nversion: " + form))).version(), form);
+            }
+        }
+    }
+
+    /** Only the field of the root names the profile, wherever it stands and in the first document only. */
+    @Test
+    void PID_06_readsTheVersionOfTheRootOnly() throws IOException {
+        String moved = VALID.replace("\nversion: 0.1.0", "") + "notes:\n  version: 3.30\n";
+        refused(moved, "version");
+        assertEquals("1.10", ManifestReader.read(manifest(moved + "version: 1.10\n---\nversion: 2.20\n")).version());
+    }
+
+    @Test
+    void PID_06_S3_refusesAVersionThatIsNotAScalarAndNamesIt() throws IOException {
+        for (String value : List.of("[1.10]", "{a: 1.10}", "null", "~", "", "\"\"", "\"1.10 beta\"")) {
+            refused(VALID.replace("\nversion: 0.1.0", "\nversion: " + value), "version");
+            refusedEmbedding(EMBEDDING.replace("\nversion: 0.1.0", "\nversion: " + value), "version");
+        }
+    }
+
+    /** A name holds no sign: a version YAML would read as a number is judged as written too. */
+    @Test
+    void PID_06_refusesASignInAVersionWithOrWithoutQuotesAndNamesTheField() throws IOException {
+        for (String signed : List.of("+1.0", "1e+3")) {
+            for (String form : List.of(signed, '"' + signed + '"')) {
+                refused(VALID.replace("\nversion: 0.1.0", "\nversion: " + form), "version");
+                refusedEmbedding(EMBEDDING.replace("\nversion: 0.1.0", "\nversion: " + form), "version");
+            }
+        }
     }
 
     private Qualification read(String content) throws IOException {
@@ -259,8 +298,8 @@ class ManifestReaderTest {
         Path alfred = Path.of("src/test/resources/profiles/alfred-0.1.1.yaml");
         ModelProfile profile = ManifestReader.read(alfred);
         assertEquals("jarvis-alfred:0.1.1", profile.model());
-        assertEquals(PromptStrategy.EMBEDDED, profile.strategy());
-        assertTrue(profile.contextTokens() > profile.outputTokens());
+        assertEquals(PromptStrategy.EMBEDDED, profile.runtime().strategy());
+        assertTrue(profile.runtime().contextTokens() > profile.runtime().outputTokens());
         assertEquals(new Qualification(ProfileStatus.EXPERIMENTAL, Optional.of("c9742c11f5ec"), EngineVersion.parse("0.31.2")),
                 profile.qualification().orElseThrow());
     }

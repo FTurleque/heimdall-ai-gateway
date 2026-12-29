@@ -10,9 +10,21 @@ export const GATEWAY_JAR = join(repoDir, quarkusJar);
 /** Folder of the jar that holds the code of the gateway; the launcher above only points to it. */
 export const GATEWAY_APP_DIR = join(dirname(GATEWAY_JAR), 'app');
 
+const applicationJars = () => readdirSync(GATEWAY_APP_DIR).filter((name) => name.endsWith('.jar')).sort();
+const digestOf = (jar) => sha256(readFileSync(join(GATEWAY_APP_DIR, jar)));
+
 /** Fingerprint of the code of the gateway: the launcher jar does not change with it. */
-export const applicationDigest = () => sha256(readdirSync(GATEWAY_APP_DIR).filter((name) => name.endsWith('.jar')).sort()
-  .map((name) => sha256(readFileSync(join(GATEWAY_APP_DIR, name)))).join('\n'));
+export const applicationDigest = () => sha256(applicationJars().map(digestOf).join('\n'));
+
+/**
+ * Digest of the only application jar, as `sha256sum` gives it: the `empreinte_jar` that H-40 publishes. `applicationDigest`
+ * hashes a list of digests, so its value differs for the same file.
+ */
+export function jarDigest() {
+  const jars = applicationJars();
+  if (jars.length !== 1) throw new Error('Un seul jar attendu : lancer mvn package');
+  return digestOf(jars[0]);
+}
 
 let java;
 

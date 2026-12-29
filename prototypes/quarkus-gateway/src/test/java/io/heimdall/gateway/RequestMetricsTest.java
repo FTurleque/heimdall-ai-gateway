@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -170,13 +171,14 @@ class RequestMetricsTest {
     }
 
     @Test
-    void OBS_02_countsAnAdmittedRequestWhoseClientLeaves() throws InterruptedException {
+    void OBS_02_countsAnAdmittedRequestWhoseClientLeaves() throws Exception {
         engine.hold = true;
-        Thread request = Thread.ofVirtual().start(() -> assertThrows(InterruptedException.class,
+        FutureTask<InterruptedException> departure = new FutureTask<>(() -> assertThrows(InterruptedException.class,
                 () -> summaries.execute(MINOS, "a", null, System.nanoTime())));
+        Thread request = Thread.ofVirtual().start(departure);
         engine.started.await();
         request.interrupt();
-        request.join();
+        departure.get();
         assertEquals(1, metrics.snapshot().admitted().getFirst().count());
         assertEquals(0, gate.active());
     }

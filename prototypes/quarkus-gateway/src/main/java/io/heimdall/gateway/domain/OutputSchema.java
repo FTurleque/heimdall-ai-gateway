@@ -34,9 +34,23 @@ public record OutputSchema(Map<?, ?> definition) {
         return new OutputSchema(definition);
     }
 
-    /** Tells whether a decoded answer follows the schema. {@code format} is an annotation and is not asserted. */
+    /**
+     * Tells whether a decoded answer follows the schema and can be written as JSON again. {@code format} is an annotation
+     * and is not asserted.
+     */
     public boolean accepts(Object value) {
-        return follows(definition, value);
+        return finite(value) && follows(definition, value);
+    }
+
+    /** A number too large for a double decodes as an infinity, even where the schema leaves the value free (SCH-06). */
+    private static boolean finite(Object value) {
+        return switch (value) {
+            case Double number -> Double.isFinite(number);
+            case Float number -> Float.isFinite(number);
+            case Map<?, ?> object -> object.values().stream().allMatch(OutputSchema::finite);
+            case List<?> array -> array.stream().allMatch(OutputSchema::finite);
+            case null, default -> true;
+        };
     }
 
     private static void check(Object node, int depth) {

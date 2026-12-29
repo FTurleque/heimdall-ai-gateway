@@ -22,11 +22,23 @@ final class EngineModels {
     /**
      * A local model name can point to a remote one: only an engine with its cloud disabled keeps content here.
      *
-     * @throws GatewayFailure UNAVAILABLE for an engine that does not state it
+     * @throws GatewayFailure UNAVAILABLE for an engine that does not state it, or states it in an unreadable way (LOC-03)
      */
     void requireCloudDisabled(Duration remaining) throws InterruptedException {
-        if (!http.tree(http.get("/api/status", remaining, MAX_BYTES)).path("cloud").path("disabled").asBoolean(false)) {
+        if (!cloudDisabled(remaining)) {
             throw new GatewayFailure(Code.UNAVAILABLE);
+        }
+    }
+
+    private boolean cloudDisabled(Duration remaining) throws InterruptedException {
+        try {
+            return http.tree(http.get("/api/status", remaining, MAX_BYTES)).path("cloud").path("disabled").asBoolean(false);
+        } catch (GatewayFailure failure) {
+            if (failure.code() == Code.BAD_RESPONSE) {
+                // No inference took place: the answer at fault is the state of the engine, not an output.
+                return false;
+            }
+            throw failure;
         }
     }
 

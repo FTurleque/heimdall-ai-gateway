@@ -29,13 +29,17 @@ export async function* eventsOf(body) {
 /**
  * Asks one generation for events and keeps its outcome only: `OK` after the event of completion, the code of the final
  * error or of an ordinary refusal, `SANS_ISSUE` for a stream closed without a final event, `PARTI` when the client left,
- * or the name of a network failure. Durations run from the sending of the request.
+ * or the name of a network failure. Durations run from the sending of the request: to the head of the answer, to the first
+ * and the last fragment, to the final event, then to the end of the connection for `ms`.
  *
  * @param options.leaveAfter fragments after which the client closes the connection; never when absent
  */
 export async function streamedGeneration(url, { token, body, timeoutMs = 120_000, leaveAfter }) {
   const startedAt = performance.now();
-  const result = { issue: NO_FINAL_EVENT, statut: null, flux: false, ms: null, premier_fragment_ms: null, fragments: 0, points_de_code: 0 };
+  const result = {
+    issue: NO_FINAL_EVENT, statut: null, flux: false, ms: null, ouverture_ms: null, premier_fragment_ms: null, dernier_fragment_ms: null,
+    evenement_final_ms: null, fragments: 0, points_de_code: 0,
+  };
   const leaving = new AbortController();
   try {
     const response = await fetch(url + GENERATION_PATH, {
@@ -43,17 +47,20 @@ export async function streamedGeneration(url, { token, body, timeoutMs = 120_000
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: EVENT_STREAM },
       body: JSON.stringify(body),
     });
+    result.ouverture_ms = performance.now() - startedAt;
     result.statut = response.status;
     result.flux = (response.headers.get('content-type') ?? '').startsWith(EVENT_STREAM);
     if (!result.flux) {
       result.issue = response.ok ? 'OK' : (await response.json()).code;
     } else {
       for await (const { event, data } of eventsOf(response.body)) {
+        if (event !== 'fragment') result.evenement_final_ms = performance.now() - startedAt;
         if (event === 'done') result.issue = 'OK';
         if (event === 'error') result.issue = data.code;
         if (event !== 'fragment') continue;
         result.fragments += 1;
-        result.premier_fragment_ms ??= performance.now() - startedAt;
+        result.dernier_fragment_ms = performance.now() - startedAt;
+        result.premier_fragment_ms ??= result.dernier_fragment_ms;
         result.points_de_code += [...data.text].length;
         if (result.fragments === leaveAfter) {
           result.issue = LEFT;
@@ -72,6 +79,18 @@ export async function streamedGeneration(url, { token, body, timeoutMs = 120_000
 const rounded = (values) => Object.fromEntries(Object.entries(values)
   .map(([name, value]) => [name, value === null ? null : Number(value.toFixed(1))]));
 
+/** Consecutive steps of a served stream: their durations add up to its whole one, their medians do not. */
+const STEPS = {
+  ouverture: [null, 'ouverture_ms'], premier_fragment: ['ouverture_ms', 'premier_fragment_ms'], fragments: ['premier_fragment_ms', 'dernier_fragment_ms'],
+  evenement_final: ['dernier_fragment_ms', 'evenement_final_ms'], fermeture: ['evenement_final_ms', 'ms'],
+};
+
+/** Median, p95 and maximum of each step, over the streams that went through it. */
+const stepsOf = (streams) => Object.fromEntries(Object.entries(STEPS).map(([name, [from, to]]) => {
+  const passed = streams.filter((stream) => stream[to] !== null && (from === null || stream[from] !== null));
+  return [name, rounded(spread(passed.map((stream) => stream[to] - (from === null ? 0 : stream[from]))))];
+}));
+
 /** Outcomes and durations of a series of streams. Durations and counters cover the successes only; an absent value is not a zero. */
 export function describeStreams(results) {
   const ok = results.filter(({ issue }) => issue === 'OK');
@@ -81,6 +100,7 @@ export function describeStreams(results) {
     flux_ouverts: results.filter(({ flux }) => flux).length,
     ms: rounded(spread(ok.map(({ ms }) => ms))),
     premier_fragment_ms: rounded(spread(ok.map(({ premier_fragment_ms: first }) => first))),
+    etapes_ms: stepsOf(ok),
     fragments: spread(ok.map(({ fragments }) => fragments)),
     points_de_code: spread(ok.map(({ points_de_code: length }) => length)),
   };

@@ -46,6 +46,6 @@ test('une sonde sans réponse garde un statut nul et sa cause', () => {
   assert.deepEqual(readProbe({ stdout: '', stderr: '' }), { statut: null, erreur: 'sortie illisible' });
   assert.deepEqual(readProbe({ stdout: null, stderr: null, error: { code: 'ENOENT' } }), { statut: null, erreur: 'ENOENT' });
   assert.deepEqual(readProbe(
-    { stdout: '', stderr: 'refus de jeton-fictif' }, { jeton: 'jeton-fictif' },
+    { stdout: '', stderr: 'refus de jeton-fictif-jeton-fictif-jeton-fictif' }, { jeton: 'jeton-fictif-jeton-fictif-jeton-fictif' },
   ), { statut: null, erreur: 'refus de <jeton>' });
 });

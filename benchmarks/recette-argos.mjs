@@ -48,7 +48,7 @@ process.env.ARGOS_E2E_PORT_SOURCES = String(PORTS.sources);
 const { ENVIRONNEMENT_SERVEUR } = await import(pathToFileURL(join(ARGOS_DIR, 'e2e/support/pile.mjs')));
 const { identificationBaseE2E, ROLES_BASE_E2E } = await import(pathToFileURL(join(ARGOS_DIR, 'e2e/support/base-e2e.mjs')));
 
-const token = `h10-${randomBytes(12).toString('hex')}`;
+const token = `h10-${randomBytes(16).toString('hex')}`;
 const report = {
   genere_le: new Date().toISOString(), commande: 'ARGOS_DIR=<dépôt ARGOS> node benchmarks/recette-argos.mjs',
   modele: parameters.modele, limites_memoire: LIMITS, controles: {},

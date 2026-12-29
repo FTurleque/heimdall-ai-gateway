@@ -5,7 +5,7 @@ import { createObserver } from '../src/observation.mjs';
 import { createSimulator } from '../src/simulator.mjs';
 import { askBatch, embeddingManifest, otherDigest, trialsOf, unexpectedTrials, vectorEnvironment, vectorState } from '../src/vecteurs.mjs';
 
-const TOKEN = 'jeton-fictif-essai';
+const TOKEN = 'jeton-fictif-essai-jeton-fictif-essai';
 const CONDENSE = '0a'.repeat(32);
 const SIGNATURE = { id: 'sha256:simulée', dimension: 2 };
 let answer;

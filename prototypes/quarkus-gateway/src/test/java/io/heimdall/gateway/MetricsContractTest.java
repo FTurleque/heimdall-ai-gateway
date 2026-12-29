@@ -32,9 +32,9 @@ class MetricsContractTest {
 
     private static final String METRICS = "/v1/metrics";
     private static final String GENERATIONS = "/v1/generations";
-    private static final String ARGOS = "test-token-argos";
-    private static final String ATLAS = "test-token-atlas";
-    private static final String MINOS = "test-token-minos";
+    private static final String ARGOS = "test-token-argos-test-token-argos";
+    private static final String ATLAS = "test-token-atlas-test-token-atlas";
+    private static final String MINOS = "test-token-minos-test-token-minos";
     private static final String GENERATION = "{\"usage\":\"fiche\",\"instruction\":\"Consigne.\",\"text\":\"Texte.\"}";
 
     @Inject

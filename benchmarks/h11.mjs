@@ -14,7 +14,7 @@ import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
 
 const PORT = 18086;
-const TOKENS = { argos: 'jeton-fictif-h11-argos', minos: 'jeton-fictif-h11-minos' };
+const TOKENS = { argos: 'jeton-fictif-h11-argos-jeton-fictif-h11-argos', minos: 'jeton-fictif-h11-minos-jeton-fictif-h11-minos' };
 const ENGINE_VERSION = '0.32.0';
 const ENGINE_MS = 200;
 const OCCASIONAL = 30;

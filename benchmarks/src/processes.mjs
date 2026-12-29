@@ -41,6 +41,12 @@ export function resolveExecutable(name) {
   return resolvedExecutables.get(name);
 }
 
+/** How a child process ended: its signal, else its exit code; null while it runs. A signal leaves the exit code null. */
+export function endOf({ exitCode, signalCode }) {
+  if (signalCode !== null) return `signal ${signalCode}`;
+  return exitCode === null ? null : `code ${exitCode}`;
+}
+
 /** Starts a process owned by the bench, with its output kept in the ignored work directory. */
 export async function startProcess({ id, file, args, env, port, ready, timeoutMs = 120_000 }) {
   if (await portOpen(port)) throw new Error(`Le port ${port} est déjà occupé : ${id} n'est pas démarré`);
@@ -70,10 +76,10 @@ export async function startProcess({ id, file, args, env, port, ready, timeoutMs
     }
   };
   while (!(await isReady())) {
-    if (failure || child.exitCode !== null) {
+    const end = failure?.message ?? endOf(child);
+    if (end !== null) {
       await stopTree(child, log);
-      const cause = failure ? failure.message : `code ${child.exitCode}`;
-      throw new Error(`${id} ne démarre pas (${cause}), voir benchmarks/work/logs`);
+      throw new Error(`${id} ne démarre pas (${end}), voir benchmarks/work/logs`);
     }
     if (performance.now() - startedAt > timeoutMs) {
       await stopTree(child, log);
@@ -84,13 +90,19 @@ export async function startProcess({ id, file, args, env, port, ready, timeoutMs
   return { id, pid: child.pid, url, logFile, output, cwd, demarrage_ms: performance.now() - startedAt, stop: () => stopTree(child, log) };
 }
 
+/** Longest wait for a process that was asked to stop. */
+const STOP_TIMEOUT_MS = 10_000;
+
 /** Stops only the tree of a process started by the bench. */
 async function stopTree(child, log) {
-  if (child.exitCode === null && child.signalCode === null) {
+  if (endOf(child) === null) {
     const exited = new Promise((resolve) => { child.once('exit', resolve); });
     if (windows) spawnSync(join(process.env.SystemRoot, 'System32', 'taskkill.exe'), ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true });
     else process.kill(-child.pid, 'SIGTERM');
-    await Promise.race([exited, sleep(10_000)]);
+    // The timer is cancelled once the process has ended: it would keep Node.js alive until its term.
+    const waiting = new AbortController();
+    await Promise.race([exited, sleep(STOP_TIMEOUT_MS, undefined, { signal: waiting.signal })]);
+    waiting.abort();
   }
   // The log is complete on disk before a caller reads it.
   if (!log.closed) await new Promise((resolve) => { log.once('close', resolve); log.end(); });

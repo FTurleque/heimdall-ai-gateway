@@ -99,7 +99,7 @@ class StreamDepartureTest {
 
     private String request() {
         return "POST " + PATH + " HTTP/1.1\r\nHost: " + endpoint.getHost() + ":" + endpoint.getPort() + "\r\nContent-Type: application/json\r\n"
-                + "Accept: text/event-stream\r\nAuthorization: Bearer test-token-atlas\r\nContent-Length: "
+                + "Accept: text/event-stream\r\nAuthorization: Bearer test-token-atlas-test-token-atlas\r\nContent-Length: "
                 + BODY.getBytes(StandardCharsets.UTF_8).length + "\r\n\r\n" + BODY;
     }
 

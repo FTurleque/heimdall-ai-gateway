@@ -1,0 +1,14 @@
+# Synthetic profile whose version ends with a zero, without quotes: YAML reads it as a number (PID-06).
+schema_version: 1
+id: essai-version-nue
+version: 1.10
+status: experimental
+runtime:
+  provider: ollama
+  model_name: modele-integre
+  full_digest: 0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f
+  minimum_version: 0.31.2
+prompt_strategy: EMBEDDED
+generation:
+  num_ctx: 4096
+  num_predict: 256

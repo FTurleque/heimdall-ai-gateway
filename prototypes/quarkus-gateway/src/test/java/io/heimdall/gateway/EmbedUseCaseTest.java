@@ -46,6 +46,7 @@ class EmbedUseCaseTest {
         private boolean batchDropsOne;
         private boolean overflowOnlyInBatch;
         private int limit = LIMIT;
+        private ModelLoad load = TestLoads.IN_MEMORY;
 
         @Override
         public boolean holdsModel(Duration remaining) {
@@ -60,7 +61,7 @@ class EmbedUseCaseTest {
 
         @Override
         public ModelLoad modelLoad() {
-            return TestLoads.IN_MEMORY;
+            return load;
         }
 
         @Override
@@ -88,7 +89,7 @@ class EmbedUseCaseTest {
 
     private final ScriptedEngine engine = new ScriptedEngine();
     private final AdmissionGate gate = new AdmissionGate(1);
-    private final ClientPolicy clients = TestClients.policy(Map.of("token", MINOS));
+    private final ClientPolicy clients = TestClients.policy(Map.of("jeton-fictif-jeton-fictif-jeton-fictif", MINOS));
     private final VectorPolicy policy = VectorPolicy.base("embed:latest", "0.32.0", Set.of("0.40.21"));
     private final EmbedUseCase useCase = new EmbedUseCase(clients, TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5)),
                 Optional.of(new EmbedUseCase.Engine(policy, engine)));
@@ -111,12 +112,12 @@ class EmbedUseCaseTest {
 
     @Test
     void authorizesThroughThePolicyForTheVectorOperationOnly() {
-        assertEquals("minos", useCase.authorize("token").client().alias());
+        assertEquals("minos", useCase.authorize("jeton-fictif-jeton-fictif-jeton-fictif").client().alias());
         assertEquals(Code.UNAUTHENTICATED, assertThrows(GatewayFailure.class, () -> useCase.authorize("other")).code());
-        ClientPolicy summaryOnly = TestClients.policy(Map.of("token", TestClients.client("argos", TestClients.COMMON, Operations.SUMMARY)));
+        ClientPolicy summaryOnly = TestClients.policy(Map.of("jeton-fictif-jeton-fictif-jeton-fictif", TestClients.client("argos", TestClients.COMMON, Operations.SUMMARY)));
         EmbedUseCase other = new EmbedUseCase(summaryOnly, TestClients.admitter(gate, Duration.ofMillis(50), Duration.ofSeconds(5)),
                 Optional.empty());
-        assertEquals(Code.FORBIDDEN, assertThrows(GatewayFailure.class, () -> other.authorize("token")).code());
+        assertEquals(Code.FORBIDDEN, assertThrows(GatewayFailure.class, () -> other.authorize("jeton-fictif-jeton-fictif-jeton-fictif")).code());
     }
 
     @Test
@@ -167,6 +168,15 @@ class EmbedUseCaseTest {
         assertEquals(Code.UNAVAILABLE, assertThrows(GatewayFailure.class,
                 () -> unconfigured.execute(MINOS, List.of("a"), System.nanoTime())).code());
         assertEquals(List.of(), engine.journal);
+    }
+
+    @Test
+    void computesNothingWhenTheModelDoesNotLoad() {
+        engine.load = TestLoads.running(() -> {
+            throw new GatewayFailure(Code.BAD_RESPONSE);
+        });
+        assertEquals(Code.BAD_RESPONSE, refusal(List.of("a")));
+        assertEquals(List.of("identity"), engine.journal);
     }
 
     @Test

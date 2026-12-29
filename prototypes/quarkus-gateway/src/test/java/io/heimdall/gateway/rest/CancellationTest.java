@@ -5,11 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.vertx.core.AsyncResult;
 import io.vertx.core.Future;
-import io.vertx.core.Handler;
 import io.vertx.core.http.HttpServerResponse;
 import io.vertx.ext.web.RoutingContext;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -56,19 +53,28 @@ class CancellationTest {
         assertFalse(Thread.interrupted());
     }
 
+    @Test
+    void interruptsAWatchedThreadOnlyWhenTheClientLeaves() throws ReflectiveOperationException {
+        Cancellation.watch(routing(false), Thread.currentThread());
+        end(Future.succeededFuture());
+        assertFalse(Thread.interrupted());
+        end(Future.failedFuture("closed"));
+        assertTrue(Thread.interrupted());
+    }
+
     private void end(AsyncResult<Void> outcome) throws ReflectiveOperationException {
         for (Object handler : endHandlers) {
-            Handler.class.getMethod("handle", Object.class).invoke(handler, outcome);
+            Fakes.handle(handler, outcome);
         }
     }
 
     /** @param left whether the client left already: the end handlers added from then on never run */
     private RoutingContext routing(boolean left) {
-        HttpServerResponse response = fake(HttpServerResponse.class, (proxy, method, arguments) -> switch (method.getName()) {
+        HttpServerResponse response = Fakes.fake(HttpServerResponse.class, (proxy, method, arguments) -> switch (method.getName()) {
             case "closed" -> left;
             default -> throw new UnsupportedOperationException(method.getName());
         });
-        return fake(RoutingContext.class, (proxy, method, arguments) -> switch (method.getName()) {
+        return Fakes.fake(RoutingContext.class, (proxy, method, arguments) -> switch (method.getName()) {
             case "response" -> response;
             case "addEndHandler" -> {
                 endHandlers.add(arguments[0]);
@@ -76,9 +82,5 @@ class CancellationTest {
             }
             default -> throw new UnsupportedOperationException(method.getName());
         });
-    }
-
-    private static <T> T fake(Class<T> type, InvocationHandler behaviour) {
-        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, behaviour));
     }
 }

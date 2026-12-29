@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { evaluateEdit } from '../../../.claude/hooks/rules-paths.mjs';
-import { REPO } from '../lib.mjs';
+import { REPO, nodeSupported } from '../lib.mjs';
 
 const COPY = path.join(REPO, '.cache', 'negative-copy');
 const git = (args, cwd = COPY) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 2 ** 26 });
@@ -43,6 +43,16 @@ test('versions nomme la version lue', () => {
   assert.match(output, new RegExp(`OK\\s+versions : ${version.replaceAll('.', String.raw`\.`)}, `));
 });
 
+test('traceability compte les tests nommés de la matrice', () => {
+  const { code, output } = verify('traceability');
+  assert.equal(code, 0, output);
+  assert.match(output, /OK\s+traceability : [1-9]\d* exigences, [1-9]\d* tests nommés/);
+});
+
+for (const [version, supported] of [['24.14.9', false], ['24.15.0', true], ['24.24.0', true], ['25.0.0', false], ['25.9.1', false], ['26.0.0', true], ['27.1.0', true]]) {
+  test(`Node.js ${version} : ${supported ? 'accepté' : 'refusé'}`, () => assert.equal(nodeSupported(version), supported));
+}
+
 const ADR1 = 'docs/architecture/adr/ARCH-003-reprise-jusqu-a-m1.md';
 const replace = (from, to) => (text) => {
   assert.ok(typeof from === 'string' ? text.includes(from) : from.test(text), `motif introuvable : ${from}`);
@@ -57,6 +67,14 @@ const CONTRACT = 'docs/api/heimdall.yaml';
 const SERVICE_POM = 'prototypes/quarkus-gateway/pom.xml';
 /** Version of the project itself: two spaces of indentation, unlike those of a parent, a plugin or a dependency. */
 const PROJECT_VERSION = /^ {2}<version>[^<]+<\/version>$/m;
+const CLIENT_POM = 'prototypes/java-client/pom.xml';
+const MATRIX = 'docs/project/TRACEABILITY.md';
+const CONTROLS = '.github/workflows/controles.yml';
+const PLANNED = '.github/workflows/planifie.yml';
+const PINNED = 'tools/foundation/versions.json';
+const JDK = /java-version: "[^"]+"/;
+/** Same as a declared difference of JDK, between the version of the workflows and another one. */
+const withJdkGap = (workflows) => (text) => JSON.stringify({ ...JSON.parse(text), jdkGap: { workflows, image: '21.0.99+1', reason: 'Essai' } });
 const MAX_WAIT_MISSING = /- HEIMDALL_MAX_WAIT \(heimdall\.admission\.max-wait\) : absente de la section/;
 
 /**
@@ -76,6 +94,15 @@ const CASES = [
   ['lien relatif rompu', 'links', 'README.md', (text) => `${text}\n[absent](docs/absent.md)\n`],
   ['exigence absente de la matrice', 'traceability', 'docs/project/TRACEABILITY.md', replace(/^\| `gateway-evaluation`.*EVAL-01.*\n/m, '')],
   ['statut prouvé sans preuve', 'traceability', 'docs/project/TRACEABILITY.md', replace(/^(\| `gateway-evaluation`.*EVAL-01.*\| )[^|]+(\| prouvé \|)$/m, '$1— $2')],
+  ['classe de test inexistante', 'traceability', MATRIX, replace('| `BodyLimitTest`, ', '| `BodyLimitAbsentTest`, '), /ENT-01 .* : test BodyLimitAbsentTest introuvable/],
+  ['fichier de test inexistant', 'traceability', MATRIX, replace('| `benchmarks/h10.mjs` (DPL-01)', '| `benchmarks/h99.mjs` (DPL-01)'), /DPL-01 .* : test benchmarks\/h99\.mjs introuvable/],
+  ['contrôle inconnu de verify', 'traceability', MATRIX, replace('`verify --only=images`', '`verify --only=imagse`'), /DPL-02 .* : test verify --only=imagse de forme inconnue/],
+  ['contrôle nommé comme une propriété héritée', 'traceability', MATRIX, replace('`verify --only=images`', '`verify --only=constructor`'), /DPL-02 .* : test verify --only=constructor de forme inconnue/],
+  ['commande inconnue', 'traceability', MATRIX, replace('| `run controles` |', '| `run controle` |'), /EVAL-08 .* : test run controle de forme inconnue/],
+  ['colonne « Test » en texte libre', 'traceability', MATRIX, replace('| `run controles` |', '| essai manuel |'), /EVAL-08 .* : colonne « Test » illisible/],
+  ['test d’un dépôt inconnu', 'traceability', MATRIX, replace('`FournisseurModeleParTacheTest` (ARGOS)', '`FournisseurModeleParTacheTest` (AUTRE)'), /Réversibilité : test FournisseurModeleParTacheTest introuvable/],
+  ['statut prouvé sans test nommé', 'traceability', MATRIX, replace('| `run controles` |', '| — |'), /EVAL-08 .* : statut prouvé sans test nommé/],
+  ['capacité absente du contexte', 'traceability', 'openspec/config.yaml', (text) => text.replaceAll('token-rotation', 'rotation'), /capacité token-rotation absente de la carte des parties/],
   ['exemple OpenAPI contraire au contrat', 'openapi', 'docs/api/heimdall.yaml', replace('additionalProperties: false', 'additionalProperties: true')],
   ['empreinte retirée du Dockerfile', 'images', DOCKERFILE, replace(/@sha256:[0-9a-f]{64}/, ''), /quarkus-gateway\/Dockerfile : image eclipse-temurin:/],
   ['étiquette flottante du Dockerfile', 'images', DOCKERFILE, replace(/eclipse-temurin:[^@]+/, 'eclipse-temurin:21-jre'), /quarkus-gateway\/Dockerfile : image eclipse-temurin:21-jre@/],
@@ -106,9 +133,33 @@ const CASES = [
   ['pom.xml illisible', 'versions', SERVICE_POM, replace('</project>', ''), /quarkus-gateway\/pom\.xml : aucune version lisible/],
   ['contrat sans version', 'versions', CONTRACT, replace(/^ {2}version: .+$/m, ''), /heimdall\.yaml : aucune version lisible/],
   ['version du contrat lue comme un nombre', 'versions', CONTRACT, replace(/^ {2}version: .+$/m, '  version: 0.9'), /heimdall\.yaml : aucune version lisible/],
+  ['JDK d’un workflow différent de celui de l’image', 'versions', CONTROLS, replace(JDK, 'java-version: "21.0.99+1"'), /controles\.yml : JDK 21\.0\.99\+1, différent de [\d.+]+ dans prototypes\/quarkus-gateway\/Dockerfile, sans justification/],
+  ['JDK de l’image différent de celui des workflows', 'versions', DOCKERFILE, replace(/eclipse-temurin:[\d.]+_\d+/, 'eclipse-temurin:21.0.99_1'), /publication\.yml : JDK [\d.+]+, différent de 21\.0\.99\+1 /],
+  ['JDK d’un workflow sans numéro de construction', 'versions', CONTROLS, replace(JDK, 'java-version: "21"'), /controles\.yml : version du JDK illisible/],
+  ['JDK de l’image illisible', 'versions', DOCKERFILE, replace(/eclipse-temurin:[\d.]+_\d+/, 'eclipse-temurin:21'), /quarkus-gateway\/Dockerfile : version du JDK illisible/],
+  ['justification d’un écart de JDK qui n’existe pas', 'versions', PINNED, withJdkGap('21.0.98+1'), /versions\.json : justification d'un écart de JDK absent/],
+  ['version de Dependency-Check différente', 'versions', CLIENT_POM, replace(/(<dependency-check\.version>)[^<]+/, '$199.0.0'), /java-client\/pom\.xml : Dependency-Check 99\.0\.0, différent de [\d.]+ dans prototypes\/quarkus-gateway\/pom\.xml/],
+  ['Dependency-Check absent d’un module', 'versions', CLIENT_POM, replace('<artifactId>dependency-check-maven</artifactId>', '<artifactId>autre</artifactId>'), /java-client\/pom\.xml : aucune version de Dependency-Check lisible/],
+  ['version de Dependency-Check dans un workflow', 'versions', PLANNED, replace('org.owasp:dependency-check-maven', 'org.owasp:dependency-check-maven:13.1.0'), /planifie\.yml : version de Dependency-Check écrite hors des pom\.xml/],
+  ['profil de Dependency-Check renommé', 'versions', CLIENT_POM, replace('<id>dependency-check</id>', '<id>autre</id>'), /java-client\/pom\.xml : aucune version de Dependency-Check lisible/],
+  ['version de Dependency-Check forcée par un workflow', 'versions', PLANNED, replace('-Pdependency-check ', '-Pdependency-check -Ddependency-check.version=12.2.2 '), /planifie\.yml : version de Dependency-Check écrite hors des pom\.xml/],
   ['chemin personnel publié', 'privacy', 'docs/project/STATUS.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
   ['chemin personnel dans un skill', 'privacy', '.claude/skills/heimdall-verification/SKILL.md', (text) => `${text}\n${['C:', 'Users', 'prenom', 'projet'].join('\\')}\n`],
 ];
+
+test('versions accepte un écart de JDK justifié', () => {
+  const originals = [DOCKERFILE, PINNED].map((file) => [path.join(COPY, file), fs.readFileSync(path.join(COPY, file), 'utf8')]);
+  const [, workflows] = /java-version: "([^"]+)"/.exec(fs.readFileSync(path.join(COPY, CONTROLS), 'utf8'));
+  const changes = [replace(/eclipse-temurin:[\d.]+_\d+/, 'eclipse-temurin:21.0.99_1'), withJdkGap(workflows)];
+  originals.forEach(([target, text], index) => fs.writeFileSync(target, changes[index](text)));
+  try {
+    const { code, output } = verify('versions');
+    assert.equal(code, 0, output);
+    assert.match(output, /! avertissement JDK [\d.+]+ des workflows, 21\.0\.99\+1 de l'image : Essai/);
+  } finally {
+    for (const [target, text] of originals) fs.writeFileSync(target, text);
+  }
+});
 
 test('types : le fichier rules.d.ts manquant est régénéré par la CLI', () => {
   const declarations = path.join(COPY, 'docs/architecture/rules.d.ts');

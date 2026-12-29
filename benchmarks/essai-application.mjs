@@ -21,15 +21,15 @@ const MODEL = parameters.modele_simule;
 
 /** Applications of the trial: one with every operation, one whose hourly share is a single request, one without a right. */
 const SETTINGS = [
-  'heimdall.clients.essai.token=jeton-fictif-essai',
+  'heimdall.clients.essai.token=jeton-fictif-essai-jeton-fictif-essai',
   'heimdall.clients.essai.operations=summary,vectors,generation,metrics',
   `heimdall.clients.essai.generation.fiche.model=${MODEL}`,
   `heimdall.clients.essai.generation.courte.model=${MODEL}`,
   'heimdall.clients.essai.generation.courte.max-total=2S',
-  'heimdall.clients.quota.token=jeton-fictif-quota',
+  'heimdall.clients.quota.token=jeton-fictif-quota-jeton-fictif-quota',
   'heimdall.clients.quota.operations=summary',
   'heimdall.clients.quota.hourly-quota=1',
-  'heimdall.clients.restreinte.token=jeton-fictif-restreinte',
+  'heimdall.clients.restreinte.token=jeton-fictif-restreinte-jeton-fictif-restreinte',
   'heimdall.clients.restreinte.operations=metrics',
   `heimdall.vectors.model=${MODEL}`,
   'heimdall.vectors.reference-version=0.32.0',

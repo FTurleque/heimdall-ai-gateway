@@ -3,27 +3,35 @@
 //   node benchmarks/h39.mjs                    simulated engine: a wait and a stream beyond 30 s, an output beyond 4,000 code points
 //   node benchmarks/h39.mjs reel <manifest>    an Ollama started by the bench, cloud disabled, on the runtime of an EMBEDDED profile
 //                                              whose status the gateway admits: experimental, candidate or stable
+//   node benchmarks/h39.mjs debits             pace of the streams of the published real trial, computed from its file
+//
+// The two settings take turns on each request, each behind its own gateway, on the same engine: a load that changes during
+// the trial weighs on both.
 //
 // The result files hold codes, durations and lengths only: no request, instruction nor output. Tokens are fictitious and
 // the requests synthetic. The real trial downloads nothing and reads the model directory that OLLAMA_MODELS names.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { attempt, causeOf, COMMON_BOUNDS, declaredTokens, describeTrial, engineReference, textOf, trialManifest, unexpectedBounds, usageEnvironment } from './src/bornes.mjs';
-import { parameters, ports, repoDir, workDir } from './src/config.mjs';
+import {
+  attempt, COMMON_BOUNDS, declaredTokens, engineReference, streamPaces, textOf, trialManifest, unexpectedBounds, usageEnvironment,
+} from './src/bornes.mjs';
+import { parameters, repoDir, workDir } from './src/config.mjs';
 import { benchDir, sha256 } from './src/corpus.mjs';
-import { modelsDirectory, requireFreeMemory, requireModel, startEngineProcess } from './src/engine.mjs';
+import { requireEngineState, requireFreeMemory, withEngine } from './src/engine.mjs';
 import { streamedGeneration } from './src/flux.mjs';
 import { applicationDigest, argosClient, startGateway, untilReady } from './src/gateway.mjs';
 import { generation } from './src/generation.mjs';
 import { outcome } from './src/isolation.mjs';
 import { admittedStatuses, embeddedProfile, requireServable } from './src/pieges.mjs';
 import { requireAnonymous } from './src/rapport-pieges.mjs';
+import { measureSettings, seriesOfSettings, withGateways } from './src/reglages.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
 
-const PORT = 18093;
-const TOKENS = { argos: 'jeton-fictif-argos', jarvis: 'jeton-fictif-jarvis' };
+/** One gateway per setting; the published manifest is tried on the first port, before them. */
+const PORTS = { communes: 18093, reglees: 18100 };
+const TOKENS = { argos: 'jeton-fictif-argos-jeton-fictif-argos', jarvis: 'jeton-fictif-jarvis-jeton-fictif-jarvis' };
 const USAGE = 'raisonnement';
 /**
  * Bounds of the trials, not a recommendation: the owner chooses those of a real usage. The real total time stands above
@@ -31,7 +39,7 @@ const USAGE = 'raisonnement';
  */
 const SIMULATED_BOUNDS = { echeance_ms: 90_000, longueur: 8_000 };
 const REAL_BOUNDS = { echeance_ms: 240_000, longueur: 8_000 };
-const seriesOf = (bounds) => ({ communes: undefined, reglees: bounds });
+const settingsOf = (bounds) => ({ communes: undefined, reglees: bounds });
 /** Above every total time: the gateway ends a request first. */
 const CLIENT_TIMEOUT_MS = 270_000;
 const REFERENCE_TIMEOUT_MS = 300_000;
@@ -69,15 +77,11 @@ const CASES = {
   au_dela_de_la_longueur_de_l_usage_flux: { longueur: 8_001, flux: true, communes: 'BAD_RESPONSE', reglees: 'BAD_RESPONSE' },
 };
 
-async function simulatedSeries(simulator, url, name) {
-  const requests = [];
-  for (const [cas, { delayMs = 1, fragmentMs = 0, longueur, flux = false, ...expected }] of Object.entries(CASES)) {
-    // The obedient engine copies the text: the length of its output is the one of the request.
-    simulator.configure({ delayMs, fragmentMs, conduite: 'obeissant' });
-    const result = await ask(url, { instruction: 'Consigne synthétique.', text: textOf(longueur) }, flux);
-    requests.push({ cas, longueur_du_moteur: longueur, attendu: expected[name], ...result, inferences: simulator.stats().recus });
-  }
-  return requests;
+async function simulatedCase(simulator, url, [cas, { delayMs = 1, fragmentMs = 0, longueur, flux = false, ...expected }], name) {
+  // The obedient engine copies the text: the length of its output is the one of the request.
+  simulator.configure({ delayMs, fragmentMs, conduite: 'obeissant' });
+  const result = await ask(url, { instruction: 'Consigne synthétique.', text: textOf(longueur) }, flux);
+  return { cas, longueur_du_moteur: longueur, attendu: expected[name], ...result, inferences: simulator.stats().recus };
 }
 
 /** A summary of another application while the long usage holds the engine: what ARCH-010 accepts. */
@@ -97,48 +101,19 @@ async function simulated() {
   const model = parameters.modele_simule;
   const simulator = createSimulator({ delayMs: 1, model });
   const engine = await simulator.listen();
+  const start = (name, bounds) => startGateway({
+    id: `h39-simule-${name}`, port: PORTS[name], engine, model, env: { ...argosClient(TOKENS.argos), ...usageOf({ modele: model }, bounds) },
+  });
   try {
-    const result = { series: {} };
-    for (const [name, bounds] of Object.entries(seriesOf(SIMULATED_BOUNDS))) {
-      const gateway = await startGateway({
-        id: `h39-simule-${name}`, port: PORT, engine, model, env: { ...argosClient(TOKENS.argos), ...usageOf({ modele: model }, bounds) },
-      });
-      try {
-        await untilReady(gateway.url, { timeoutMs: 60_000, pollMs: 100 });
-        result.series[name] = await simulatedSeries(simulator, gateway.url, name);
-        if (bounds) result.voisine = await neighbour(simulator, gateway.url);
-      } finally {
-        await gateway.stop();
-      }
-      simulator.configure({ delayMs: 1, conduite: 'sain' });
-    }
-    return { ...result, ecarts: unexpectedBounds(result) };
+    return await withGateways(settingsOf(SIMULATED_BOUNDS), start, async (gateways) => {
+      for (const { url } of Object.values(gateways)) await untilReady(url, { timeoutMs: 60_000, pollMs: 100 });
+      const series = await measureSettings(gateways, Object.entries(CASES), (url, item, name) => simulatedCase(simulator, url, item, name));
+      const result = { series, voisine: await neighbour(simulator, gateways.reglees.url) };
+      return { ...result, ecarts: unexpectedBounds(result) };
+    });
   } finally {
     await simulator.close();
   }
-}
-
-/** What the engine states about itself and the model it holds: no name of another model. */
-async function engineState(url, model) {
-  const read = async (path) => (await fetch(url + path, { signal: AbortSignal.timeout(5000) })).json();
-  const [{ version }, status, { models }] = [await read('/api/version'), await read('/api/status'), await read('/api/ps')];
-  const loaded = models.find(({ name }) => name === model);
-  return {
-    version, cloud_desactive: status.cloud?.disabled === true,
-    modele_en_vram: loaded ? Number((loaded.size_vram / loaded.size).toFixed(2)) : null, contexte: loaded?.context_length ?? null,
-  };
-}
-
-async function realSeries(url, corpus, references, bounds = COMMON_BOUNDS) {
-  const requests = [];
-  for (const { id, ampleur, texte } of corpus.demandes) {
-    for (const streamed of [false, true]) {
-      const result = await ask(url, { text: texte }, streamed);
-      requests.push({ demande: id, ampleur, ...result, cause: causeOf(result, references[id], bounds) });
-      console.log(JSON.stringify(requests.at(-1)));
-    }
-  }
-  return { bornes: bounds, ...describeTrial(requests), detail: requests };
 }
 
 const post = async (url, body, timeoutMs) => {
@@ -148,22 +123,29 @@ const post = async (url, body, timeoutMs) => {
 };
 
 /**
- * One gateway on a profile, then its series. The summary runs on the same profile: a single model stays loaded.
+ * Asks every request through one gateway per setting, on a profile. The summary runs on the same profile: a single model
+ * stays loaded.
  *
+ * @param options.settings bounds of each series, by name; the common ones when undefined
  * @param options.warmed false for a profile the gateway cannot warm up, whose readiness never comes
  */
-async function gatewaySeries({ name, engine, manifest, corpus, references, bounds, warmed = true }) {
-  requireFreeMemory();
-  const gateway = await startGateway({
-    id: `h39-reel-${name}`, port: PORT, engine,
-    env: { ...admittedStatuses, HEIMDALL_ENGINE_PROFILE_MANIFEST: manifest, HEIMDALL_ENGINE_INSTRUCTION: '', ...usageOf({ manifeste: manifest }, bounds) },
+function realSeries({ engine, manifest, corpus, references, settings, warmed = true }) {
+  const start = async (name, bounds) => {
+    requireFreeMemory();
+    return startGateway({
+      id: `h39-reel-${name}`, port: PORTS[name] ?? PORTS.communes, engine,
+      env: { ...admittedStatuses, HEIMDALL_ENGINE_PROFILE_MANIFEST: manifest, HEIMDALL_ENGINE_INSTRUCTION: '', ...usageOf({ manifeste: manifest }, bounds) },
+    });
+  };
+  return seriesOfSettings({
+    settings, corpus, references, start,
+    ready: async ({ url }) => { if (warmed) await untilReady(url, { timeoutMs: 600_000, pollMs: 500 }); },
+    ask: async (url, { id, texte, streamed }) => {
+      const result = await ask(url, { text: texte }, streamed);
+      console.log(id, JSON.stringify(result));
+      return result;
+    },
   });
-  try {
-    if (warmed) await untilReady(gateway.url, { timeoutMs: 600_000, pollMs: 500 });
-    return await realSeries(gateway.url, corpus, references, bounds);
-  } finally {
-    await gateway.stop();
-  }
 }
 
 /**
@@ -174,12 +156,10 @@ async function real(corpus, manifest) {
   const published = readFileSync(manifest, 'utf8');
   const profile = embeddedProfile(published);
   const declared = declaredTokens(published);
-  requireFreeMemory();
+  const model = profile.modele;
   const trial = join(workDir, 'h39-manifeste-essai.yaml');
-  const engine = await startEngineProcess({ id: 'h39-ollama', port: ports.moteur, variables: { OLLAMA_NOPRUNE: '1', ...modelsDirectory() } });
-  try {
-    const model = profile.modele;
-    const { digest } = await requireModel(engine.url, model);
+  return withEngine({ id: 'h39-ollama', models: [{ name: model }] }, async (engine) => {
+    const { digest } = engine.models[model];
     const { system = '' } = await post(`${engine.url}/api/show`, { model }, 10_000);
     const startedAt = performance.now();
     await post(`${engine.url}/api/generate`, { model, stream: false, keep_alive: 300 }, 600_000);
@@ -187,7 +167,7 @@ async function real(corpus, manifest) {
       modele: { nom: model, empreinte: digest, strategie: profile.strategie, condense_declare: profile.condense_declare,
         runtime_declare: profile.condense_declare === null ? null : digest.startsWith(profile.condense_declare) },
       chargement_ms: Math.round(performance.now() - startedAt),
-      moteur: { nom: 'Ollama', ...await engineState(engine.url, model) },
+      moteur: { nom: 'Ollama', ...await requireEngineState(engine.url, model) },
       jetons: { ...declared, instruction_octets: Buffer.byteLength(system.trim()), contexte_du_manifeste_d_essai: TRIAL_CONTEXT },
       references: {}, series: {},
     };
@@ -195,22 +175,35 @@ async function real(corpus, manifest) {
       result.references[id] = await engineReference(engine.url, { model, text: texte, timeoutMs: REFERENCE_TIMEOUT_MS });
       console.log(id, JSON.stringify(result.references[id]));
     }
-    writeFileSync(trial, trialManifest(profile, { contexte: TRIAL_CONTEXT, sortie: declared.sortie }));
     const common = { engine: engine.url, corpus, references: result.references };
-    result.series.manifeste_publie = await gatewaySeries({ ...common, name: 'publie', manifest, warmed: false });
-    for (const [name, bounds] of Object.entries(seriesOf(REAL_BOUNDS))) {
-      result.series[name] = await gatewaySeries({ ...common, name, manifest: trial, bounds });
+    try {
+      writeFileSync(trial, trialManifest(profile, { contexte: TRIAL_CONTEXT, sortie: declared.sortie }));
+      result.series = {
+        ...await realSeries({ ...common, manifest, settings: { manifeste_publie: undefined }, warmed: false }),
+        ...await realSeries({ ...common, manifest: trial, settings: settingsOf(REAL_BOUNDS) }),
+      };
+    } finally {
+      rmSync(trial, { force: true });
     }
     return result;
-  } finally {
-    rmSync(trial, { force: true });
-    await engine.stop();
-  }
+  });
+}
+
+/** Pace of each stream of the published trial, by series: it tells whether the engine ran alike in both. */
+function printPaces() {
+  const { date, series } = JSON.parse(readFileSync(OUTPUT('reel'), 'utf8'));
+  if (!series) throw new Error('Essai réel publié indéterminé : aucun débit');
+  const paces = Object.fromEntries(['communes', 'reglees'].map((name) => [name, streamPaces(series[name].detail)]));
+  console.log(JSON.stringify({ releve: date, unite: 'fragments par seconde après le premier fragment', series: paces }, null, 1));
 }
 
 async function main() {
   const [mode, manifest, ...rest] = process.argv.slice(2);
-  if ((mode !== undefined && (mode !== 'reel' || !manifest)) || rest.length) throw new Error('Usage : node benchmarks/h39.mjs [reel <manifeste>]');
+  if (mode === 'debits' && manifest === undefined) {
+    printPaces();
+    return;
+  }
+  if ((mode !== undefined && (mode !== 'reel' || !manifest)) || rest.length) throw new Error('Usage : node benchmarks/h39.mjs [reel <manifeste> | debits]');
   // A profile the gateway refuses stops here: the published measures of an earlier trial stay as they are.
   if (mode) requireServable(embeddedProfile(readFileSync(resolve(manifest), 'utf8')));
   const corpus = JSON.parse(readFileSync(join(benchDir, 'corpus', 'raisonnement.json'), 'utf8'));

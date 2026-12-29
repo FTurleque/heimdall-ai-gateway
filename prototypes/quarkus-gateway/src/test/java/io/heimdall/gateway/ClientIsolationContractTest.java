@@ -166,7 +166,7 @@ class ClientIsolationContractTest {
     }
 
     private static String token(String alias) {
-        return "test-token-" + alias;
+        return "test-token-" + alias + "-test-token-" + alias;
     }
 
     private static String body(String path) {

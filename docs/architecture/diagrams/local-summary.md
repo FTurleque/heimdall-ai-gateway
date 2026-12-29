@@ -1,7 +1,7 @@
 # Vues — résumé local
 
-> **Version** : 1.3.0  
-> **LastUpdate** : 2026-12-27  
+> **Version** : 1.4.2  
+> **LastUpdate** : 2026-12-29  
 > **But** : Détailler, en UML, la validation, l'admission, le moteur et la réponse d'un résumé.
 
 Capacité : [`local-summary`](../../../openspec/specs/local-summary/spec.md). Parties : Résumé, Identité et admission, Moteur et disponibilité.
@@ -12,7 +12,7 @@ Capacité : [`local-summary`](../../../openspec/specs/local-summary/spec.md). Pa
 | Séquence avec refus | [6.1](../arc42/06-vue-execution.md#61-scénario-nominal--résumer-un-article), [6.2](../arc42/06-vue-execution.md#62-scénario-derreur--demande-refusée-avant-inférence), [6.3](../arc42/06-vue-execution.md#63-scénario-derreur--moteur-en-panne), [6.4](../arc42/06-vue-execution.md#64-scénario-dexploitation--démarrer-et-vérifier) |
 | Classes, paquets | Classes et paquets du [chapitre 5.3](../arc42/05-vue-blocs.md#53-niveau-3--code) |
 | Cas d'utilisation | [Cas d'utilisation](#cas-dutilisation) |
-| Activité | [Activité : du texte au moteur](#activité--du-texte-au-moteur), [Activité : contrôle de la sortie](#activité--contrôle-de-la-sortie) |
+| Activité | [Activité : du texte au moteur](#activité--du-texte-au-moteur), [Activité : contrôle de la sortie](#activité--contrôle-de-la-sortie), [Activité : gabarit refusé au démarrage](#activité--gabarit-refusé-au-démarrage) |
 | États | [États : place d'admission](#états--place-dadmission), [États : disponibilité](#états--disponibilité) |
 | Contexte, déploiement | [Chapitre 3](../arc42/03-contexte-perimetre.md), [chapitre 7](../arc42/07-vue-deploiement.md) |
 | Stockage | Non applicable : ni texte ni résumé conservé |
@@ -79,6 +79,27 @@ flowchart TD
 
 Le texte suit la règle `InputText`, commune aux vecteurs : longueur en points de code et blancs au sens du contrat. Tout refus précède l'envoi du texte. Un jeton couvre au moins un octet : la borne en octets majore donc le nombre de jetons, et un texte accepté n'est jamais tronqué par le contexte. L'instruction d'un profil `EMBEDDED` compte en jetons une fois mesurée par le moteur ([règle](prompt-strategy.md#activité--demande-acceptée-refusée-ou-différée)).
 
+## Activité : gabarit refusé au démarrage
+
+**Question** : Quand un gabarit est-il refusé ?
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant, `SummaryPrompt`, construit par `GatewayFactory` · **Exigences** : INJ-05, INJ-06
+
+```mermaid
+flowchart TD
+    debut(["heimdall.engine.message-template"]) --> texte{"Contient {text}<br/>une seule fois ?"}
+    texte -->|Non| refus(["Arrêt : clé et balises attendues nommées"])
+    texte -->|Oui| ouvre{"Dernière balise article<br/>avant le texte ouvrante ?"}
+    ouvre -->|Non| refus
+    ouvre -->|Oui| ferme{"Première balise article<br/>après le texte fermante ?"}
+    ferme -->|Non| refus
+    ferme -->|Oui| chevron{"Chevron laissé ouvert<br/>contre le texte ?"}
+    chevron -->|Oui| refus
+    chevron -->|Non| accepte(["Démarrage"])
+```
+
+Une balise se reconnaît sans regard de casse ni d'espaces, dans le gabarit comme dans le texte neutralisé. Les mots autour des balises sont libres. Un chevron est laissé ouvert quand un `<` suit le dernier `>` qui précède le texte, ou que le premier `>` qui suit le texte arrive sans `<` entre eux : le texte `/article>` ou `</article` compléterait alors une balise que rien ne neutralise. Le message de refus ne reprend pas le gabarit. Réglage : [référence de configuration](../../etude/exploitation.md#référence-de-configuration).
+
 ## Activité : contrôle de la sortie
 
 **Question** : Comment la sortie est-elle vérifiée ?
@@ -100,7 +121,7 @@ flowchart TD
     conforme -->|Oui| output(["200 avec output"])
 ```
 
-La réponse perd ses blancs de bord avant ce contrôle ; la règle `Blank` est celle de la demande. Une réponse tronquée par la limite de sortie est refusée, pas publiée comme un résumé complet.
+`OutputCheck` porte les deux règles, longueur sans les blancs de bord et sortie non blanche, pour le résumé comme pour la génération ; la règle `Blank` est celle de la demande. Une réponse tronquée par la limite de sortie est refusée, pas publiée comme un résumé complet.
 
 ## États : place d'admission
 
@@ -129,7 +150,7 @@ stateDiagram-v2
     rendue --> [*]
 ```
 
-Résumés, lots de vecteurs et échauffement partagent la place active. Les files non vides sont servies à tour de rôle, chacune dans l'ordre d'arrivée ; l'échauffement prend son tour hors de ces files et de tout quota. Choix de la demande suivante : [chapitre 8.12](../arc42/08-concepts-transverses.md#812-concurrence). Le permis se rend à la fin du traitement local, quelle qu'en soit l'issue : une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
+Résumés, lots de vecteurs, générations et échauffement partagent la place active. Les files non vides sont servies à tour de rôle, chacune dans l'ordre d'arrivée ; l'échauffement prend son tour hors de ces files et de tout quota. Choix de la demande suivante : [chapitre 8.12](../arc42/08-concepts-transverses.md#812-concurrence). Le permis se rend à la fin du traitement local, quelle qu'en soit l'issue : une déconnexion ne prouve pas l'arrêt du calcul dans le moteur.
 
 ## États : disponibilité
 
@@ -183,4 +204,4 @@ La place prise pendant la prolongation empêche qu'une demande évince le modèl
 
 ## Preuves
 
-[`SummaryContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummaryContractTest.java), [`SummarizeUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummarizeUseCaseTest.java), [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java), [`QueueCancellationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/QueueCancellationTest.java), [`ModelKeeperTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelKeeperTest.java), [`ModelLoadsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelLoadsTest.java), [`OutputSchemaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/OutputSchemaTest.java), [mesures M1](../../benchmarks/m1/mesures-passerelle.md).
+[`SummaryPromptTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummaryPromptTest.java), [`SummaryTemplateStartupTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummaryTemplateStartupTest.java), [`SummaryTemplateContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummaryTemplateContractTest.java), [`OutputCheckTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/OutputCheckTest.java), [`SummaryContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummaryContractTest.java), [`SummarizeUseCaseTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/SummarizeUseCaseTest.java), [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java), [`QueueCancellationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/QueueCancellationTest.java), [`ModelKeeperTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelKeeperTest.java), [`ModelLoadsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ModelLoadsTest.java), [`OutputSchemaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/OutputSchemaTest.java), [mesures M1](../../benchmarks/m1/mesures-passerelle.md).

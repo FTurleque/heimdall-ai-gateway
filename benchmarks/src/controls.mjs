@@ -49,7 +49,7 @@ const statuses = (responses) => responses.map(({ statut }) => statut).join(', ')
 async function controlCandidate(candidate, corpus, java) {
   const simulator = createSimulator({ delayMs: 20, model: parameters.modele_simule });
   const trap = await createTrap();
-  const marker = `SENTINELLE-${randomBytes(6).toString('hex')}`;
+  const marker = `SENTINELLE-${randomBytes(8).toString('hex')}`;
   const context = {
     engine: await simulator.listen(ports.simulateur), model: parameters.modele_simule, prompt: corpus.prompt, profil: 'simule', java,
     tokens: { argos: `${marker}-jeton-a`, morpheus: `${marker}-jeton-m`, administration: randomBytes(24).toString('hex') },
@@ -96,7 +96,7 @@ async function controlCandidate(candidate, corpus, java) {
 
     if (candidate.command) {
       simulator.configure({});
-      const refused = [await call(null), await call('jeton-inconnu'), await call(context.tokens.morpheus)];
+      const refused = [await call(null), await call('jeton-fictif-inconnu-jeton-fictif-inconnu'), await call(context.tokens.morpheus)];
       const calls = simulator.stats().recus;
       results.refus_avant_appel = verdict(calls === 0 && refused.every(({ statut }) => statut >= 400 && statut < 500), `jeton absent, inconnu, sans droit : ${statuses(refused)} ; ${calls} appel(s) reçu(s) par le moteur`);
       simulator.configure({});

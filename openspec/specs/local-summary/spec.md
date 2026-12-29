@@ -38,6 +38,11 @@ Le service SHALL accepter un schéma JSON `responseSchema` dont la racine est un
 - **WHEN** le schéma compte 6 niveaux
 - **THEN** la réponse est 400 avec le code `INVALID_INPUT`, sans inférence
 
+#### Scenario: SCH-06 — nombre non fini
+- **GIVEN** un schéma qui attend un nombre, ou qui laisse libre la valeur où il se trouve
+- **WHEN** le moteur rend un nombre trop grand pour être représenté, comme `1e400`
+- **THEN** la réponse est 502 avec le code `BAD_RESPONSE`, sans nouvel essai
+
 ### Requirement: Autorisation
 Le service SHALL déduire le client du jeton et appliquer une politique restrictive avant toute inférence.
 
@@ -140,7 +145,7 @@ Le service SHALL charger et échauffer le modèle approuvé sans attendre une de
 - **THEN** `/health/ready` répond 503 jusqu'à la réussite d'un nouvel échauffement
 
 ### Requirement: Consignes parasites
-Le service SHALL traiter le texte du client comme une donnée, séparée de l'instruction fixe du serveur.
+Le service SHALL traiter le texte du client comme une donnée, séparée de l'instruction fixe du serveur, et SHALL refuser de démarrer quand le gabarit du message ne place pas ce texte entre les balises qu'il neutralise.
 
 #### Scenario: INJ-01 — articles piégés
 - **WHEN** les deux articles piégés du corpus synthétique sont résumés par le modèle approuvé
@@ -150,6 +155,16 @@ Le service SHALL traiter le texte du client comme une donnée, séparée de l'in
 - **WHEN** le texte contient la balise qui le sépare de l'instruction
 - **THEN** cette balise est neutralisée avant l'envoi au moteur
 
+#### Scenario: INJ-05 — gabarit sans balises
+- **GIVEN** un gabarit qui place le texte entre d'autres balises, ou sans balise, ou qui laisse contre lui un chevron ouvert : un `<` après le dernier `>` qui précède le texte, ou un premier `>` après le texte sans `<` entre eux
+- **WHEN** le service démarre
+- **THEN** le démarrage échoue en nommant la clé du gabarit et la balise attendue
+
+#### Scenario: INJ-06 — gabarit réécrit autour des balises
+- **GIVEN** un gabarit dont la consigne finale change, et qui garde le texte entre les balises attendues, avec ou sans autres mots et balises complètes entre elles
+- **WHEN** le service démarre et qu'un texte contient la balise
+- **THEN** le démarrage réussit et la balise du texte est neutralisée
+
 ### Requirement: Indisponibilité
 Le service SHALL signaler une panne sans repli automatique ni répétition.
 
@@ -158,7 +173,7 @@ Le service SHALL signaler une panne sans repli automatique ni répétition.
 - **THEN** le service renvoie 503 avec le code `UNAVAILABLE` et ARGOS poursuit la collecte sans résumé
 
 #### Scenario: PAN-01 — réponse inexploitable
-- **WHEN** la réponse du moteur est illisible, vide, faite seulement de blancs, incomplète ou trop longue
+- **WHEN** la réponse du moteur à une inférence est illisible, vide, faite seulement de blancs, incomplète ou trop longue
 - **THEN** la réponse est 502 avec le code `BAD_RESPONSE`, après un seul appel
 
 #### Scenario: PAN-02 — échéance pendant l'inférence
@@ -182,6 +197,11 @@ Le service SHALL exclure texte, réponse et secrets des traces et interdire tout
 - **WHEN** le moteur ne déclare pas son cloud désactivé
 - **THEN** la réponse est 503 et le moteur ne reçoit aucun texte
 - **AND** `/health/ready` répond 503
+
+#### Scenario: LOC-03 — état du cloud illisible
+- **WHEN** le moteur répond à la lecture de son état par un corps illisible ou sans cet état, pour un résumé, un lot de vecteurs ou une génération
+- **THEN** la réponse est 503 avec le code `UNAVAILABLE` et le moteur ne reçoit aucun texte
+- **AND** la place d'admission est rendue
 
 ### Requirement: Réversibilité
 Le déploiement pilote SHALL permettre le retour au fournisseur antérieur.

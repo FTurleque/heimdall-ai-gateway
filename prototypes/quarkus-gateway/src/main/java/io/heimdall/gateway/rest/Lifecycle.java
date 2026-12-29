@@ -28,16 +28,33 @@ public class Lifecycle {
             GenerateUseCase generations, InstructionMeter meter, Admitter admitter,
             GatewayConfig config, @ConfigProperty(name = "quarkus.http.idle-timeout") Duration idleTimeout,
             @ConfigProperty(name = "quarkus.http.read-timeout") Duration readTimeout) {
+        requirePositive("heimdall.engine.refresh-period", config.engine().refreshPeriod());
+        requirePositive("heimdall.engine.load-timeout", config.engine().loadTimeout());
+        requireMillisecond("heimdall.admission.body-timeout", config.admission().bodyTimeout());
         // The idle delay also runs while the engine computes: it would cut requests still allowed to run.
         requireBelow("heimdall.admission.max-total", config.admission().maxTotal(), "quarkus.http.idle-timeout", idleTimeout);
         // A ceiling covers the total time of every usage: checked alone, it speaks for all of them.
-        requireBelow(GatewayFactory.MAX_TOTAL_CEILING, config.generation().maxTotalCeiling(), "quarkus.http.idle-timeout", idleTimeout);
+        requireBelow(UsageSettings.MAX_TOTAL_CEILING, config.generation().maxTotalCeiling(), "quarkus.http.idle-timeout", idleTimeout);
         // The server closes without a log line: the deadline over the whole body must come first.
         requireBelow("heimdall.admission.body-timeout", config.admission().bodyTimeout(), "quarkus.http.read-timeout", readTimeout);
         instructions = meter;
         admissions = admitter;
         keeper = modelKeeper;
         keeper.start();
+    }
+
+    /** Stops the start of a service with a delay that could only expire at once (CFG-01). */
+    static void requirePositive(String name, Duration value) {
+        if (!value.isPositive()) {
+            throw new IllegalStateException(name + " (" + value + ") must be above zero");
+        }
+    }
+
+    /** Same for a delay the server counts in whole milliseconds: a shorter one would become zero. */
+    private static void requireMillisecond(String name, Duration value) {
+        if (value.toMillis() < 1) {
+            throw new IllegalStateException(name + " (" + value + ") must be at least one millisecond");
+        }
     }
 
     /** Stops the start of a service whose delays contradict each other. */

@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Timeout;
 @Timeout(30)
 class QueueCancellationTest {
 
-    private static final String TOKEN = "test-token-argos";
+    private static final String TOKEN = "test-token-argos-test-token-argos";
     private static final String BODY = "{\"text\":\"a\"}";
 
     /** Bounds beyond the time limit of the test. */

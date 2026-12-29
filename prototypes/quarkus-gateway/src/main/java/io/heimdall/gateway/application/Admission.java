@@ -70,7 +70,7 @@ final class Admission implements AutoCloseable {
         Duration left = remaining();
         load = loads.start(needed, operation);
         try {
-            load.get(left.toNanos(), TimeUnit.NANOSECONDS);
+            load.get(TimeUnit.NANOSECONDS.convert(left), TimeUnit.NANOSECONDS);
         } catch (TimeoutException e) {
             throw new GatewayFailure(GatewayFailure.Code.TIMEOUT);
         } catch (ExecutionException e) {

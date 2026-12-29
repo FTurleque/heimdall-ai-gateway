@@ -29,8 +29,6 @@ public class SummaryResource {
 
     /** Bound the contract publishes for the body. */
     static final int MAX_BODY_BYTES = 65_536;
-    /** Bound the contract publishes for the response schema, once serialised. */
-    static final int MAX_SCHEMA_BYTES = 4_096;
 
     private static final Logger LOG = Logger.getLogger(SummaryResource.class);
 
@@ -48,7 +46,7 @@ public class SummaryResource {
         this.useCase = useCase;
         this.json = json;
         this.profile = profile;
-        this.model = "profile=" + profile.id() + " version=" + profile.version() + " strategy=" + profile.strategy();
+        this.model = "profile=" + profile.id() + " version=" + profile.version() + " strategy=" + profile.runtime().strategy();
         this.intake = new RequestIntake(LOG, metrics, SummarizeUseCase.OPERATION, model);
     }
 
@@ -77,12 +75,12 @@ public class SummaryResource {
             throw new GatewayFailure(Code.INVALID_INPUT);
         }
         return new Input(root.get("text").textValue(),
-                HttpSupport.responseSchema(json, root.get("responseSchema"), MAX_SCHEMA_BYTES));
+                HttpSupport.responseSchema(json, root.get("responseSchema")));
     }
 
     private static Map<String, Object> result(UUID requestId, Answer answer) {
         return switch (answer) {
-            case Answer.Text text -> Map.of("requestId", requestId, "summary", text.summary());
+            case Answer.Text(String text) -> Map.of("requestId", requestId, "summary", text);
             case Answer.Structured structured -> Map.of("requestId", requestId, "output", structured.output());
         };
     }

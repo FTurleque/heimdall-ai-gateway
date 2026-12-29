@@ -126,7 +126,7 @@ Pour un profil `EMBEDDED`, la borne d'entrée SHALL compter l'instruction par le
 - **AND** aucun compte n'est retenu
 
 ### Requirement: PRS-09 — Mesure manquante signalée comme temporaire
-Quand l'instruction d'un profil `EMBEDDED` n'est pas mesurée et qu'une demande dépasse le contexte avec l'instruction comptée en octets, mais pas sans elle, le service SHALL répondre 503 `UNAVAILABLE` sans inférence pour cette demande, et SHALL lancer la mesure si aucune n'est en cours.
+Quand l'instruction d'un profil `EMBEDDED` n'est pas mesurée et qu'une demande dépasse le contexte avec l'instruction comptée en octets, mais pas sans elle, le service SHALL répondre 503 `UNAVAILABLE` sans inférence pour cette demande, et SHALL lancer la mesure, sauf si une autre est en cours ou si la dernière du profil a échoué depuis moins d'une période de rafraîchissement.
 
 #### Scenario: PRS-09-S1 — première demande avant la mesure
 - **GIVEN** un profil dont l'instruction dépasse le contexte en octets, et aucune mesure
@@ -144,10 +144,20 @@ Quand l'instruction d'un profil `EMBEDDED` n'est pas mesurée et qu'une demande 
 - **GIVEN** un moteur qui échoue ou ne rapporte aucun compte de jetons
 - **WHEN** la mesure se termine
 - **THEN** la place active est rendue et aucun compte n'est retenu
-- **AND** la demande suivante du même cas reçoit 503 et relance la mesure
+- **AND** une demande du même cas, avant la fin de la période de rafraîchissement, reçoit 503 sans nouvelle mesure
 
 #### Scenario: PRS-09-S4 — instruction courte
 - **GIVEN** un profil dont l'instruction comptée en octets laisse la place de la demande
 - **WHEN** une demande autorisée l'appelle sans mesure faite
 - **THEN** la réponse est 200
 - **AND** aucune mesure n'est lancée
+
+#### Scenario: PRS-09-S5 — relance après le délai
+- **GIVEN** une mesure échouée, et une période de rafraîchissement écoulée depuis
+- **WHEN** une demande du même cas est soumise
+- **THEN** la réponse est 503 avec le code `UNAVAILABLE` et une seule mesure est lancée
+
+#### Scenario: PRS-09-S6 — échec d'un autre profil
+- **GIVEN** la mesure d'un profil échouée depuis moins d'une période de rafraîchissement
+- **WHEN** une demande vise un second profil dont l'instruction n'est pas mesurée
+- **THEN** la mesure du second profil est lancée

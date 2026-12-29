@@ -1,12 +1,13 @@
 // H-10: qualification of the gateway on one deployment profile, T01-T06 and T10, synthetic corpus, loopback only.
 //   node benchmarks/h10.mjs windows   (after mvn package in prototypes/quarkus-gateway)
 //   node benchmarks/h10.mjs compose   (Docker Desktop, images already present, nothing is pulled)
-//   node benchmarks/h10.mjs <profile> <campaign>   (m1 by default, h23, h24, h29 or h44: the report goes to docs/benchmarks/<campaign>)
+//   node benchmarks/h10.mjs <profile> <campaign>   (m1 by default, h23, h24, h29, h44 or h49: the report goes to docs/benchmarks/<campaign>)
+//   node benchmarks/h10.mjs compose <campaign> <tag>   (also goes back to the image heimdall-gateway:<tag>, built beforehand and left in place)
 // The report holds statuses, counters and timings. Summaries, texts and tokens are never written.
 import { spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parameters, ports, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
@@ -17,8 +18,9 @@ import {
 } from './src/gateway.mjs';
 import { findJava, startSampler } from './src/processes.mjs';
 import {
-  ARGOS_SCHEMA, CGROUP_FILES, allPrivate, argosMessage, cgroupUsage, containerLimits, containerRemotes, countEngineCalls,
-  engineRequests, followed, hostileReviews, isOpaqueId, leakedSecrets, resourceVerdict, verdict,
+  ARGOS_SCHEMA, CGROUP_FILES, allPrivate, argosMessage, cgroupUsage, containerLimits, containerLogBound, containerRemotes, countEngineCalls,
+  engineRequests, followed, hostileReviews, isOpaqueId, leakScan, leakedSecrets, logVerdict, previousImageTag,
+  resourceVerdict, verdict,
 } from './src/qualification.mjs';
 import { createSimulator } from './src/simulator.mjs';
 import { counts, spread } from './src/stats.mjs';
@@ -26,13 +28,16 @@ import { counts, spread } from './src/stats.mjs';
 const profile = process.argv[2];
 if (!['windows', 'compose'].includes(profile)) throw new Error('Profil attendu : windows ou compose');
 // Closed list: an argument never becomes a path.
-const campaign = ['m1', 'h23', 'h24', 'h29', 'h44'].find((name) => name === (process.argv[3] ?? 'm1'));
-if (!campaign) throw new Error('Dossier de relevé attendu : m1, h23, h24, h29 ou h44');
+const campaign = ['m1', 'h23', 'h24', 'h29', 'h44', 'h49'].find((name) => name === (process.argv[3] ?? 'm1'));
+if (!campaign) throw new Error('Dossier de relevé attendu : m1, h23, h24, h29, h44 ou h49');
 
 const COMPOSE_FILE = join(repoDir, 'prototypes/quarkus-gateway/deploiement/compose.yaml');
 // Own project and image tag: the recipe never touches the containers, volumes and image of the operator.
 const PROJECT = 'heimdall-h10';
 const IMAGE_TAG = 'h10';
+/** Tag under which the recipe keeps the delivered image while the previous version runs. */
+const KEPT_TAG = 'h10-gardee';
+const previousTag = previousImageTag(process.argv[4], profile, [IMAGE_TAG, KEPT_TAG]);
 const NATIVE_OLLAMA = 'http://127.0.0.1:11434';
 const NATIVE_LOG = windows && process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Ollama', 'server.log') : null;
 const PROBE_IMAGE = /image: (node:\S+)/.exec(readFileSync(COMPOSE_FILE, 'utf8'))[1];
@@ -40,7 +45,7 @@ const CLIENTS_FILE = join(workDir, 'h10-clients.properties');
 
 const corpus = loadCorpus();
 const secrets = {
-  jeton_argos: `h10-${randomBytes(12).toString('hex')}`, jeton_sonde: `h10-${randomBytes(12).toString('hex')}`,
+  jeton_argos: `h10-${randomBytes(16).toString('hex')}`, jeton_sonde: `h10-${randomBytes(16).toString('hex')}`,
   sentinelle: `SENTINELLE-${randomUUID()}`,
 };
 const report = {
@@ -209,7 +214,7 @@ function windowsIsolation({ engine, gateways, samplers }) {
 const windowsReadings = (stack) => ({
   engineCalls: async () => countEngineCalls(readFileSync(stack.engine.logFile, 'utf8')),
   nativeCalls: async () => (NATIVE_LOG ? nativeEngineCalls() - stack.nativeBefore : null),
-  logs: async () => [...stack.gateways, stack.engine].map(({ logFile }) => readFileSync(logFile, 'utf8')),
+  logs: async () => Object.fromEntries([...stack.gateways, stack.engine].map(({ logFile }) => [basename(logFile), readFileSync(logFile, 'utf8')])),
   versions: async () => ({
     ollama: (await (await fetch(`${stack.engine.url}/api/version`)).json()).version,
     java: spawnSync(findJava(), ['-version'], { encoding: 'utf8' }).stderr.split(/\r?\n/)[0],
@@ -261,10 +266,10 @@ function composeEnvironment() {
   };
 }
 
-/** Removes the containers, networks, volumes and image of the recipe, and nothing else. */
+/** Removes the containers, networks, volumes and images of the recipe, and nothing else. */
 function dropStack(env) {
   compose([...EVERY_PROFILE, 'down', '--remove-orphans', '--volumes'], { env });
-  runDocker(['image', 'rm', `heimdall-gateway:${IMAGE_TAG}`]);
+  for (const tag of [IMAGE_TAG, KEPT_TAG]) runDocker(['image', 'rm', `heimdall-gateway:${tag}`]);
 }
 
 /** DPL-01-S2: without a clients file, the start fails and names what is missing. */
@@ -286,14 +291,22 @@ function startWithoutClients(env) {
   };
 }
 
-/** Copies the weights of the host into the volume of the recipe, and gives the limits of the container that did it. */
+/** Size of the log of a container as `docker logs` gives it, without the envelope that the json-file driver adds to each line. */
+function logVolume(name) {
+  const { status, stdout, stderr } = runDocker(['logs', `${PROJECT}-${name}`]);
+  if (status !== 0) return { octets: null, lignes: null };
+  const text = stdout + stderr;
+  return { octets: Buffer.byteLength(text), lignes: text.split('\n').length - 1 };
+}
+
+/** Copies the weights of the host into the volume of the recipe, and gives the state and the log size of the container that did it. */
 function loadWeights(env) {
   const loader = `${PROJECT}-chargement`;
   const loading = compose(['--profile', 'outils', 'run', '--name', loader, '-T', 'chargement-poids'], { env });
-  const limits = loading.status === 0 ? containerLimits(inspectContainer('chargement')) : null;
+  const loaded = loading.status === 0 ? { inspection: inspectContainer('chargement'), volume: logVolume('chargement') } : null;
   runDocker(['rm', '--force', loader]);
   if (loading.status !== 0) throw new Error(`Le chargement des poids a échoué : ${loading.stderr.slice(-400)}`);
-  return limits;
+  return loaded;
 }
 
 function composeUp(env, services, profiles = []) {
@@ -309,7 +322,7 @@ async function startComposeStack() {
   dropStack(env);
   try {
     const missingClients = startWithoutClients(env);
-    const loaderLimits = loadWeights(env);
+    const loader = loadWeights(env);
     // Engine and gateway alone first: their readiness time is the one of a deployment.
     composeUp(env, ['ollama', 'heimdall']);
     const readyMs = await untilReady(COMPOSE_URLS.url);
@@ -317,7 +330,7 @@ async function startComposeStack() {
     composeUp(env, [], EVERY_PROFILE);
     // Each gateway warms the engine up once: wait for it, or that call would count in a measured window.
     for (const url of [COMPOSE_URLS.simGatewayUrl, COMPOSE_URLS.noClientUrl]) await untilReady(url);
-    return { env, missingClients, loaderLimits, readyMs, startupRequests };
+    return { env, missingClients, loader, readyMs, startupRequests };
   } catch (error) {
     dropStack(env);
     throw error;
@@ -339,6 +352,19 @@ const composeCommands = (env) => ({
   stopSimGateway: async () => { compose(['stop', 'heimdall-sim'], { env }); },
   stopSimulator: async () => { compose(['stop', 'simulateur'], { env }); },
   startGateway: async () => { compose(['start', 'heimdall'], { env }); await untilReady(COMPOSE_URLS.url); },
+  gatewayImage: () => inspectContainer('heimdall-1').Image,
+  // The commands of the operator (docs/etude/exploitation.md): the image in service gets its own tag, read on its container.
+  keepImage: () => {
+    const kept = `heimdall-gateway:${KEPT_TAG}`;
+    if (runDocker(['image', 'inspect', kept]).status === 0) throw new Error(`Étiquette déjà prise : ${kept}`);
+    const run = runDocker(['image', 'tag', inspectContainer('heimdall-1').Image, kept]);
+    if (run.status !== 0) throw new Error(`Image en service non gardée : ${run.stderr.slice(-600)}`);
+  },
+  // The image is there: nothing is built nor pulled.
+  goBackTo: (tag) => timeUntilReady(COMPOSE_URLS.url, () => {
+    const run = compose(['up', '-d', '--no-build', '--pull', 'never', '--wait', 'heimdall'], { env: { ...env, HEIMDALL_VERSION: tag } });
+    if (run.status !== 0) throw new Error(`Retour à la version précédente : ${run.stderr.slice(-600)}`);
+  }),
   directEngine: async (body) => {
     const out = noted(readProbe(
       composeExec(env, 'simulateur', ['node', '/bench/src/sonde.mjs', 'http://ollama:11434/api/chat'], JSON.stringify(body)),
@@ -381,11 +407,19 @@ function composeIsolation(env, moment) {
 }
 
 /** Limits and peaks of every container, the loader included. */
-const composeResources = ({ env, loaderLimits }) => ({
-  'chargement-poids': loaderLimits,
+const composeResources = ({ env, loader }) => ({
+  'chargement-poids': containerLimits(loader.inspection),
   ...Object.fromEntries(SERVICES.map((service) => [service, {
     ...containerLimits(inspectContainer(`${service}-1`)),
     ...cgroupUsage(composeExec(env, service, ['grep', '-H', '', ...CGROUP_FILES.map((name) => `/sys/fs/cgroup/${name}`)]).stdout),
+  }])),
+});
+
+/** Log bound and log size of every container, the loader included. */
+const composeJournals = ({ loader }) => ({
+  'chargement-poids': { ...containerLogBound(loader.inspection), volume: loader.volume },
+  ...Object.fromEntries(SERVICES.map((service) => [service, {
+    ...containerLogBound(inspectContainer(`${service}-1`)), volume: logVolume(`${service}-1`),
   }])),
 });
 
@@ -399,7 +433,9 @@ function composeReadings(stack) {
     inspections: () => SERVICES.map((service) => runDocker(['inspect', `${PROJECT}-${service}-1`]).stdout),
     clientsMount: () => inspectContainer('heimdall-1').Mounts.find(({ Destination }) => Destination === '/run/secrets/clients.properties'),
     resources: () => composeResources(stack),
-    logs: async () => LOGGED_SERVICES.map(logOf),
+    journals: () => composeJournals(stack),
+    logs: async () => Object.fromEntries(LOGGED_SERVICES.map((service) => [service, logOf(service)])),
+    gatewayLog: () => logOf('heimdall'),
     sockets: async () => ({
       passerelle_sim: composeRemotes(env, 'heimdall-sim', 'pendant T04'),
       simulateur: composeRemotes(env, 'simulateur', 'pendant T04'),
@@ -687,6 +723,49 @@ function dpl03(p, t01Verdict) {
   return { conteneurs, t01: t01Verdict, verdict: resourceVerdict(conteneurs, t01Verdict) };
 }
 
+/** DPL-04: log bound of every container, with the size its log reached. */
+function dpl04(p) {
+  const conteneurs = p.journals();
+  return { conteneurs, verdict: logVerdict(Object.values(conteneurs)) };
+}
+
+/**
+ * Return to the previous version, as the operator does it: the image in service is kept, the gateway stops with one request
+ * running and two waiting, then the previous image starts on the same engine, with the same clients file. The kept image
+ * starts last: a second cycle finds it. Each container is recreated: its log is added to `journals` before it goes.
+ */
+async function previousVersion(p, tag, journals) {
+  const delivered = p.gatewayImage();
+  p.keepImage();
+  const pending = [1, 2, 3].map((rank) => summarize(p.url, `Demande ${rank} avant l'arrêt : le dossier contient trois faits.`));
+  await sleep(300);
+  const startedAt = performance.now();
+  await p.stopGateway();
+  const stopMs = Math.round(performance.now() - startedAt);
+  const cut = await Promise.all(pending);
+  const absent = await summarize(p.url, 'Passerelle arrêtée : le dossier contient trois faits.');
+  journals['heimdall, relancée'] = p.gatewayLog();
+  const readyMs = await p.goBackTo(tag);
+  const previous = p.gatewayImage();
+  const served = await summarize(p.url, 'Version précédente : le dossier contient trois faits.');
+  const refused = await call(p.url, { token: `${secrets.jeton_argos}x`, body: { text: 'Bonjour' } });
+  journals['heimdall, version précédente'] = p.gatewayLog();
+  await p.stopGateway();
+  const keptReadyMs = await p.goBackTo(KEPT_TAG);
+  const kept = p.gatewayImage();
+  const again = await summarize(p.url, 'Version gardée : le dossier contient trois faits.');
+  journals['heimdall, image gardée'] = p.gatewayLog();
+  return {
+    image_livree: delivered, image_precedente: previous,
+    demandes_en_cours_a_l_arret: { statuts: counts(statusOf(cut)), ...causesOf(cut), plus_longue_ms: Math.max(...cut.map(({ ms }) => ms)) },
+    arret_ms: stopMs, passerelle_arretee: { statut: absent.status, ...causeOf(absent) },
+    prete_apres_ms: readyMs, meme_jeton: served.status, jeton_inconnu: refused.status, ...causesOf([served, refused]),
+    version_livree_relancee: { image: kept, prete_apres_ms: keptReadyMs, statut: again.status, ...causeOf(again) },
+    verdict: previous !== delivered && absent.status === null && served.status === 200 && refused.status === 401
+      && kept === delivered && again.status === 200 ? 'réussi' : 'échoué',
+  };
+}
+
 /** T10: the gateway is cut, the previous path still answers, no request is sent twice. */
 async function t10(p) {
   const direct = {
@@ -738,6 +817,10 @@ async function listening(p) {
 
 // --- Run ----------------------------------------------------------------------------------------------------------
 
+// Checked before the recipe, which lasts several minutes.
+if (previousTag && runDocker(['image', 'inspect', `heimdall-gateway:${previousTag}`]).status !== 0) {
+  throw new Error(`Image heimdall-gateway:${previousTag} absente : la construire avant la recette`);
+}
 const p = profile === 'windows' ? await windowsProfile() : await composeProfile();
 try {
   report.versions = await p.versions();
@@ -769,13 +852,17 @@ try {
   record('isolation_moteur_arrete', report.isolation_moteur_arrete);
   record('retour_du_moteur', { prete_apres_ms: await p.restartEngine() });
   await p.stopSimulator?.();
-  const logs = await p.logs();
-  report.fuites = leakedSecrets([...logs, ...failureBodies, ...probeErrors], secrets);
+  // Read before the restart, which recreates the containers and their logs.
+  const journals = await p.logs();
+  if (p.journals) record('DPL-04', dpl04(p));
   if (p.warmRestart) record('redemarrage_a_chaud', { prete_apres_ms: await p.warmRestart() });
-  record('T06_fuites', {
-    journaux_et_corps_d_erreur_examines: logs.length + failureBodies.length,
-    secrets_trouves: report.fuites,
-  });
+  if (previousTag) record('retour_version_precedente', await previousVersion(p, previousTag, journals));
+  else if (profile === 'compose') undetermined('Retour à la version précédente', 'image de cette version, dont l\'étiquette se donne en troisième argument');
+  // After the last request: its refusals, its failures and the logs of the return are examined too.
+  const scan = leakScan({ journaux: journals, corps: failureBodies, causes: probeErrors }, secrets);
+  report.fuites = scan.secrets_trouves;
+  record('T06_fuites', scan);
+  if (scan.journaux_non_lus.length) undetermined(`Fuite dans les journaux : ${scan.journaux_non_lus.join(' ; ')}`, 'lecture de ces journaux');
   undetermined(
     'T05 côté ARGOS : collecte réelle d\'ARGOS avec HEIMDALL arrêté',
     'essai sur une installation d\'ARGOS dont le fournisseur HEIMDALL est activé',

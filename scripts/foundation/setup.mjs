@@ -4,7 +4,7 @@
 // Global OpenSpec, Git and assistant settings are never read for decisions nor modified.
 import fs from 'node:fs';
 import path from 'node:path';
-import { CACHE, MODULES, TOOLS, VERSIONS, archgateCommand, archgateVersion, run, sha256 } from './lib.mjs';
+import { CACHE, MODULES, TOOLS, VERSIONS, archgateCommand, archgateVersion, nodeSupported, run, sha256 } from './lib.mjs';
 
 const check = process.argv.includes('--check');
 const isWindows = process.platform === 'win32';
@@ -62,7 +62,7 @@ async function installArchgate() {
 }
 
 diagnose();
-if (Number(process.versions.node.split('.')[0]) < 24) say('ÉCART', 'node', 'version 24 ou ultérieure requise');
+if (!nodeSupported(process.versions.node)) say('ÉCART', 'node', `${process.versions.node}, hors de l'intervalle « engines » de tools/foundation/package.json`);
 
 let missing = checkNodeTools();
 if (missing.length && !check) {

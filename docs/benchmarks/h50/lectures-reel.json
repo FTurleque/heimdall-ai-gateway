@@ -1,0 +1,507 @@
+{
+ "date": "2026-12-29T13:43:27.295Z",
+ "commande": "node benchmarks/h50.mjs reel",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "b200c42a47cb049df9a247dc700c89efa0c9f146631b99ed44dc10388cfe21eb",
+ "moteur": {
+  "nom": "Ollama",
+  "version": "0.40.26"
+ },
+ "carte_avant_essai": [
+  {
+   "nom": "NVIDIA GeForce RTX 3060",
+   "memoire_totale_mio": 12288,
+   "memoire_utilisee_mio": 970,
+   "pilote": "610.88"
+  }
+ ],
+ "modeles": {
+  "texte": {
+   "nom": "granite4:7b-a1b-h",
+   "condense": "566b725534ea0e9824f844abe6a78e1ab6f7357f1efb549be94908cb681513bb"
+  },
+  "vecteurs": {
+   "nom": "nomic-embed-text:latest",
+   "dimension": 768,
+   "condense": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
+  }
+ },
+ "demandes_par_serie": 40,
+ "series": {
+  "sans_profil": {
+   "resume": {
+    "demandes": 40,
+    "avant": {
+     "suites": {
+      "/api/status /api/ps": 40
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 13.49,
+       "p95": 32.64,
+       "max": 35.26
+      },
+      "/api/ps": {
+       "p50": 11.46,
+       "p95": 17.44,
+       "max": 27.14
+      }
+     },
+     "ensemble_ms": {
+      "p50": 25.15,
+      "p95": 39.02,
+      "max": 52.2
+     }
+    },
+    "apres": {
+     "suites": {
+      "": 40
+     },
+     "par_lecture_ms": {},
+     "ensemble_ms": {
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+     }
+    },
+    "inference_ms": {
+     "p50": 278.24,
+     "p95": 342.24,
+     "max": 358.06
+    },
+    "demande_ms": {
+     "p50": 332,
+     "p95": 402,
+     "max": 423
+    }
+   },
+   "generation": {
+    "demandes": 40,
+    "avant": {
+     "suites": {
+      "/api/status /api/show /api/ps": 40
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 13.56,
+       "p95": 18.45,
+       "max": 38.82
+      },
+      "/api/show": {
+       "p50": 28.49,
+       "p95": 58.8,
+       "max": 187.23
+      },
+      "/api/ps": {
+       "p50": 12.7,
+       "p95": 23.72,
+       "max": 36.41
+      }
+     },
+     "ensemble_ms": {
+      "p50": 57.1,
+      "p95": 84.64,
+      "max": 219.21
+     }
+    },
+    "apres": {
+     "suites": {
+      "": 40
+     },
+     "par_lecture_ms": {},
+     "ensemble_ms": {
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+     }
+    },
+    "inference_ms": {
+     "p50": 295.32,
+     "p95": 334.07,
+     "max": 638.48
+    },
+    "demande_ms": {
+     "p50": 376,
+     "p95": 448,
+     "max": 734
+    }
+   },
+   "flux": {
+    "demandes": 40,
+    "avant": {
+     "suites": {
+      "/api/status /api/show /api/ps": 40
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 13.87,
+       "p95": 16.09,
+       "max": 42.61
+      },
+      "/api/show": {
+       "p50": 27.66,
+       "p95": 37.26,
+       "max": 57.81
+      },
+      "/api/ps": {
+       "p50": 13.62,
+       "p95": 17.61,
+       "max": 18.17
+      }
+     },
+     "ensemble_ms": {
+      "p50": 56.42,
+      "p95": 81.11,
+      "max": 88.35
+     }
+    },
+    "apres": {
+     "suites": {
+      "": 40
+     },
+     "par_lecture_ms": {},
+     "ensemble_ms": {
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+     }
+    },
+    "inference_ms": {
+     "p50": 277.26,
+     "p95": 298.74,
+     "max": 314.32
+    },
+    "demande_ms": {
+     "p50": 348,
+     "p95": 384,
+     "max": 392
+    }
+   },
+   "vecteurs": {
+    "demandes": 40,
+    "avant": {
+     "suites": {
+      "/api/status /api/tags /api/version /api/ps": 40
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 14.26,
+       "p95": 15.09,
+       "max": 17.58
+      },
+      "/api/tags": {
+       "p50": 147.83,
+       "p95": 310,
+       "max": 372.21
+      },
+      "/api/version": {
+       "p50": 9.49,
+       "p95": 17.04,
+       "max": 19.51
+      },
+      "/api/ps": {
+       "p50": 14.38,
+       "p95": 15.24,
+       "max": 17.78
+      }
+     },
+     "ensemble_ms": {
+      "p50": 183.72,
+      "p95": 355.81,
+      "max": 423.84
+     }
+    },
+    "apres": {
+     "suites": {
+      "/api/status /api/tags /api/version": 40
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 12.1,
+       "p95": 17.93,
+       "max": 18.38
+      },
+      "/api/tags": {
+       "p50": 146.5,
+       "p95": 216.09,
+       "max": 328.75
+      },
+      "/api/version": {
+       "p50": 9.39,
+       "p95": 17.29,
+       "max": 17.59
+      }
+     },
+     "ensemble_ms": {
+      "p50": 168.38,
+      "p95": 241.33,
+      "max": 352.37
+     }
+    },
+    "inference_ms": {
+     "p50": 48.66,
+     "p95": 128.27,
+     "max": 201.95
+    },
+    "demande_ms": {
+     "p50": 437,
+     "p95": 731,
+     "max": 791
+    }
+   }
+  },
+  "avec_profil": {
+   "resume": {
+    "demandes": 40,
+    "avant": {
+     "suites": {
+      "/api/status /api/tags /api/version /api/ps": 40
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 12.83,
+       "p95": 15.6,
+       "max": 17.69
+      },
+      "/api/tags": {
+       "p50": 145.98,
+       "p95": 219.26,
+       "max": 307.03
+      },
+      "/api/version": {
+       "p50": 7.94,
+       "p95": 15.89,
+       "max": 16.91
+      },
+      "/api/ps": {
+       "p50": 13.22,
+       "p95": 14.69,
+       "max": 16.75
+      }
+     },
+     "ensemble_ms": {
+      "p50": 178.19,
+      "p95": 252.09,
+      "max": 342.28
+     }
+    },
+    "apres": {
+     "suites": {
+      "": 40
+     },
+     "par_lecture_ms": {},
+     "ensemble_ms": {
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+     }
+    },
+    "inference_ms": {
+     "p50": 244.9,
+     "p95": 271.06,
+     "max": 293.41
+    },
+    "demande_ms": {
+     "p50": 455,
+     "p95": 544,
+     "max": 658
+    }
+   },
+   "generation": {
+    "demandes": 40,
+    "avant": {
+     "suites": {
+      "/api/status /api/tags /api/version /api/show /api/ps": 40
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 13.46,
+       "p95": 15.33,
+       "max": 27.34
+      },
+      "/api/tags": {
+       "p50": 135.52,
+       "p95": 191.7,
+       "max": 206.83
+      },
+      "/api/version": {
+       "p50": 9.62,
+       "p95": 14.89,
+       "max": 16
+      },
+      "/api/show": {
+       "p50": 26.86,
+       "p95": 37.75,
+       "max": 45.57
+      },
+      "/api/ps": {
+       "p50": 14.18,
+       "p95": 17.52,
+       "max": 18
+      }
+     },
+     "ensemble_ms": {
+      "p50": 195.52,
+      "p95": 257.27,
+      "max": 264.05
+     }
+    },
+    "apres": {
+     "suites": {
+      "": 40
+     },
+     "par_lecture_ms": {},
+     "ensemble_ms": {
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+     }
+    },
+    "inference_ms": {
+     "p50": 287.73,
+     "p95": 308.62,
+     "max": 310.99
+    },
+    "demande_ms": {
+     "p50": 513,
+     "p95": 581,
+     "max": 610
+    }
+   },
+   "flux": {
+    "demandes": 40,
+    "avant": {
+     "suites": {
+      "/api/status /api/tags /api/version /api/show /api/ps": 40
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 13.95,
+       "p95": 15,
+       "max": 20.02
+      },
+      "/api/tags": {
+       "p50": 123.6,
+       "p95": 171.89,
+       "max": 341.6
+      },
+      "/api/version": {
+       "p50": 11.56,
+       "p95": 16.54,
+       "max": 17.06
+      },
+      "/api/show": {
+       "p50": 26.36,
+       "p95": 32.88,
+       "max": 67.83
+      },
+      "/api/ps": {
+       "p50": 11.07,
+       "p95": 17.37,
+       "max": 17.6
+      }
+     },
+     "ensemble_ms": {
+      "p50": 194.57,
+      "p95": 243.79,
+      "max": 454.7
+     }
+    },
+    "apres": {
+     "suites": {
+      "": 40
+     },
+     "par_lecture_ms": {},
+     "ensemble_ms": {
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+     }
+    },
+    "inference_ms": {
+     "p50": 271.48,
+     "p95": 307.5,
+     "max": 354.01
+    },
+    "demande_ms": {
+     "p50": 485,
+     "p95": 559,
+     "max": 867
+    }
+   },
+   "vecteurs": {
+    "demandes": 40,
+    "avant": {
+     "suites": {
+      "/api/status /api/tags /api/version /api/ps": 40
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 14.55,
+       "p95": 15.31,
+       "max": 15.37
+      },
+      "/api/tags": {
+       "p50": 111.89,
+       "p95": 128.61,
+       "max": 138.78
+      },
+      "/api/version": {
+       "p50": 11.34,
+       "p95": 16.39,
+       "max": 17.12
+      },
+      "/api/ps": {
+       "p50": 14.88,
+       "p95": 15.21,
+       "max": 15.46
+      }
+     },
+     "ensemble_ms": {
+      "p50": 151.94,
+      "p95": 168.08,
+      "max": 183.61
+     }
+    },
+    "apres": {
+     "suites": {
+      "/api/status /api/tags /api/version": 40
+     },
+     "par_lecture_ms": {
+      "/api/status": {
+       "p50": 7.39,
+       "p95": 17.09,
+       "max": 17.26
+      },
+      "/api/tags": {
+       "p50": 110,
+       "p95": 126.13,
+       "max": 130.55
+      },
+      "/api/version": {
+       "p50": 8.9,
+       "p95": 14.86,
+       "max": 16.3
+      }
+     },
+     "ensemble_ms": {
+      "p50": 125.46,
+      "p95": 139.96,
+      "max": 153.02
+     }
+    },
+    "inference_ms": {
+     "p50": 28.19,
+     "p95": 82.13,
+     "max": 165.17
+    },
+    "demande_ms": {
+     "p50": 328,
+     "p95": 403,
+     "max": 469
+    }
+   }
+  }
+ },
+ "ecarts": []
+}

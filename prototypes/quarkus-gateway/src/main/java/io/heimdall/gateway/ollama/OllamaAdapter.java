@@ -5,8 +5,6 @@ import static io.heimdall.gateway.ollama.Deadlines.until;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.heimdall.gateway.domain.Answer;
-import io.heimdall.gateway.domain.Blank;
-import io.heimdall.gateway.domain.ChatMessage;
 import io.heimdall.gateway.domain.FragmentSink;
 import io.heimdall.gateway.domain.GatewayFailure;
 import io.heimdall.gateway.domain.GatewayFailure.Code;
@@ -20,8 +18,11 @@ import io.heimdall.gateway.domain.ModelLoad;
 import io.heimdall.gateway.domain.ModelLoading;
 import io.heimdall.gateway.domain.ModelProfile;
 import io.heimdall.gateway.domain.Operations;
+import io.heimdall.gateway.domain.OutputCheck;
 import io.heimdall.gateway.domain.OutputSchema;
+import io.heimdall.gateway.domain.RuntimeRule;
 import io.heimdall.gateway.domain.StreamEnd;
+import io.heimdall.gateway.domain.SummaryPrompt;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -30,26 +31,22 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /** Calls the Ollama API, for a whole answer or one read line by line. Never follows redirects, uses a proxy or retries. */
 public final class OllamaAdapter implements InferencePort, GenerationPort {
 
-    /** Place of the client text in the message template. */
-    public static final String TEXT_PLACEHOLDER = "{text}";
-
     /**
-     * Approved route and generation bounds.
+     * Engine every operation calls, and what the summary sends it. A generation brings its own route.
      *
      * @param allowedHosts engine hosts accepted besides loopback
-     * @param profile called model, owner of its instruction and its bounds
-     * @param instruction system message of the operation, present only for an INJECTED model
-     * @param messageTemplate user message, holding {@link #TEXT_PLACEHOLDER} once
-     * @param seed seed sent with the options of an INJECTED model
-     * @param keepAlive time the engine keeps the model after a call
+     * @param profile model of the summary, with the owner of its instruction and its bounds
+     * @param instruction system message of the summary, present only for an INJECTED model
+     * @param prompt user message of the summary
+     * @param seed seed any operation sends with the options of an INJECTED model
+     * @param keepAlive time the engine keeps a model after a call
      */
     public record Settings(URI engine, Set<String> allowedHosts, ModelProfile profile, Optional<String> instruction,
-            String messageTemplate, int seed, Duration keepAlive) {
+            SummaryPrompt prompt, int seed, Duration keepAlive) {
 
         public Settings {
             allowedHosts = Set.copyOf(allowedHosts);
@@ -59,36 +56,29 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     /** The runtime has not been described by the engine yet. */
     private static final int UNKNOWN = -1;
 
-    /** Bound of a summary without the blanks at its edges, in code points. The contract publishes it. */
-    private static final int MAX_SUMMARY_LENGTH = 4_000;
-    /** Bound of an engine answer in bytes, for an output up to {@link GenerationRoute#COMMON_OUTPUT_LENGTH}. */
+    /** Bound of an engine answer in bytes, for an output up to {@link OutputCheck#COMMON_OUTPUT_LENGTH}. */
     private static final int MAX_ENGINE_BYTES = 1 << 20;
     /** Bytes of a streamed line that carries one code point, with room for a long model name. */
     private static final int LINE_BYTES = 256;
     private static final Duration CONNECT_TIMEOUT = EngineHttp.CONNECT_TIMEOUT;
-    /** A client text must not close the delimiter that separates it from the instruction. */
-    private static final Pattern DELIMITER = Pattern.compile("<(\\s*/?\\s*article\\s*)>", Pattern.CASE_INSENSITIVE);
 
     private final Settings settings;
     private final ModelProfile profile;
+    private final ChatBody chat;
     private final ObjectMapper json;
     private final EngineHttp http;
     private final EngineModels models;
     private final RuntimeCheck runtimes;
     private final InstructionCounts counts;
-    /** UTF-8 length of the instruction the runtime carries, read at load and readiness time only (design D3). */
+    /** UTF-8 length of the instruction the runtime of the summary carries, read at load and readiness time only (design D3). */
     private volatile int runtimeInstructionBytes = UNKNOWN;
 
     public OllamaAdapter(Settings settings, ObjectMapper json, InstructionCounts counts) {
         EngineAddress.check(settings.engine(), settings.profile().model(), settings.allowedHosts());
         settings.profile().requireInstructionOwner(Operations.SUMMARY, settings.instruction().isPresent());
-        String template = settings.messageTemplate();
-        if (!template.contains(TEXT_PLACEHOLDER)
-                || template.indexOf(TEXT_PLACEHOLDER) != template.lastIndexOf(TEXT_PLACEHOLDER)) {
-            throw new IllegalStateException("The message template must hold " + TEXT_PLACEHOLDER + " exactly once");
-        }
         this.settings = settings;
         this.profile = settings.profile();
+        this.chat = new ChatBody(settings.keepAlive(), settings.seed());
         this.json = json;
         this.http = new EngineHttp(settings.engine(), json);
         this.models = new EngineModels(http);
@@ -99,32 +89,17 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     @Override
     public Answer summarize(String text, OutputSchema schema, Duration remaining, ModelLoading loading) throws InterruptedException {
         long deadline = Deadlines.in(remaining);
-        String message = settings.messageTemplate().replace(TEXT_PLACEHOLDER, DELIMITER.matcher(text).replaceAll("‹$1›"));
+        String message = settings.prompt().message(text);
         int carried = requireMatchingRuntime();
         int sent = utf8Length(message) + settings.instruction().map(OllamaAdapter::utf8Length).orElse(0);
-        requireRoom(new InputBound(profile.contextTokens(), profile.outputTokens())
+        requireRoom(new InputBound(profile.runtime().contextTokens(), profile.runtime().outputTokens())
                 .decide(sent, 1, carried, counts.tokens(profile)), Optional.of(profile));
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", profile.model());
-        body.put("stream", false);
-        body.put("keep_alive", settings.keepAlive().toSeconds());
-        body.put("messages", profile.messages(settings.instruction().orElse(null), message).stream()
-                .map(OllamaAdapter::message).toList());
-        if (profile.sendsOptions()) {
-            Map<String, Object> options = new LinkedHashMap<>();
-            options.put("temperature", 0);
-            options.put("seed", settings.seed());
-            options.put("num_ctx", profile.contextTokens());
-            options.put("num_predict", profile.outputTokens());
-            body.put("options", options);
-        }
-        if (schema != null) {
-            body.put("format", schema.definition());
-        }
+        Map<String, Object> body = chat.of(profile.model(), profile.runtime(),
+                profile.messages(settings.instruction().orElse(null), message), schema, false);
         models.requireCloudDisabled(until(deadline));
         runtimes.require(profile, deadline);
         loading.await(summaryLoad());
-        return read(post("/api/chat", body, until(deadline)), schema, MAX_SUMMARY_LENGTH);
+        return read(post("/api/chat", body, until(deadline)), schema, OutputCheck.COMMON_OUTPUT_LENGTH);
     }
 
     /**
@@ -136,7 +111,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
             throws InterruptedException {
         long deadline = Deadlines.in(remaining);
         Map<String, Object> body = chatOf(route, request, false, deadline);
-        loading.await(loadOf(route));
+        loading.await(loadOf(route.model(), route.runtime()));
         return read(post("/api/chat", body, until(deadline), engineBytes(route.maxOutputLength())), request.schema(),
                 route.maxOutputLength());
     }
@@ -150,7 +125,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
             throws InterruptedException {
         long deadline = Deadlines.in(remaining);
         Map<String, Object> body = chatOf(route, request, true, deadline);
-        loading.await(loadOf(route));
+        loading.await(loadOf(route.model(), route.runtime()));
         try (EngineLines lines = http.postForLines("/api/chat", body, until(deadline), engineBytes(route.maxOutputLength()))) {
             return relay(lines, deadline, route.maxOutputLength(), sink);
         }
@@ -169,28 +144,12 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
             runtimes.require(route.profile().get(), deadline);
         }
         int carried = instructionBytesOf(route.model(), until(deadline));
-        if (!route.acceptsRuntime(carried > 0)) {
+        if (!route.runtime().acceptsRuntime(carried > 0)) {
             throw new GatewayFailure(Code.UNAVAILABLE);
         }
         OptionalInt counted = route.profile().map(counts::tokens).orElse(OptionalInt.empty());
         requireRoom(route.room(request, carried, counted), route.profile());
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", route.model());
-        body.put("stream", stream);
-        body.put("keep_alive", settings.keepAlive().toSeconds());
-        body.put("messages", route.messages(request).stream().map(OllamaAdapter::message).toList());
-        if (route.sendsOptions()) {
-            Map<String, Object> options = new LinkedHashMap<>();
-            options.put("temperature", 0);
-            options.put("seed", settings.seed());
-            options.put("num_ctx", route.contextTokens());
-            options.put("num_predict", route.outputTokens());
-            body.put("options", options);
-        }
-        if (request.schema() != null) {
-            body.put("format", request.schema().definition());
-        }
-        return body;
+        return chat.of(route.model(), route.runtime(), route.messages(request), request.schema(), stream);
     }
 
     /**
@@ -216,8 +175,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
      *         unknown stop reason, TIMEOUT at the deadline
      */
     private StreamEnd relay(EngineLines lines, long deadline, int maxLength, FragmentSink sink) throws InterruptedException {
-        StrippedLength length = new StrippedLength();
-        boolean blank = true;
+        OutputCheck output = new OutputCheck(maxLength);
         for (String line = lines.next(until(deadline)); line != null; line = lines.next(until(deadline))) {
             if (line.isBlank()) {
                 continue;
@@ -228,27 +186,25 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
             }
             String fragment = root.path("message").path("content").asText("");
             if (!fragment.isEmpty()) {
-                if (length.add(fragment) > maxLength) {
-                    throw new GatewayFailure(Code.BAD_RESPONSE);
-                }
-                blank = blank && Blank.matches(fragment);
+                output.add(fragment);
                 sink.accept(fragment);
             }
             if (root.path("done").asBoolean(false)) {
-                return endOf(root.path("done_reason").asText(), blank);
+                return endOf(root.path("done_reason").asText(), output);
             }
         }
         throw new GatewayFailure(Code.UNAVAILABLE);
     }
 
     /** @throws GatewayFailure BAD_RESPONSE for a normal stop after a blank output, and for any reason but a stop or the bound */
-    private static StreamEnd endOf(String reason, boolean blank) {
+    private static StreamEnd endOf(String reason, OutputCheck output) {
         if ("length".equals(reason)) {
             return StreamEnd.TRUNCATED;
         }
-        if (!"stop".equals(reason) || blank) {
+        if (!"stop".equals(reason)) {
             throw new GatewayFailure(Code.BAD_RESPONSE);
         }
+        output.requireContent();
         return StreamEnd.COMPLETE;
     }
 
@@ -279,7 +235,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
         long deadline = Deadlines.in(remaining);
         try {
             inspectRuntime(deadline);
-            return profile.acceptsRuntime(runtimeInstructionBytes > 0);
+            return profile.runtime().acceptsRuntime(runtimeInstructionBytes > 0);
         } catch (GatewayFailure e) {
             return false;
         } catch (InterruptedException e) {
@@ -309,26 +265,22 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     }
 
     private ModelLoad summaryLoad() {
-        return loadOf(profile.model(), profile.sendsOptions(), profile.contextTokens());
-    }
-
-    private ModelLoad loadOf(GenerationRoute route) {
-        return loadOf(route.model(), route.sendsOptions(), route.contextTokens());
+        return loadOf(profile.model(), profile.runtime());
     }
 
     /**
      * The context size must match the one of the requests, or the first of them would load the model again. A profile that
      * takes no options keeps the context of its runtime.
      */
-    private ModelLoad loadOf(String model, boolean sendsOptions, int contextTokens) {
+    private ModelLoad loadOf(String model, RuntimeRule runtime) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);
         body.put("stream", false);
         body.put("keep_alive", settings.keepAlive().toSeconds());
-        if (sendsOptions) {
-            body.put("options", Map.of("num_ctx", contextTokens));
+        if (runtime.sendsOptions()) {
+            body.put("options", Map.of("num_ctx", runtime.contextTokens()));
         }
-        return new EngineLoad(http, models, model, sendsOptions ? contextTokens : 0, "/api/generate", body);
+        return new EngineLoad(http, models, model, runtime.sendsOptions() ? runtime.contextTokens() : 0, "/api/generate", body);
     }
 
     /**
@@ -373,21 +325,10 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
      */
     private int requireMatchingRuntime() {
         int carried = runtimeInstructionBytes;
-        if (carried == UNKNOWN || !profile.acceptsRuntime(carried > 0)) {
+        if (carried == UNKNOWN || !profile.runtime().acceptsRuntime(carried > 0)) {
             throw new GatewayFailure(Code.UNAVAILABLE);
         }
         return carried;
-    }
-
-    private static Map<String, Object> message(ChatMessage message) {
-        Map<String, Object> entry = new LinkedHashMap<>();
-        entry.put("role", message.role());
-        entry.put("content", message.content());
-        return entry;
-    }
-
-    private byte[] get(String path, Duration remaining) throws InterruptedException {
-        return http.get(path, remaining, MAX_ENGINE_BYTES);
     }
 
     private byte[] post(String path, Map<String, Object> body, Duration remaining) throws InterruptedException {
@@ -405,7 +346,7 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
      * the answer is refused by the same BAD_RESPONSE.
      */
     static int engineBytes(int maxOutputLength) {
-        long beyondCommon = Math.max(0, maxOutputLength - GenerationRoute.COMMON_OUTPUT_LENGTH);
+        long beyondCommon = Math.max(0, maxOutputLength - OutputCheck.COMMON_OUTPUT_LENGTH);
         return (int) Math.min(Integer.MAX_VALUE, MAX_ENGINE_BYTES + LINE_BYTES * beyondCommon);
     }
 
@@ -413,18 +354,20 @@ public final class OllamaAdapter implements InferencePort, GenerationPort {
     private Answer read(byte[] body, OutputSchema schema, int maxLength) {
         JsonNode root = tree(body);
         String content = root.path("message").path("content").asText("").strip();
-        boolean complete = root.path("done").asBoolean(false) && "stop".equals(root.path("done_reason").asText());
-        if (!complete || Blank.matches(content) || content.codePointCount(0, content.length()) > maxLength) {
+        if (!root.path("done").asBoolean(false) || !"stop".equals(root.path("done_reason").asText())) {
             throw new GatewayFailure(Code.BAD_RESPONSE);
         }
+        OutputCheck output = new OutputCheck(maxLength);
+        output.add(content);
+        output.requireContent();
         if (schema == null) {
             return new Answer.Text(content);
         }
-        JsonNode output = tree(content.getBytes(StandardCharsets.UTF_8));
-        if (!output.isObject()) {
+        JsonNode object = tree(content.getBytes(StandardCharsets.UTF_8));
+        if (!object.isObject()) {
             throw new GatewayFailure(Code.BAD_RESPONSE);
         }
-        Map<?, ?> decoded = json.convertValue(output, Map.class);
+        Map<?, ?> decoded = json.convertValue(object, Map.class);
         if (!schema.accepts(decoded)) {
             throw new GatewayFailure(Code.BAD_RESPONSE);
         }

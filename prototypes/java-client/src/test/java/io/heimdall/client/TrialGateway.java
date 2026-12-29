@@ -55,7 +55,7 @@ final class TrialGateway implements AutoCloseable {
     }
 
     HeimdallClient.Builder client() {
-        return HeimdallClient.builder("jeton-fictif-essai").address(address());
+        return HeimdallClient.builder("jeton-fictif-essai-jeton-fictif-essai").address(address());
     }
 
     TrialGateway then(Answer answer) {

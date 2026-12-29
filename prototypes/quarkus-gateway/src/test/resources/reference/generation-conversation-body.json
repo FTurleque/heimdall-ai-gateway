@@ -1,0 +1,24 @@
+{
+  "model" : "modele-analyse",
+  "stream" : false,
+  "keep_alive" : 300,
+  "messages" : [ {
+    "role" : "system",
+    "content" : "Consigne synthétique : réponds en une phrase."
+  }, {
+    "role" : "user",
+    "content" : "Que rapporte Brumeval ?"
+  }, {
+    "role" : "assistant",
+    "content" : "Un jardin."
+  }, {
+    "role" : "user",
+    "content" : "Où ouvre-t-il ?"
+  } ],
+  "options" : {
+    "temperature" : 0,
+    "seed" : 42,
+    "num_ctx" : 4096,
+    "num_predict" : 128
+  }
+}

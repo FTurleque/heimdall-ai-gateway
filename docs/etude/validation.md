@@ -30,10 +30,12 @@ Le protocole M0 s’exécute avec le [banc de mesure](../benchmarks/README.md).
 
 M1 exige T01–T06 et T10. Ajouter T07–T08 en M2 et T09 en M3. Joindre un rapport par candidat. Une absence de preuve ne vaut pas réussite.
 
-## Quality gates à mettre en place
+## Quality gates
+
+Ce qui s'exécute, quand et avec quels seuils : [contrôles](../developer/controles.md). Critères de chaque famille :
 
 - **Documentation** — liens internes, syntaxe OpenAPI, exemples valides et invalides, validation OpenSpec stricte, rendu Mermaid. Aucun jeton réel dans les exemples.
-- **Chaque PR Java** — Maven verify sur JDK 21, tests de contrat sur faux serveur, ArchUnit, SpotBugs et JaCoCo. Cible initiale de 85 % des branches modifiées de politique et admission, plus tous les refus testés. Publier les rapports même en échec.
+- **Chaque PR Java** — Maven verify sur JDK 21, tests de contrat sur faux serveur, ArchUnit, SpotBugs et JaCoCo. Chaque refus a son test : critère de relecture. PIT mute la passerelle et le client de référence, au [seuil de mutation](../developer/controles.md#périmètre-de-la-mutation). Un mutant survivant qui supprime un refus se corrige par un test, à la relecture du rapport : aucun contrôle ne bloque dessus. Publier les rapports même en échec.
 - **Sécurité** — Gitleaks, analyse des dépendances OWASP Dependency-Check avec base à jour, blocage des vulnérabilités critiques applicables. Une exception documente responsable, justification et expiration. Données de scan indisponibles = statut indéterminé.
-- **Planifié** — PIT ciblé sur politique et réservation, test de concurrence et vraie inférence sur runner maîtrisé. Une mutation survivante qui supprime un refus bloque la livraison. Aucun poids téléchargé par une PR non approuvée.
-- **Release** — versions épinglées, inventaire SBOM, licences, rapports T applicables, installation propre et retour arrière. Les contrôles sont proposés, aucun workflow n’est activé par ce dossier.
+- **Planifié** — PIT de nouveau, SBOM et OWASP Dependency-Check, chaque semaine. La vraie inférence se lance à la demande, sur une machine maîtrisée. Aucun poids téléchargé par une PR non approuvée.
+- **Release** — versions épinglées, inventaire SBOM, licences, rapports T applicables, installation propre et retour arrière. La publication exige la réussite des contrôles que liste [cette page](../developer/controles.md#publication-dune-version).

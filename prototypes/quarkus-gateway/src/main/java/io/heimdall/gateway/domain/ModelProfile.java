@@ -11,13 +11,10 @@ import java.util.regex.Pattern;
  * @param id profile identifier, or the model name for a base model
  * @param version profile version, {@value #BASE_VERSION} for a base model
  * @param model runtime name in the engine
- * @param strategy owner of the system instruction
- * @param contextTokens context size of the runtime
- * @param outputTokens tokens reserved for the answer
+ * @param runtime owner of the system instruction and bounds in tokens
  * @param qualification what Watchtower published about the profile, empty for a base model
  */
-public record ModelProfile(String id, String version, String model, PromptStrategy strategy, int contextTokens,
-        int outputTokens, Optional<Qualification> qualification) {
+public record ModelProfile(String id, String version, String model, RuntimeRule runtime, Optional<Qualification> qualification) {
 
     /**
      * What a manifest publishes about the runtime its profile was qualified with (ARCH-011).
@@ -76,15 +73,14 @@ public record ModelProfile(String id, String version, String model, PromptStrate
     public static final String BASE_VERSION = "base";
 
     public ModelProfile {
-        if (blank(id) || blank(version) || blank(model) || strategy == null || outputTokens <= 0
-                || outputTokens >= contextTokens || qualification == null) {
+        if (blank(id) || blank(version) || blank(model) || runtime == null || qualification == null) {
             throw new IllegalArgumentException("Incomplete model profile");
         }
     }
 
     /** A base model called directly runs the instruction of the operation. */
     public static ModelProfile base(String model, int contextTokens, int outputTokens) {
-        return new ModelProfile(model, BASE_VERSION, model, PromptStrategy.INJECTED, contextTokens, outputTokens, Optional.empty());
+        return new ModelProfile(model, BASE_VERSION, model, new RuntimeRule(PromptStrategy.INJECTED, contextTokens, outputTokens), Optional.empty());
     }
 
     /** Name of a published profile, {@code id@version}: it holds neither the runtime nor its digest (PID-05). */
@@ -108,26 +104,16 @@ public record ModelProfile(String id, String version, String model, PromptStrate
      * @param instructionSet whether the operation configures an instruction
      */
     public void requireInstructionOwner(String operation, boolean instructionSet) {
-        if (instructionSet != (strategy == PromptStrategy.INJECTED)) {
+        if (instructionSet != (runtime.strategy() == PromptStrategy.INJECTED)) {
             throw new IllegalStateException("Operation " + operation + (instructionSet ? " sets" : " lacks")
-                    + " an instruction for the " + strategy + " profile " + id);
+                    + " an instruction for the " + runtime.strategy() + " profile " + id);
         }
     }
 
     /** Messages of one request: the instruction travels only when the service owns it (PRS-02, PRS-03). */
     public List<ChatMessage> messages(String instruction, String user) {
         ChatMessage text = new ChatMessage(ChatMessage.USER, user);
-        return strategy == PromptStrategy.EMBEDDED ? List.of(text) : List.of(new ChatMessage(ChatMessage.SYSTEM, instruction), text);
-    }
-
-    /** A profile with its own instruction runs with the generation parameters Watchtower qualified (PRS-07). */
-    public boolean sendsOptions() {
-        return strategy == PromptStrategy.INJECTED;
-    }
-
-    /** An EMBEDDED runtime carries its instruction; an INJECTED one carries none. */
-    public boolean acceptsRuntime(boolean carriesInstruction) {
-        return carriesInstruction == (strategy == PromptStrategy.EMBEDDED);
+        return runtime.strategy() == PromptStrategy.EMBEDDED ? List.of(text) : List.of(new ChatMessage(ChatMessage.SYSTEM, instruction), text);
     }
 
     private static boolean blank(String value) {

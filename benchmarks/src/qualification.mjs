@@ -30,6 +30,28 @@ export function leakedSecrets(texts, secrets) {
   return Object.entries(secrets).filter(([, value]) => value && texts.some((text) => text.includes(value))).map(([name]) => name);
 }
 
+/**
+ * T06: secrets found in the named logs, the refusal bodies and the causes of failure, with what was really examined. An empty
+ * text proves nothing: it is not counted, and an empty log is named as not read.
+ */
+export function leakScan({ journaux, corps, causes }, secrets) {
+  const filled = (texts) => texts.filter(Boolean);
+  const [logs, bodies, failures] = [Object.values(journaux), corps, causes].map(filled);
+  return {
+    journaux_examines: logs.length, corps_d_erreur_examines: bodies.length, causes_d_echec_examinees: failures.length,
+    journaux_non_lus: Object.keys(journaux).filter((name) => !journaux[name]),
+    secrets_trouves: leakedSecrets([...logs, ...bodies, ...failures], secrets),
+  };
+}
+
+/** Tag of the previous gateway image, given to the Compose recipe. A tag that the recipe builds and removes is refused. */
+export function previousImageTag(tag, profile, reserved) {
+  if (tag === undefined) return undefined;
+  if (profile !== 'compose' || !/^\w[\w.-]{0,127}$/.test(tag)) throw new Error('Étiquette d’image attendue, avec le profil compose');
+  if (reserved.includes(tag)) throw new Error(`Étiquette réservée à la recette : ${tag}`);
+  return tag;
+}
+
 /** A home directory with its owner, on Windows or Unix, whatever the separators. */
 const HOME_DIRECTORY = /(?:[a-z]:)?[\\/]{1,8}(?:users|home)[\\/]{1,8}[^\\/"'\r\n:]+/gi;
 
@@ -167,6 +189,25 @@ export function resourceVerdict(containers, t01Verdict) {
   if (failed || t01Verdict !== 'réussi') return 'échoué';
   // A container that has already ended has no cgroup, hence no `arrets_memoire` key: Docker alone says how it ended.
   return items.some((item) => item.tue_pour_memoire === null || item.arrets_memoire === null) ? 'indéterminé' : 'réussi';
+}
+
+/**
+ * Bound of the log files of a container, from `docker inspect`, with its own verdict: both options must be positive. Docker
+ * writes "no limit" as an absent option or as -1.
+ */
+export function containerLogBound(inspection) {
+  const log = inspection?.HostConfig?.LogConfig;
+  if (!log) return { pilote: null, taille_max: null, fichiers_max: null, verdict: 'indéterminé' };
+  const size = /^[1-9]\d*[kmg]?$/i.exec(log.Config?.['max-size'] ?? '')?.[0] ?? null;
+  const files = Number(/^[1-9]\d*$/.exec(log.Config?.['max-file'] ?? '')?.[0] ?? 0) || null;
+  return { pilote: log.Type, taille_max: size, fichiers_max: files, verdict: size && files ? 'réussi' : 'échoué' };
+}
+
+/** DPL-04: every container is bounded. A container without a bound fails, whatever the others; a missing reading is `indéterminé`. */
+export function logVerdict(bounds) {
+  const verdicts = bounds.map((bound) => bound.verdict);
+  if (verdicts.includes('échoué')) return 'échoué';
+  return verdicts.length > 0 && verdicts.every((own) => own === 'réussi') ? 'réussi' : 'indéterminé';
 }
 
 /** Compares the observed statuses with the expected ones; an unobserved value is `indéterminé`, never a success. */

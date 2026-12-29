@@ -28,9 +28,9 @@ class LoadDepartureContractTest {
     private static final String GENERATION_BODY = "{\"usage\":\"analyse\",\"instruction\":\"Consigne.\",\"text\":\"Un texte.\"}";
 
     enum Operation {
-        VEC_09_S4("/v1/vectors", "test-token-minos", "application/json", "{\"texts\":[\"Un texte.\"]}", "vector.loads", "Vector"),
-        GNR_08_S4("/v1/generations", "test-token-atlas", "application/json", GENERATION_BODY, "loads", "Generation"),
-        DLG_07_S3("/v1/generations", "test-token-atlas", "text/event-stream", GENERATION_BODY, "loads", "Generation");
+        VEC_09_S4("/v1/vectors", "test-token-minos-test-token-minos", "application/json", "{\"texts\":[\"Un texte.\"]}", "vector.loads", "Vector"),
+        GNR_08_S4("/v1/generations", "test-token-atlas-test-token-atlas", "application/json", GENERATION_BODY, "loads", "Generation"),
+        DLG_07_S3("/v1/generations", "test-token-atlas-test-token-atlas", "text/event-stream", GENERATION_BODY, "loads", "Generation");
 
         private final String path;
         private final String token;

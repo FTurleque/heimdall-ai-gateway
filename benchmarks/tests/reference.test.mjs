@@ -33,7 +33,7 @@ test('le fichier des clients donne un même profil à deux applications et n’a
     'heimdall.clients.argos.generation.question.profile-manifest=dossier/profil.yaml', 'heimdall.clients.jarvis.generation.question.profile-manifest=dossier/profil.yaml',
   ]) assert.ok(lines.includes(line), line);
   assert.equal(lines.some((line) => line.startsWith('heimdall.clients.minos.generation')), false);
-  assert.ok(lines.filter((line) => line.includes('.token=')).every((line) => /=jeton-fictif-\w+$/.test(line)));
+  assert.ok(lines.filter((line) => line.includes('.token=')).every((line) => /=jeton-fictif-(\w+)-jeton-fictif-\1$/.test(line)));
   assert.equal(lines.some((line) => line.includes('equivalent-versions')), false);
 });
 
@@ -54,13 +54,16 @@ test('le moteur simulé tient plusieurs modèles, chacun avec son condensé et s
   assert.equal(await describe(PROFILE), 'Consigne.');
   assert.equal(await describe('resume:latest'), undefined);
   assert.deepEqual(await copiesOf(engine, { modele: PROFILE, condense: digest }), { exemplaires: [PROFILE], autres_versions: 0 });
-  assert.deepEqual(await copiesOf(engine, { modele: PROFILE, condense: 'f' }), { exemplaires: [], autres_versions: 1 });
+  assert.deepEqual(await copiesOf(engine, { modele: PROFILE, condense: digest.slice(0, 12) }), { exemplaires: [PROFILE], autres_versions: 0 });
+  for (const condense of ['', digest[0], digest.slice(0, 11), digest.slice(0, 12).toUpperCase(), 'xy'.repeat(6), 'f'.repeat(64)]) {
+    assert.deepEqual(await copiesOf(engine, { modele: PROFILE, condense }), { exemplaires: [], autres_versions: 1 }, `« ${condense} »`);
+  }
 });
 
 test('un modèle, un condensé ou un manifeste absent donne un résultat indéterminé, sans appel de téléchargement', async () => {
   const absent = await attempt(() => requireModel(engine, 'autre:latest'));
   assert.deepEqual([absent.resultat, absent.cause], ['indéterminé', 'modèle absent du moteur']);
-  assert.equal((await attempt(() => requireModel(engine, PROFILE, 'f'))).cause, 'autre condensé que celui du manifeste');
+  assert.equal((await attempt(() => requireModel(engine, PROFILE, 'f'.repeat(64)))).cause, 'autre condensé que celui du manifeste');
   assert.equal((await attempt(() => { throw new Error('Manifeste absent'); })).cause, 'manifeste absent');
   for (const script of ['h33.mjs', 'src/reference.mjs']) {
     const code = readFileSync(join(repoDir, 'benchmarks', script), 'utf8');
@@ -171,7 +174,7 @@ test('une réponse gardée porte l’issue, le profil et les durées, jamais la 
   const { ms, ...kept } = await ask(url, { client: 'jarvis', operation: 'generation' });
   assert.deepEqual(kept, { client: 'jarvis', operation: 'generation', issue: 'OK', statut: 200, profil: 'essai@0', attente_ms: 2, moteur_ms: 30 });
   assert.ok(ms >= 0);
-  assert.deepEqual(seen, ['Bearer jeton-fictif-jarvis /v1/generations']);
+  assert.deepEqual(seen, ['Bearer jeton-fictif-jarvis-jeton-fictif-jarvis /v1/generations']);
 }));
 
 test('deux applications demandent le même profil, avant puis après son chargement', () => withStandIn(async (url, seen) => {
