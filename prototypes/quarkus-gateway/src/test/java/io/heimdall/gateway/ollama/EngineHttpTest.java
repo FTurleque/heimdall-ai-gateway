@@ -75,6 +75,19 @@ class EngineHttpTest {
         assertEquals(Code.TIMEOUT, failure(() -> http.postForLines(PATH, BODY, brief, 1_000)));
     }
 
+    /** A load gets its whole limit, which a count of nanoseconds may not hold. */
+    @Test
+    void waitsWithinAnExtremeDeadline() throws InterruptedException {
+        engine.answer(PATH, "un\n");
+        engine.silence("/muet");
+        Duration extreme = Duration.ofDays(200_000);
+        assertEquals(3, http.post(PATH, BODY, extreme, 1_000).length);
+        try (EngineLines lines = http.postForLines(PATH, BODY, extreme, 1_000)) {
+            assertEquals("un", lines.next(extreme));
+        }
+        assertEquals(Code.TIMEOUT, failure(() -> http.get("/muet", extreme.negated(), 1_000)));
+    }
+
     @Test
     void takesAnEngineOutOfReachForAnUnavailableOne() {
         EngineHttp nowhere = new EngineHttp(URI.create("http://127.0.0.1:1"), new ObjectMapper());

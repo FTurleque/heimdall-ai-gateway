@@ -188,6 +188,28 @@ class InstructionMeterTest {
         }
     }
 
+    /** Neither duration fits a count of nanoseconds. */
+    @Test
+    void PRS_09_S3_countsWithExtremeDelaysAndNeverMeasuresAgainDuringTheLongestPeriod() throws InterruptedException {
+        Duration extreme = Duration.ofDays(200_000);
+        probe.answers.release(2);
+        try (InstructionMeter patient = new InstructionMeter((profile, remaining) -> probe.count(profile, ENOUGH), gate, extreme, extreme,
+                this::readClock)) {
+            probe.failure = Code.UNAVAILABLE;
+            patient.request(PROFILE);
+            patient.awaitCount(PROFILE);
+            now.addAndGet(Duration.ofDays(100_000).toNanos());
+            patient.request(PROFILE);
+            patient.awaitCount(PROFILE);
+            assertEquals(1, probe.measures.get());
+            probe.failure = null;
+            patient.request(OTHER);
+            patient.awaitCount(OTHER);
+            assertEquals(1_234, patient.tokens(OTHER).orElseThrow());
+            assertEquals(0, gate.active());
+        }
+    }
+
     /** The second request reads the clock after the period, and starts only once the measure of the first one has failed. */
     @Test
     void PRS_09_S5_runsOneMeasureForTwoRequestsAtTheEndOfThePeriod() throws InterruptedException {

@@ -283,6 +283,7 @@
                 <param>io.heimdall.gateway.AvailabilityTest</param>
                 <param>io.heimdall.gateway.rest.GenerationStreamTest</param>
                 <param>io.heimdall.gateway.rest.RequestIntakeTest</param>
+                <param>io.heimdall.gateway.ollama.DeadlinesTest</param>
                 <param>io.heimdall.gateway.ollama.EngineBytesTest</param>
                 <param>io.heimdall.gateway.ollama.EngineModelsTest</param>
                 <param>io.heimdall.gateway.ollama.RuntimeDeadlineTest</param>

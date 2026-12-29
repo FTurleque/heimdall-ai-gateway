@@ -71,7 +71,7 @@ final class EngineHttp {
         CompletableFuture<HttpResponse<Void>> exchange = client.sendAsync(request, info -> lines);
         boolean open = false;
         try {
-            if (exchange.get(remaining.toNanos(), TimeUnit.NANOSECONDS).statusCode() != 200) {
+            if (exchange.get(TimeUnit.NANOSECONDS.convert(remaining), TimeUnit.NANOSECONDS).statusCode() != 200) {
                 throw new GatewayFailure(Code.UNAVAILABLE);
             }
             open = true;
@@ -120,7 +120,7 @@ final class EngineHttp {
         CompletableFuture<HttpResponse<byte[]>> exchange =
                 client.sendAsync(request, info -> new BoundedBody(maxBytes));
         try {
-            HttpResponse<byte[]> response = exchange.get(remaining.toNanos(), TimeUnit.NANOSECONDS);
+            HttpResponse<byte[]> response = exchange.get(TimeUnit.NANOSECONDS.convert(remaining), TimeUnit.NANOSECONDS);
             return new Reply(response.statusCode(), response.body());
         } catch (ExecutionException e) {
             throw new GatewayFailure(tooLarge(e) ? Code.BAD_RESPONSE : Code.UNAVAILABLE);

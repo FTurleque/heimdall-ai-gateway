@@ -115,6 +115,20 @@ class ModelKeeperTest {
         }
     }
 
+    /** Neither delay fits a count of nanoseconds. */
+    @Test
+    void warmsUpWithExtremeDelaysAndFreesTheSlot() throws InterruptedException {
+        StubEngine engine = new StubEngine();
+        engine.answers.release();
+        Duration extreme = Duration.ofDays(200_000);
+        try (ModelKeeper keeper = new ModelKeeper(engine, gate, extreme, extreme, recovery)) {
+            keeper.start();
+            await(() -> keeper.ready(Duration.ofSeconds(1)));
+            assertEquals(List.of(extreme), engine.limits);
+            await(() -> gate.active() == 0);
+        }
+    }
+
     /** A refused warm-up is tried again at once when its recovery succeeds, without the active slot, and only then. */
     @Test
     void retriesAtOnceOnlyAfterARecovery() throws InterruptedException {

@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.LongSupplier;
 
@@ -119,7 +120,7 @@ public final class InstructionMeter implements InstructionCounts, AutoCloseable 
 
     private boolean failedRecently(ModelProfile profile) {
         Failure last = failures.get(profile);
-        return last != null && nanoTime.getAsLong() - last.atNanos() < retryDelay.toNanos();
+        return last != null && nanoTime.getAsLong() - last.atNanos() < TimeUnit.NANOSECONDS.convert(retryDelay);
     }
 
     /** Interrupts the measure in progress and starts no other. */

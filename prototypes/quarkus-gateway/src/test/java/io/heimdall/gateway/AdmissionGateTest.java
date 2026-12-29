@@ -24,6 +24,8 @@ import java.util.concurrent.FutureTask;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.function.Executable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Queues and turns of the admission. A wait of {@link Duration#ZERO} succeeds only when the slot is already given, so
@@ -148,7 +150,7 @@ class AdmissionGateTest {
     @Test
     void wakesTheWaiterWhenItsTurnComes() throws Exception {
         Permit running = gate.enter(ARGOS).await(Duration.ZERO);
-        FutureTask<Integer> served = service(MINOS);
+        FutureTask<Integer> served = service(MINOS, LONG);
         Thread waiting = Thread.ofVirtual().start(served);
         awaitParked(waiting);
         running.close();
@@ -159,7 +161,7 @@ class AdmissionGateTest {
     @Test
     void cancelledWaiterFreesItsPlace() throws InterruptedException {
         try (Permit running = gate.enter(ARGOS).await(Duration.ZERO)) {
-            FutureTask<Integer> cancelled = service(ARGOS);
+            FutureTask<Integer> cancelled = service(ARGOS, LONG);
             Thread waiting = Thread.ofVirtual().start(cancelled);
             awaitParked(waiting);
             waiting.interrupt();
@@ -242,6 +244,40 @@ class AdmissionGateTest {
         assertIdle();
     }
 
+    /** A count of nanoseconds holds neither duration: about 547 years. */
+    @ParameterizedTest
+    @ValueSource(longs = {200_000, -200_000})
+    void anExtremeWaitTakesAFreeSlotThenGivesItBack(long days) throws InterruptedException {
+        gate.enter(ARGOS).await(Duration.ofDays(days)).close();
+        assertIdle();
+        gate.acquire(Duration.ofDays(days)).close();
+        assertIdle();
+    }
+
+    @Test
+    void anExtremeNegativeWaitIsAWaitOfNothing() throws InterruptedException {
+        Duration past = Duration.ofDays(-200_000);
+        try (Permit running = gate.enter(ARGOS).await(Duration.ZERO)) {
+            assertBusy(() -> gate.enter(MINOS).await(past));
+            assertBusy(() -> gate.acquire(past));
+            assertEquals(0, gate.queued());
+            assertEquals(1, gate.active());
+        }
+        assertIdle();
+    }
+
+    @Test
+    void anExtremeWaitLastsUntilTheTurnComes() throws Exception {
+        Permit running = gate.enter(ARGOS).await(Duration.ZERO);
+        FutureTask<Integer> served = service(MINOS, Duration.ofDays(200_000));
+        Thread waiting = Thread.ofVirtual().start(served);
+        awaitParked(waiting);
+        assertEquals(1, gate.queued());
+        running.close();
+        assertEquals(1, served.get());
+        assertIdle();
+    }
+
     @Test
     void closingTwiceReleasesOneSlot() throws InterruptedException {
         Permit permit = gate.enter(ARGOS).await(Duration.ZERO);
@@ -280,9 +316,9 @@ class AdmissionGateTest {
     }
 
     /** Waits for the slot in the thread that runs it, then frees it. Gives the active requests seen meanwhile, or the failure of the wait. */
-    private FutureTask<Integer> service(Client client) {
+    private FutureTask<Integer> service(Client client, Duration maxWait) {
         return new FutureTask<>(() -> {
-            try (Permit served = gate.enter(client).await(LONG)) {
+            try (Permit served = gate.enter(client).await(maxWait)) {
                 return gate.active();
             }
         });

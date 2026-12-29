@@ -162,6 +162,15 @@ class ModelLoadsTest {
         await(() -> gate.active() == 0);
     }
 
+    /** The total time does not fit a count of nanoseconds. */
+    @Test
+    void servesARequestWithAnExtremeTotalTime() throws InterruptedException {
+        engine.end.countDown();
+        useCase(Duration.ofDays(200_000)).execute(ARGOS, "texte", null, System.nanoTime());
+        assertEquals(1, engine.inferences.get());
+        await(() -> gate.active() == 0);
+    }
+
     @Test
     void CHM_01_S3_CHM_02_S2_aLoadOutlivesItsClientThenGivesTheSlotToTheNextRequest() throws Exception {
         SummarizeUseCase useCase = useCase(LONG);
