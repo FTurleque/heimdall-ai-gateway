@@ -1,7 +1,7 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.20.0  
-> **LastUpdate** : 2026-12-27  
+> **Version** : 1.21.0  
+> **LastUpdate** : 2026-12-29  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
 Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, construite jusqu'à M1 selon [ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md), avec l'opération vectorielle de M2 (H-12) réalisée et [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
@@ -69,7 +69,7 @@ C4Component
         Component(vectorResource, "VectorResource", "Jakarta REST", "Lit le lot et publie la signature")
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client par son jeton, courant ou suivant, et son droit")
-        Component(gatewayFactory, "GatewayFactory", "Quarkus CDI", "Lit les jetons de chaque application et refuse au démarrage un jeton répété, vide ou irrésolu")
+        Component(gatewayFactory, "GatewayFactory", "Quarkus CDI", "Lit les jetons de chaque application et refuse au démarrage un jeton répété, court, vide ou irrésolu")
     }
 
     Rel(argos, bodyDeadline, "Envoie une demande", "HTTP/JSON")
@@ -362,6 +362,35 @@ C4Component
 
 Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de journal. Les compteurs s'écrivent avec le JDK, sans bibliothèque de mesures ([ARCH-010](../adr/ARCH-010-exploitation-de-la-passerelle-partagee.md)), et repartent de zéro au redémarrage. Séquence, ordre et classes : [vues des mesures](../diagrams/service-observability.md).
 
+### Refus d'une configuration au démarrage
+
+**Type** : `C4Component` · **Portée** : conteneur Passerelle, blocs qui refusent une configuration fausse · **Exigences** : CFG-01, CFG-02, JET-05, PID-06
+
+```mermaid
+C4Component
+    title Diagramme de composants — Passerelle, refus au démarrage
+
+    Person(exploitant, "Exploitant", "Configure les clients et surveille l'état")
+
+    Container_Boundary(passerelle, "Passerelle") {
+        Component(lifecycle, "Lifecycle", "Quarkus CDI", "Exige des durées strictement positives et sous leur borne haute")
+        Component(gatewayFactory, "GatewayFactory", "Quarkus CDI", "Assemble les blocs et nomme la clé de chaque valeur refusée")
+        Component(operations, "Operations", "Java", "Donne l'ensemble des opérations offertes")
+        Component(clientPolicy, "ClientPolicy", "Java", "Refuse un jeton vide, court ou déclaré deux fois")
+        Component(manifestReader, "ManifestReader", "Jackson YAML", "Refuse un manifeste invalide et garde la version telle qu'écrite")
+    }
+
+    Rel(exploitant, lifecycle, "Démarre avec sa configuration")
+    Rel(lifecycle, gatewayFactory, "Reçoit les blocs assemblés")
+    Rel(gatewayFactory, operations, "Compare les droits déclarés")
+    Rel(gatewayFactory, clientPolicy, "Déclare les jetons")
+    Rel(gatewayFactory, manifestReader, "Fait lire les profils")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
+
+Chaque règle reste avec la donnée qu'elle protège ; `rest` ajoute le nom de la clé. Un message de refus ne porte jamais un jeton. Ordre des refus : [configuration](08-concepts-transverses.md#87-configuration).
+
 ### Correspondance avec le code
 
 | Composant | Dépendances | Code source (`prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`) |
@@ -383,6 +412,9 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 | ModelLoads | ModelLoad | `application/ModelLoads.java` |
 | RequestMetrics | JDK | `application/RequestMetrics.java` |
 | Availability | ModelKeeper, EmbedUseCase, GenerationRoutes, InferencePort | `application/Availability.java` |
+| Lifecycle | Configuration, ModelKeeper et blocs assemblés par GatewayFactory | `rest/Lifecycle.java` |
+| GatewayFactory | Configuration `rest/GatewayConfig.java`, tous les blocs assemblés | `rest/GatewayFactory.java` |
+| Operations | JDK | `domain/Operations.java` |
 | ClientPolicy | JDK | `domain/ClientPolicy.java`, client et part dans `domain/Client.java` et `domain/ClientLimits.java`, jeton déclaré, rang et client reconnu dans `domain/DeclaredToken.java`, `domain/TokenRank.java` et `domain/Recognised.java` ; refus communs aux opérations dans `domain/GatewayFailure.java` |
 | InputText | Blank | `domain/InputText.java`, bornes d'un texte communes aux opérations |
 | Blank | JDK | `domain/Blank.java`, ce que le contrat tient pour blanc, en demande comme en réponse |
@@ -413,7 +445,7 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 | ModelProfile | JDK | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java`, statuts dans `domain/ProfileStatus.java`, versions du moteur dans `domain/EngineVersion.java` |
 | ManifestReader | ModelProfile, VectorProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés. La politique vectorielle nomme `heimdall.vectors.reference-version` et soit un modèle, `heimdall.vectors.model`, soit un manifeste d'embeddings, `heimdall.vectors.profile-manifest` ; les deux, ou aucun des deux, arrêtent le démarrage (VEC-11). `heimdall.vectors.equivalent-versions` est facultative. Sans politique, `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. Un manifeste, du résumé, d'un usage ou des vecteurs, n'est admis que si son statut figure dans `heimdall.profiles.admitted-statuses` et s'il déclare le condensé de son runtime (PID-01, PID-02, [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md)). L'échéance (`max-total`) et la longueur de sortie (`max-output-length`) d'un usage restent sous deux plafonds, `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling`, égaux par défaut aux valeurs communes ; une valeur nulle, négative ou au-delà arrête le démarrage en nommant la clé de l'usage et celle du plafond (BRN-03). `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale ou un plafond d'échéance qui atteint le délai d'inactivité, et lance `ModelKeeper`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide, de moins de 32 caractères ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés (JET-05) ; une opération absente de `Operations` aussi (CFG-02). La politique vectorielle nomme `heimdall.vectors.reference-version` et soit un modèle, `heimdall.vectors.model`, soit un manifeste d'embeddings, `heimdall.vectors.profile-manifest` ; les deux, ou aucun des deux, arrêtent le démarrage (VEC-11). `heimdall.vectors.equivalent-versions` est facultative. Sans politique, `EmbedUseCase` n'a pas de moteur approuvé et refuse chaque lot par 503 `UNAVAILABLE`. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. Un manifeste, du résumé, d'un usage ou des vecteurs, n'est admis que si son statut figure dans `heimdall.profiles.admitted-statuses` et s'il déclare le condensé de son runtime (PID-01, PID-02, [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md)). L'échéance (`max-total`) et la longueur de sortie (`max-output-length`) d'un usage restent sous deux plafonds, `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling`, égaux par défaut aux valeurs communes ; une valeur nulle, négative ou au-delà arrête le démarrage en nommant la clé de l'usage et celle du plafond (BRN-03). `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale ou un plafond d'échéance qui atteint le délai d'inactivité, et lance `ModelKeeper`.
 
 ## 5.3 Niveau 3 — Code
 
@@ -429,7 +461,15 @@ classDiagram
         +authorize(token) Recognised
         +execute(client, texts, receivedAtNanos) Embedding
     }
+    class Operations {
+        +SUMMARY String
+        +VECTORS String
+        +GENERATION String
+        +METRICS String
+        +OFFERED Set~String~
+    }
     class ClientPolicy {
+        +MIN_TOKEN_LENGTH int
         +authorize(token, operation) Recognised
     }
     class DeclaredToken {
@@ -611,12 +651,13 @@ classDiagram
     Admission --> Deadline : porte
     Admission --> Permit : tient puis rend
     Admission --> RequestMetrics : cumule ses durées
-    ClientPolicy ..> DeclaredToken : garde son empreinte
+    ClientPolicy ..> DeclaredToken : contrôle sa longueur, garde son empreinte
     ClientPolicy --> Recognised : rend
     DeclaredToken --> Client : désigne
     Recognised --> Client : porte
     Recognised --> TokenRank : porte
     Client --> ClientLimits : porte sa part
+    Client ..> Operations : droits choisis parmi
     ClientQuota ..> Client : compte par alias
     ClientQuota --> Reservation : délivre
     AdmissionGate ..> Client : choisit la file
@@ -644,7 +685,7 @@ classDiagram
     ModelProfile --> PromptStrategy : déclare
 ```
 
-Le rang d'un jeton ne sert qu'au journal : droits, file et quota viennent du `Client`, le même pour les deux jetons. `ClientPolicy` ne garde que les empreintes, et `DeclaredToken` n'imprime jamais sa valeur.
+Le rang d'un jeton ne sert qu'au journal : droits, file et quota viennent du `Client`, le même pour les deux jetons. `ClientPolicy` ne garde que les empreintes, et `DeclaredToken` n'imprime jamais sa valeur. `OutputSchema.accepts` refuse aussi, où qu'il soit dans la sortie, un nombre que JSON ne peut pas écrire (SCH-06).
 
 **Type** : `flowchart`, adaptation du diagramme de paquets UML · **Portée** : paquets de `io.heimdall.gateway`, existant
 
@@ -692,4 +733,5 @@ Le banc de mesure n'est pas un bloc de HEIMDALL : voir [sa documentation](../../
 | Compte des jetons d'une instruction | [`InputBoundTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InputBoundTest.java), [`InstructionMeterTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InstructionMeterTest.java), [`InstructionCountContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/InstructionCountContractTest.java), [essai avec Brainiac](../../benchmarks/h43/rapport.md) | Runtime qualifié par Watchtower : `Non déterminé` |
 | Isolation des applications | [`AdmissionGateTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AdmissionGateTest.java), [`ClientQuotaTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientQuotaTest.java), [`ClientIsolationTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationTest.java), [`ClientSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/ClientSettingsTest.java), [`ClientIsolationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientIsolationContractTest.java) | — |
 | Remplacement d'un jeton | [`ClientPolicyTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientPolicyTest.java), [`ClientSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/ClientSettingsTest.java), [`TokenRotationContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/TokenRotationContractTest.java), [procédure rejouée](../../benchmarks/h40/rapport.md), moteur simulé | — |
+| Refus d'une configuration au démarrage | [`LifecycleTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/LifecycleTest.java), [`ClientSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/ClientSettingsTest.java), [`GenerationSettingsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/GenerationSettingsTest.java), [`ClientPolicyTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ClientPolicyTest.java), [`ShortTokenStartupTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ShortTokenStartupTest.java), [`ZeroDelayStartupTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ZeroDelayStartupTest.java), [`ManifestReaderTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/ManifestReaderTest.java) | — |
 | Compteurs publiés, état par opération | [`RequestMetricsTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/RequestMetricsTest.java), [`MetricsContractTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/MetricsContractTest.java), [`RequestIntakeTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/rest/RequestIntakeTest.java), [`AvailabilityTest`](../../../prototypes/quarkus-gateway/src/test/java/io/heimdall/gateway/AvailabilityTest.java), [charge mixte](../../benchmarks/h37/rapport.md) | Mesures sous Compose : `Non déterminé` |

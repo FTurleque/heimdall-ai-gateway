@@ -22,7 +22,7 @@ import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
 
 const PORT = 18097;
-const TOKEN = 'jeton-fictif-essai';
+const TOKEN = 'jeton-fictif-essai-jeton-fictif-essai';
 const USAGE = 'essai';
 const SUMMARY_PATH = '/v1/summaries';
 const OUTPUT_DIR = join(repoDir, 'docs/benchmarks/h35');

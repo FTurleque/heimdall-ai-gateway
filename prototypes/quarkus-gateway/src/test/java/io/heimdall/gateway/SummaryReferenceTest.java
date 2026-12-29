@@ -50,7 +50,7 @@ class SummaryReferenceTest {
     }
 
     private static void post(String body) {
-        given().header("Authorization", "Bearer test-token-argos").contentType("application/json").body(body)
+        given().header("Authorization", "Bearer test-token-argos-test-token-argos").contentType("application/json").body(body)
                 .post("/v1/summaries").then().statusCode(200);
     }
 

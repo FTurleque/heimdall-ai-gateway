@@ -20,7 +20,7 @@ export const OPERATIONS = ['summary', 'vectors', 'generation'];
 export const SHARED_USAGE = 'question';
 export const ABSENT_USAGE = 'absent';
 
-export const tokenOf = (client) => `jeton-fictif-${client}`;
+export const tokenOf = (client) => `jeton-fictif-${client}-jeton-fictif-${client}`;
 
 const forward = (path) => path.replaceAll('\\', '/');
 

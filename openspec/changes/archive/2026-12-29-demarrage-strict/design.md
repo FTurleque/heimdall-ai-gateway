@@ -145,18 +145,22 @@ classDiagram
 
 ```mermaid
 flowchart TD
-    debut(["Démarrage"]) --> jetons{"Jetons distincts,<br/>de 32 caractères au moins ?"}
-    jetons -->|Non| refus(["Arrêt, clé nommée"])
-    jetons -->|Oui| droits{"Opérations offertes ?"}
+    debut(["Démarrage"]) --> resume{"Profil des résumés<br/>lisible et admis ?"}
+    resume -->|Non| refus(["Arrêt, clé nommée"])
+    resume -->|Oui| droits{"Opérations offertes ?"}
     droits -->|Non| refus
-    droits -->|Oui| profils{"Manifestes lisibles et admis ?"}
-    profils -->|Non| refus
-    profils -->|Oui| durees{"Durées positives,<br/>sous leur borne haute ?"}
+    droits -->|Oui| jetons{"Jetons distincts,<br/>de 32 caractères au moins ?"}
+    jetons -->|Non| refus
+    jetons -->|Oui| vecteurs{"Politique vectorielle<br/>lisible et admise ?"}
+    vecteurs -->|Non| refus
+    vecteurs -->|Oui| usages{"Durée totale positive,<br/>usages complets et sous leurs plafonds ?"}
+    usages -->|Non| refus
+    usages -->|Oui| durees{"Autres durées positives,<br/>sous leur borne haute ?"}
     durees -->|Non| refus
-    durees -->|Oui| pret(["Passerelle à l'écoute"])
+    durees -->|Oui| pret(["Passerelle démarrée"])
 ```
 
-Les blocs se construisent avant le contrôle des durées de `Lifecycle`. L'ordre dit seulement quel message paraît en premier : aucun port n'écoute avant la fin.
+`GatewayFactory` construit les blocs, et y contrôle la durée totale, avant que `Lifecycle` ne contrôle les autres durées. L'ordre dit seulement quel message paraît en premier : une configuration refusée n'accepte aucune demande.
 
 ## Decisions
 
@@ -182,9 +186,9 @@ La ligne de journal d'une demande porte `UNAVAILABLE` au lieu de `BAD_RESPONSE` 
 
 | Exigence | Preuve |
 | --- | --- |
-| CFG-01 | `LifecycleTest`, chaque clé à zéro, sous zéro et à sa plus petite valeur |
+| CFG-01 | `LifecycleTest` et `GenerationSettingsTest`, chaque clé à zéro, sous zéro et à sa plus petite valeur ; `ZeroDelayStartupTest` pour l'application lancée |
 | CFG-02 | `ClientSettingsTest`, et `Operations` comparé aux constantes déclarées |
-| JET-05 | `ClientPolicyTest` à 31 et 32 caractères ; `NextTokenStartupTest` pour l'application lancée |
+| JET-05 | `ClientPolicyTest` à 31 et 32 caractères ; `ShortTokenStartupTest` pour l'application lancée |
 | PID-06 | `ManifestReaderTest`, puis `GenerationContractTest` pour l'en-tête |
 | SCH-06, GNR-02-S5 | `OutputSchemaTest`, `SummaryContractTest`, `GenerationContractTest` |
 | LOC-03 | Les trois tests qui acceptent 502 ou 503 n'acceptent plus que 503, pour les trois opérations |

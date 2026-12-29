@@ -18,9 +18,9 @@ import { writeAtomically } from './src/store.mjs';
 
 const ID = 'h40';
 const PORT = 18090;
-const FORMER = 'jeton-fictif-h40-ancien';
-const NEXT = 'jeton-fictif-h40-suivant';
-const NEIGHBOUR = 'jeton-fictif-h40-voisine';
+const FORMER = 'jeton-fictif-h40-ancien-jeton-fictif-h40-ancien';
+const NEXT = 'jeton-fictif-h40-suivant-jeton-fictif-h40-suivant';
+const NEIGHBOUR = 'jeton-fictif-h40-voisine-jeton-fictif-h40-voisine';
 const ENGINE_MS = 20;
 const PAUSE_MS = 50;
 /** Time the applications keep asking in each steady step of the procedure. */

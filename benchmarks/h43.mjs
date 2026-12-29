@@ -23,7 +23,7 @@ import { writeAtomically } from './src/store.mjs';
 const OUTPUT = (name) => join(repoDir, 'docs/benchmarks/h43', `${name}.json`);
 const PORT = 18099;
 const USAGE = 'raisonnement';
-const TOKEN = 'jeton-fictif-essai';
+const TOKEN = 'jeton-fictif-essai-jeton-fictif-essai';
 /** Bounds of the trial, not a recommendation: a request must not end at its deadline while the workstation is busy. */
 const BOUNDS = { echeance_ms: 240_000, longueur: 8_000 };
 /** Margin the gateway keeps for the chat template around one turn. */

@@ -31,7 +31,7 @@ import { writeAtomically } from './src/store.mjs';
 
 /** One gateway per setting; the published manifest is tried on the first port, before them. */
 const PORTS = { communes: 18093, reglees: 18100 };
-const TOKENS = { argos: 'jeton-fictif-argos', jarvis: 'jeton-fictif-jarvis' };
+const TOKENS = { argos: 'jeton-fictif-argos-jeton-fictif-argos', jarvis: 'jeton-fictif-jarvis-jeton-fictif-jarvis' };
 const USAGE = 'raisonnement';
 /**
  * Bounds of the trials, not a recommendation: the owner chooses those of a real usage. The real total time stands above

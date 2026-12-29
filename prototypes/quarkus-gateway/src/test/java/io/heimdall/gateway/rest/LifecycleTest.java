@@ -28,7 +28,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Delays that contradict each other stop the service at start-up (ENT-02), and its stop ends the work in progress. */
+/** Delays without effect (CFG-01) or that contradict each other (ENT-02) stop the service at start-up, and its stop ends the work in progress. */
 @Timeout(20)
 class LifecycleTest {
 
@@ -57,10 +57,40 @@ class LifecycleTest {
         "1000,300000,1000,heimdall.generation.max-total-ceiling,quarkus.http.idle-timeout",
         "1000,1000,15000,heimdall.admission.body-timeout,quarkus.http.read-timeout"})
     void ENT_02_S3_stopsTheStartOnEachDelayThatReachesTheOneOfTheServer(long total, long ceiling, long body, String key, String limit) {
-        GatewayConfig config = delays(Duration.ofMillis(total), Duration.ofMillis(ceiling), Duration.ofMillis(body));
-        IllegalStateException refusal = assertThrows(IllegalStateException.class,
-                () -> new Lifecycle().start(null, null, null, null, null, null, null, config, IDLE, READ));
-        assertTrue(refusal.getMessage().startsWith(key + " ") && refusal.getMessage().contains(limit), refusal.getMessage());
+        String message = refusal(delays(Duration.ofMillis(total), Duration.ofMillis(ceiling), Duration.ofMillis(body)));
+        assertTrue(message.startsWith(key + " ") && message.contains(limit), message);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,1,1,heimdall.engine.refresh-period,PT0S", "-1,1,1,heimdall.engine.refresh-period,PT-0.001S",
+        "1,0,1,heimdall.engine.load-timeout,PT0S", "1,-1,1,heimdall.engine.load-timeout,PT-0.001S"})
+    void CFG_01_S1_S2_stopsTheStartOnADelayThatIsNotAboveZeroAndNamesItWithItsValue(long refresh, long load, long body, String key, String value) {
+        String message = refusal(delays(Duration.ofMillis(refresh), Duration.ofMillis(load), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofMillis(body)));
+        assertEquals(key + " (" + value + ") must be above zero", message);
+    }
+
+    /** The server counts this delay in whole milliseconds: a shorter one would cut every body at once. */
+    @ParameterizedTest
+    @CsvSource({"0,PT0S", "-1,PT-0.000000001S", "1,PT0.000000001S", "999999,PT0.000999999S"})
+    void CFG_01_S1_S2_stopsTheStartOnABodyDelayBelowOneMillisecondAndNamesItWithItsValue(long nanos, String value) {
+        Duration second = Duration.ofSeconds(1);
+        assertEquals("heimdall.admission.body-timeout (" + value + ") must be at least one millisecond",
+                refusal(delays(second, second, Duration.ofNanos(nanos))));
+    }
+
+    @Test
+    void CFG_01_S3_startsWithTheShortestDelays() throws InterruptedException {
+        Duration least = Duration.ofMillis(1);
+        CountDownLatch warmingUp = new CountDownLatch(1);
+        ModelKeeper keeper = new ModelKeeper(new LocalEngine(true, loading -> warmingUp.countDown()), new AdmissionGate(1), PATIENCE, PATIENCE, () -> false);
+        Lifecycle lifecycle = new Lifecycle();
+        // The other two only have to be above zero: nothing rounds them.
+        lifecycle.start(null, keeper, null, null, null, null, null, delays(Duration.ofNanos(1), Duration.ofNanos(1), least, least, least), IDLE, READ);
+        try {
+            assertTrue(warmingUp.await(PATIENCE.toSeconds(), TimeUnit.SECONDS), "the keeper never started");
+        } finally {
+            lifecycle.stop(null);
+        }
     }
 
     @Test
@@ -107,7 +137,21 @@ class LifecycleTest {
         assertEquals(Code.UNAVAILABLE, refusal.get(PATIENCE.toSeconds(), TimeUnit.SECONDS).code());
     }
 
+    private static String refusal(GatewayConfig config) {
+        return assertThrows(IllegalStateException.class,
+                () -> new Lifecycle().start(null, null, null, null, null, null, null, config, IDLE, READ)).getMessage();
+    }
+
     private static GatewayConfig delays(Duration total, Duration ceiling, Duration body) {
+        return delays(PATIENCE, PATIENCE, total, ceiling, body);
+    }
+
+    private static GatewayConfig delays(Duration refresh, Duration load, Duration total, Duration ceiling, Duration body) {
+        GatewayConfig.Engine engine = Fakes.fake(GatewayConfig.Engine.class, (proxy, method, arguments) -> switch (method.getName()) {
+            case "refreshPeriod" -> refresh;
+            case "loadTimeout" -> load;
+            default -> throw new UnsupportedOperationException(method.getName());
+        });
         GatewayConfig.Admission admission = Fakes.fake(GatewayConfig.Admission.class, (proxy, method, arguments) -> switch (method.getName()) {
             case "maxTotal" -> total;
             case "bodyTimeout" -> body;
@@ -118,6 +162,7 @@ class LifecycleTest {
             default -> throw new UnsupportedOperationException(method.getName());
         });
         return Fakes.fake(GatewayConfig.class, (proxy, method, arguments) -> switch (method.getName()) {
+            case "engine" -> engine;
             case "admission" -> admission;
             case "generation" -> generation;
             default -> throw new UnsupportedOperationException(method.getName());

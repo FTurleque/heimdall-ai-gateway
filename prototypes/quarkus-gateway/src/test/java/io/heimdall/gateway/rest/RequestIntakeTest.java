@@ -27,18 +27,22 @@ class RequestIntakeTest {
     private static final Client ARGOS = new Client("argos", Set.of(Operations.SUMMARY), new ClientLimits(4, 600));
     private static final Client MINOS = new Client("minos", Set.of(Operations.VECTORS), new ClientLimits(4, 600));
 
-    private final ClientPolicy policy = new ClientPolicy(List.of(new DeclaredToken("argos", "jeton-argos", ARGOS, TokenRank.CURRENT),
-            new DeclaredToken("argos-next", "jeton-argos-suivant", ARGOS, TokenRank.NEXT),
-            new DeclaredToken("minos", "jeton-minos", MINOS, TokenRank.CURRENT)));
+    private static final String ARGOS_TOKEN = "jeton-argos-jeton-argos-jeton-argos";
+    private static final String ARGOS_NEXT = "jeton-argos-suivant-jeton-argos-suivant";
+    private static final String MINOS_TOKEN = "jeton-minos-jeton-minos-jeton-minos";
+
+    private final ClientPolicy policy = new ClientPolicy(List.of(new DeclaredToken("argos", ARGOS_TOKEN, ARGOS, TokenRank.CURRENT),
+            new DeclaredToken("argos-next", ARGOS_NEXT, ARGOS, TokenRank.NEXT),
+            new DeclaredToken("minos", MINOS_TOKEN, MINOS, TokenRank.CURRENT)));
     private final RecordingLogger log = new RecordingLogger();
     private final RequestMetrics metrics = new RequestMetrics(Instant.EPOCH);
     private final RequestIntake intake = new RequestIntake(log, metrics, Operations.SUMMARY, "profile=essai");
 
     @Test
     void OBS_01_S1_countsEachOutcomeOfAnApplicationOnce() {
-        assertEquals(200, receive("jeton-argos", this::served).getStatus());
-        assertEquals(400, receive("jeton-argos", failing(new GatewayFailure(Code.INVALID_INPUT))).getStatus());
-        assertEquals(429, receive("jeton-argos", failing(new GatewayFailure(Code.BUSY))).getStatus());
+        assertEquals(200, receive(ARGOS_TOKEN, this::served).getStatus());
+        assertEquals(400, receive(ARGOS_TOKEN, failing(new GatewayFailure(Code.INVALID_INPUT))).getStatus());
+        assertEquals(429, receive(ARGOS_TOKEN, failing(new GatewayFailure(Code.BUSY))).getStatus());
         assertEquals(List.of(new Measure("argos", "summary", "BUSY", 1), new Measure("argos", "summary", "INVALID_INPUT", 1),
                 new Measure("argos", "summary", "OK", 1)), metrics.snapshot().requests());
         assertEquals(List.of("summary client=argos token=current profile=essai outcome=OK queued_ms=3 engine_ms=20",
@@ -55,7 +59,7 @@ class RequestIntakeTest {
 
     @Test
     void OBS_01_S3_countsADepartureOnceApartFromAnyOther() {
-        assertEquals(499, receive("jeton-argos", request -> {
+        assertEquals(499, receive(ARGOS_TOKEN, request -> {
             throw new InterruptedException();
         }).getStatus());
         assertEquals(List.of(new Measure("argos", "summary", RequestMetrics.CANCELLED, 1)), metrics.snapshot().requests());
@@ -63,21 +67,21 @@ class RequestIntakeTest {
 
     @Test
     void countsAMissingRightUnderTheApplicationItsTokenDesignates() {
-        assertEquals(403, receive("jeton-minos", this::served).getStatus());
+        assertEquals(403, receive(MINOS_TOKEN, this::served).getStatus());
         assertEquals(List.of(new Measure("minos", "summary", "FORBIDDEN", 1)), metrics.snapshot().requests());
     }
 
     @Test
     void addsUpTheTwoTokensOfAnApplication() {
-        receive("jeton-argos", this::served);
-        receive("jeton-argos-suivant", this::served);
+        receive(ARGOS_TOKEN, this::served);
+        receive(ARGOS_NEXT, this::served);
         assertEquals(List.of(new Measure("argos", "summary", "OK", 2)), metrics.snapshot().requests());
     }
 
     @Test
     void OBS_05_writesTheDelayOfAnExhaustedQuotaOnly() {
-        assertEquals("3000", receive("jeton-argos", failing(GatewayFailure.quotaExhausted(3_000))).getHeaderString("Retry-After"));
-        assertNull(receive("jeton-argos", failing(new GatewayFailure(Code.BUSY))).getHeaderString("Retry-After"));
+        assertEquals("3000", receive(ARGOS_TOKEN, failing(GatewayFailure.quotaExhausted(3_000))).getHeaderString("Retry-After"));
+        assertNull(receive(ARGOS_TOKEN, failing(new GatewayFailure(Code.BUSY))).getHeaderString("Retry-After"));
     }
 
     private Response served(RequestIntake.Accepted request) {

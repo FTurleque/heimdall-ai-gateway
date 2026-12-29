@@ -29,7 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class RequestTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final String TOKEN = "jeton-fictif-essai";
+    private static final String TOKEN = "jeton-fictif-essai-jeton-fictif-essai";
     private static final UUID ID = UUID.fromString("7c1d36d9-089b-469d-836c-443cb22a8cdc");
 
     private TrialGateway gateway;

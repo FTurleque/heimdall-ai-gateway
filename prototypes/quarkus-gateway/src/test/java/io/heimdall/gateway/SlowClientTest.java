@@ -37,7 +37,7 @@ class SlowClientTest {
     private static final Duration TOTAL_TIMEOUT = Duration.ofMillis(2_700);
     private static final Duration IDLE_TIMEOUT = Duration.ofSeconds(3);
     private static final Duration PATIENCE = Duration.ofSeconds(8);
-    private static final String ARGOS = "test-token-argos";
+    private static final String ARGOS = "test-token-argos-test-token-argos";
 
     /** Same mechanisms as in production, with shorter values. */
     public static class ShortDelays implements QuarkusTestProfile {
@@ -62,7 +62,7 @@ class SlowClientTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"/v1/summaries, test-token-argos", "/v1/vectors, test-token-minos", "/v1/vectors,"})
+    @CsvSource({"/v1/summaries, test-token-argos-test-token-argos", "/v1/vectors, test-token-minos-test-token-minos", "/v1/vectors,"})
     void ENT_02_S1_closesTheConnectionOfAnInterruptedBody(String path, String token) throws IOException {
         long start = System.nanoTime();
         try (LogCapture log = new LogCapture("io.heimdall.gateway.rest.RequestCut");

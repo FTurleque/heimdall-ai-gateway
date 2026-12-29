@@ -19,7 +19,7 @@ import { writeAtomically } from './src/store.mjs';
 
 const MAX_BODY_BYTES = 262_144;
 const PORT = 18085;
-const TOKEN = 'jeton-fictif-h25';
+const TOKEN = 'jeton-fictif-h25-jeton-fictif-h25';
 const WARM_UP = 50;
 const REPETITIONS = 200;
 const PARALLEL = 64;

@@ -1,7 +1,7 @@
 # 8. Concepts transverses
 
-> **Version** : 1.22.0  
-> **LastUpdate** : 2026-12-28  
+> **Version** : 1.23.0  
+> **LastUpdate** : 2026-12-29  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
 Chemins relatifs à `prototypes/quarkus-gateway/src/main/java/io/heimdall/gateway/`. **Réalisé** : présent dans la passerelle. **Réalisé sur moteur simulé** : présent dans la passerelle, sans preuve sur un Ollama réel. L'opération vectorielle est [essayée sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul. **Cible** : proposé, sans code.
@@ -10,7 +10,8 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.1 Identité et accès
 
-- **Réalisé** : un jeton porteur par application, et un second pendant son remplacement. `domain/ClientPolicy.java` compare l'empreinte SHA-256 du jeton reçu à chacune des empreintes déclarées, en temps constant, et vérifie l'opération permise. Les deux jetons désignent la même application : mêmes droits, même file, même quota. Un jeton ne désigne jamais deux applications : répété, vide ou irrésolu, il arrête le démarrage. Procédure : [remplacer un jeton](../../etude/exploitation.md#remplacer-le-jeton-dune-application).
+- **Réalisé** : un jeton porteur par application, et un second pendant son remplacement. `domain/ClientPolicy.java` compare l'empreinte SHA-256 du jeton reçu à chacune des empreintes déclarées, en temps constant, et vérifie l'opération permise. Les deux jetons désignent la même application : mêmes droits, même file, même quota. Un jeton ne désigne jamais deux applications : répété, vide ou irrésolu, il arrête le démarrage. Un jeton de moins de 32 caractères aussi (JET-05) : la longueur n'est qu'un indice, un jeton long mais prévisible n'est pas détecté. Procédure : [remplacer un jeton](../../etude/exploitation.md#remplacer-le-jeton-dune-application).
+- **Réalisé** : une opération que la passerelle n'offre pas arrête le démarrage, et une application sans opération déclarée n'a aucun droit (`domain/Operations.java`, `rest/GatewayFactory.java`, CFG-02).
 - **Réalisé** : le droit `generation` s'accorde comme `summary` et `vectors`. Un client qui le porte déclare ses usages ; `domain/GenerationRoutes.java` refuse par 403 un usage qu'il n'a pas, sans dire s'il existe pour un autre.
 - **Réalisé** : le droit `metrics` ouvre la seule lecture des compteurs. Il s'accorde comme un droit d'opération et n'en donne aucun autre ; une application sans lui reçoit 403.
 - **Limite** : les jetons se lisent au démarrage. Ajouter ou retirer un jeton demande un redémarrage ; ni expiration, ni révocation à chaud.
@@ -18,7 +19,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 
 ## 8.2 Sécurité
 
-- **Réalisé** : écoute sur la boucle locale, noms d'hôte acceptés limités à la boucle locale et à `host.docker.internal` hors conteneur ([détail](../../benchmarks/h24/rapport.md#hôtes-acceptés)), client HTTP sans proxy ni redirection, propriétés inconnues refusées. `ollama/EngineAddress.java` n'accepte qu'une destination en boucle locale ou un hôte nommé par l'exploitant, et aucun modèle cloud. Aucun texte ne part vers un moteur qui ne déclare pas son cloud désactivé.
+- **Réalisé** : écoute sur la boucle locale, noms d'hôte acceptés limités à la boucle locale et à `host.docker.internal` hors conteneur ([détail](../../benchmarks/h24/rapport.md#hôtes-acceptés)), client HTTP sans proxy ni redirection, propriétés inconnues refusées. `ollama/EngineAddress.java` n'accepte qu'une destination en boucle locale ou un hôte nommé par l'exploitant, et aucun modèle cloud. Aucun texte ne part vers un moteur qui ne déclare pas son cloud désactivé, ou dont l'état ne se lit pas (`ollama/EngineModels.java`, LOC-03).
 - **Réalisé** : ce qu'un processus fait lire avant d'être reconnu est borné. Une longueur annoncée au-delà de 262 144 octets, la plus grande borne du contrat, reçoit 413 sans lecture du jeton, et au plus 4 Mio de ce corps sont lus, sans être conservés, avant la fermeture de la connexion (`rest/OversizedBody.java`) ; un corps incomplet après 10 s ferme la connexion (`rest/BodyDeadline.java`). La borne propre à chaque opération est une constante de `rest`, comparée au contrat par `ContractBoundsTest`.
 - **Réalisé** : le schéma de réponse est une entrée non fiable, limitée à une liste fermée de mots-clés, 4 096 octets et 5 niveaux (`domain/OutputSchema.java`, taille en octets dans `rest/HttpSupport.java`, pour les résumés et les générations). Le texte est balisé, ses balises sont neutralisées, et le modèle n'a accès à aucun outil.
 - **Cible** : une route associe client, tâche, catégorie de données, modèle et budget. Une politique absente ou illisible refuse.
@@ -46,6 +47,7 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : l'en-tête `Heimdall-Profile` nomme, `identifiant@version`, le profil publié qui a servi une réponse 200, flux compris (PID-05). Il est absent pour un modèle de base, sur tout refus et sur toute réponse vectorielle, dont la signature porte déjà le condensé du modèle ; les corps de réponse ne changent pas.
 - **Réalisé** : le contrat, la passerelle et le client de référence portent la même version ; `verify --only=versions` échoue quand l'une diffère ([règle](../../developer/versions.md#règle-de-version), [ARCH-012](../adr/ARCH-012-version-et-client-de-reference.md)).
 - **Réalisé, publication réelle `Non déterminé`** : une version se publie par une étiquette du propriétaire, depuis un commit de `main` dont chaque contrôle obligatoire a réussi ; un contrôle absent ou illisible vaut refus ([règles](../../developer/controles.md#publication-dune-version), [ARCH-014](../adr/ARCH-014-publication-des-artefacts.md)). Une application désigne le binaire par son empreinte.
+- **Réalisé** : la version d'un profil est celle que son manifeste écrit, avec ou sans guillemets : `1.10` reste `1.10` dans l'en-tête et le journal. Elle ne porte que lettres, chiffres et `._:/-` : `+1.0` et `1e+3` arrêtent le démarrage (`watchtower/ManifestReader.java`, PID-06).
 - **Limite** : règle de dépréciation `Non déterminé`. Aucune compatibilité n'est promise tant que le contrat est en `0.x`.
 
 ## 8.5 Erreurs
@@ -56,6 +58,8 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : un lot d'une autre dimension que celle du profil de la politique vectorielle donne 502 `BAD_RESPONSE` ; un condensé ou une version du moteur hors de ce profil donne 503 `UNAVAILABLE`, sans inférence (VEC-10, VEC-12, [essai](../../benchmarks/h36/rapport.md)).
 - **Réalisé sur moteur simulé** : un résultat vectoriel incomplet donne 502 `BAD_RESPONSE` ; non provoqué à l'essai sur Ollama réel : `Non déterminé` ([essai](../../benchmarks/m2/essai-reel-vecteurs.md)).
 - **Réalisé** : mêmes codes pour les générations. Une sortie coupée à la borne de jetons, vide, plus longue que la longueur de l'usage (4 000 points de code à défaut) ou non conforme au schéma donne 502 `BAD_RESPONSE`, jamais une sortie partielle ; un modèle absent du moteur, un runtime différent de celui du profil ou un moteur trop ancien pour lui donne 503 `UNAVAILABLE`. Sur Ollama, une génération structurée sur douze reçoit ce 502 ([mesure](../../benchmarks/h32/rapport.md#ollama-lancé-par-le-banc)).
+- **Réalisé** : une sortie structurée qui porte un nombre trop grand pour être représenté, comme `1e400`, donne 502 `BAD_RESPONSE`, même dans une propriété que le schéma ne décrit pas (`domain/OutputSchema.java`, SCH-06).
+- **Réalisé sur moteur simulé** : un état du cloud illisible, trop grand ou absent donne 503 `UNAVAILABLE` : aucune inférence n'a eu lieu. Les autres lectures du moteur (`/api/show`, `/api/tags`, `/api/version`, `/api/ps`) donnent 502 quand elles sont illisibles.
 - **Réalisé** : un flux de génération garde ces codes. Avant le premier fragment, un refus ou une panne est la réponse JSON ordinaire, avec son statut. Après, le statut 200 est parti : l'événement `error` porte `requestId` et le code, `BAD_RESPONSE` pour une sortie coupée, `UNAVAILABLE` ou `TIMEOUT` pour une panne ou l'échéance, et aucun fragment. Un flux clos sans événement final est une sortie incomplète.
 - **Limite** : un envoi fragmenté de plus de 262 144 octets reçoit 413 sans corps, et la coupure peut faire perdre cette réponse ([D-06](../risks/register.md#d-06)).
 
@@ -72,7 +76,29 @@ Vues associées : [états d'une place d'admission](../diagrams/local-summary.md#
 - **Réalisé** : `application.properties`, surchargé par des variables `HEIMDALL_*`, lues au démarrage : moteur, hôtes permis, modèle, instruction, gabarit du message, contexte, maintien, attentes. Les clients et leurs jetons viennent d'une source protégée hors du dépôt, fichier ou environnement, jamais de Git. La file et le quota ont une valeur commune (`heimdall.admission.queued`, `heimdall.admission.hourly-quota`), qu'une application remplace par `heimdall.clients.<alias>.queued` et `heimdall.clients.<alias>.hourly-quota` ; une valeur sans sens arrête le démarrage.
 - **Réalisé** : une application déclare ses usages de génération sous `heimdall.clients.<alias>.generation.<usage>` : `model` pour un modèle de base, ou `profile-manifest` pour un profil de JARVIS Watchtower, l'un ou l'autre ; `context-tokens` et `output-tokens` bornent un modèle de base, et valent à défaut ceux du moteur. Un manifeste porte ses propres bornes en jetons. `max-total` et `max-output-length` règlent l'échéance et la longueur de sortie de l'usage, sous les plafonds `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling` : par défaut ces plafonds égalent les valeurs communes, et relever une borne demande de relever son plafond. Une demande ne peut en porter aucune (BRN-01 à BRN-04). Une route incomplète ou contradictoire arrête le démarrage (`rest/GatewayFactory.java`). Référence : [exploitation](../../etude/exploitation.md#usages-de-génération).
 - **Réalisé** : `heimdall.profiles.admitted-statuses` liste les statuts des profils servis. Sans elle, une route ou une politique vectorielle vers un manifeste arrête le démarrage ; `design` et `retired` n'y sont jamais admis (`domain/ProfileStatus.java`, `rest/GatewayFactory.java`). Référence : [exploitation](../../etude/exploitation.md#servir-un-profil-publié).
-- **Limite** : aucun rechargement à chaud.
+- **Réalisé** : une durée nulle ou négative arrête le démarrage, comme une durée au-dessus de sa borne haute (CFG-01) : `heimdall.engine.refresh-period`, `heimdall.engine.load-timeout`, `heimdall.admission.max-total`, `heimdall.admission.body-timeout` et la durée totale d'un usage. Le délai du corps vaut une milliseconde au moins, l'unité de son minuteur ; les autres gardent leur précision. Aucune valeur fausse n'est remplacée par une valeur par défaut.
+- **Limite** : aucun rechargement à chaud. `heimdall.admission.max-wait` n'est pas contrôlée.
+
+**Type** : `flowchart`, adaptation du diagramme d'activité UML · **Portée** : existant, contrôles du démarrage · **Exigences** : CFG-01, CFG-02, JET-05, PID-06
+
+```mermaid
+flowchart TD
+    debut(["Démarrage"]) --> resume{"Profil des résumés<br/>lisible et admis ?"}
+    resume -->|Non| refus(["Arrêt, clé nommée"])
+    resume -->|Oui| droits{"Opérations offertes ?"}
+    droits -->|Non| refus
+    droits -->|Oui| jetons{"Jetons distincts,<br/>de 32 caractères au moins ?"}
+    jetons -->|Non| refus
+    jetons -->|Oui| vecteurs{"Politique vectorielle<br/>lisible et admise ?"}
+    vecteurs -->|Non| refus
+    vecteurs -->|Oui| usages{"Durée totale positive,<br/>usages complets et sous leurs plafonds ?"}
+    usages -->|Non| refus
+    usages -->|Oui| durees{"Autres durées positives,<br/>sous leur borne haute ?"}
+    durees -->|Non| refus
+    durees -->|Oui| pret(["Passerelle démarrée"])
+```
+
+L'ordre dit seulement quel message paraît en premier : une configuration refusée n'accepte aucune demande.
 
 ## 8.8 Observabilité
 
@@ -151,7 +177,9 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 | Remplacement d'un jeton | `ClientPolicyTest`, `ClientSettingsTest`, `ClientIsolationContractTest`, `TokenRotationContractTest`, `RequestLogTest`, sur moteur simulé ; [procédure rejouée](../../benchmarks/h40/rapport.md) |
 | Mesures et état par opération | `RequestMetricsTest`, `QueueCancellationTest`, `RequestIntakeTest`, `RequestLogTest`, `MetricsContractTest`, `AvailabilityTest`, `SummaryContractTest`, `ClientQuotaTest`, `benchmarks/tests/mesures.test.mjs`, sur moteur simulé ; [rapport H-37](../../benchmarks/h37/rapport.md) |
 | Identité d'un profil | `ProfileIdentityTest`, `ManifestReaderTest`, `ManifestContractTest`, `ProfileStatusStartupTest`, `GenerationSettingsTest`, `GenerationContractTest`, `InteractiveGenerationContractTest`, `EmbeddedProfileContractTest`, `PromptStrategyTest`, `RuntimeDeadlineTest`, `benchmarks/tests/observation.test.mjs`, sur moteur simulé ; [rapport H-35](../../benchmarks/h35/rapport.md) sur Ollama |
+| Refus d'une configuration au démarrage | `LifecycleTest`, `ClientSettingsTest`, `GenerationSettingsTest`, `ClientPolicyTest`, `ShortTokenStartupTest`, `ZeroDelayStartupTest`, `ManifestReaderTest` |
 | Destination et schéma | `EnginePolicyTest`, `OutputSchemaTest`, `SummaryContractTest` |
+| État du cloud illisible, nombre non fini | `SummaryContractTest`, `VectorContractTest`, `GenerationContractTest`, `OllamaAdapterTest`, `OutputSchemaTest`, sur moteur simulé ; moteur réel : `Non déterminé` |
 | Vecteurs | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs`, sur moteur simulé ; [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |
 | Politique vectorielle tirée d'un profil | `VectorProfileContractTest`, `VectorProfileStartupTest`, `VectorSettingsTest`, `ManifestReaderTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `AvailabilityTest`, `benchmarks/tests/vecteurs.test.mjs`, sur moteur simulé ; [rapport H-36](../../benchmarks/h36/rapport.md) sur Ollama |
 | Bornes par usage | `UsageBoundsContractTest`, `UsageBoundsStartupTest`, `CeilingStartupTest`, `EngineBytesTest`, `benchmarks/tests/bornes.test.mjs`, sur moteur simulé ; [rapport H-39](../../benchmarks/h39/rapport.md) |

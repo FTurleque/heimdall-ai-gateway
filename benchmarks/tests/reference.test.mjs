@@ -33,7 +33,7 @@ test('le fichier des clients donne un même profil à deux applications et n’a
     'heimdall.clients.argos.generation.question.profile-manifest=dossier/profil.yaml', 'heimdall.clients.jarvis.generation.question.profile-manifest=dossier/profil.yaml',
   ]) assert.ok(lines.includes(line), line);
   assert.equal(lines.some((line) => line.startsWith('heimdall.clients.minos.generation')), false);
-  assert.ok(lines.filter((line) => line.includes('.token=')).every((line) => /=jeton-fictif-\w+$/.test(line)));
+  assert.ok(lines.filter((line) => line.includes('.token=')).every((line) => /=jeton-fictif-(\w+)-jeton-fictif-\1$/.test(line)));
   assert.equal(lines.some((line) => line.includes('equivalent-versions')), false);
 });
 
@@ -174,7 +174,7 @@ test('une réponse gardée porte l’issue, le profil et les durées, jamais la 
   const { ms, ...kept } = await ask(url, { client: 'jarvis', operation: 'generation' });
   assert.deepEqual(kept, { client: 'jarvis', operation: 'generation', issue: 'OK', statut: 200, profil: 'essai@0', attente_ms: 2, moteur_ms: 30 });
   assert.ok(ms >= 0);
-  assert.deepEqual(seen, ['Bearer jeton-fictif-jarvis /v1/generations']);
+  assert.deepEqual(seen, ['Bearer jeton-fictif-jarvis-jeton-fictif-jarvis /v1/generations']);
 }));
 
 test('deux applications demandent le même profil, avant puis après son chargement', () => withStandIn(async (url, seen) => {

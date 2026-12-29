@@ -1,9 +1,10 @@
 package io.heimdall.gateway.rest;
 
 import io.heimdall.gateway.domain.GenerationRoute;
+import io.heimdall.gateway.domain.Operations;
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.ConfigValue;
-import io.smallrye.config.WithDefault;
+import io.smallrye.config.WithName;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
@@ -133,8 +134,12 @@ public interface GatewayConfig {
          */
         ConfigValue nextToken();
 
-        @WithDefault("none")
-        Set<String> operations();
+        /** Rights of the application, among {@link Operations#OFFERED}. Without any, each of its requests is refused. */
+        Optional<Set<String>> operations();
+
+        /** Tells an absent key from one that names no operation, which {@link #operations()} reads the same way (CFG-02). */
+        @WithName("operations")
+        ConfigValue declaredOperations();
 
         /** Replaces {@link Admission#queued()} for this application. */
         OptionalInt queued();

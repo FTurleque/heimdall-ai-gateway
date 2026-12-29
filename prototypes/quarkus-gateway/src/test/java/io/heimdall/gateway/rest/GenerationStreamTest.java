@@ -259,7 +259,7 @@ class GenerationStreamTest {
     private GenerationStream stream(GenerationPort engine) {
         Admitter admitter = new Admitter(gate, new ClientQuota(System::nanoTime), metrics, Duration.ofMillis(50), Duration.ofSeconds(5),
                 Duration.ofMinutes(5));
-        GenerateUseCase useCase = new GenerateUseCase(new ClientPolicy(List.of(new DeclaredToken("argos", "token-a", ARGOS, TokenRank.CURRENT))),
+        GenerateUseCase useCase = new GenerateUseCase(new ClientPolicy(List.of(new DeclaredToken("argos", "jeton-argos-jeton-argos-jeton-argos", ARGOS, TokenRank.CURRENT))),
                 new GenerationRoutes(Map.of("argos", Map.of("fiche", TestRoutes.base("local:7b", 8_192, 400)))), admitter,
                 engine);
         GenerationRequest input = new GenerationRequest("fiche", "Consigne synthétique.", "Texte synthétique.", null);

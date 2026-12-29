@@ -147,7 +147,7 @@ class OllamaAdapterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"{}", "{\"cloud\":{\"disabled\":false}}", "{\"cloud\":{}}"})
+    @ValueSource(strings = {"{}", "{\"cloud\":{\"disabled\":false}}", "{\"cloud\":{}}", "?", ""})
     void sendsNothingToAnEngineWhoseCloudIsNotDisabled(String status) {
         engine.answer("/api/status", status);
         assertFalse(adapter.reachable(ENOUGH));
@@ -156,6 +156,14 @@ class OllamaAdapterTest {
         assertEquals(Code.UNAVAILABLE, streamFailure());
         assertEquals(Code.UNAVAILABLE, failure(() -> adapter.modelLoad().run(ENOUGH)));
         assertEquals(Set.of("/api/status"), Set.copyOf(engine.paths()));
+    }
+
+    /** A state that never comes is a delay reached, not an unreadable state. */
+    @Test
+    void LOC_03_keepsTheTimeoutOfAStateThatNeverComes() {
+        engine.silence("/api/status");
+        assertEquals(Code.TIMEOUT, failure(() -> adapter.summarize("Texte.", null, Duration.ofMillis(300), TestLoads.NONE)));
+        assertEquals(List.of("/api/status"), engine.paths());
     }
 
     /** The engine holds another digest under the name of the profile, or no longer holds this name. */

@@ -72,7 +72,7 @@ test('une erreur du moteur garde son statut et sa cause, jamais son message', as
 });
 
 test('une panne de réseau donne son nom', async () => {
-  const { statut, issue, profil } = await served('http://127.0.0.1:9', { path: '/v1/generations', token: 'jeton-fictif-essai', body: {} });
+  const { statut, issue, profil } = await served('http://127.0.0.1:9', { path: '/v1/generations', token: 'jeton-fictif-essai-jeton-fictif-essai', body: {} });
   assert.equal(statut, null);
   assert.equal(profil, null);
   assert.notEqual(issue, 'OK');

@@ -40,7 +40,7 @@ const CLIENTS_FILE = join(workDir, 'h10-clients.properties');
 
 const corpus = loadCorpus();
 const secrets = {
-  jeton_argos: `h10-${randomBytes(12).toString('hex')}`, jeton_sonde: `h10-${randomBytes(12).toString('hex')}`,
+  jeton_argos: `h10-${randomBytes(16).toString('hex')}`, jeton_sonde: `h10-${randomBytes(16).toString('hex')}`,
   sentinelle: `SENTINELLE-${randomUUID()}`,
 };
 const report = {

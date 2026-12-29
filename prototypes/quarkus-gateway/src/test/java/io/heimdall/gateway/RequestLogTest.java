@@ -23,9 +23,9 @@ import org.junit.jupiter.api.Timeout;
 @Timeout(30)
 class RequestLogTest {
 
-    private static final String ARGOS = "test-token-argos";
-    private static final String ARGOS_NEXT = "test-token-argos-next";
-    private static final String MINOS = "test-token-minos";
+    private static final String ARGOS = "test-token-argos-test-token-argos";
+    private static final String ARGOS_NEXT = "test-token-argos-next-test-token-argos-next";
+    private static final String MINOS = "test-token-minos-test-token-minos";
     private static final String PROFILE = "profile=approved-model version=base strategy=INJECTED";
 
     @TestHTTPResource("/")

@@ -11,6 +11,7 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 
@@ -27,6 +28,10 @@ public class FakeEngine implements QuarkusTestResourceLifecycleManager {
     static final String COMPLETE = "{\"message\":{\"content\":\"Trois faits conservés.\"},\"done\":true,\"done_reason\":\"stop\"}";
     static final String LOADED = "{\"models\":[{\"name\":\"other\"},{\"name\":\"approved-model\"}]}";
     static final String CLOUD_DISABLED = "{\"cloud\":{\"disabled\":true,\"source\":\"env\"}}";
+
+    /** States of an engine that receives no text: cloud active, state absent, unreadable, cut, or above the size read. */
+    static final List<String> UNTRUSTED_STATES = List.of("{\"cloud\":{\"disabled\":false,\"source\":\"none\"}}", "{}", "not json", "",
+            "{\"cloud\":{\"disabled\":true}", CLOUD_DISABLED + " ".repeat(1 << 20));
 
     static final String DIGEST = TestProfiles.DIGEST;
     static final String OTHER_DIGEST = "790764642607e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f";

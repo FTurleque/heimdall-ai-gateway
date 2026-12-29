@@ -7,7 +7,7 @@ Permet à l'exploitant de découvrir une configuration fausse au démarrage, par
 ## ADDED Requirements
 
 ### Requirement: CFG-01 — Durées réglées strictement positives
-Le service SHALL refuser de démarrer quand la période de rafraîchissement, la durée de chargement, la durée totale, la durée totale d'un usage ou la durée de lecture du corps est nulle ou négative.
+Le service SHALL refuser de démarrer quand la période de rafraîchissement, la durée de chargement, la durée totale, la durée totale d'un usage ou la durée de lecture du corps est nulle ou négative. Il SHALL aussi refuser une durée de lecture du corps inférieure à une milliseconde.
 
 #### Scenario: CFG-01-S1 — durée nulle
 - **GIVEN** une de ces durées réglée à zéro

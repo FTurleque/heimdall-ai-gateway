@@ -12,19 +12,26 @@ import java.util.List;
  */
 public final class ClientPolicy {
 
+    /** Shortest token a client can hold, in code points (JET-05). Length is only a hint: a long token may still be guessable. */
+    public static final int MIN_TOKEN_LENGTH = 32;
+
     private record Entry(String key, byte[] tokenDigest, Recognised recognised) {
     }
 
     private final List<Entry> entries = new ArrayList<>();
 
     /**
-     * @param tokens one token per rank of each client at most, all distinct and none blank
-     * @throws IllegalArgumentException for a blank token or one declared twice; the message names the keys, never a token
+     * @param tokens one token per rank of each client at most, all distinct and of {@link #MIN_TOKEN_LENGTH} at least
+     * @throws IllegalArgumentException for a token blank, too short or declared twice; the message names the keys, never a
+     *         token
      */
     public ClientPolicy(List<DeclaredToken> tokens) {
         for (DeclaredToken token : tokens) {
             if (token.value().isBlank()) {
                 throw new IllegalArgumentException(token.key() + " is blank");
+            }
+            if (token.value().codePointCount(0, token.value().length()) < MIN_TOKEN_LENGTH) {
+                throw new IllegalArgumentException(token.key() + " holds less than " + MIN_TOKEN_LENGTH + " characters");
             }
             byte[] digest = digest(token.value());
             for (Entry entry : entries) {

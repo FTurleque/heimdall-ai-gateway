@@ -20,7 +20,7 @@ import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
 
 const PORT = 18089;
-const TOKEN = 'jeton-fictif-essai';
+const TOKEN = 'jeton-fictif-essai-jeton-fictif-essai';
 const USAGE = 'essai';
 const OUTPUT_DIR = join(repoDir, 'docs/benchmarks/h41');
 const INSTRUCTION = readFileSync(join(benchDir, 'prompts', 'generation-texte-v1.txt'), 'utf8').trim();

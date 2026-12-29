@@ -53,7 +53,7 @@ class VectorProfileContractTest {
     }
 
     private static ValidatableResponse vectors() {
-        return given().auth().oauth2("test-token-minos").contentType("application/json").body("{\"texts\":[\"a\",\"b\"]}")
+        return given().auth().oauth2("test-token-minos-test-token-minos").contentType("application/json").body("{\"texts\":[\"a\",\"b\"]}")
                 .post("/v1/vectors").then().header("Heimdall-Profile", nullValue());
     }
 

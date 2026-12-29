@@ -1,7 +1,7 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.17.0  
-> **LastUpdate** : 2026-12-27  
+> **Version** : 1.18.0  
+> **LastUpdate** : 2026-12-29  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
 Les scénarios 6.1 à 6.5 et 6.7 à 6.10 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est réalisé et [essayé sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; ses participants portent les noms du [chapitre 3](03-contexte-perimetre.md), et les composants qui l'exécutent sont ceux de la vue « Vecteurs » du [chapitre 5](05-vue-blocs.md#vecteurs). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
@@ -91,7 +91,7 @@ sequenceDiagram
     argos->>argos: Poursuit la collecte sans résumé
 ```
 
-`SummarizeUseCase` atteint `ClientQuota` et `AdmissionGate` par `Admitter`. `RequestIntake` traduit chaque refus, écrit sa ligne de journal et le compte. Un corps annoncé à plus de 262 144 octets est refusé avant ces étapes ([6.7](#67-borner-la-lecture-dune-demande)), un type de média inattendu y donne 415. Après l'obtention d'une place, un texte qui dépasse le contexte du modèle donne 422 et un moteur dont le cloud n'est pas déclaré désactivé donne 503.
+`SummarizeUseCase` atteint `ClientQuota` et `AdmissionGate` par `Admitter`. `RequestIntake` traduit chaque refus, écrit sa ligne de journal et le compte. Un corps annoncé à plus de 262 144 octets est refusé avant ces étapes ([6.7](#67-borner-la-lecture-dune-demande)), un type de média inattendu y donne 415. Après l'obtention d'une place, un texte qui dépasse le contexte du modèle donne 422 et un moteur dont le cloud n'est pas déclaré désactivé, ou dont l'état ne se lit pas, donne 503 ([6.3](#état-du-cloud-illisible)).
 
 ## 6.3 Scénario d'erreur — moteur en panne
 
@@ -111,11 +111,11 @@ sequenceDiagram
     argos->>summaryResource: POST /v1/summaries
     summaryResource->>summarizeUseCase: Exécute avec le texte
     summarizeUseCase->>ollamaAdapter: Demande un résumé, temps restant
-    ollamaAdapter->>ollama: POST /api/chat
+    ollamaAdapter->>ollama: GET /api/status, puis POST /api/chat
     alt Connexion refusée, coupée ou statut d'erreur
         ollama--xollamaAdapter: Échec
         summaryResource-->>argos: 503 UNAVAILABLE
-    else Réponse illisible, vide, tronquée, trop grande ou non conforme au schéma
+    else Réponse à l'inférence illisible, vide, tronquée, trop grande ou non conforme au schéma
         ollama-->>ollamaAdapter: Corps refusé
         summaryResource-->>argos: 502 BAD_RESPONSE
     else Échéance dépassée
@@ -124,6 +124,44 @@ sequenceDiagram
     end
     argos->>argos: Poursuit la collecte sans résumé
 ```
+
+### État du cloud illisible
+
+**Détection** : lecture de l'état du moteur, avant tout envoi de texte. **Effet** : 503 `UNAVAILABLE`, comme pour un cloud actif : le doute vaut refus. **Reprise** : aucune répétition.
+
+**Type** : `sequenceDiagram` · **Portée** : les trois opérations, une fois la place active obtenue ; éprouvé sur moteur simulé · **Exigences** : LOC-03, SCH-06, GNR-02-S5
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant app as Application
+    participant useCase as Cas d'usage
+    participant adapter as «adapter» du moteur
+    participant ollama as Ollama
+
+    app->>useCase: Demande autorisée et valide
+    useCase->>useCase: Prend la place active
+    useCase->>adapter: Demande un résultat
+    adapter->>ollama: GET /api/status
+    alt État lisible, cloud désactivé
+        adapter->>ollama: Envoie le texte
+        ollama-->>adapter: Sortie
+        alt Sortie conforme
+            useCase-->>app: 200
+        else Nombre trop grand pour être représenté
+            useCase-->>app: 502 BAD_RESPONSE
+        end
+    else État illisible, trop grand, absent ou cloud actif
+        adapter-->>useCase: UNAVAILABLE, aucun texte envoyé
+        useCase-->>app: 503 UNAVAILABLE
+    else Échéance atteinte pendant la lecture
+        adapter-->>useCase: TIMEOUT, aucun texte envoyé
+        useCase-->>app: 504 TIMEOUT
+    end
+    useCase->>useCase: Rend la place active
+```
+
+L'adaptateur est `OllamaAdapter` pour un résumé ou une génération, `OllamaEmbeddings` pour un lot de vecteurs.
 
 ## 6.4 Scénario d'exploitation — démarrer et vérifier
 

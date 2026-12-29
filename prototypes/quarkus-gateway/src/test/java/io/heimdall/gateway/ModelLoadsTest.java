@@ -120,7 +120,7 @@ class ModelLoadsTest {
 
     private SummarizeUseCase useCase(Duration maxTotal) {
         admitter = TestClients.admitter(gate, MAX_WAIT, maxTotal);
-        return new SummarizeUseCase(TestClients.policy(Map.of("token", ARGOS)), admitter, engine);
+        return new SummarizeUseCase(TestClients.policy(Map.of("jeton-fictif-jeton-fictif-jeton-fictif", ARGOS)), admitter, engine);
     }
 
     private static Code refusal(SummarizeUseCase useCase) {

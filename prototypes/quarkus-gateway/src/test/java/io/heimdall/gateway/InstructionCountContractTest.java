@@ -63,7 +63,7 @@ class InstructionCountContractTest {
         }
     }
 
-    private static final String TOKEN = "test-token-borealis";
+    private static final String TOKEN = "test-token-borealis-test-token-borealis";
     private static final String MARKER = "BALISE-INSTRUCTION";
     /** 4,096 tokens of context, 256 of output, 64 of template and 1,000 counted for the instruction leave this many bytes. */
     private static final int ROOM = 2_776;

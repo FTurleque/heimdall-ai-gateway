@@ -10,7 +10,7 @@ import { embeddedProfile } from '../src/pieges.mjs';
 import { endOf, startProcess } from '../src/processes.mjs';
 import { createSimulator } from '../src/simulator.mjs';
 
-const usage = { alias: 'jarvis', usage: 'raisonnement', token: 'jeton-fictif-essai' };
+const usage = { alias: 'jarvis', usage: 'raisonnement', token: 'jeton-fictif-essai-jeton-fictif-essai' };
 
 test('un usage sans bornes ne déclare aucune clé de borne ni de plafond', () => {
   const variables = usageEnvironment({ ...usage, route: { modele: 'local:7b' } });

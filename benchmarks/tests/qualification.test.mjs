@@ -47,12 +47,12 @@ test('une fuite se nomme sans jamais rendre la valeur', () => {
 });
 
 test('une fin de sortie d’erreur se publie sans jeton ni dossier personnel', () => {
-  const secrets = { jeton: 'jeton-fictif', absent: '' };
+  const secrets = { jeton: 'jeton-fictif-jeton-fictif-jeton-fictif', absent: '' };
   const sample = ['C:', 'Users', 'Prénom Nom', 'x'].join('\\');
-  assert.equal(errorTail(`refus jeton-fictif pour "${sample}"\n`, secrets), 'refus <jeton> pour "<dossier personnel>\\x"');
+  assert.equal(errorTail(`refus jeton-fictif-jeton-fictif-jeton-fictif pour "${sample}"\n`, secrets), 'refus <jeton> pour "<dossier personnel>\\x"');
   assert.equal(errorTail(`montage ${['', 'home', 'compte', 'x'].join('/')} absent`), 'montage <dossier personnel>/x absent');
   // The mask comes before the cut: a secret split by the cut would no longer be recognised.
-  assert.equal(errorTail('jeton-fictif fin', secrets, 8).includes('fictif'), false);
+  assert.equal(errorTail('jeton-fictif-jeton-fictif-jeton-fictif fin', secrets, 8).includes('fictif'), false);
   assert.equal(errorTail('début, puis fin', {}, 3), 'fin');
 });
 

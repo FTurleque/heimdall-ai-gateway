@@ -65,7 +65,7 @@ class PromptStrategyContractTest {
     }
 
     static ValidatableResponse summarizeText(String text) {
-        return given().header("Authorization", "Bearer test-token-argos").contentType("application/json")
+        return given().header("Authorization", "Bearer test-token-argos-test-token-argos").contentType("application/json")
                 .body(Map.of("text", text)).post("/v1/summaries").then();
     }
 

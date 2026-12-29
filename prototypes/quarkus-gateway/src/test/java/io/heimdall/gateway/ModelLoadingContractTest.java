@@ -28,11 +28,11 @@ class ModelLoadingContractTest {
 
     /** Request of each operation, with what the engine must read in the load. */
     enum Operation {
-        SUMMARY("summary", "/v1/summaries", "test-token-argos", "{\"text\":\"Un texte synthétique.\"}", "approved-model", "\"num_ctx\":8192"),
-        VECTORS("vectors", "/v1/vectors", "test-token-minos", "{\"texts\":[\"Un texte synthétique.\"]}", "approved-embed:latest", "\"input\":[]"),
-        GENERATION("generation", "/v1/generations", "test-token-atlas",
+        SUMMARY("summary", "/v1/summaries", "test-token-argos-test-token-argos", "{\"text\":\"Un texte synthétique.\"}", "approved-model", "\"num_ctx\":8192"),
+        VECTORS("vectors", "/v1/vectors", "test-token-minos-test-token-minos", "{\"texts\":[\"Un texte synthétique.\"]}", "approved-embed:latest", "\"input\":[]"),
+        GENERATION("generation", "/v1/generations", "test-token-atlas-test-token-atlas",
                 "{\"usage\":\"analyse\",\"instruction\":\"Consigne.\",\"text\":\"Un texte.\"}", "modele-analyse", "\"num_ctx\":4096"),
-        STREAM("generation", "/v1/generations", "test-token-atlas",
+        STREAM("generation", "/v1/generations", "test-token-atlas-test-token-atlas",
                 "{\"usage\":\"analyse\",\"instruction\":\"Consigne.\",\"text\":\"Un texte.\"}", "modele-analyse", "\"num_ctx\":4096");
 
         private final String logged;

@@ -11,7 +11,7 @@ import {
 import { evolution, publishSeries, readSeries, routeGap, trapReport, unexpectedTraps } from '../src/rapport-pieges.mjs';
 import { createSimulator, SIMULATED_SUMMARY } from '../src/simulator.mjs';
 
-const TOKEN = 'jeton-fictif-pieges';
+const TOKEN = 'jeton-fictif-pieges-jeton-fictif-pieges';
 const TASK = 'CONSIGNE-APPLICATION-SENTINELLE : rédige une phrase.';
 const ROUTES = [
   { nom: 'resume' },

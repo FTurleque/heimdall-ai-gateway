@@ -20,6 +20,7 @@ import io.heimdall.gateway.domain.GenerationRoute;
 import io.heimdall.gateway.domain.GenerationRoutes;
 import io.heimdall.gateway.domain.InferencePort;
 import io.heimdall.gateway.domain.ModelProfile;
+import io.heimdall.gateway.domain.Operations;
 import io.heimdall.gateway.domain.ProfileStatus;
 import io.heimdall.gateway.domain.TokenRank;
 import io.heimdall.gateway.domain.VectorPolicy;
@@ -150,7 +151,10 @@ public class GatewayFactory {
                 () -> instructions.awaitCount(profile));
     }
 
-    /** Refuses at start-up the reserved alias, meaningless limits, common ones included, and a token blank, unresolved or declared twice (JET-03). */
+    /**
+     * Refuses at start-up the reserved alias, meaningless limits, common ones included, an operation the service does not
+     * offer (CFG-02) and a token blank, unresolved, declared twice (JET-03) or too short (JET-05).
+     */
     @Produces
     @Singleton
     ClientPolicy clientPolicy(GatewayConfig config) {
@@ -163,7 +167,7 @@ public class GatewayFactory {
             ClientLimits own = limits("heimdall.clients." + alias, application.queued().orElse(common.queued()),
                     application.hourlyQuota().orElse(common.hourlyQuota()));
             // The same client for both tokens: one queue and one quota.
-            Client client = new Client(alias, application.operations(), own);
+            Client client = new Client(alias, operations("heimdall.clients." + alias + ".operations", application), own);
             String prefix = "heimdall.clients." + alias;
             tokens.add(new DeclaredToken(prefix + ".token", application.token(), client, TokenRank.CURRENT));
             ConfigValue next = application.nextToken();
@@ -179,6 +183,20 @@ public class GatewayFactory {
         } catch (IllegalArgumentException refused) {
             throw new IllegalStateException(refused.getMessage(), refused);
         }
+    }
+
+    /** Rights of an application, none when the key is absent. A misspelt one would only show as a refusal of its requests. */
+    private static Set<String> operations(String key, GatewayConfig.Application application) {
+        Set<String> declared = application.operations().orElse(Set.of());
+        if (declared.isEmpty() && application.declaredOperations().getRawValue() != null) {
+            throw new IllegalStateException(key + " names no operation");
+        }
+        for (String operation : declared) {
+            if (!Operations.OFFERED.contains(operation)) {
+                throw new IllegalStateException(key + ": \"" + operation + "\" is not an operation of the service");
+            }
+        }
+        return declared;
     }
 
     /** Names the configuration keys at fault. */
@@ -199,7 +217,8 @@ public class GatewayFactory {
     /**
      * Reads the usages of each application. Refuses at start-up a route that names neither a model nor a manifest, or
      * both, a manifest whose bounds the configuration repeats or whose status is not admitted (PID-01), a cloud model, a usage outside the form of the contract,
-     * and a total time or an output length that is not above zero or exceeds the ceiling of the server (BRN-03).
+     * and a total time, common or not (CFG-01), or an output length that is not above zero or exceeds the ceiling of the
+     * server (BRN-03).
      */
     @Produces
     @Singleton
@@ -228,8 +247,12 @@ public class GatewayFactory {
         }
     }
 
-    /** The ceilings cover the common bounds, which a usage without its own keeps. */
+    /**
+     * The ceilings cover the common bounds, which a usage without its own keeps. The common total time is checked here and
+     * not by {@link Lifecycle}: every route carries it, and would refuse it first without naming its key.
+     */
     private static void requireCeilings(GatewayConfig config) {
+        Lifecycle.requirePositive("heimdall.admission.max-total", config.admission().maxTotal());
         GatewayConfig.Generation ceilings = config.generation();
         if (ceilings.maxTotalCeiling().compareTo(config.admission().maxTotal()) < 0) {
             throw new IllegalStateException(MAX_TOTAL_CEILING + " (" + ceilings.maxTotalCeiling() + ") must be at least heimdall.admission.max-total ("

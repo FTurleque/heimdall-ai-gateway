@@ -40,7 +40,7 @@ class LiveGatewayTest {
     private static final GenerationRequest FICHE = GenerationRequest.ofText("fiche", TEXT).withInstruction("Résume ce texte.");
     private static final GenerationRequest COURTE = GenerationRequest.ofText("courte", TEXT).withInstruction("Résume ce texte.");
 
-    private final HeimdallClient client = client("jeton-fictif-essai");
+    private final HeimdallClient client = client("jeton-fictif-essai-jeton-fictif-essai");
 
     private static HeimdallClient client(String token) {
         return HeimdallClient.builder(token).address(GATEWAY).usageDeadline("courte", Duration.ofSeconds(2)).build();
@@ -92,8 +92,8 @@ class LiveGatewayTest {
 
     @Test
     void readsTheRefusalsOfAnApplication() {
-        assertEquals(ErrorCode.UNAUTHENTICATED, refusal(() -> client("jeton-fictif-inconnu").summarize(TEXT)));
-        assertEquals(ErrorCode.FORBIDDEN, refusal(() -> client("jeton-fictif-restreinte").summarize(TEXT)));
+        assertEquals(ErrorCode.UNAUTHENTICATED, refusal(() -> client("jeton-fictif-inconnu-jeton-fictif-inconnu").summarize(TEXT)));
+        assertEquals(ErrorCode.FORBIDDEN, refusal(() -> client("jeton-fictif-restreinte-jeton-fictif-restreinte").summarize(TEXT)));
         assertEquals(ErrorCode.FORBIDDEN, refusal(() -> client.generate(GenerationRequest.ofText("inconnu", TEXT).withInstruction("Résume."))));
         assertEquals(ErrorCode.INVALID_INPUT, refusal(() -> client.summarize("")));
         assertEquals(ErrorCode.TOO_LARGE, refusal(() -> client.summarize("a".repeat(300_000))));
@@ -102,7 +102,7 @@ class LiveGatewayTest {
     /** The share of this application is one request an hour: the first may already be spent. */
     @Test
     void readsTheDelayOfASpentQuota() {
-        HeimdallClient limited = client("jeton-fictif-quota");
+        HeimdallClient limited = client("jeton-fictif-quota-jeton-fictif-quota");
         HeimdallRefusal refusal = assertThrows(HeimdallRefusal.class, () -> {
             limited.summarize(TEXT);
             limited.summarize(TEXT);

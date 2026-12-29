@@ -2,7 +2,6 @@ package io.heimdall.gateway;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.aMapWithSize;
-import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
@@ -39,8 +38,8 @@ import org.junit.jupiter.api.Timeout;
 class GenerationContractTest {
 
     private static final String PATH = "/v1/generations";
-    private static final String ATLAS = "test-token-atlas";
-    private static final String BOREALIS = "test-token-borealis";
+    private static final String ATLAS = "test-token-atlas-test-token-atlas";
+    private static final String BOREALIS = "test-token-borealis-test-token-borealis";
     private static final String INSTRUCTION = "Consigne synthétique BALISE-CONSIGNE-17 : réponds en une phrase.";
     private static final String TEXT = "Le dossier BALISE-TEXTE-42 contient trois faits.";
     private static final List<String> MARKERS = List.of("BALISE-CONSIGNE", "BALISE-TEXTE", "test-token", "Trois faits");
@@ -135,6 +134,16 @@ class GenerationContractTest {
     }
 
     @Test
+    void GNR_02_S5_refusesANumberThatIsNotFiniteWithoutRetry() {
+        String schema = "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}}}";
+        FakeEngine.set("answer", answer("{\\\"n\\\":1e400}"));
+        refused(post(ATLAS, raw("fiche", "\"a\"", "\"b\"", schema)), 502, "BAD_RESPONSE").body("$", aMapWithSize(2));
+        assertEquals(1, FakeEngine.calls());
+        FakeEngine.set("answer", answer("{\\\"n\\\":1.7976931348623157e308}"));
+        assertEquals(Double.MAX_VALUE, post(ATLAS, raw("fiche", "\"a\"", "\"b\"", schema)).statusCode(200).extract().jsonPath().getDouble("output.n"));
+    }
+
+    @Test
     void GNR_03_S1_refusesAnyPropertyThatChoosesTheModelOrItsOptions() {
         for (String property : List.of("\"model\":\"autre\"", "\"options\":{\"temperature\":1}", "\"system\":\"autre\"",
                 "\"stream\":true", "\"images\":[]", "\"keep_alive\":\"1h\"", "\"url\":\"http://example.invalid\"", "\"schema\":{}")) {
@@ -185,8 +194,8 @@ class GenerationContractTest {
     void GNR_04_S1_refusesAnUnknownTokenThenAnApplicationWithoutTheRight() {
         refused(given().contentType("application/json").body(body("fiche", INSTRUCTION, TEXT)).post(PATH).then(), 401, "UNAUTHENTICATED");
         refused(post("wrong", body("fiche", INSTRUCTION, TEXT)), 401, "UNAUTHENTICATED");
-        refused(post("test-token-argos", body("fiche", INSTRUCTION, TEXT)), 403, "FORBIDDEN");
-        refused(post("test-token-minos", body("fiche", INSTRUCTION, TEXT)), 403, "FORBIDDEN");
+        refused(post("test-token-argos-test-token-argos", body("fiche", INSTRUCTION, TEXT)), 403, "FORBIDDEN");
+        refused(post("test-token-minos-test-token-minos", body("fiche", INSTRUCTION, TEXT)), 403, "FORBIDDEN");
         assertEquals(0, FakeEngine.calls());
     }
 
@@ -343,6 +352,16 @@ class GenerationContractTest {
     }
 
     @Test
+    void PID_06_S1_S2_namesTheVersionOfTheProfileAsItsManifestWritesIt() {
+        for (String usage : List.of("version-nue", "version-citee")) {
+            List<String> lines = PromptStrategyContractTest.capture(() -> post(BOREALIS, body(usage, null, TEXT)).statusCode(200)
+                    .header("Heimdall-Profile", equalTo("essai-" + usage + "@1.10")));
+            assertEquals(1, lines.stream().filter(line -> line.startsWith("generation client=borealis token=current usage=" + usage
+                    + " profile=essai-" + usage + " version=1.10 outcome=OK ")).count(), lines.toString());
+        }
+    }
+
+    @Test
     void PID_05_S2_S3_namesNoProfileForABaseModelNorOnARefusal() {
         post(ATLAS, body("fiche", INSTRUCTION, TEXT)).statusCode(200).header("Heimdall-Profile", nullValue());
         refused(post(BOREALIS, body("integre", INSTRUCTION, TEXT)), 400, "INVALID_INPUT").header("Heimdall-Profile", nullValue());
@@ -402,7 +421,7 @@ class GenerationContractTest {
 
     @Test
     void GNR_08_S2_refusesAGenerationOnceTheSummariesUsedTheQuota() {
-        String comete = "test-token-comete";
+        String comete = "test-token-comete-test-token-comete";
         for (int i = 0; i < 2; i++) {
             given().auth().oauth2(comete).contentType("application/json").body("{\"text\":\"a\"}").post("/v1/summaries").then().statusCode(200);
         }
@@ -436,13 +455,17 @@ class GenerationContractTest {
     }
 
     @Test
-    void GNR_09_S3_sendsNothingToAnEngineWhoseCloudIsNotDisabled() {
-        for (String status : List.of("{\"cloud\":{\"disabled\":false,\"source\":\"none\"}}", "{}", "not json")) {
+    void GNR_09_S3_LOC_03_sendsNothingToAnEngineThatDoesNotStateItsCloudDisabled() {
+        for (String status : FakeEngine.UNTRUSTED_STATES) {
             FakeEngine.set("cloud", status);
-            post(ATLAS, body("fiche", INSTRUCTION, TEXT)).statusCode(anyOf(equalTo(503), equalTo(502)));
+            refused(post(ATLAS, body("fiche", INSTRUCTION, TEXT)), 503, "UNAVAILABLE");
+            assertEquals(0, gate.active());
         }
         assertEquals(0, FakeEngine.calls());
         assertEquals("", FakeEngine.get("body"));
+        FakeEngine.set("cloud", FakeEngine.CLOUD_DISABLED);
+        post(ATLAS, body("fiche", INSTRUCTION, TEXT)).statusCode(200);
+        assertTrue(FakeEngine.get("body").contains("BALISE-TEXTE-42"));
     }
 
     @Test

@@ -19,7 +19,7 @@ import { writeAtomically } from './src/store.mjs';
 import { askBatch, embeddingManifest, PROFILE, trialsOf, unexpectedTrials, vectorEnvironment, vectorState } from './src/vecteurs.mjs';
 
 const PORT = 18096;
-const TOKEN = 'jeton-fictif-essai';
+const TOKEN = 'jeton-fictif-essai-jeton-fictif-essai';
 const OUTPUT_DIR = join(repoDir, 'docs/benchmarks/h36');
 const LABEL = `${PROFILE.id}@${PROFILE.version}`;
 /** Judged requests of a trial, after a first one that may have to load the model. */

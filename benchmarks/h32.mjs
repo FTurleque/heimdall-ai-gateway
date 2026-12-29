@@ -19,7 +19,7 @@ import { writeAtomically } from './src/store.mjs';
 
 const PORT = 18087;
 const NATIVE_ENGINE = 'http://127.0.0.1:11434';
-const TOKENS = { argos: 'jeton-fictif-h32-argos', jarvis: 'jeton-fictif-h32-jarvis', minos: 'jeton-fictif-h32-minos' };
+const TOKENS = { argos: 'jeton-fictif-h32-argos-jeton-fictif-h32-argos', jarvis: 'jeton-fictif-h32-jarvis-jeton-fictif-h32-jarvis', minos: 'jeton-fictif-h32-minos-jeton-fictif-h32-minos' };
 const ENGINE_MS = 200;
 const SIMULATED = 30;
 const FAILURES = 5;

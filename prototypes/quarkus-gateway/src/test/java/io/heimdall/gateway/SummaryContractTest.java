@@ -1,7 +1,6 @@
 package io.heimdall.gateway;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
@@ -43,7 +42,7 @@ import org.junit.jupiter.api.Timeout;
 @Timeout(30)
 class SummaryContractTest {
 
-    private static final String ARGOS = "test-token-argos";
+    private static final String ARGOS = "test-token-argos-test-token-argos";
     private static final String SECRET_TEXT = "Le dossier SENTINELLE-42 contient trois faits.";
     /** Schema ARGOS sends to its engine for a summary. */
     private static final String ARGOS_SCHEMA =
@@ -89,6 +88,20 @@ class SummaryContractTest {
         }
     }
 
+    /** 1e400 is above the largest double: read as an infinity, it has no form in JSON. */
+    @Test
+    void SCH_06_refusesANumberThatIsNotFiniteWithoutRetry() {
+        String number = "{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"number\"}}}";
+        List<String> contents = List.of("{\\\"n\\\":1e400}", "{\\\"n\\\":-1e400}", "{\\\"libre\\\":[{\\\"m\\\":1e400}]}");
+        for (String content : contents) {
+            FakeEngine.set("answer", answer(content));
+            refused(raw(withSchema(number)), 502, "BAD_RESPONSE");
+        }
+        assertEquals(contents.size(), FakeEngine.calls());
+        FakeEngine.set("answer", answer("{\\\"n\\\":1.7976931348623157e308}"));
+        assertEquals(Double.MAX_VALUE, raw(withSchema(number)).statusCode(200).extract().jsonPath().getDouble("output.n"));
+    }
+
     @Test
     void refusesASchemaOutsideItsBoundsWithoutInference() {
         String deep = "{\"type\":\"string\"}";
@@ -119,7 +132,7 @@ class SummaryContractTest {
     void refusesUnknownAndUngrantedClientsWithoutInference() {
         refused(given().contentType("application/json").body("{\"text\":\"a\"}").post("/v1/summaries").then(), 401, "UNAUTHENTICATED");
         refused(post("wrong", Map.of("text", "a")), 401, "UNAUTHENTICATED");
-        refused(post("test-token-morpheus", Map.of("text", "a")), 403, "FORBIDDEN");
+        refused(post("test-token-morpheus-test-token-morpheus", Map.of("text", "a")), 403, "FORBIDDEN");
         assertEquals(0, FakeEngine.calls());
     }
 
@@ -202,13 +215,18 @@ class SummaryContractTest {
     }
 
     @Test
-    void sendsNothingToAnEngineWhoseCloudIsNotDisabled() {
-        for (String status : List.of("{\"cloud\":{\"disabled\":false,\"source\":\"none\"}}", "{}", "not json")) {
+    void LOC_02_LOC_03_sendsNothingToAnEngineThatDoesNotStateItsCloudDisabled() {
+        for (String status : FakeEngine.UNTRUSTED_STATES) {
             FakeEngine.set("cloud", status);
-            post(ARGOS, Map.of("text", SECRET_TEXT)).statusCode(anyOf(equalTo(503), equalTo(502)));
+            refused(post(ARGOS, Map.of("text", SECRET_TEXT)), 503, "UNAVAILABLE");
+            assertEquals(0, gate.active());
             given().get("/health/ready").then().statusCode(503);
         }
         assertEquals(0, FakeEngine.calls());
+        assertEquals("", FakeEngine.get("body"));
+        FakeEngine.set("cloud", FakeEngine.CLOUD_DISABLED);
+        post(ARGOS, Map.of("text", SECRET_TEXT)).statusCode(200);
+        assertTrue(FakeEngine.get("body").contains("SENTINELLE-42"));
     }
 
     @Test

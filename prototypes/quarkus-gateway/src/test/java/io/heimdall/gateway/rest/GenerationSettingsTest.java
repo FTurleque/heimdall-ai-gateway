@@ -46,9 +46,9 @@ class GenerationSettingsTest {
     private static final String STATUSES = "heimdall.profiles.admitted-statuses";
     private static final Optional<ModelProfile> PROFILE = Optional.of(
             TestProfiles.published("essai-generation", "modele-integre", PromptStrategy.EMBEDDED, 4_096, 256, "0.31.2"));
-    private static final Map<String, String> CLIENTS = Map.of("heimdall.clients.argos.token", "fictif-argos",
-            "heimdall.clients.argos.operations", "summary,generation", "heimdall.clients.jarvis.token", "fictif-jarvis",
-            "heimdall.clients.jarvis.operations", "generation", "heimdall.clients.minos.token", "fictif-minos",
+    private static final Map<String, String> CLIENTS = Map.of("heimdall.clients.argos.token", "fictif-argos-fictif-argos-fictif-argos",
+            "heimdall.clients.argos.operations", "summary,generation", "heimdall.clients.jarvis.token", "fictif-jarvis-fictif-jarvis-fictif-jarvis",
+            "heimdall.clients.jarvis.operations", "generation", "heimdall.clients.minos.token", "fictif-minos-fictif-minos-fictif-minos",
             "heimdall.clients.minos.operations", "vectors");
 
     @TempDir
@@ -195,12 +195,12 @@ class GenerationSettingsTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"max-total,31S," + TOTAL_CEILING, "max-total,0S," + TOTAL_CEILING, "max-total,PT-1S," + TOTAL_CEILING,
-            "max-output-length,4001," + LENGTH_CEILING, "max-output-length,0," + LENGTH_CEILING, "max-output-length,-1," + LENGTH_CEILING})
-    void BRN_03_S2_S3_stopsTheStartOnABoundOutsideItsCeilingAndNamesBothKeys(String key, String value, String ceiling) throws IOException {
+    @CsvSource({"max-total,31S,PT31S," + TOTAL_CEILING, "max-total,0S,PT0S," + TOTAL_CEILING, "max-total,PT-1S,PT-1S," + TOTAL_CEILING,
+            "max-output-length,4001,4001," + LENGTH_CEILING, "max-output-length,0,0," + LENGTH_CEILING, "max-output-length,-1,-1," + LENGTH_CEILING})
+    void BRN_03_S2_S3_CFG_01_S1_S2_stopsTheStartOnABoundOutsideItsCeilingAndNamesBothKeysAndTheValue(String key, String value, String shown, String ceiling) throws IOException {
         GatewayConfig config = config(Map.of(ARGOS + "fiche.model", "local:7b", ARGOS + "fiche." + key, value), Map.of());
         IllegalStateException refusal = assertThrows(IllegalStateException.class, () -> new GatewayFactory().generationRoutes(config, adapter()));
-        assertTrue(refusal.getMessage().startsWith(ARGOS + "fiche." + key + ": "), refusal.getMessage());
+        assertTrue(refusal.getMessage().startsWith(ARGOS + "fiche." + key + ": " + shown + " is not above zero"), refusal.getMessage());
         assertTrue(refusal.getMessage().contains(ceiling), refusal.getMessage());
     }
 
@@ -210,6 +210,27 @@ class GenerationSettingsTest {
         GatewayConfig config = config(Map.of(key, value), Map.of());
         IllegalStateException refusal = assertThrows(IllegalStateException.class, () -> new GatewayFactory().generationRoutes(config, adapter()));
         assertTrue(refusal.getMessage().startsWith(key), refusal.getMessage());
+    }
+
+    /** A usage without its own time keeps the common one: the refusal names the key of the operator, not the usage. */
+    @ParameterizedTest
+    @CsvSource({"0S,PT0S", "PT-1S,PT-1S"})
+    void CFG_01_S1_S2_stopsTheStartOnACommonTotalTimeThatIsNotAboveZeroAndNamesIt(String value, String shown) throws IOException {
+        for (Map<String, String> usages : List.of(Map.<String, String>of(), Map.of(ARGOS + "fiche.model", "local:7b"))) {
+            Map<String, String> settings = new HashMap<>(usages);
+            settings.put("heimdall.admission.max-total", value);
+            GatewayConfig config = config(settings, Map.of());
+            String message = assertThrows(IllegalStateException.class, () -> new GatewayFactory().generationRoutes(config, adapter())).getMessage();
+            assertEquals("heimdall.admission.max-total (" + shown + ") must be above zero", message);
+        }
+    }
+
+    @Test
+    void CFG_01_S3_acceptsATotalTimeOfOneMillisecond() throws IOException {
+        GenerationRoutes routes = routes(Map.of("heimdall.admission.max-total", "PT0.001S", ARGOS + "fiche.model", "local:7b", ARGOS + "breve.model", "local:7b",
+                ARGOS + "breve.max-total", "PT0.001S"), Map.of());
+        assertBounds(Duration.ofMillis(1), 4_000, routes.route(client("argos"), "fiche"));
+        assertBounds(Duration.ofMillis(1), 4_000, routes.route(client("argos"), "breve"));
     }
 
     @Test

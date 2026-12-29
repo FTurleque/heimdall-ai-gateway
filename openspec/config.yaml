@@ -47,7 +47,7 @@ context: |
   | Profils et instruction | domain (ModelProfile, PromptStrategy, ProfileStatus), watchtower | prompt-strategy, profile-identity | arc42 §5.3, §8, docs/architecture/diagrams/prompt-strategy.md |
   | Moteur et disponibilité | ollama, application (ModelKeeper, ModelLoads, Availability), rest (HealthResource) | local-summary, model-loading, service-observability | arc42 §5.2, §6.3, §6.4 |
   | Mesures | application (RequestMetrics, Admission), rest (MetricsResource) | service-observability | arc42 §5.2, §8.8, docs/architecture/diagrams/service-observability.md |
-  | Assemblage et configuration | rest (GatewayFactory, GatewayConfig, Lifecycle), application.properties | — | arc42 §5.2, §8.7 |
+  | Assemblage et configuration | rest (GatewayFactory, GatewayConfig, Lifecycle), application.properties | startup-configuration | arc42 §5.2, §8.7, docs/etude/exploitation.md |
   | Déploiement | Dockerfile, deploiement/ | gateway-deployment, shared-engine | arc42 §7, docs/etude/exploitation.md |
   | Client de référence | prototypes/java-client/ | gateway-release | docs/developer/versions.md, docs/etude/integration.md |
   | Banc de mesure | benchmarks/ | gateway-evaluation, delegation-evaluation, injection-evaluation, shared-engine | docs/benchmarks/README.md |

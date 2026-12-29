@@ -22,7 +22,7 @@ import { createSimulator } from './src/simulator.mjs';
 import { writeAtomically } from './src/store.mjs';
 
 const PORT = 18088;
-const TOKENS = { argos: 'jeton-fictif-h34-argos', jarvis: 'jeton-fictif-h34-jarvis' };
+const TOKENS = { argos: 'jeton-fictif-h34-argos-jeton-fictif-h34-argos', jarvis: 'jeton-fictif-h34-jarvis-jeton-fictif-h34-jarvis' };
 const USAGE = 'dialogue';
 const ENGINE_MS = 200;
 const FRAGMENT_MS = 20;

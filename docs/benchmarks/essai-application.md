@@ -24,9 +24,9 @@ Les jetons sont fictifs et ne valent que pour cet essai.
 
 | Jeton | Droits | Ce qu'il permet d'essayer |
 | --- | --- | --- |
-| `jeton-fictif-essai` | `summary`, `vectors`, `generation`, `metrics` | Chaque opération ; usage `fiche` à l'échéance commune, usage `courte` à l'échéance de 2 s |
-| `jeton-fictif-quota` | `summary`, une demande par heure | Le refus `QUOTA_EXHAUSTED` et `Retry-After`, dès la seconde demande |
-| `jeton-fictif-restreinte` | `metrics` | Le refus `FORBIDDEN` d'une inférence |
+| `jeton-fictif-essai-jeton-fictif-essai` | `summary`, `vectors`, `generation`, `metrics` | Chaque opération ; usage `fiche` à l'échéance commune, usage `courte` à l'échéance de 2 s |
+| `jeton-fictif-quota-jeton-fictif-quota` | `summary`, une demande par heure | Le refus `QUOTA_EXHAUSTED` et `Retry-After`, dès la seconde demande |
+| `jeton-fictif-restreinte-jeton-fictif-restreinte` | `metrics` | Le refus `FORBIDDEN` d'une inférence |
 
 Les deux usages mènent à un modèle de base : la demande porte une `instruction`. Une autre déclaration se fait dans `SETTINGS` du [script](../../benchmarks/essai-application.mjs), selon le [fichier des clients](../etude/exploitation.md#fichier-des-clients).
 

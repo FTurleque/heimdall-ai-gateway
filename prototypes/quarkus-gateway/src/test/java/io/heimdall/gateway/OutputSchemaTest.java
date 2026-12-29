@@ -109,6 +109,30 @@ class OutputSchemaTest {
         refused(object(Map.of("a", Map.of("type", "array", "items", node))));
     }
 
+    /** Wherever the schema leaves a value free, a number JSON cannot write is refused all the same. */
+    @Test
+    void SCH_06_refusesANumberThatIsNotFiniteWhereverItStands() {
+        OutputSchema schema = OutputSchema.of(object(Map.of("n", Map.of("type", "number"), "l", Map.of("type", "array"),
+                "o", Map.of("type", "object"))));
+        for (Object number : List.of(Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NaN, Float.POSITIVE_INFINITY)) {
+            for (Map<String, Object> answer : answersWith(number)) {
+                assertFalse(schema.accepts(answer), answer::toString);
+            }
+        }
+        for (Object number : List.of(Double.MAX_VALUE, -Double.MAX_VALUE, 0.0, 1, BigInteger.TEN.pow(400))) {
+            for (Map<String, Object> answer : answersWith(number)) {
+                assertTrue(schema.accepts(answer), answer::toString);
+            }
+        }
+        assertTrue(schema.accepts(Collections.singletonMap("extra", null)));
+    }
+
+    /** The number as a declared property, in a list of free items, as an undeclared property and deep in a free object. */
+    private static List<Map<String, Object>> answersWith(Object number) {
+        return List.of(Map.of("n", number), Map.of("l", List.of(1, number)), Map.of("extra", number),
+                Map.of("o", Map.of("free", List.of(Map.of("deep", number)))));
+    }
+
     @Test
     void checksAnswersAgainstTheSchema() {
         OutputSchema schema = OutputSchema.of(Map.of("type", "object", "required", List.of("s"), "properties",

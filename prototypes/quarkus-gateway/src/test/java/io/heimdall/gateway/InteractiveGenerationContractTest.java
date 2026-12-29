@@ -40,8 +40,8 @@ import org.junit.jupiter.api.Timeout;
 class InteractiveGenerationContractTest {
 
     private static final String PATH = "/v1/generations";
-    private static final String ATLAS = "test-token-atlas";
-    private static final String BOREALIS = "test-token-borealis";
+    private static final String ATLAS = "test-token-atlas-test-token-atlas";
+    private static final String BOREALIS = "test-token-borealis-test-token-borealis";
     private static final String INSTRUCTION = "Consigne synthétique BALISE-CONSIGNE-17 : réponds en une phrase.";
     private static final String TEXT = "Le dossier BALISE-TEXTE-42 contient trois faits.";
     private static final List<String> TURNS = List.of("user", "Premier tour BALISE-TOUR-1.", "assistant", "Réponse BALISE-TOUR-2.", "user",
@@ -292,7 +292,7 @@ class InteractiveGenerationContractTest {
         }
         FakeEngine.reset();
         List<String[]> refusals = List.of(new String[] {"wrong", body("fiche", INSTRUCTION, TEXT), "401", "UNAUTHENTICATED"},
-                new String[] {"test-token-minos", body("fiche", INSTRUCTION, TEXT), "403", "FORBIDDEN"},
+                new String[] {"test-token-minos-test-token-minos", body("fiche", INSTRUCTION, TEXT), "403", "FORBIDDEN"},
                 new String[] {ATLAS, body("inconnu", INSTRUCTION, TEXT), "403", "FORBIDDEN"},
                 new String[] {ATLAS, body("large", "a".repeat(2_000), "b".repeat(10_001)), "400", "INVALID_INPUT"},
                 new String[] {ATLAS, body("fiche", null, TEXT), "400", "INVALID_INPUT"},

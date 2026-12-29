@@ -26,8 +26,8 @@ const PORT = 18092;
 const ENGINE_VERSION = '0.32.0';
 /** Fictitious tokens, by application. `essai` has a quota of its own, `partant` leaves its stream, `vigie` reads the counters. */
 const TOKENS = {
-  argos: 'jeton-fictif-argos', minos: 'jeton-fictif-minos', jarvis: 'jeton-fictif-jarvis', essai: 'jeton-fictif-essai',
-  partant: 'jeton-fictif-partant', vigie: 'jeton-fictif-vigie',
+  argos: 'jeton-fictif-argos-jeton-fictif-argos', minos: 'jeton-fictif-minos-jeton-fictif-minos', jarvis: 'jeton-fictif-jarvis-jeton-fictif-jarvis', essai: 'jeton-fictif-essai-jeton-fictif-essai',
+  partant: 'jeton-fictif-partant-jeton-fictif-partant', vigie: 'jeton-fictif-vigie-jeton-fictif-vigie',
 };
 const TEXT = 'Le dossier contient trois faits.';
 const ENGINE_MS = 200;
@@ -59,7 +59,7 @@ const environment = (model, vectorModel) => ({
 async function ask(url, { client, operation, path, body }) {
   const request = { client, operation, issue: null, delai_s: null, attente_ms: null, moteur_ms: null };
   try {
-    const response = await postSummary(url, { path, token: TOKENS[client] ?? 'jeton-inconnu', body, timeoutMs: 60_000 });
+    const response = await postSummary(url, { path, token: TOKENS[client] ?? 'jeton-fictif-inconnu-jeton-fictif-inconnu', body, timeoutMs: 60_000 });
     const answer = await response.json();
     const { queue, engine } = serverTimings(response.headers.get('server-timing'));
     const delay = response.headers.get('retry-after');
