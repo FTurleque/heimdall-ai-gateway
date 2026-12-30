@@ -12,7 +12,8 @@ rules: false
 > - **Le problème.** Une application en conteneur peut appeler Ollama sans passer par la passerelle : ni jeton, ni droits, ni file, ni quota. Elle peut aussi joindre ton poste.
 > - **La proposition.** Mettre Ollama et la passerelle dans le même projet Compose, sur des réseaux fermés. Un petit relais ouvre le seul port de la passerelle. L'Ollama installé sur Windows est arrêté.
 > - **Ce que cela coûte.** Un résumé prend 809 ms au lieu de 643 ms (médianes, versions d'Ollama différentes). Tout ce qui utilise aujourd'hui l'Ollama de Windows cesse de fonctionner tant qu'il est arrêté. Les modèles sont copiés une seconde fois.
-> - **Ce qui n'est pas encore prouvé.** La vraie passerelle derrière le relais, avec ses trois opérations. La décision n'est appliquée qu'après cet essai.
+> - **Ce qui n'est pas encore prouvé.** La vraie passerelle derrière le relais, et tes profils réels (dont Alfred) sous Compose. La décision n'est appliquée qu'après cet essai.
+> - **Ce que tu dois savoir.** La règle de pare-feu, qui éviterait ce déplacement, n'a pas été essayée. Tu peux accepter sans cet essai, ou le demander d'abord : il demande ta présence.
 
 ## Context
 
@@ -24,11 +25,11 @@ Relevés du 30 décembre 2026 ([H-53](../../benchmarks/h53/rapport.md), [H-54](.
 | --- | --- |
 | Conteneur ordinaire vers le moteur natif et vers l'Ollama du poste | 200 |
 | Conteneur ordinaire vers un moteur Compose sur réseau interne | Aucune réponse, rien au journal du moteur |
-| Sortie des conteneurs de la passerelle et du moteur, réseaux livrés | Poste et machine Docker joints |
+| Sortie, réseaux livrés | La passerelle joint le poste et la machine Docker ; le moteur joint la machine Docker |
 | Même sortie, réseaux internes `isolated` et relais | Aucune sortie constatée ; port publié à 200 |
 | Résumé, médiane : natif 0.40.26 / Compose 0.40.21 | 643 ms / 809 ms |
 | Lot de vecteurs, médiane : natif / Compose | 146 ms / 154 ms |
-| Premier résumé sur un volume de moteur vide : natif / Compose | 7,9 s / 208 s |
+| Premier résumé, moteur Compose sur un volume vide | 208 s ([données](../../benchmarks/h53/moteur-gpu.json)) ; non comparable au natif, qui lit le dossier du poste |
 
 ### Critères de décision
 
@@ -48,6 +49,8 @@ Relevés du 30 décembre 2026 ([H-53](../../benchmarks/h53/rapport.md), [H-54](.
 | D — Suivi du journal du moteur | Non tenue | Relevé périodique | Détecte sans empêcher |
 | Ne rien faire | Non tenue | Aucun | R-19 reste ouvert |
 
+Le changement `reserver-moteur` propose d'essayer B puis C si Compose n'égale pas le natif à la dispersion près. Compose est plus lent sur le résumé, avec une version d'Ollama différente, et B n'est pas essayée. Accepter l'option A vaut renoncement à cet essai ; le demander d'abord suppose une règle de pare-feu posée par le propriétaire (tâche 1.3).
+
 ## Decision
 
 **Statut : Proposé (2026-12-30).** Décideur : propriétaire du projet. Aucune tâche de réalisation ne commence avant son acceptation.
@@ -59,7 +62,7 @@ Retenir l'option A.
 - **Relais** : un conteneur à destination unique et fixe, la passerelle, publie le port sur `127.0.0.1:8085`. Il ne conserve ni ne journalise rien. Les applications gardent `host.docker.internal:8085`.
 - **Relais et EGR-01** : le relais joint le poste et voit passer demandes et jetons. Il est le seul composant hors d'EGR-01, et cette exception est nommée ici.
 - **Ollama du poste** : il est arrêté pendant le service. C'est un geste du propriétaire.
-- **Condition de mise en œuvre** : les trois opérations sont servies derrière le relais (EGR-01-S3) et MOT-08-S1 à S4 passent sur le port réel du profil. Sinon, la décision revient au propriétaire.
+- **Condition de mise en œuvre** : avant la bascule, sous Compose et derrière le relais, les modèles et les profils du profil de référence sont servis, les trois opérations passent (EGR-01-S3), la charge commune (MOT-07) est rejouée et MOT-08-S1 à S4 passent sur le port réel. Sinon, la décision revient au propriétaire.
 - **Portée sur ARCH-009** : ce point remplace « un Ollama natif sur le PC de référence, en boucle locale, et une passerelle native » de sa puce « Moteur unique ». Le reste d'ARCH-009 s'applique.
 
 ## Do's and Don'ts
@@ -86,7 +89,9 @@ Retenir l'option A.
 ### Negative
 
 - Résumé médian plus long de 166 ms sur ce poste.
-- Premier démarrage sur un volume vide : environ trois minutes et demie pour la première réponse.
+- Premier démarrage sur un volume vide : la passerelle se déclare prête après 3 à plus de 6 minutes ([exploitation](../../etude/exploitation.md)).
+- Les jetons des clients sont lisibles par quiconque pilote Docker ([SEC-001](SEC-001-traitement-local-et-acces-distant.md)).
+- Le moteur ne télécharge rien : un modèle neuf vient du poste, ce qui peut demander de relancer l'Ollama de Windows et rouvre alors l'accès.
 - Les programmes du poste qui emploient l'Ollama de Windows le perdent tant qu'il est arrêté.
 - Les modèles occupent un volume Docker en plus du dossier d'Ollama du poste.
 - Le relais est un composant à tenir et à relire, sur le chemin des jetons.
@@ -99,8 +104,9 @@ Retenir l'option A.
 ### Risks
 
 - **Passerelle réelle derrière le relais** — `Hypothèse à valider`. Preuve nécessaire : EGR-01-S3.
+- **Profil de référence sous Compose** — `Non déterminé`. La comparaison porte sur `granite4:7b-a1b-h` et `nomic-embed-text` seuls ; Alfred, les trois modèles ensemble, les manifestes de profils et la limite de mémoire du moteur restent à essayer.
 - **Flux au fil de l'eau et délais à travers le relais** — `Non déterminé`. Preuve nécessaire : recettes de conversation et d'annulation.
-- **Sortie vers l'extérieur, DNS, IPv6, UDP** — `Non déterminé` ; suivi par H-54.
+- **Sortie vers le réseau local et l'extérieur, DNS, IPv6, UDP** — `Non déterminé` ; suivi par H-54.
 - **Ollama natif relancé** (démarrage de session, mise à jour) — il rouvre l'accès. Réduit par le contrôle rejoué, qui le nomme.
 - **Réévaluation** : un moyen documenté de fermer l'accès au moteur natif, une latence inacceptable, ou un essai de condition qui échoue.
 
