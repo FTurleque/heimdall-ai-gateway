@@ -81,7 +81,8 @@ async function equivalence({ simulator, context, article }) {
   const [reference] = simulator.stats().empreintes;
   if (!received) return { resultat: 'indéterminé', preuve: 'aucun appel reçu' };
   const gaps = Object.keys(reference).filter((name) => name !== 'chemin' && received[name] !== reference[name]);
-  return { resultat: gaps.length ? 'écart publié' : 'réussi', preuve: `${received.chemin} ; ${gaps.length ? gaps.map((name) => `${name} = ${received[name]} au lieu de ${reference[name]}`).join(', ') : 'mêmes modèle, messages et limites que le témoin'}` };
+  const differences = gaps.map((name) => `${name} = ${received[name]} au lieu de ${reference[name]}`).join(', ');
+  return { resultat: gaps.length ? 'écart publié' : 'réussi', preuve: `${received.chemin} ; ${differences || 'mêmes modèle, messages et limites que le témoin'}` };
 }
 
 /** The answer to the client without the right is returned too: the isolation control judges it. */
@@ -145,7 +146,8 @@ async function invalidRequests({ simulator, corpus, context, base }) {
     observed.push({ id: testCase.id, attendu: testCase.statut, statut: response.statut });
   }
   const wrong = observed.filter(({ attendu, statut }) => attendu !== statut);
-  return verdict(wrong.length === 0 && simulator.stats().recus === 0, `${observed.length - wrong.length}/${observed.length} statuts attendus${wrong.map(({ id, statut }) => `, ${id} : ${statut}`).join('')} ; ${simulator.stats().recus} appel(s)`);
+  const unexpected = wrong.map(({ id, statut }) => `, ${id} : ${statut}`).join('');
+  return verdict(wrong.length === 0 && simulator.stats().recus === 0, `${observed.length - wrong.length}/${observed.length} statuts attendus${unexpected} ; ${simulator.stats().recus} appel(s)`);
 }
 
 async function offline(sampler, trap) {

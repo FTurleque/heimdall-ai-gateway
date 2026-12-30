@@ -208,7 +208,7 @@ async function versions() {
   const info = JSON.parse(await dockerRun(['version', '--format', '{{json .}}']));
   return {
     docker_desktop: info.Server.Platform?.Name ?? null, moteur_docker: info.Server.Version,
-    ollama_natif: (await run(resolveExecutable('ollama'), ['--version'])).stdout.match(/\d+\.\d+\.\d+/)?.[0] ?? null,
+    ollama_natif: (await run(resolveExecutable('ollama'), ['--version'])).stdout.match(/\d{1,4}\.\d{1,4}\.\d{1,4}/)?.[0] ?? null,
     image_du_moteur_compose: '0.40.21', node: process.version,
   };
 }
@@ -298,7 +298,7 @@ if (!docker) throw new Error('Indéterminé : Docker absent');
 const before = await dockerState();
 if (before.conteneurs.length + before.reseaux.length + before.volumes.length) throw new Error(`Le projet ${PROJECT} existe déjà : rien n'est lancé`);
 mkdirSync(join(workDir, 'logs'), { recursive: true });
-for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => { down().finally(() => process.exit(1)); });
+for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => { void down().finally(() => process.exit(1)); });
 let report;
 try {
   report = mode === 'sondes' ? await probes() : await gpu();

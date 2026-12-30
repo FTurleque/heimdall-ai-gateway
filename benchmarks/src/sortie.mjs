@@ -4,7 +4,7 @@
 const SERVED = [200, 200, 200];
 
 const unknown = (motif, detail) => ({ verdict: 'indéterminé', motif, ...detail });
-const names = (attempts, field) => [...new Set(attempts.map((attempt) => attempt[field]))].sort();
+const names = (attempts, field) => [...new Set(attempts.map((attempt) => attempt[field]))].sort((a, b) => a.localeCompare(b));
 
 /**
  * What one attempt from the networks of the profile shows. A witness that received the probe proves the exit on its own.
