@@ -50,17 +50,14 @@ Relevé : [`sondes-reseau.json`](../h54/sondes-reseau.json), champ `moteur` de c
 
 MOT-08-S2 n'est essayé qu'avec un bouchon à la place de la passerelle, sans jeton : le port publié répond 200 depuis le conteneur d'application. Le scénario reste indéterminé.
 
-## Comparaison sur la carte graphique, à lancer
+## Comparaison sur la carte graphique
 
-```powershell
-node benchmarks/h53.mjs gpu
-```
+`node benchmarks/h53.mjs gpu`, le 30 décembre 2026 : trois séries de dix demandes par moteur, ordre alterné, après une série de chauffage écartée. Données : [moteur-gpu.json](moteur-gpu.json). Les versions d'Ollama diffèrent : l'écart ne s'attribue pas au seul conteneur.
 
-- **Ce qu'elle fait** : copie `granite4:7b-a1b-h` et `nomic-embed-text` du dossier des poids du poste (`~/.ollama/models`, ou `H53_MODELS_DIR`) vers un volume du projet `heimdall-h53`, démarre le moteur Compose avec la carte, puis un moteur natif du banc sur les mêmes poids. Une série de chauffage, puis trois séries de dix résumés et dix lots de 16 vecteurs par côté, en alternant l'ordre. Tout est retiré à la fin.
-- **Ce qu'elle publie** : `moteur-gpu.json`, avec les durées déclarées par chaque moteur, les débits, la mémoire par modèle et le pic de la carte.
-- **Refus** : au-delà de 2 500 Mio occupés sur la carte, rien n'est lancé.
-- **Durée** : de l'ordre de 15 minutes, estimation non mesurée.
-- **Limite** : aucune image d'Ollama 0.40.26 n'est présente. La comparaison oppose 0.40.21 en conteneur à 0.40.26 en natif : un écart mêle la version et le déploiement.
+| Moteur | Ollama | Résumé, médiane (ms) | Sortie, médiane (jetons/s) | Lot de vecteurs, médiane (ms) | Pic de la carte (Mio) |
+| --- | --- | --- | --- | --- | --- |
+| natif | 0.40.26 | 643 | 159.5 | 146 | 6197 |
+| compose | 0.40.21 | 809 | 134.8 | 154 | 6164 |
 
 ## Limites
 

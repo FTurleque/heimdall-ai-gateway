@@ -1,0 +1,1364 @@
+{
+ "genere_le": "2026-12-30T11:50:19.107Z",
+ "commande": "node benchmarks/h53.mjs gpu",
+ "versions": {
+  "docker_desktop": "Docker Desktop 4.103.0 (249122)",
+  "moteur_docker": "29.10.2",
+  "ollama_natif": "0.40.26",
+  "image_du_moteur_compose": "0.40.21",
+  "node": "v24.18.0"
+ },
+ "modeles": [
+  "granite4:7b-a1b-h",
+  "nomic-embed-text:latest"
+ ],
+ "resumes_par_serie": 10,
+ "series": [
+  {
+   "serie": 0,
+   "chauffage": true,
+   "ordre": [
+    "natif",
+    "compose"
+   ],
+   "natif": {
+    "carte_avant_mio": 1809,
+    "mesures": {
+     "version": "0.40.26",
+     "premier_resume": {
+      "chargement_ms": 6655,
+      "total_ms": 7894,
+      "jetons_entree": 595,
+      "jetons_sortie": 66,
+      "entree_jetons_s": 766.6,
+      "sortie_jetons_s": 146.3
+     },
+     "resumes": [
+      {
+       "chargement_ms": 12,
+       "total_ms": 664,
+       "jetons_entree": 595,
+       "jetons_sortie": 65,
+       "entree_jetons_s": 3290.7,
+       "sortie_jetons_s": 147
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 658,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 3400.3,
+       "sortie_jetons_s": 150.3
+      },
+      {
+       "chargement_ms": 15,
+       "total_ms": 687,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 3133.8,
+       "sortie_jetons_s": 150.4
+      },
+      {
+       "chargement_ms": 9,
+       "total_ms": 643,
+       "jetons_entree": 595,
+       "jetons_sortie": 66,
+       "entree_jetons_s": 3377.3,
+       "sortie_jetons_s": 153.9
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 657,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3441.2,
+       "sortie_jetons_s": 156.2
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 685,
+       "jetons_entree": 595,
+       "jetons_sortie": 73,
+       "entree_jetons_s": 3419.1,
+       "sortie_jetons_s": 153.7
+      },
+      {
+       "chargement_ms": 9,
+       "total_ms": 742,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3293.1,
+       "sortie_jetons_s": 136.3
+      },
+      {
+       "chargement_ms": 17,
+       "total_ms": 762,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3054.6,
+       "sortie_jetons_s": 141.9
+      },
+      {
+       "chargement_ms": 11,
+       "total_ms": 733,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3268.5,
+       "sortie_jetons_s": 143
+      },
+      {
+       "chargement_ms": 11,
+       "total_ms": 719,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3264.1,
+       "sortie_jetons_s": 147.4
+      }
+     ],
+     "premier_lot": {
+      "chargement_ms": 4506,
+      "total_ms": 4888
+     },
+     "lots": [
+      {
+       "chargement_ms": 7,
+       "total_ms": 189
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 189
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 177
+      },
+      {
+       "chargement_ms": 7,
+       "total_ms": 200
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 191
+      },
+      {
+       "chargement_ms": 7,
+       "total_ms": 170
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 171
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 172
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 170
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 164
+      }
+     ],
+     "en_memoire": {
+      "resume": [
+       {
+        "modele": "granite4:7b-a1b-h",
+        "taille_octets": 4561462885,
+        "sur_carte_octets": 4561462885,
+        "contexte": 16384
+       }
+      ],
+      "vecteurs": [
+       {
+        "modele": "nomic-embed-text:latest",
+        "taille_octets": 323663953,
+        "sur_carte_octets": 323663953,
+        "contexte": 2048
+       }
+      ]
+     }
+    },
+    "carte_pic_mio": 6277
+   },
+   "compose": {
+    "carte_avant_mio": 1734,
+    "mesures": {
+     "version": "0.40.21",
+     "premier_resume": {
+      "chargement_ms": 102791,
+      "total_ms": 208023,
+      "jetons_entree": 595,
+      "jetons_sortie": 66,
+      "entree_jetons_s": 5.7,
+      "sortie_jetons_s": 116.4
+     },
+     "resumes": [
+      {
+       "chargement_ms": 3,
+       "total_ms": 773,
+       "jetons_entree": 595,
+       "jetons_sortie": 65,
+       "entree_jetons_s": 2749.9,
+       "sortie_jetons_s": 136.9
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 1509,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 837,
+       "sortie_jetons_s": 132.2
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 1870,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 789.1,
+       "sortie_jetons_s": 131.5
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 1348,
+       "jetons_entree": 595,
+       "jetons_sortie": 66,
+       "entree_jetons_s": 2409.6,
+       "sortie_jetons_s": 123.3
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 1563,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 810.4,
+       "sortie_jetons_s": 105.1
+      },
+      {
+       "chargement_ms": 4,
+       "total_ms": 1219,
+       "jetons_entree": 595,
+       "jetons_sortie": 73,
+       "entree_jetons_s": 2212.3,
+       "sortie_jetons_s": 130.7
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 903,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 1885.7,
+       "sortie_jetons_s": 140.2
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 1566,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 917.2,
+       "sortie_jetons_s": 109.8
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 971,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 1940.6,
+       "sortie_jetons_s": 127.8
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 950,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 1794.4,
+       "sortie_jetons_s": 135.6
+      }
+     ],
+     "premier_lot": {
+      "chargement_ms": 4056,
+      "total_ms": 36477
+     },
+     "lots": [
+      {
+       "chargement_ms": 2,
+       "total_ms": 144
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 144
+      },
+      {
+       "chargement_ms": 1,
+       "total_ms": 133
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 147
+      },
+      {
+       "chargement_ms": 1,
+       "total_ms": 139
+      },
+      {
+       "chargement_ms": 1,
+       "total_ms": 139
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 137
+      },
+      {
+       "chargement_ms": 1,
+       "total_ms": 131
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 134
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 138
+      }
+     ],
+     "en_memoire": {
+      "resume": [
+       {
+        "modele": "granite4:7b-a1b-h",
+        "taille_octets": 4566496050,
+        "sur_carte_octets": 4566496050,
+        "contexte": 16384
+       }
+      ],
+      "vecteurs": [
+       {
+        "modele": "nomic-embed-text:latest",
+        "taille_octets": 336257351,
+        "sur_carte_octets": 336257351,
+        "contexte": 2048
+       }
+      ]
+     }
+    },
+    "carte_pic_mio": 6419
+   }
+  },
+  {
+   "serie": 1,
+   "chauffage": false,
+   "ordre": [
+    "compose",
+    "natif"
+   ],
+   "compose": {
+    "carte_avant_mio": 1591,
+    "mesures": {
+     "version": "0.40.21",
+     "premier_resume": {
+      "chargement_ms": 4388,
+      "total_ms": 5530,
+      "jetons_entree": 595,
+      "jetons_sortie": 66,
+      "entree_jetons_s": 889.9,
+      "sortie_jetons_s": 140.9
+     },
+     "resumes": [
+      {
+       "chargement_ms": 2,
+       "total_ms": 733,
+       "jetons_entree": 595,
+       "jetons_sortie": 65,
+       "entree_jetons_s": 2929.3,
+       "sortie_jetons_s": 135.6
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 730,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 3144.5,
+       "sortie_jetons_s": 140.2
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 746,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 2843.6,
+       "sortie_jetons_s": 138
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 743,
+       "jetons_entree": 595,
+       "jetons_sortie": 66,
+       "entree_jetons_s": 2889.9,
+       "sortie_jetons_s": 137.5
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 798,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 2761.2,
+       "sortie_jetons_s": 137.8
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 799,
+       "jetons_entree": 595,
+       "jetons_sortie": 73,
+       "entree_jetons_s": 2927.7,
+       "sortie_jetons_s": 136.1
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 822,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 2474.4,
+       "sortie_jetons_s": 137.6
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 1047,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 2107.2,
+       "sortie_jetons_s": 135.5
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 1136,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 1307.4,
+       "sortie_jetons_s": 130.4
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 1219,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 1249.7,
+       "sortie_jetons_s": 132.2
+      }
+     ],
+     "premier_lot": {
+      "chargement_ms": 3964,
+      "total_ms": 4793
+     },
+     "lots": [
+      {
+       "chargement_ms": 2,
+       "total_ms": 147
+      },
+      {
+       "chargement_ms": 1,
+       "total_ms": 144
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 163
+      },
+      {
+       "chargement_ms": 1,
+       "total_ms": 140
+      },
+      {
+       "chargement_ms": 1,
+       "total_ms": 144
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 150
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 145
+      },
+      {
+       "chargement_ms": 1,
+       "total_ms": 150
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 147
+      },
+      {
+       "chargement_ms": 1,
+       "total_ms": 143
+      }
+     ],
+     "en_memoire": {
+      "resume": [
+       {
+        "modele": "granite4:7b-a1b-h",
+        "taille_octets": 4566496050,
+        "sur_carte_octets": 4566496050,
+        "contexte": 16384
+       }
+      ],
+      "vecteurs": [
+       {
+        "modele": "nomic-embed-text:latest",
+        "taille_octets": 336257351,
+        "sur_carte_octets": 336257351,
+        "contexte": 2048
+       }
+      ]
+     }
+    },
+    "carte_pic_mio": 6141
+   },
+   "natif": {
+    "carte_avant_mio": 1586,
+    "mesures": {
+     "version": "0.40.26",
+     "premier_resume": {
+      "chargement_ms": 6527,
+      "total_ms": 7551,
+      "jetons_entree": 595,
+      "jetons_sortie": 66,
+      "entree_jetons_s": 996.6,
+      "sortie_jetons_s": 158.3
+     },
+     "resumes": [
+      {
+       "chargement_ms": 12,
+       "total_ms": 654,
+       "jetons_entree": 595,
+       "jetons_sortie": 65,
+       "entree_jetons_s": 3219.9,
+       "sortie_jetons_s": 153.7
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 626,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 3449.4,
+       "sortie_jetons_s": 160.2
+      },
+      {
+       "chargement_ms": 7,
+       "total_ms": 614,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 3470.4,
+       "sortie_jetons_s": 162.8
+      },
+      {
+       "chargement_ms": 9,
+       "total_ms": 615,
+       "jetons_entree": 595,
+       "jetons_sortie": 66,
+       "entree_jetons_s": 3450,
+       "sortie_jetons_s": 162.2
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 640,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3489.2,
+       "sortie_jetons_s": 162.9
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 656,
+       "jetons_entree": 595,
+       "jetons_sortie": 73,
+       "entree_jetons_s": 3514.6,
+       "sortie_jetons_s": 161
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 638,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3547.2,
+       "sortie_jetons_s": 161.8
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 639,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3548.7,
+       "sortie_jetons_s": 161
+      },
+      {
+       "chargement_ms": 5,
+       "total_ms": 645,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3444.5,
+       "sortie_jetons_s": 160.3
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 639,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3449.1,
+       "sortie_jetons_s": 162.4
+      }
+     ],
+     "premier_lot": {
+      "chargement_ms": 2757,
+      "total_ms": 3028
+     },
+     "lots": [
+      {
+       "chargement_ms": 6,
+       "total_ms": 145
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 145
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 148
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 144
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 142
+      },
+      {
+       "chargement_ms": 5,
+       "total_ms": 144
+      },
+      {
+       "chargement_ms": 5,
+       "total_ms": 146
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 146
+      },
+      {
+       "chargement_ms": 7,
+       "total_ms": 142
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 150
+      }
+     ],
+     "en_memoire": {
+      "resume": [
+       {
+        "modele": "granite4:7b-a1b-h",
+        "taille_octets": 4561462885,
+        "sur_carte_octets": 4561462885,
+        "contexte": 16384
+       }
+      ],
+      "vecteurs": [
+       {
+        "modele": "nomic-embed-text:latest",
+        "taille_octets": 323663953,
+        "sur_carte_octets": 323663953,
+        "contexte": 2048
+       }
+      ]
+     }
+    },
+    "carte_pic_mio": 6117
+   }
+  },
+  {
+   "serie": 2,
+   "chauffage": false,
+   "ordre": [
+    "natif",
+    "compose"
+   ],
+   "natif": {
+    "carte_avant_mio": 1587,
+    "mesures": {
+     "version": "0.40.26",
+     "premier_resume": {
+      "chargement_ms": 4938,
+      "total_ms": 5931,
+      "jetons_entree": 595,
+      "jetons_sortie": 66,
+      "entree_jetons_s": 1120.3,
+      "sortie_jetons_s": 146.5
+     },
+     "resumes": [
+      {
+       "chargement_ms": 8,
+       "total_ms": 642,
+       "jetons_entree": 595,
+       "jetons_sortie": 65,
+       "entree_jetons_s": 3298.2,
+       "sortie_jetons_s": 152
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 615,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 3565.3,
+       "sortie_jetons_s": 159.8
+      },
+      {
+       "chargement_ms": 7,
+       "total_ms": 615,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 3445.5,
+       "sortie_jetons_s": 161.3
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 598,
+       "jetons_entree": 595,
+       "jetons_sortie": 66,
+       "entree_jetons_s": 3554.7,
+       "sortie_jetons_s": 164.1
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 642,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3519,
+       "sortie_jetons_s": 158.8
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 644,
+       "jetons_entree": 595,
+       "jetons_sortie": 73,
+       "entree_jetons_s": 3553.7,
+       "sortie_jetons_s": 162.4
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 631,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3562.3,
+       "sortie_jetons_s": 163.4
+      },
+      {
+       "chargement_ms": 5,
+       "total_ms": 641,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3614.1,
+       "sortie_jetons_s": 157.5
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 638,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3591.2,
+       "sortie_jetons_s": 159.5
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 658,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3349.7,
+       "sortie_jetons_s": 159.5
+      }
+     ],
+     "premier_lot": {
+      "chargement_ms": 2840,
+      "total_ms": 3090
+     },
+     "lots": [
+      {
+       "chargement_ms": 5,
+       "total_ms": 145
+      },
+      {
+       "chargement_ms": 5,
+       "total_ms": 140
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 142
+      },
+      {
+       "chargement_ms": 5,
+       "total_ms": 145
+      },
+      {
+       "chargement_ms": 5,
+       "total_ms": 183
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 176
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 164
+      },
+      {
+       "chargement_ms": 7,
+       "total_ms": 149
+      },
+      {
+       "chargement_ms": 5,
+       "total_ms": 143
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 160
+      }
+     ],
+     "en_memoire": {
+      "resume": [
+       {
+        "modele": "granite4:7b-a1b-h",
+        "taille_octets": 4561462885,
+        "sur_carte_octets": 4561462885,
+        "contexte": 16384
+       }
+      ],
+      "vecteurs": [
+       {
+        "modele": "nomic-embed-text:latest",
+        "taille_octets": 323663953,
+        "sur_carte_octets": 323663953,
+        "contexte": 2048
+       }
+      ]
+     }
+    },
+    "carte_pic_mio": 6117
+   },
+   "compose": {
+    "carte_avant_mio": 1585,
+    "mesures": {
+     "version": "0.40.21",
+     "premier_resume": {
+      "chargement_ms": 4422,
+      "total_ms": 5589,
+      "jetons_entree": 595,
+      "jetons_sortie": 66,
+      "entree_jetons_s": 915.4,
+      "sortie_jetons_s": 129
+     },
+     "resumes": [
+      {
+       "chargement_ms": 2,
+       "total_ms": 770,
+       "jetons_entree": 595,
+       "jetons_sortie": 65,
+       "entree_jetons_s": 2427.5,
+       "sortie_jetons_s": 137.9
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 735,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 3028.9,
+       "sortie_jetons_s": 138.9
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 738,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 3069.8,
+       "sortie_jetons_s": 136.5
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 746,
+       "jetons_entree": 595,
+       "jetons_sortie": 66,
+       "entree_jetons_s": 2891.4,
+       "sortie_jetons_s": 138.4
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 787,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 2740.1,
+       "sortie_jetons_s": 139.2
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 818,
+       "jetons_entree": 595,
+       "jetons_sortie": 73,
+       "entree_jetons_s": 2845.1,
+       "sortie_jetons_s": 135.6
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 811,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 2623,
+       "sortie_jetons_s": 141.4
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 820,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 2820.6,
+       "sortie_jetons_s": 134.2
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 1718,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 915.6,
+       "sortie_jetons_s": 81
+      },
+      {
+       "chargement_ms": 4,
+       "total_ms": 1864,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 772.4,
+       "sortie_jetons_s": 123.4
+      }
+     ],
+     "premier_lot": {
+      "chargement_ms": 5760,
+      "total_ms": 6189
+     },
+     "lots": [
+      {
+       "chargement_ms": 2,
+       "total_ms": 186
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 190
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 183
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 201
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 214
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 286
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 302
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 337
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 245
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 159
+      }
+     ],
+     "en_memoire": {
+      "resume": [
+       {
+        "modele": "granite4:7b-a1b-h",
+        "taille_octets": 4566496050,
+        "sur_carte_octets": 4566496050,
+        "contexte": 16384
+       }
+      ],
+      "vecteurs": [
+       {
+        "modele": "nomic-embed-text:latest",
+        "taille_octets": 336257351,
+        "sur_carte_octets": 336257351,
+        "contexte": 2048
+       }
+      ]
+     }
+    },
+    "carte_pic_mio": 6108
+   }
+  },
+  {
+   "serie": 3,
+   "chauffage": false,
+   "ordre": [
+    "compose",
+    "natif"
+   ],
+   "compose": {
+    "carte_avant_mio": 1561,
+    "mesures": {
+     "version": "0.40.21",
+     "premier_resume": {
+      "chargement_ms": 4797,
+      "total_ms": 6873,
+      "jetons_entree": 595,
+      "jetons_sortie": 66,
+      "entree_jetons_s": 389.3,
+      "sortie_jetons_s": 122
+     },
+     "resumes": [
+      {
+       "chargement_ms": 3,
+       "total_ms": 771,
+       "jetons_entree": 595,
+       "jetons_sortie": 65,
+       "entree_jetons_s": 2842.7,
+       "sortie_jetons_s": 131.3
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 758,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 3024.4,
+       "sortie_jetons_s": 131.4
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 782,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 2837.6,
+       "sortie_jetons_s": 129.4
+      },
+      {
+       "chargement_ms": 4,
+       "total_ms": 807,
+       "jetons_entree": 595,
+       "jetons_sortie": 66,
+       "entree_jetons_s": 2712.2,
+       "sortie_jetons_s": 125.8
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 905,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 2606.4,
+       "sortie_jetons_s": 118.7
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 1126,
+       "jetons_entree": 595,
+       "jetons_sortie": 73,
+       "entree_jetons_s": 1950.7,
+       "sortie_jetons_s": 102.6
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 1307,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 1863.2,
+       "sortie_jetons_s": 92
+      },
+      {
+       "chargement_ms": 4,
+       "total_ms": 957,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 2383,
+       "sortie_jetons_s": 116.1
+      },
+      {
+       "chargement_ms": 3,
+       "total_ms": 1134,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 1438.3,
+       "sortie_jetons_s": 117.1
+      },
+      {
+       "chargement_ms": 5,
+       "total_ms": 1405,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 1419.1,
+       "sortie_jetons_s": 107
+      }
+     ],
+     "premier_lot": {
+      "chargement_ms": 4613,
+      "total_ms": 4882
+     },
+     "lots": [
+      {
+       "chargement_ms": 1,
+       "total_ms": 154
+      },
+      {
+       "chargement_ms": 1,
+       "total_ms": 146
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 146
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 162
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 159
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 154
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 153
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 153
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 166
+      },
+      {
+       "chargement_ms": 2,
+       "total_ms": 144
+      }
+     ],
+     "en_memoire": {
+      "resume": [
+       {
+        "modele": "granite4:7b-a1b-h",
+        "taille_octets": 4566496050,
+        "sur_carte_octets": 4566496050,
+        "contexte": 16384
+       }
+      ],
+      "vecteurs": [
+       {
+        "modele": "nomic-embed-text:latest",
+        "taille_octets": 336257351,
+        "sur_carte_octets": 336257351,
+        "contexte": 2048
+       }
+      ]
+     }
+    },
+    "carte_pic_mio": 6164
+   },
+   "natif": {
+    "carte_avant_mio": 1618,
+    "mesures": {
+     "version": "0.40.26",
+     "premier_resume": {
+      "chargement_ms": 6277,
+      "total_ms": 7228,
+      "jetons_entree": 595,
+      "jetons_sortie": 66,
+      "entree_jetons_s": 1142.9,
+      "sortie_jetons_s": 155.4
+     },
+     "resumes": [
+      {
+       "chargement_ms": 11,
+       "total_ms": 657,
+       "jetons_entree": 595,
+       "jetons_sortie": 65,
+       "entree_jetons_s": 3150.6,
+       "sortie_jetons_s": 155.2
+      },
+      {
+       "chargement_ms": 8,
+       "total_ms": 644,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 3435.1,
+       "sortie_jetons_s": 154.8
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 669,
+       "jetons_entree": 595,
+       "jetons_sortie": 67,
+       "entree_jetons_s": 3336.7,
+       "sortie_jetons_s": 147.3
+      },
+      {
+       "chargement_ms": 10,
+       "total_ms": 658,
+       "jetons_entree": 595,
+       "jetons_sortie": 66,
+       "entree_jetons_s": 3345.4,
+       "sortie_jetons_s": 152.8
+      },
+      {
+       "chargement_ms": 9,
+       "total_ms": 675,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3481.3,
+       "sortie_jetons_s": 152.3
+      },
+      {
+       "chargement_ms": 9,
+       "total_ms": 697,
+       "jetons_entree": 595,
+       "jetons_sortie": 73,
+       "entree_jetons_s": 3181.7,
+       "sortie_jetons_s": 154.7
+      },
+      {
+       "chargement_ms": 9,
+       "total_ms": 673,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3374.3,
+       "sortie_jetons_s": 155.7
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 671,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3183.5,
+       "sortie_jetons_s": 156
+      },
+      {
+       "chargement_ms": 7,
+       "total_ms": 658,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3471.6,
+       "sortie_jetons_s": 157
+      },
+      {
+       "chargement_ms": 7,
+       "total_ms": 688,
+       "jetons_entree": 595,
+       "jetons_sortie": 71,
+       "entree_jetons_s": 3157,
+       "sortie_jetons_s": 153.9
+      }
+     ],
+     "premier_lot": {
+      "chargement_ms": 3067,
+      "total_ms": 3320
+     },
+     "lots": [
+      {
+       "chargement_ms": 6,
+       "total_ms": 154
+      },
+      {
+       "chargement_ms": 7,
+       "total_ms": 162
+      },
+      {
+       "chargement_ms": 7,
+       "total_ms": 150
+      },
+      {
+       "chargement_ms": 5,
+       "total_ms": 162
+      },
+      {
+       "chargement_ms": 7,
+       "total_ms": 163
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 148
+      },
+      {
+       "chargement_ms": 6,
+       "total_ms": 145
+      },
+      {
+       "chargement_ms": 7,
+       "total_ms": 145
+      },
+      {
+       "chargement_ms": 5,
+       "total_ms": 142
+      },
+      {
+       "chargement_ms": 5,
+       "total_ms": 155
+      }
+     ],
+     "en_memoire": {
+      "resume": [
+       {
+        "modele": "granite4:7b-a1b-h",
+        "taille_octets": 4561462885,
+        "sur_carte_octets": 4561462885,
+        "contexte": 16384
+       }
+      ],
+      "vecteurs": [
+       {
+        "modele": "nomic-embed-text:latest",
+        "taille_octets": 323663953,
+        "sur_carte_octets": 323663953,
+        "contexte": 2048
+       }
+      ]
+     }
+    },
+    "carte_pic_mio": 6197
+   }
+  }
+ ],
+ "etat_docker": {
+  "avant": {
+   "conteneurs": [],
+   "reseaux": [],
+   "volumes": [],
+   "du_proprietaire": {
+    "volumes": [
+     "heimdall_cuda",
+     "heimdall_modeles"
+    ],
+    "image_passerelle": "sha256:b41d01392152a1e5c1ce22c9eb5013bc6a46fab2141b59145ecdfdc3bf47993f"
+   }
+  },
+  "apres": {
+   "conteneurs": [],
+   "reseaux": [],
+   "volumes": [],
+   "du_proprietaire": {
+    "volumes": [
+     "heimdall_cuda",
+     "heimdall_modeles"
+    ],
+    "image_passerelle": "sha256:b41d01392152a1e5c1ce22c9eb5013bc6a46fab2141b59145ecdfdc3bf47993f"
+   }
+  }
+ }
+}
