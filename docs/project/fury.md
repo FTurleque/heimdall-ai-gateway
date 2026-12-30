@@ -74,3 +74,7 @@ La première ligne qui correspond à un fichier l'emporte. Deux relecteurs au pl
 - Ne pas lancer deux suites du banc à la fois dans un même worktree : elles écrivent les mêmes journaux.
 - Avant une mesure, relever la charge du processeur. `OLLAMA_MODELS` peut désigner un dossier sans le modèle de vecteurs.
 - Une erreur imprévue se provoque dans un test par un `@Alternative` de `src/test`, sans réglage invalide.
+- Les manifestes Ollama récents sont sous `manifests-v2/`, pas sous `manifests/`. `OLLAMA_MODELS` peut désigner un autre dossier que celui du moteur en service.
+- Les fichiers du dépôt sont en CRLF : une suppression par plage `sed` bornée par `/^$/` efface jusqu'à la fin du fichier. Relire `git diff --stat`.
+- Une sonde Docker qui vise un témoin du même processus Node demande un Docker asynchrone : `spawnSync` bloque le témoin.
+- Sous Compose, le premier chargement d'Alfred dépasse l'échéance de 30 s.
