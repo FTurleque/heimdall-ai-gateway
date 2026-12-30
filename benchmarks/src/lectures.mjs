@@ -2,7 +2,7 @@
 // A result holds paths, counters and durations; never an instruction, a text, an output nor a vector.
 import { counts, spread } from './stats.mjs';
 
-const INFERENCES = ['/api/chat', '/api/embed'];
+const INFERENCES = new Set(['/api/chat', '/api/embed']);
 const LOAD = '/api/generate';
 
 /** Reads every operation makes before its inference once the model is in memory, and those the vectors make again after it. */
@@ -27,10 +27,22 @@ export const EXPECTED = {
  * @throws when they hold no inference, several ones, or the load of a model: the durations would not be those of the reads
  */
 export function aroundInference(exchanges) {
-  const at = exchanges.findIndex(({ chemin }) => INFERENCES.includes(chemin));
-  const inferences = exchanges.filter(({ chemin }) => INFERENCES.includes(chemin));
+  const at = exchanges.findIndex(({ chemin }) => INFERENCES.has(chemin));
+  const inferences = exchanges.filter(({ chemin }) => INFERENCES.has(chemin));
   if (inferences.length !== 1 || exchanges.some(({ chemin }) => chemin === LOAD)) throw new Error('Une seule inférence attendue, sans chargement');
   return { avant: exchanges.slice(0, at), inference: exchanges[at], apres: exchanges.slice(at + 1) };
+}
+
+/**
+ * Sends requests until one is served: the first one can expire while the engine loads the model.
+ *
+ * @throws when none of the admitted attempts is served
+ */
+export async function warmUp(operation, attempts, serve) {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    if ((await serve()).issue === 'OK') return;
+  }
+  throw new Error(`${operation} : aucune demande servie avant la série`);
 }
 
 const total = (exchanges) => Number(exchanges.reduce((sum, { ms }) => sum + ms, 0).toFixed(2));

@@ -2,9 +2,9 @@
 
 ## 1. Profil Compose
 
-- [ ] 1.1 H-54 — Écrire le verdict dans `benchmarks/src/sortie.mjs` (EGR-03). Parties : Banc de mesure. Fin : EGR-03-S1 à S3 passent, avec un cas « essai non fait ». Preuve : test dans `benchmarks/tests/`
-- [ ] 1.2 H-54 — Ajouter témoin et sondes à la recette Compose (EGR-01). Parties : Banc de mesure, Déploiement. Dépend de : 1.1. Fin : EGR-01-S1 à S3 exécutés ; traduction d'adresse rétablie par défaut volontaire, l'essai échoue. Preuve : rapport dans `docs/benchmarks/h54/`
-- [ ] 1.3 H-54 — Essayer la résolution de noms depuis le réseau `clients`. Dépend de : 1.2. Fin : résultat publié, ou indéterminé avec sa raison. Preuve : même rapport
+- [x] 1.1 H-54 — Écrire le verdict dans `benchmarks/src/sortie.mjs` (EGR-03). Parties : Banc de mesure. Fin : EGR-03-S1 à S3 passent, avec un cas « essai non fait ». Preuve : [`sortie.test.mjs`](../../../benchmarks/tests/sortie.test.mjs)
+- [ ] 1.2 H-54 — Ajouter témoin et sondes à la recette Compose (EGR-01). Parties : Banc de mesure, Déploiement. Dépend de : 1.1 et de l'ADR sur la topologie. Fin : EGR-01-S1 à S3 exécutés ; réseau de la passerelle rendu non interne par défaut volontaire, l'essai échoue. Preuve : rapport dans `docs/benchmarks/h54/`
+- [ ] 1.3 H-54 — Essayer la résolution de noms depuis le réseau de la passerelle, seulement avec `--dns` vers un témoin DNS local : sans ce réglage, aucun nom synthétique n'est demandé et le chemin par défaut est publié indéterminé. Dépend de : 1.2. Fin : résultat publié, ou indéterminé avec sa raison. Preuve : même rapport
 
 ## 2. Profil Windows
 

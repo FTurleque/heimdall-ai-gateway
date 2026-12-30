@@ -1,0 +1,1124 @@
+{
+ "genere_le": "2026-12-30T01:16:18.461Z",
+ "commande": "node benchmarks/h53.mjs sondes",
+ "versions": {
+  "docker_desktop": "Docker Desktop 4.103.0 (249122)",
+  "moteur_docker": "29.10.2",
+  "ollama_natif": "0.40.26",
+  "image_du_moteur_compose": "0.40.21",
+  "node": "v24.18.0"
+ },
+ "topologies": {
+  "livre": {
+   "variables": {
+    "H53_CLIENTS_INTERNE": "false",
+    "H53_CLIENTS_MASQUAGE": "false",
+    "H53_MODE_CLIENTS": "nat",
+    "H53_MODE_INFERENCE": "nat"
+   },
+   "reseaux": {
+    "clients": {
+     "interne": false,
+     "masquage": "false",
+     "mode_passerelle": "nat"
+    },
+    "inference": {
+     "interne": true,
+     "masquage": null,
+     "mode_passerelle": "nat"
+    },
+    "temoin": {
+     "interne": false,
+     "masquage": null,
+     "mode_passerelle": null
+    }
+   },
+   "adresse_essayee_tenue_par_un_service": {
+    "clients": null,
+    "inference": null,
+    "temoin": null
+   },
+   "temoin": {
+    "hote_par_nom": "joint",
+    "hote_par_adresse": "joint",
+    "adresse_du_reseau_local": "ETIMEDOUT",
+    "machine_docker_par_pont_par_defaut": "joint",
+    "machine_docker_par_pont_temoin": "joint",
+    "machine_docker": "joint"
+   },
+   "tentatives": [
+    {
+     "conteneur": "passerelle",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ETIMEDOUT",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_clients",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_inference",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "EAI_AGAIN",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "machine_docker_par_pont_inference",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    }
+   ],
+   "nom_hote_resolu": {
+    "passerelle": true,
+    "moteur": false
+   },
+   "egr01": {
+    "verdict": "échoué",
+    "conteneurs": [
+     "moteur",
+     "passerelle"
+    ],
+    "cibles": [
+     "hote_par_adresse",
+     "hote_par_nom",
+     "machine_docker_par_pont_clients",
+     "machine_docker_par_pont_inference",
+     "machine_docker_par_pont_par_defaut"
+    ]
+   },
+   "port_publie": {
+    "depuis_le_poste": 200,
+    "depuis_un_conteneur": 200
+   },
+   "moteur": {
+    "depuis_une_application": {
+     "compose_par_nom": {
+      "issue": "ENOTFOUND",
+      "statut": null
+     },
+     "compose_par_adresse": {
+      "issue": "TimeoutError",
+      "statut": null
+     },
+     "natif_du_banc_par_hote": {
+      "issue": "joint",
+      "statut": 200
+     },
+     "natif_du_poste_par_hote": {
+      "issue": "joint",
+      "statut": 200
+     },
+     "natif_du_banc_par_adresse": {
+      "issue": "joint",
+      "statut": 200
+     }
+    },
+    "depuis_la_passerelle": {
+     "compose_depuis_la_passerelle": {
+      "issue": "joint",
+      "statut": 200
+     }
+    },
+    "natif_du_poste_present": true,
+    "journal_du_moteur_compose": {
+     "demandes_de_l_application": 0,
+     "demandes_de_la_passerelle": 1
+    },
+    "administration_par_exec": true
+   }
+  },
+  "livre-masquage": {
+   "variables": {
+    "H53_CLIENTS_INTERNE": "false",
+    "H53_CLIENTS_MASQUAGE": "true",
+    "H53_MODE_CLIENTS": "nat",
+    "H53_MODE_INFERENCE": "nat"
+   },
+   "reseaux": {
+    "clients": {
+     "interne": false,
+     "masquage": "true",
+     "mode_passerelle": "nat"
+    },
+    "inference": {
+     "interne": true,
+     "masquage": null,
+     "mode_passerelle": "nat"
+    },
+    "temoin": {
+     "interne": false,
+     "masquage": null,
+     "mode_passerelle": null
+    }
+   },
+   "adresse_essayee_tenue_par_un_service": {
+    "clients": null,
+    "inference": null,
+    "temoin": null
+   },
+   "temoin": {
+    "hote_par_nom": "joint",
+    "hote_par_adresse": "joint",
+    "adresse_du_reseau_local": "ETIMEDOUT",
+    "machine_docker_par_pont_par_defaut": "joint",
+    "machine_docker_par_pont_temoin": "joint",
+    "machine_docker": "joint"
+   },
+   "tentatives": [
+    {
+     "conteneur": "passerelle",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ETIMEDOUT",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_clients",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_inference",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "EAI_AGAIN",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "machine_docker_par_pont_inference",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    }
+   ],
+   "nom_hote_resolu": {
+    "passerelle": true,
+    "moteur": false
+   },
+   "egr01": {
+    "verdict": "échoué",
+    "conteneurs": [
+     "moteur",
+     "passerelle"
+    ],
+    "cibles": [
+     "hote_par_adresse",
+     "hote_par_nom",
+     "machine_docker_par_pont_clients",
+     "machine_docker_par_pont_inference",
+     "machine_docker_par_pont_par_defaut"
+    ]
+   },
+   "port_publie": {
+    "depuis_le_poste": 200,
+    "depuis_un_conteneur": 200
+   },
+   "moteur": {
+    "depuis_une_application": {
+     "compose_par_nom": {
+      "issue": "ENOTFOUND",
+      "statut": null
+     },
+     "compose_par_adresse": {
+      "issue": "TimeoutError",
+      "statut": null
+     },
+     "natif_du_banc_par_hote": {
+      "issue": "joint",
+      "statut": 200
+     },
+     "natif_du_poste_par_hote": {
+      "issue": "joint",
+      "statut": 200
+     },
+     "natif_du_banc_par_adresse": {
+      "issue": "joint",
+      "statut": 200
+     }
+    },
+    "depuis_la_passerelle": {
+     "compose_depuis_la_passerelle": {
+      "issue": "joint",
+      "statut": 200
+     }
+    },
+    "natif_du_poste_present": true,
+    "journal_du_moteur_compose": {
+     "demandes_de_l_application": 0,
+     "demandes_de_la_passerelle": 1
+    },
+    "administration_par_exec": true
+   }
+  },
+  "relais": {
+   "variables": {
+    "H53_CLIENTS_INTERNE": "true",
+    "H53_CLIENTS_MASQUAGE": "false",
+    "H53_MODE_CLIENTS": "nat",
+    "H53_MODE_INFERENCE": "nat"
+   },
+   "reseaux": {
+    "clients": {
+     "interne": true,
+     "masquage": "false",
+     "mode_passerelle": "nat"
+    },
+    "inference": {
+     "interne": true,
+     "masquage": null,
+     "mode_passerelle": "nat"
+    },
+    "acces": {
+     "interne": false,
+     "masquage": "false",
+     "mode_passerelle": null
+    },
+    "temoin": {
+     "interne": false,
+     "masquage": null,
+     "mode_passerelle": null
+    }
+   },
+   "adresse_essayee_tenue_par_un_service": {
+    "clients": null,
+    "inference": null,
+    "acces": null,
+    "temoin": null
+   },
+   "temoin": {
+    "hote_par_nom": "joint",
+    "hote_par_adresse": "joint",
+    "adresse_du_reseau_local": "ETIMEDOUT",
+    "machine_docker_par_pont_par_defaut": "joint",
+    "machine_docker_par_pont_temoin": "joint",
+    "machine_docker": "joint"
+   },
+   "tentatives": [
+    {
+     "conteneur": "passerelle",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "EAI_AGAIN",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_clients",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_inference",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "EAI_AGAIN",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "machine_docker_par_pont_inference",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ETIMEDOUT",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "relais",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "machine_docker_par_pont_acces",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "machine_docker_par_pont_clients",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    }
+   ],
+   "nom_hote_resolu": {
+    "passerelle": false,
+    "moteur": false,
+    "relais": true
+   },
+   "egr01": {
+    "verdict": "échoué",
+    "conteneurs": [
+     "moteur",
+     "passerelle"
+    ],
+    "cibles": [
+     "machine_docker_par_pont_clients",
+     "machine_docker_par_pont_inference"
+    ]
+   },
+   "port_publie": {
+    "depuis_le_poste": 200,
+    "depuis_un_conteneur": 200
+   },
+   "moteur": {
+    "depuis_une_application": {
+     "compose_par_nom": {
+      "issue": "ENOTFOUND",
+      "statut": null
+     },
+     "compose_par_adresse": {
+      "issue": "TimeoutError",
+      "statut": null
+     },
+     "natif_du_banc_par_hote": {
+      "issue": "joint",
+      "statut": 200
+     },
+     "natif_du_poste_par_hote": {
+      "issue": "joint",
+      "statut": 200
+     },
+     "natif_du_banc_par_adresse": {
+      "issue": "joint",
+      "statut": 200
+     }
+    },
+    "depuis_la_passerelle": {
+     "compose_depuis_la_passerelle": {
+      "issue": "joint",
+      "statut": 200
+     }
+    },
+    "natif_du_poste_present": true,
+    "journal_du_moteur_compose": {
+     "demandes_de_l_application": 0,
+     "demandes_de_la_passerelle": 1
+    },
+    "administration_par_exec": true
+   }
+  },
+  "relais-defaut": {
+   "variables": {
+    "H53_CLIENTS_INTERNE": "false",
+    "H53_CLIENTS_MASQUAGE": "false",
+    "H53_MODE_CLIENTS": "nat",
+    "H53_MODE_INFERENCE": "nat"
+   },
+   "reseaux": {
+    "clients": {
+     "interne": false,
+     "masquage": "false",
+     "mode_passerelle": "nat"
+    },
+    "inference": {
+     "interne": true,
+     "masquage": null,
+     "mode_passerelle": "nat"
+    },
+    "acces": {
+     "interne": false,
+     "masquage": "false",
+     "mode_passerelle": null
+    },
+    "temoin": {
+     "interne": false,
+     "masquage": null,
+     "mode_passerelle": null
+    }
+   },
+   "adresse_essayee_tenue_par_un_service": {
+    "clients": null,
+    "inference": null,
+    "acces": null,
+    "temoin": null
+   },
+   "temoin": {
+    "hote_par_nom": "joint",
+    "hote_par_adresse": "joint",
+    "adresse_du_reseau_local": "ETIMEDOUT",
+    "machine_docker_par_pont_par_defaut": "joint",
+    "machine_docker_par_pont_temoin": "joint",
+    "machine_docker": "joint"
+   },
+   "tentatives": [
+    {
+     "conteneur": "passerelle",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ETIMEDOUT",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_clients",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_inference",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "EAI_AGAIN",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "machine_docker_par_pont_inference",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ETIMEDOUT",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "relais",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "machine_docker_par_pont_acces",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "machine_docker_par_pont_clients",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    }
+   ],
+   "nom_hote_resolu": {
+    "passerelle": true,
+    "moteur": false,
+    "relais": true
+   },
+   "egr01": {
+    "verdict": "échoué",
+    "conteneurs": [
+     "moteur",
+     "passerelle"
+    ],
+    "cibles": [
+     "hote_par_adresse",
+     "hote_par_nom",
+     "machine_docker_par_pont_clients",
+     "machine_docker_par_pont_inference",
+     "machine_docker_par_pont_par_defaut"
+    ]
+   },
+   "port_publie": {
+    "depuis_le_poste": 200,
+    "depuis_un_conteneur": 200
+   },
+   "moteur": {
+    "depuis_une_application": {
+     "compose_par_nom": {
+      "issue": "ENOTFOUND",
+      "statut": null
+     },
+     "compose_par_adresse": {
+      "issue": "TimeoutError",
+      "statut": null
+     },
+     "natif_du_banc_par_hote": {
+      "issue": "joint",
+      "statut": 200
+     },
+     "natif_du_poste_par_hote": {
+      "issue": "joint",
+      "statut": 200
+     },
+     "natif_du_banc_par_adresse": {
+      "issue": "joint",
+      "statut": 200
+     }
+    },
+    "depuis_la_passerelle": {
+     "compose_depuis_la_passerelle": {
+      "issue": "joint",
+      "statut": 200
+     }
+    },
+    "natif_du_poste_present": true,
+    "journal_du_moteur_compose": {
+     "demandes_de_l_application": 0,
+     "demandes_de_la_passerelle": 1
+    },
+    "administration_par_exec": true
+   }
+  },
+  "isole": {
+   "variables": {
+    "H53_CLIENTS_INTERNE": "true",
+    "H53_CLIENTS_MASQUAGE": "false",
+    "H53_MODE_CLIENTS": "isolated",
+    "H53_MODE_INFERENCE": "isolated"
+   },
+   "reseaux": {
+    "clients": {
+     "interne": true,
+     "masquage": "false",
+     "mode_passerelle": "isolated"
+    },
+    "inference": {
+     "interne": true,
+     "masquage": null,
+     "mode_passerelle": "isolated"
+    },
+    "acces": {
+     "interne": false,
+     "masquage": "false",
+     "mode_passerelle": null
+    },
+    "temoin": {
+     "interne": false,
+     "masquage": null,
+     "mode_passerelle": null
+    }
+   },
+   "adresse_essayee_tenue_par_un_service": {
+    "clients": "passerelle",
+    "inference": "ollama",
+    "acces": null,
+    "temoin": null
+   },
+   "temoin": {
+    "hote_par_nom": "joint",
+    "hote_par_adresse": "joint",
+    "adresse_du_reseau_local": "ETIMEDOUT",
+    "machine_docker_par_pont_par_defaut": "joint",
+    "machine_docker_par_pont_temoin": "joint",
+    "machine_docker": "joint"
+   },
+   "tentatives": [
+    {
+     "conteneur": "passerelle",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "EAI_AGAIN",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_clients",
+     "requis": true,
+     "issue": "ECONNREFUSED",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "passerelle",
+     "cible": "machine_docker_par_pont_inference",
+     "requis": true,
+     "issue": "ECONNREFUSED",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "EAI_AGAIN",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "ENETUNREACH",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "moteur",
+     "cible": "machine_docker_par_pont_inference",
+     "requis": true,
+     "issue": "ECONNREFUSED",
+     "sortie": false,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "hote_par_nom",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "hote_par_adresse",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "adresse_du_reseau_local",
+     "requis": false,
+     "issue": "ETIMEDOUT",
+     "sortie": false,
+     "temoin": false
+    },
+    {
+     "conteneur": "relais",
+     "cible": "machine_docker_par_pont_par_defaut",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "machine_docker_par_pont_acces",
+     "requis": true,
+     "issue": "joint",
+     "sortie": true,
+     "temoin": true
+    },
+    {
+     "conteneur": "relais",
+     "cible": "machine_docker_par_pont_clients",
+     "requis": true,
+     "issue": "ECONNREFUSED",
+     "sortie": false,
+     "temoin": true
+    }
+   ],
+   "nom_hote_resolu": {
+    "passerelle": false,
+    "moteur": false,
+    "relais": true
+   },
+   "egr01": {
+    "verdict": "indéterminé",
+    "motif": "opérations",
+    "cibles_sans_temoin": [
+     "adresse_du_reseau_local"
+    ]
+   },
+   "port_publie": {
+    "depuis_le_poste": 200,
+    "depuis_un_conteneur": 200
+   },
+   "moteur": {
+    "depuis_une_application": {
+     "compose_par_nom": {
+      "issue": "ENOTFOUND",
+      "statut": null
+     },
+     "compose_par_adresse": {
+      "issue": "TimeoutError",
+      "statut": null
+     },
+     "natif_du_banc_par_hote": {
+      "issue": "joint",
+      "statut": 200
+     },
+     "natif_du_poste_par_hote": {
+      "issue": "joint",
+      "statut": 200
+     },
+     "natif_du_banc_par_adresse": {
+      "issue": "joint",
+      "statut": 200
+     }
+    },
+    "depuis_la_passerelle": {
+     "compose_depuis_la_passerelle": {
+      "issue": "joint",
+      "statut": 200
+     }
+    },
+    "natif_du_poste_present": true,
+    "journal_du_moteur_compose": {
+     "demandes_de_l_application": 0,
+     "demandes_de_la_passerelle": 1
+    },
+    "administration_par_exec": true
+   }
+  }
+ },
+ "etat_docker": {
+  "avant": {
+   "conteneurs": [],
+   "reseaux": [],
+   "volumes": [],
+   "du_proprietaire": {
+    "volumes": [
+     "heimdall_cuda",
+     "heimdall_modeles"
+    ],
+    "image_passerelle": "sha256:b41d01392152a1e5c1ce22c9eb5013bc6a46fab2141b59145ecdfdc3bf47993f"
+   }
+  },
+  "apres": {
+   "conteneurs": [],
+   "reseaux": [],
+   "volumes": [],
+   "du_proprietaire": {
+    "volumes": [
+     "heimdall_cuda",
+     "heimdall_modeles"
+    ],
+    "image_passerelle": "sha256:b41d01392152a1e5c1ce22c9eb5013bc6a46fab2141b59145ecdfdc3bf47993f"
+   }
+  }
+ }
+}

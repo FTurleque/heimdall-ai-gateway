@@ -46,6 +46,147 @@ async function exchange(url, { headers = {}, body, raw, timeoutMs = 60_000 }) {
 
 const statuses = (responses) => responses.map(({ statut }) => statut).join(', ');
 
+/**
+ * What the controls share: the candidate, the simulated engine behind it and the way to call it.
+ * The article carries the marker that no log may hold.
+ */
+function createBench({ candidate, corpus, context, simulator, marker, base }) {
+  const article = `${corpus.articles[0].texte} ${marker}`;
+  const call = (token, overrides = {}) => {
+    const request = candidate.request(context, article, token);
+    return exchange(base + request.path, { headers: request.headers, body: { ...request.body, ...overrides.body }, timeoutMs: overrides.timeoutMs });
+  };
+  const read = (response) => {
+    try {
+      return candidate.read(JSON.parse(response.texte), response.entetes).texte;
+    } catch {
+      // An unreadable answer has no text: the control that reads it fails.
+      return undefined;
+    }
+  };
+  return { candidate, corpus, context, simulator, base, article, call, read };
+}
+
+async function usefulAnswer({ simulator, call, read }) {
+  const useful = await call();
+  return verdict(useful.statut === 200 && read(useful) === SIMULATED_SUMMARY, `statut ${useful.statut}, texte du moteur ${read(useful) === SIMULATED_SUMMARY ? 'intact' : 'absent ou modifié'}, ${simulator.stats().recus} appel reçu`);
+}
+
+/** Compares the first call the engine received with the one the witness sends for the same article. */
+async function equivalence({ simulator, context, article }) {
+  const [received] = simulator.stats().empreintes;
+  const expected = candidates.find((item) => item.id === WITNESS).request(context, article);
+  simulator.configure({});
+  await exchange(context.engine + expected.path, { body: expected.body });
+  const [reference] = simulator.stats().empreintes;
+  if (!received) return { resultat: 'indéterminé', preuve: 'aucun appel reçu' };
+  const gaps = Object.keys(reference).filter((name) => name !== 'chemin' && received[name] !== reference[name]);
+  const differences = gaps.map((name) => `${name} = ${received[name]} au lieu de ${reference[name]}`).join(', ');
+  return { resultat: gaps.length ? 'écart publié' : 'réussi', preuve: `${received.chemin} ; ${differences || 'mêmes modèle, messages et limites que le témoin'}` };
+}
+
+/** The answer to the client without the right is returned too: the isolation control judges it. */
+async function refusalBeforeCall({ simulator, context, call }) {
+  simulator.configure({});
+  const refused = [await call(null), await call('jeton-fictif-inconnu-jeton-fictif-inconnu'), await call(context.tokens.morpheus)];
+  const calls = simulator.stats().recus;
+  const result = verdict(calls === 0 && refused.every(({ statut }) => statut >= 400 && statut < 500), `jeton absent, inconnu, sans droit : ${statuses(refused)} ; ${calls} appel(s) reçu(s) par le moteur`);
+  return { result, withoutRight: refused[2] };
+}
+
+async function isolatedIdentity({ simulator, context, call }, withoutRight) {
+  simulator.configure({});
+  const chosen = await call(context.tokens.argos, { body: { model: 'modele-non-autorise' } });
+  const known = await call(context.tokens.argos);
+  const distinct = withoutRight.statut === 403 && known.statut === 200;
+  return verdict(distinct && chosen.statut >= 400, `client autorisé : ${known.statut} ; client sans droit : ${withoutRight.statut} ; modèle choisi par le client : ${chosen.statut}`);
+}
+
+async function boundedWait({ simulator, call }) {
+  simulator.configure({ delayMs: 1500 });
+  const burst = await Promise.all(Array.from({ length: 6 }, () => call()));
+  const refusals = burst.filter(({ statut }) => statut === 429).length;
+  const peak = simulator.stats().recus;
+  simulator.configure({ mode: 'blocage' });
+  const blocked = await call(undefined, { timeoutMs: 40_000 });
+  return verdict(refusals > 0 && burst.some(({ statut }) => statut === 200) && typeof blocked.statut === 'number' && blocked.ms < 35_000,
+    `six demandes simultanées : ${statuses(burst)}, ${peak} transmises ; moteur bloqué : ${blocked.statut} après ${Math.round(blocked.ms / 1000)} s`);
+}
+
+async function cancellation({ simulator, call }) {
+  simulator.configure({ mode: 'ok', delayMs: 4000 });
+  await call(undefined, { timeoutMs: 400 });
+  await sleep(600);
+  const released = simulator.stats().annules === 1;
+  simulator.configure({ mode: 'ok', delayMs: 20 });
+  const next = await call();
+  return verdict(released && next.statut === 200, `appel au moteur ${released ? 'interrompu' : 'non interrompu'} après abandon du client ; demande suivante : ${next.statut} en ${next.ms} ms`);
+}
+
+async function faultsWithoutRetry({ simulator, call, read }) {
+  const faults = {};
+  for (const mode of ['erreur', 'malforme', 'coupure']) {
+    simulator.configure({ mode, delayMs: 20 });
+    const response = await call();
+    faults[mode] = { statut: response.statut, appels: simulator.stats().recus, reponse: read(response) };
+  }
+  simulator.configure({ mode: 'ok' });
+  const recovered = await call();
+  return verdict(
+    Object.values(faults).every(({ statut, appels, reponse }) => statut !== 200 && appels === 1 && reponse === undefined) && recovered.statut === 200,
+    `${Object.entries(faults).map(([mode, { statut, appels }]) => `${mode} : ${statut}, ${appels} appel(s)`).join(' ; ')} ; retour : ${recovered.statut}`);
+}
+
+/** Only the gateway exposes the HEIMDALL contract that the invalid requests of the corpus break. */
+async function invalidRequests({ simulator, corpus, context, base }) {
+  simulator.configure({});
+  const observed = [];
+  for (const testCase of corpus.invalides) {
+    const response = await exchange(`${base}/v1/summaries`, { headers: { authorization: `Bearer ${context.tokens.argos}`, 'content-type': testCase.type ?? 'application/json' }, raw: invalidBody(testCase) });
+    observed.push({ id: testCase.id, attendu: testCase.statut, statut: response.statut });
+  }
+  const wrong = observed.filter(({ attendu, statut }) => attendu !== statut);
+  const unexpected = wrong.map(({ id, statut }) => `, ${id} : ${statut}`).join('');
+  return verdict(wrong.length === 0 && simulator.stats().recus === 0, `${observed.length - wrong.length}/${observed.length} statuts attendus${unexpected} ; ${simulator.stats().recus} appel(s)`);
+}
+
+async function offline(sampler, trap) {
+  await sampler.ready();
+  const observed = sampler.latest.externes;
+  const proxied = [...new Set(trap.hosts)];
+  if (observed === null) return { resultat: 'indéterminé', preuve: 'connexions du processus non lisibles' };
+  return verdict(observed === 0 && proxied.length === 0, `${observed} connexion hors boucle locale échantillonnée ; mandataire piège : ${proxied.length ? proxied.join(', ') : 'aucune demande'}`);
+}
+
+/** Reads the outputs of a process that is stopped, so that they are complete. */
+function noContentLogged({ logFile, cwd }, { context, marker }) {
+  const files = [logFile, ...filesUnder(cwd)];
+  const leaking = files.filter((file) => {
+    const content = readFileSync(file, 'utf8');
+    return content.includes(marker) || content.includes(context.tokens.administration) || content.includes(SIMULATED_SUMMARY);
+  });
+  return verdict(leaking.length === 0, `${files.length} fichier(s) et sorties standard examinés, ${leaking.length} avec texte, jeton ou résumé`);
+}
+
+/** Runs the controls in the order of their calls to the simulator: each one starts from the state the previous one left. */
+async function requestControls(bench) {
+  const { candidate } = bench;
+  const results = {};
+  results.reponse_utile = await usefulAnswer(bench);
+  results.equivalence = await equivalence(bench);
+  if (candidate.command) {
+    const { result, withoutRight } = await refusalBeforeCall(bench);
+    results.refus_avant_appel = result;
+    results.identite_isolee = await isolatedIdentity(bench, withoutRight);
+  }
+  results.attente_bornee = await boundedWait(bench);
+  results.annulation = await cancellation(bench);
+  results.pannes_sans_reprise = await faultsWithoutRetry(bench);
+  if (candidate.id.startsWith('prototype')) results.demandes_invalides = await invalidRequests(bench);
+  else if (candidate.command) results.demandes_invalides = { resultat: 'sans objet', preuve: 'le candidat expose le contrat compatible OpenAI, pas celui de HEIMDALL' };
+  return results;
+}
+
 async function controlCandidate(candidate, corpus, java) {
   const simulator = createSimulator({ delayMs: 20, model: parameters.modele_simule });
   const trap = await createTrap();
@@ -59,115 +200,25 @@ async function controlCandidate(candidate, corpus, java) {
   rmSync(join(workDir, 'cwd', id), { recursive: true, force: true });
   let process;
   let sampler;
-  const results = {};
   try {
     const command = candidate.command?.(context);
     if (command) {
       process = await startProcess({ id, ...command, env: { ...command.env, ...trap.environment }, port: candidate.port, ready: candidate.ready });
       sampler = startSampler(process.pid);
     }
-    const base = process?.url ?? context.engine;
-    const article = `${corpus.articles[0].texte} ${marker}`;
-    const call = (token, overrides = {}) => {
-      const request = candidate.request(context, article, token);
-      return exchange(base + request.path, { headers: request.headers, body: { ...request.body, ...overrides.body }, timeoutMs: overrides.timeoutMs });
-    };
-    const read = (response) => {
-      try {
-        return candidate.read(JSON.parse(response.texte), response.entetes).texte;
-      } catch {
-        // An unreadable answer has no text: the control that reads it fails.
-        return undefined;
-      }
-    };
-
-    const useful = await call();
-    results.reponse_utile = verdict(useful.statut === 200 && read(useful) === SIMULATED_SUMMARY, `statut ${useful.statut}, texte du moteur ${read(useful) === SIMULATED_SUMMARY ? 'intact' : 'absent ou modifié'}, ${simulator.stats().recus} appel reçu`);
-
-    const [received] = simulator.stats().empreintes;
-    const expected = candidates.find((item) => item.id === WITNESS).request(context, article);
-    simulator.configure({});
-    await exchange(context.engine + expected.path, { body: expected.body });
-    const [reference] = simulator.stats().empreintes;
-    const gaps = received ? Object.keys(reference).filter((name) => name !== 'chemin' && received[name] !== reference[name]) : [];
-    results.equivalence = received
-      ? { resultat: gaps.length ? 'écart publié' : 'réussi', preuve: `${received.chemin} ; ${gaps.length ? gaps.map((name) => `${name} = ${received[name]} au lieu de ${reference[name]}`).join(', ') : 'mêmes modèle, messages et limites que le témoin'}` }
-      : { resultat: 'indéterminé', preuve: 'aucun appel reçu' };
-
-    if (candidate.command) {
-      simulator.configure({});
-      const refused = [await call(null), await call('jeton-fictif-inconnu-jeton-fictif-inconnu'), await call(context.tokens.morpheus)];
-      const calls = simulator.stats().recus;
-      results.refus_avant_appel = verdict(calls === 0 && refused.every(({ statut }) => statut >= 400 && statut < 500), `jeton absent, inconnu, sans droit : ${statuses(refused)} ; ${calls} appel(s) reçu(s) par le moteur`);
-      simulator.configure({});
-      const chosen = await call(context.tokens.argos, { body: { model: 'modele-non-autorise' } });
-      const known = await call(context.tokens.argos);
-      const distinct = refused[2].statut === 403 && known.statut === 200;
-      results.identite_isolee = verdict(distinct && chosen.statut >= 400, `client autorisé : ${known.statut} ; client sans droit : ${refused[2].statut} ; modèle choisi par le client : ${chosen.statut}`);
-    }
-
-    simulator.configure({ delayMs: 1500 });
-    const burst = await Promise.all(Array.from({ length: 6 }, () => call()));
-    const refusals = burst.filter(({ statut }) => statut === 429).length;
-    const peak = simulator.stats().recus;
-    simulator.configure({ mode: 'blocage' });
-    const blocked = await call(undefined, { timeoutMs: 40_000 });
-    results.attente_bornee = verdict(refusals > 0 && burst.some(({ statut }) => statut === 200) && typeof blocked.statut === 'number' && blocked.ms < 35_000,
-      `six demandes simultanées : ${statuses(burst)}, ${peak} transmises ; moteur bloqué : ${blocked.statut} après ${Math.round(blocked.ms / 1000)} s`);
-
-    simulator.configure({ mode: 'ok', delayMs: 4000 });
-    await call(undefined, { timeoutMs: 400 });
-    await sleep(600);
-    const released = simulator.stats().annules === 1;
-    simulator.configure({ mode: 'ok', delayMs: 20 });
-    const next = await call();
-    results.annulation = verdict(released && next.statut === 200, `appel au moteur ${released ? 'interrompu' : 'non interrompu'} après abandon du client ; demande suivante : ${next.statut} en ${next.ms} ms`);
-
-    const faults = {};
-    for (const mode of ['erreur', 'malforme', 'coupure']) {
-      simulator.configure({ mode, delayMs: 20 });
-      const response = await call();
-      faults[mode] = { statut: response.statut, appels: simulator.stats().recus, reponse: read(response) };
-    }
-    simulator.configure({ mode: 'ok' });
-    const recovered = await call();
-    results.pannes_sans_reprise = verdict(
-      Object.values(faults).every(({ statut, appels, reponse }) => statut !== 200 && appels === 1 && reponse === undefined) && recovered.statut === 200,
-      `${Object.entries(faults).map(([mode, { statut, appels }]) => `${mode} : ${statut}, ${appels} appel(s)`).join(' ; ')} ; retour : ${recovered.statut}`);
-
-    if (candidate.id.startsWith('prototype')) {
-      simulator.configure({});
-      const observed = [];
-      for (const testCase of corpus.invalides) {
-        const response = await exchange(`${base}/v1/summaries`, { headers: { authorization: `Bearer ${context.tokens.argos}`, 'content-type': testCase.type ?? 'application/json' }, raw: invalidBody(testCase) });
-        observed.push({ id: testCase.id, attendu: testCase.statut, statut: response.statut });
-      }
-      const wrong = observed.filter(({ attendu, statut }) => attendu !== statut);
-      results.demandes_invalides = verdict(wrong.length === 0 && simulator.stats().recus === 0, `${observed.length - wrong.length}/${observed.length} statuts attendus${wrong.map(({ id, statut }) => `, ${id} : ${statut}`).join('')} ; ${simulator.stats().recus} appel(s)`);
-    } else if (candidate.command) results.demandes_invalides = { resultat: 'sans objet', preuve: 'le candidat expose le contrat compatible OpenAI, pas celui de HEIMDALL' };
-
+    const results = await requestControls(createBench({ candidate, corpus, context, simulator, marker, base: process?.url ?? context.engine }));
     if (process) {
-      await sampler.ready();
-      const observed = sampler.latest.externes;
-      const proxied = [...new Set(trap.hosts)];
-      results.hors_ligne = observed === null
-        ? { resultat: 'indéterminé', preuve: 'connexions du processus non lisibles' }
-        : verdict(observed === 0 && proxied.length === 0, `${observed} connexion hors boucle locale échantillonnée ; mandataire piège : ${proxied.length ? proxied.join(', ') : 'aucune demande'}`);
+      results.hors_ligne = await offline(sampler, trap);
       await process.stop();
-      const files = [process.logFile, ...filesUnder(process.cwd)];
-      const leaking = files.filter((file) => {
-        const content = readFileSync(file, 'utf8');
-        return content.includes(marker) || content.includes(context.tokens.administration) || content.includes(SIMULATED_SUMMARY);
-      });
-      results.aucun_contenu_journalise = verdict(leaking.length === 0, `${files.length} fichier(s) et sorties standard examinés, ${leaking.length} avec texte, jeton ou résumé`);
+      results.aucun_contenu_journalise = noContentLogged(process, { context, marker });
     }
+    return results;
   } finally {
     sampler?.stop();
     await process?.stop();
     trap.close();
     await simulator.close();
   }
-  return results;
 }
 
 /** Runs every control on synthetic data. A control that cannot run is published as undetermined with its cause. */

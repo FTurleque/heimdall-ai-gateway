@@ -7,7 +7,7 @@ Permet à l'exploitant de prouver, avant une mise en service, qu'aucun texte con
 ## ADDED Requirements
 
 ### Requirement: EGR-01 — Aucune sortie du profil Compose
-Le profil Compose SHALL empêcher la passerelle et le moteur d'établir une connexion vers une adresse extérieure à ses réseaux.
+Le profil Compose SHALL empêcher la passerelle et le moteur d'établir une connexion vers une adresse extérieure à ses réseaux. Le poste et la machine Docker sont extérieurs à ces réseaux, par quelque nom ou adresse qu'on les joigne.
 
 #### Scenario: EGR-01-S1 — sortie tentée
 - **GIVEN** le profil démarré et un témoin à l'écoute hors de ses réseaux
