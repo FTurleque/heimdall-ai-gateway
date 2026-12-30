@@ -1,6 +1,6 @@
 # 11. Risques et dette technique
 
-> **Version** : 1.15.1  
+> **Version** : 1.15.2  
 > **LastUpdate** : 2026-12-30  
 > **But** : Prioriser les risques d'architecture et la dette technique assumée.
 
@@ -38,5 +38,5 @@
 | [D-02](../risks/register.md#d-02) | Inventions critiques non détectées automatiquement | Accepté | Propriétaire | Prochain changement de modèle ou de prompt |
 | [D-03](../risks/register.md#d-03) | Contrôles non exécutés en CI | Clos | Développeur | — |
 | [D-04](../risks/register.md#d-04) | Numéro vacant : sonde qui vérifie la présence du modèle, pas son chargement | Clos | — | — |
-| [D-05](../risks/register.md#d-05) | Sortie réseau du profil Compose non éprouvée par un essai | Ouvert | Exploitant | Première mise en service |
+| [D-05](../risks/register.md#d-05) | Sortie réseau non éprouvée par un essai sous Windows | Ouvert | Exploitant | Première mise en service |
 | [D-06](../risks/register.md#d-06) | 413 sans corps JSON, parfois perdue, pour un envoi fragmenté de plus de 262 144 octets | Accepté | Développeur | Premier client qui envoie des corps fragmentés de plus de 262 144 octets |

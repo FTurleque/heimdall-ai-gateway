@@ -6,6 +6,11 @@
 //                                                        the stack stays up
 //   node benchmarks/h53-profil.mjs retour                MOT-08-S4 once that Ollama runs again, then removes the project
 //   node benchmarks/h53-profil.mjs retirer               removes the project, its volumes and its image
+//   node benchmarks/h53-profil.mjs sortie <manifest>     egress trial of H-54 (EGR-01-S1 to S3) after `preparer`, then with the
+//                                                        network of the gateway made non-internal; report in docs/benchmarks/h54,
+//                                                        stack removed; exit code 0 passed, 1 failed, 2 undetermined
+//
+// `sortie` accepts the Ollama of the workstation running with no model loaded: its trial does not ask that engine anything.
 //
 // The condition is met only with the Ollama of the workstation stopped. The script never stops it: when it runs with no model
 // loaded, `essayer` goes on, records it in the report, and the access control then names the address of that engine.
@@ -15,13 +20,15 @@
 // counters, durations, memory and digests: no token, text, output nor vector.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { exitCodeOf } from './acces.mjs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { checkAccess, COMPOSE_FILE } from './src/acces.mjs';
 import { trialManifest } from './src/bornes.mjs';
 import { parameters, repoDir, workDir } from './src/config.mjs';
 import { loadCorpus } from './src/corpus.mjs';
 import { runCompose, runDocker } from './src/docker.mjs';
+import { egressRecipe, operationStatuses } from './src/essai-sortie.mjs';
 import { applicationDigest, untilReady } from './src/gateway.mjs';
 import { gpu } from './src/manifest.mjs';
 import { differences, publishedCounts, receivedCounts } from './src/mesures.mjs';
@@ -50,6 +57,7 @@ const WORK = join(workDir, 'h53-profil');
 const PROFILES = join(WORK, 'profils');
 const CLIENTS = join(WORK, 'clients.properties');
 const REPORT = join(repoDir, 'docs/benchmarks/h53/profil-reference.json');
+const EGRESS_REPORT = join(repoDir, 'docs/benchmarks/h54/essai-compose.json');
 
 const forward = (path) => path.replaceAll('\\', '/');
 const modelsDir = () => process.env.H53_MODELS_DIR ?? join(homedir(), '.ollama', 'models');
@@ -204,10 +212,10 @@ async function commonCharge() {
   }
 }
 
-function publish(report) {
+function publish(report, file = REPORT) {
   requireAnonymous(JSON.stringify(report));
-  mkdirSync(join(repoDir, 'docs/benchmarks/h53'), { recursive: true });
-  writeAtomically(REPORT, report);
+  mkdirSync(dirname(file), { recursive: true });
+  writeAtomically(file, report);
 }
 
 async function loadedOnWorkstation() {
@@ -215,13 +223,19 @@ async function loadedOnWorkstation() {
   return (await response.json()).models.length;
 }
 
-async function essay(manifest) {
+/** The volume is prepared, the port and the card are free; gives whether the Ollama of the workstation runs. */
+async function requireFreeHost() {
   if (!existsSync(join(WORK, 'preparation.json'))) throw new Error('Lancer d’abord « preparer »');
   if (await portOpen(PORTS.passerelle)) throw new Error(`Indéterminé : le port ${PORTS.passerelle} (passerelle) est occupé`);
   const native = await portOpen(PORTS.ollama_du_poste);
   if (native && await loadedOnWorkstation() > 0) throw new Error('Indéterminé : l’Ollama du poste a un modèle chargé');
   const used = await cardUse();
   if (used > CARD_BUSY_MIB) throw new Error(`Indéterminé : ${used} Mio déjà occupés sur la carte, au-delà de ${CARD_BUSY_MIB}`);
+  return native;
+}
+
+async function essay(manifest) {
+  const native = await requireFreeHost();
   const profile = requireServable(embeddedProfile(readFileSync(manifest, 'utf8')));
   writeSettings(manifest);
   const report = {
@@ -259,6 +273,45 @@ async function essay(manifest) {
   await step('ressources', () => Object.fromEntries(['ollama', 'heimdall', 'relais'].map((service) => [service, containerMemory(service)])));
 }
 
+/** Recreates engine, gateway and relay with an override of the profile: the networks only change once removed. */
+function recreateWith(override) {
+  compose(['down', '--remove-orphans', '--timeout', '5']);
+  const run = runCompose(
+    { file: [COMPOSE_FILE, override], project: PROJECT }, ['up', '-d', '--wait', '--no-build', '--pull', 'never', 'heimdall'], { env: env() },
+  );
+  if (run.status !== 0) throw new Error(`Profil avec le défaut volontaire : ${run.stderr.slice(-600)}`);
+}
+
+async function egress(manifest) {
+  await requireFreeHost();
+  writeSettings(manifest);
+  // The fault leaves the network of the gateway non-internal: the stack is removed whatever happens, and the next start
+  // takes the delivered file.
+  const restore = () => compose(['down', '--remove-orphans', '--timeout', '5']);
+  const interruptions = Object.entries({ SIGINT: 130, SIGTERM: 143 }).map(([signal, code]) => [signal, () => { restore(); process.exit(code); }]);
+  for (const [signal, stop] of interruptions) process.once(signal, stop);
+  let report;
+  try {
+    compose(['up', '-d', '--wait', '--no-build', '--pull', 'never', 'heimdall']);
+    await untilReady(URL_GATEWAY, { timeoutMs: 900_000, pollMs: 500 });
+    // A first access loads the weights and may be refused (H-53): each operation is served once before it is judged.
+    for (const operation of ['generation', 'vectors', 'summary']) await firstAccess(() => throughGateway(URL_GATEWAY)(operation));
+    const operations = operationStatuses(await askPermitted(URL_GATEWAY));
+    report = {
+      date: new Date().toISOString(), commande: 'node benchmarks/h53-profil.mjs sortie <manifeste>', node: process.version,
+      passerelle_empreinte: applicationDigest(), docker: runDocker(['version', '--format', '{{.Server.Version}}']).stdout.trim(),
+      modele_des_resumes: parameters.modele, modele_des_vecteurs: VECTORS,
+      ...await egressRecipe({ project: PROJECT, operations, recreate: recreateWith }),
+    };
+  } finally {
+    restore();
+    for (const [signal, stop] of interruptions) process.removeListener(signal, stop);
+  }
+  publish(report, EGRESS_REPORT);
+  console.log(JSON.stringify({ verdict: report.verdict, livre: report.livre.verdict, defaut: report.defaut.verdict }));
+  process.exitCode = exitCodeOf(report);
+}
+
 async function back() {
   if (!await portOpen(PORTS.ollama_du_poste)) throw new Error('Indéterminé : l’Ollama du poste ne tourne pas');
   const report = JSON.parse(readFileSync(REPORT, 'utf8'));
@@ -269,9 +322,9 @@ async function back() {
 }
 
 const [mode, manifest] = process.argv.slice(2);
-const MODES = { preparer: prepare, essayer: essay, retour: back, retirer: remove };
-if (!Object.hasOwn(MODES, mode ?? '') || ['preparer', 'essayer'].includes(mode) !== (manifest !== undefined)) {
-  throw new Error('Usage : node benchmarks/h53-profil.mjs preparer|essayer <manifeste> | retour | retirer');
+const MODES = { preparer: prepare, essayer: essay, sortie: egress, retour: back, retirer: remove };
+if (!Object.hasOwn(MODES, mode ?? '') || ['preparer', 'essayer', 'sortie'].includes(mode) !== (manifest !== undefined)) {
+  throw new Error('Usage : node benchmarks/h53-profil.mjs preparer|essayer|sortie <manifeste> | retour | retirer');
 }
 mkdirSync(workDir, { recursive: true });
 await MODES[mode](manifest && resolve(manifest));

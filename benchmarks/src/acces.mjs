@@ -153,6 +153,13 @@ export function recipeVerdict(application, removed) {
   return [application.verdict, removed.verdict].includes('indéterminé') ? 'indéterminé' : 'réussi';
 }
 
+/** What an undetermined recipe of MOT-08 leaves to prove, for the list of the report. */
+export const accessGaps = ({ application, moyen_retire: removed, verdict }) => (verdict !== 'indéterminé' ? [] : [
+  [application, 'depuis une application'], [removed, 'moyen retiré'],
+].filter(([part]) => part.verdict === 'indéterminé').map(([part, where]) => (
+  { controle: `Accès au moteur (MOT-08), ${where}`, preuve_manquante: part.motif }
+)));
+
 /**
  * Checks the access of the deployed project (MOT-08-S1 and S3) and, with a token, that the same container is served by the
  * gateway (MOT-08-S2).

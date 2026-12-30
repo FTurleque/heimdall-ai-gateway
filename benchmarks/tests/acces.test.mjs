@@ -1,10 +1,13 @@
 // The access control of MOT-08: the targets it tries, and what it concludes from what they answered.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { exitCodeOf } from '../acces.mjs';
+import { repoDir } from '../src/config.mjs';
 import {
-  accessReport, accessTargets, accessVerdict, administration, bridgeTarget, checkAccess, COMPOSE_FILE, recipeVerdict,
+  accessGaps, accessReport, accessTargets, accessVerdict, administration, bridgeTarget, checkAccess, COMPOSE_FILE, recipeVerdict,
   unresolvedAddresses,
 } from '../src/acces.mjs';
 import { personalData } from '../src/manifest.mjs';
@@ -15,6 +18,17 @@ const seen = {
   ponts: { pont_de_bridge: '172.17.0.1', pont_de_inference: null },
   hote: '192.168.65.254', reseauLocal: '192.168.0.2', ports: [11434, 32768],
 };
+
+test('un MOT-08 indéterminé est nommé parmi les contrôles indéterminés du relevé', () => {
+  const application = { verdict: 'indéterminé', motif: 'témoin' };
+  const removed = { verdict: 'échoué' };
+  assert.deepEqual(accessGaps({ application, moyen_retire: removed, verdict: 'indéterminé' }), [
+    { controle: 'Accès au moteur (MOT-08), depuis une application', preuve_manquante: 'témoin' },
+  ]);
+  assert.deepEqual(accessGaps({ application, moyen_retire: removed, verdict: 'échoué' }), []);
+  const recipe = readFileSync(join(repoDir, 'benchmarks/h10.mjs'), 'utf8');
+  assert.match(recipe, /report\.indetermines\.push\(\.\.\.accessGaps\(report\.controles\['MOT-08'\]\)\)/);
+});
 
 test('MOT-08-S1 : chaque adresse connue de l’hôte et du projet est essayée, sur chaque port du moteur', () => {
   const targets = accessTargets(seen);

@@ -1,20 +1,23 @@
 // H-10: qualification of the gateway on one deployment profile, T01-T06 and T10, synthetic corpus, loopback only.
 //   node benchmarks/h10.mjs windows   (after mvn package in prototypes/quarkus-gateway)
 //   node benchmarks/h10.mjs compose   (Docker Desktop, images already present, nothing is pulled)
-//   node benchmarks/h10.mjs <profile> <campaign>   (m1 by default, h23, h24, h29, h44, h49 or h53: the report goes to docs/benchmarks/<campaign>)
+//   node benchmarks/h10.mjs <profile> <campaign>   (m1 by default, h23, h24, h29, h44, h49, h53 or h54: the report goes to docs/benchmarks/<campaign>)
 //   node benchmarks/h10.mjs compose <campaign> <tag>   (also goes back to the image heimdall-gateway:<tag>, built beforehand and left in place)
 // The compose profile also checks the access to the engine (MOT-08): the Ollama of the workstation must be stopped.
+// It tries to leave the profile (EGR-01), then does it again with the network of the gateway made non-internal. The recipe
+// serves summaries only: EGR-01-S3 is proven on the reference profile (benchmarks/h53-profil.mjs sortie).
 // The report holds statuses, counters and timings. Summaries, texts and tokens are never written.
 import { spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { checkAccess, probeImage, recipeVerdict } from './src/acces.mjs';
+import { accessGaps, checkAccess, probeImage, recipeVerdict } from './src/acces.mjs';
 import { parameters, ports, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
 import { readProbe, runCompose, runDocker } from './src/docker.mjs';
 import { startEngineProcess } from './src/engine.mjs';
+import { egressGaps, egressRecipe } from './src/essai-sortie.mjs';
 import {
   argosClient, failureCode, postSummary, queueTime, readiness, startGateway, untilReady as untilGatewayReady,
 } from './src/gateway.mjs';
@@ -30,8 +33,8 @@ import { counts, spread } from './src/stats.mjs';
 const profile = process.argv[2];
 if (!['windows', 'compose'].includes(profile)) throw new Error('Profil attendu : windows ou compose');
 // Closed list: an argument never becomes a path.
-const campaign = ['m1', 'h23', 'h24', 'h29', 'h44', 'h49', 'h53'].find((name) => name === (process.argv[3] ?? 'm1'));
-if (!campaign) throw new Error('Dossier de relevé attendu : m1, h23, h24, h29, h44, h49 ou h53');
+const campaign = ['m1', 'h23', 'h24', 'h29', 'h44', 'h49', 'h53', 'h54'].find((name) => name === (process.argv[3] ?? 'm1'));
+if (!campaign) throw new Error('Dossier de relevé attendu : m1, h23, h24, h29, h44, h49, h53 ou h54');
 
 const COMPOSE_FILE = join(repoDir, 'prototypes/quarkus-gateway/deploiement/compose.yaml');
 // Own project and image tag: the recipe never touches the containers, volumes and image of the operator.
@@ -384,8 +387,18 @@ const composeCommands = (env) => ({
   probeFromContainer,
   probeOnNetwork: () => dockerProbe('http://heimdall:8085/health/live', ['--network', `${PROJECT}_clients`]),
   access: () => accessControl(env),
+  egress: (operations) => egressRecipe({ project: PROJECT, operations, recreate: (override) => recreateWith(env, override) }),
   close: async () => { dropStack(env); },
 });
+
+/** Recreates engine, gateway and relay with an override of the profile: the networks only change once removed. */
+function recreateWith(env, override) {
+  compose([...EVERY_PROFILE, 'down', '--remove-orphans'], { env });
+  const run = runCompose(
+    { file: [COMPOSE_FILE, override], project: PROJECT }, ['up', '-d', '--no-build', '--pull', 'never', '--wait', 'heimdall'], { env },
+  );
+  if (run.status !== 0) throw new Error(`Profil avec le défaut volontaire : ${run.stderr.slice(-600)}`);
+}
 
 /** Remote endpoints of a service; a table that is not read leaves the control undetermined. */
 function composeRemotes(env, service, moment) {
@@ -867,6 +880,7 @@ try {
     record('DPL-01', await dpl01(p));
     record('DPL-03', dpl03(p, report.controles.T01.verdict));
     record('MOT-08', await p.access());
+    report.indetermines.push(...accessGaps(report.controles['MOT-08']));
   }
   record('T10', await t10(p));
   await p.startGateway();
@@ -905,9 +919,12 @@ try {
   );
   undetermined('Mémoire disponible de 24 Go (R-02)', 'essai sur un poste de 24 Go');
   if (profile === 'compose') {
+    // Last: the deliberate fault recreates the containers, whose logs are already scanned.
+    record('EGR-01', await p.egress([report.controles.T01.simple.statut]));
+    report.indetermines.push(...egressGaps(report.controles['EGR-01']));
     undetermined(
-      'Absence de sortie réseau du conteneur (SEC-001, « sans accès extérieur »)',
-      'sonde vers une destination hors boucle locale depuis le réseau clients, non lancée : elle sortirait de la boucle locale',
+      'Sortie vers une destination extérieure au poste, depuis le réseau clients',
+      'témoin hors du poste, contraire à SEC-001, ou journal d\'un pare-feu posé par le propriétaire',
     );
     undetermined('Ollama 0.40.22 sous Compose', 'image 0.40.22 absente du poste, non téléchargée');
   } else {

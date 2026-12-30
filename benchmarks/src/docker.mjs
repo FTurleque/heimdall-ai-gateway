@@ -1,6 +1,6 @@
 // Docker as the campaigns call it: one place for the executable, the output limit and the reading of a probe.
 // Nothing is pulled here: each caller passes `--pull never` or uses images that are already present.
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { windows } from './config.mjs';
 import { resolveExecutable } from './processes.mjs';
@@ -18,6 +18,13 @@ export const runDocker = (args, { executable = resolveExecutable('docker'), ...o
   encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES, ...options,
 });
 
+/** The same without blocking the event loop, for a process that must answer while a container runs. */
+export const runDockerAsync = (args, { executable = resolveExecutable('docker'), timeout = 600_000, ...options } = {}) => new Promise((resolve) => {
+  execFile(executable, args, { encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES, timeout, ...options }, (error, stdout, stderr) => {
+    resolve({ status: error ? (typeof error.code === 'number' ? error.code : null) : 0, stdout, stderr });
+  });
+});
+
 /** Runs docker and gives its standard output; a failure throws, unless it is allowed. */
 export function docker(args, { allowFailure = false, ...options } = {}) {
   const run = runDocker(args, options);
@@ -27,7 +34,8 @@ export function docker(args, { allowFailure = false, ...options } = {}) {
   return run.stdout ?? '';
 }
 
-const composeArguments = ({ file, project }, args) => ['compose', '-f', file, '-p', project, ...args];
+// `file` is one Compose file, or several when an override is added.
+const composeArguments = ({ file, project }, args) => ['compose', ...[file].flat().flatMap((own) => ['-f', own]), '-p', project, ...args];
 
 /** The same two forms on a Compose stack, `{ file, project }`. */
 export const runCompose = (stack, args, options) => runDocker(composeArguments(stack, args), options);

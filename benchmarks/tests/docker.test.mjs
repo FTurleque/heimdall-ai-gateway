@@ -35,6 +35,8 @@ test('une commande Compose nomme toujours son fichier et son projet', () => {
   compose(STACK, ['up', '-d'], { executable: EXECUTABLE });
   const prefix = ['compose', '-f', 'compose.yaml', '-p', 'essai'];
   assert.deepEqual(calls.map(({ args }) => args), [[...prefix, 'stop'], [...prefix, 'up', '-d']]);
+  runCompose({ file: ['compose.yaml', 'defaut.yaml'], project: 'essai' }, ['up'], { executable: EXECUTABLE });
+  assert.deepEqual(calls.at(-1).args, ['compose', '-f', 'compose.yaml', '-f', 'defaut.yaml', '-p', 'essai', 'up']);
 });
 
 test("la réponse d'une sonde est sa dernière ligne", () => {

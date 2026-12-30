@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.26.0  
+> **Version** : 1.27.0  
 > **LastUpdate** : 2026-12-30  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -81,7 +81,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Données envoyées hors du poste |
-| **État** | Ouvert. Windows : aucune connexion hors boucle locale observée ([qualification](../../benchmarks/m1/qualification-windows.md)). Compose : aucune connexion hors réseaux privés observée, moteur actif ([relevé H-23](../../benchmarks/h23/releve-connexions.md)) ; moteur arrêté, ses connexions sont indéterminées, et l'absence de sortie du conteneur n'est pas prouvée ([qualification](../../benchmarks/m1/qualification-compose.md#isolement-réseau)) |
+| **État** | Ouvert. Windows : aucune connexion hors boucle locale observée ([qualification](../../benchmarks/m1/qualification-windows.md)). Compose : aucune connexion hors réseaux privés observée, moteur actif ([relevé H-23](../../benchmarks/h23/releve-connexions.md)) ; aucune sortie vers le poste ni la machine Docker à l'[essai H-54](../../benchmarks/h54/rapport.md) ; une destination extérieure au poste n'est pas essayée |
 | **Probabilité · impact · exposition** | Faible · Élevé · Moyenne |
 | **Signal précoce** | 503 alors que le moteur répond : cloud non déclaré désactivé |
 | **Mitigation** | Destination locale ou nommée, cloud du moteur vérifié avant chaque envoi ; couper la route, vérifier les sorties |
@@ -304,11 +304,11 @@ stateDiagram-v2
 
 | Attribut | Valeur |
 | --- | --- |
-| **Dette** | Sortie réseau du profil Compose non éprouvée par un essai |
-| **État** | Ouvert : les [sondes du 30 décembre 2026](../../benchmarks/h54/rapport.md) constatent que, sur le profil livré, la passerelle joint le poste et que le moteur joint la machine Docker. La sortie vers des destinations hors du poste reste non éprouvée |
-| **Origine** | H-10 : le profil est écrit et recetté, mais la recette observe les connexions sans en tenter une hors de la boucle locale |
-| **Coût de portage** | EGR-01, dans la lecture stricte retenue par le propriétaire, n'est pas tenue sous Compose |
-| **Remboursement** | Essai avec un pare-feu sortant ou un poste hors réseau, cadré par [`non-sortie-reseau`](../../../openspec/changes/non-sortie-reseau/proposal.md) (H-54) |
+| **Dette** | Sortie réseau non éprouvée par un essai sous Windows |
+| **État** | Ouvert pour Windows. Sous Compose, l'[essai du 30 décembre 2026](../../benchmarks/h54/rapport.md) ne constate aucune sortie de la passerelle ni du moteur vers le poste ou la machine Docker (EGR-01) ; une destination extérieure au poste et la résolution de noms par le chemin par défaut restent indéterminées |
+| **Origine** | H-10 : les profils sont écrits et recettés, mais la recette observe les connexions sans en tenter une |
+| **Coût de portage** | EGR-02 n'est pas prouvée sous Windows |
+| **Remboursement** | Essai sous une règle de pare-feu posée par le propriétaire, cadré par [`non-sortie-windows`](../../../openspec/changes/non-sortie-windows/proposal.md) (H-58) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Première mise en service |
 
