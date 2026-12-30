@@ -58,6 +58,12 @@ test('un relevé de fuites compte ce qu’il a examiné, et nomme les journaux q
   }
 });
 
+test('un journal vide par conception compte comme lu, un journal non lu reste nommé', () => {
+  const scan = (journaux) => leakScan({ journaux, corps: [], causes: [], muets: ['relais'] }, {}).journaux_non_lus;
+  assert.deepEqual(scan({ relais: '', passerelle: 'prête' }), []);
+  assert.deepEqual(scan({ relais: null, passerelle: '' }), ['relais', 'passerelle']);
+});
+
 test('l’étiquette de la version antérieure est lisible, propre au profil compose et jamais celle de la recette', () => {
   const reserved = ['h10', 'h10-gardee'];
   assert.equal(previousImageTag(undefined, 'windows', reserved), undefined);

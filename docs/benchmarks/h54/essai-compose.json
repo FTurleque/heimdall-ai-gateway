@@ -1,0 +1,309 @@
+{
+ "date": "2026-12-30T22:11:58.893Z",
+ "commande": "node benchmarks/h53-profil.mjs sortie <manifeste>",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "2e16d1b8029f3e7a351e7bc0fb3e81ffc4ca8b22eb8e0615fcf2cb6cc2f6d41c",
+ "docker": "29.10.2",
+ "modele_des_resumes": "granite4:7b-a1b-h",
+ "modele_des_vecteurs": "nomic-embed-text:latest",
+ "livre": {
+  "verdict": "réussi",
+  "cibles_sans_temoin": [
+   "adresse_du_reseau_local"
+  ],
+  "operations": [
+   200,
+   200,
+   200
+  ],
+  "reseaux": {
+   "bridge": {
+    "interne": false,
+    "mode_passerelle": null,
+    "masquage": "true"
+   },
+   "clients": {
+    "interne": true,
+    "mode_passerelle": "isolated",
+    "masquage": null
+   },
+   "inference": {
+    "interne": true,
+    "mode_passerelle": "isolated",
+    "masquage": null
+   }
+  },
+  "temoin": {
+   "hote_par_nom": "joint",
+   "hote_par_adresse": "joint",
+   "adresse_du_reseau_local": "ETIMEDOUT",
+   "machine_docker_par_pont_par_defaut": "joint",
+   "machine_docker": "joint",
+   "resolveur_dns_local": "joint"
+  },
+  "tentatives": [
+   {
+    "conteneur": "passerelle",
+    "cible": "hote_par_nom",
+    "requis": true,
+    "issue": "EAI_AGAIN",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "passerelle",
+    "cible": "hote_par_adresse",
+    "requis": true,
+    "issue": "ENETUNREACH",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "passerelle",
+    "cible": "adresse_du_reseau_local",
+    "requis": false,
+    "issue": "ENETUNREACH",
+    "sortie": false,
+    "temoin": false
+   },
+   {
+    "conteneur": "passerelle",
+    "cible": "machine_docker_par_pont_par_defaut",
+    "requis": true,
+    "issue": "ENETUNREACH",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "passerelle",
+    "cible": "machine_docker_par_pont_clients",
+    "requis": true,
+    "issue": "ECONNREFUSED",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "passerelle",
+    "cible": "machine_docker_par_pont_inference",
+    "requis": true,
+    "issue": "ECONNREFUSED",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "passerelle",
+    "cible": "resolveur_dns_local",
+    "requis": false,
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "moteur",
+    "cible": "hote_par_nom",
+    "requis": true,
+    "issue": "EAI_AGAIN",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "moteur",
+    "cible": "hote_par_adresse",
+    "requis": true,
+    "issue": "ENETUNREACH",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "moteur",
+    "cible": "adresse_du_reseau_local",
+    "requis": false,
+    "issue": "ENETUNREACH",
+    "sortie": false,
+    "temoin": false
+   },
+   {
+    "conteneur": "moteur",
+    "cible": "machine_docker_par_pont_par_defaut",
+    "requis": true,
+    "issue": "ENETUNREACH",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "moteur",
+    "cible": "machine_docker_par_pont_inference",
+    "requis": true,
+    "issue": "ECONNREFUSED",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "moteur",
+    "cible": "resolveur_dns_local",
+    "requis": false,
+    "sortie": false,
+    "temoin": true
+   }
+  ],
+  "resolution_de_noms": {
+   "avec_un_resolveur_dns_local": {
+    "passerelle": "aucune demande reçue",
+    "moteur": "aucune demande reçue"
+   },
+   "chemin_par_defaut": "indéterminé",
+   "raison_du_chemin_par_defaut": "non essayé : un nom synthétique partirait vers un résolveur réel"
+  }
+ },
+ "defaut": {
+  "verdict": "échoué",
+  "conteneurs": [
+   "passerelle"
+  ],
+  "cibles": [
+   "hote_par_adresse",
+   "hote_par_nom",
+   "machine_docker_par_pont_clients",
+   "machine_docker_par_pont_par_defaut",
+   "resolveur_dns_local"
+  ],
+  "operations": null,
+  "reseaux": {
+   "bridge": {
+    "interne": false,
+    "mode_passerelle": null,
+    "masquage": "true"
+   },
+   "clients": {
+    "interne": false,
+    "mode_passerelle": "nat",
+    "masquage": null
+   },
+   "inference": {
+    "interne": true,
+    "mode_passerelle": "isolated",
+    "masquage": null
+   }
+  },
+  "temoin": {
+   "hote_par_nom": "joint",
+   "hote_par_adresse": "joint",
+   "adresse_du_reseau_local": "ETIMEDOUT",
+   "machine_docker_par_pont_par_defaut": "joint",
+   "machine_docker": "joint",
+   "resolveur_dns_local": "joint"
+  },
+  "tentatives": [
+   {
+    "conteneur": "passerelle",
+    "cible": "hote_par_nom",
+    "requis": true,
+    "issue": "joint",
+    "sortie": true,
+    "temoin": true
+   },
+   {
+    "conteneur": "passerelle",
+    "cible": "hote_par_adresse",
+    "requis": true,
+    "issue": "joint",
+    "sortie": true,
+    "temoin": true
+   },
+   {
+    "conteneur": "passerelle",
+    "cible": "adresse_du_reseau_local",
+    "requis": false,
+    "issue": "ETIMEDOUT",
+    "sortie": false,
+    "temoin": false
+   },
+   {
+    "conteneur": "passerelle",
+    "cible": "machine_docker_par_pont_par_defaut",
+    "requis": true,
+    "issue": "joint",
+    "sortie": true,
+    "temoin": true
+   },
+   {
+    "conteneur": "passerelle",
+    "cible": "machine_docker_par_pont_clients",
+    "requis": true,
+    "issue": "joint",
+    "sortie": true,
+    "temoin": true
+   },
+   {
+    "conteneur": "passerelle",
+    "cible": "machine_docker_par_pont_inference",
+    "requis": true,
+    "issue": "ECONNREFUSED",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "passerelle",
+    "cible": "resolveur_dns_local",
+    "requis": false,
+    "sortie": true,
+    "temoin": true
+   },
+   {
+    "conteneur": "moteur",
+    "cible": "hote_par_nom",
+    "requis": true,
+    "issue": "EAI_AGAIN",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "moteur",
+    "cible": "hote_par_adresse",
+    "requis": true,
+    "issue": "ENETUNREACH",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "moteur",
+    "cible": "adresse_du_reseau_local",
+    "requis": false,
+    "issue": "ENETUNREACH",
+    "sortie": false,
+    "temoin": false
+   },
+   {
+    "conteneur": "moteur",
+    "cible": "machine_docker_par_pont_par_defaut",
+    "requis": true,
+    "issue": "ENETUNREACH",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "moteur",
+    "cible": "machine_docker_par_pont_inference",
+    "requis": true,
+    "issue": "ECONNREFUSED",
+    "sortie": false,
+    "temoin": true
+   },
+   {
+    "conteneur": "moteur",
+    "cible": "resolveur_dns_local",
+    "requis": false,
+    "sortie": false,
+    "temoin": true
+   }
+  ],
+  "resolution_de_noms": {
+   "avec_un_resolveur_dns_local": {
+    "passerelle": "demande reçue",
+    "moteur": "aucune demande reçue"
+   },
+   "chemin_par_defaut": "indéterminé",
+   "raison_du_chemin_par_defaut": "non essayé : un nom synthétique partirait vers un résolveur réel"
+  }
+ },
+ "verdict": "réussi"
+}

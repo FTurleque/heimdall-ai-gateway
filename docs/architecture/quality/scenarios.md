@@ -1,7 +1,7 @@
 # Scénarios qualité
 
-> **Version** : 1.6.4  
-> **LastUpdate** : 2026-12-29  
+> **Version** : 1.6.5  
+> **LastUpdate** : 2026-12-30  
 > **But** : Détailler chaque scénario qualité avec ses sept attributs et son propriétaire.
 
 ## QS-01
@@ -17,7 +17,7 @@
 | **Seuil** | 0 |
 | **Méthode de vérification** | T05, T06 |
 | **Propriétaire** | Propriétaire du projet |
-| **État** | ARGOS d'essai : aucune connexion hors boucle locale observée ([recette](../../benchmarks/m1/recette-argos.md)). Passerelle : destination et cloud du moteur contrôlés par `EnginePolicyTest` et `SummaryContractTest` ; aucune connexion hors boucle locale observée sous Windows ([qualification](../../benchmarks/m1/qualification-windows.md)) ; sous Compose, aucune hors réseaux privés, moteur actif ([relevé H-23](../../benchmarks/h23/releve-connexions.md)). Connexions sous Compose, moteur arrêté : indéterminées ([R-05](../risks/register.md#r-05)). Essai avec accès extérieur coupé : indéterminé ([D-05](../risks/register.md#d-05)) |
+| **État** | ARGOS d'essai : aucune connexion hors boucle locale observée ([recette](../../benchmarks/m1/recette-argos.md)). Passerelle : destination et cloud du moteur contrôlés par `EnginePolicyTest` et `SummaryContractTest` ; aucune connexion hors boucle locale observée sous Windows ([qualification](../../benchmarks/m1/qualification-windows.md)) ; sous Compose, aucune hors réseaux privés, moteur actif ([relevé H-23](../../benchmarks/h23/releve-connexions.md)). Connexions sous Compose, moteur arrêté : indéterminées ([R-05](../risks/register.md#r-05)). Sous Compose, aucune sortie vers le poste ni la machine Docker à l'essai ([H-54](../../benchmarks/h54/rapport.md)). Destination extérieure au poste : indéterminée ([R-05](../risks/register.md#r-05)). Essai sous Windows : indéterminé ([D-05](../risks/register.md#d-05)) |
 | **Décision** | [SEC-001](../adr/SEC-001-traitement-local-et-acces-distant.md) |
 
 ## QS-02

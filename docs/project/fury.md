@@ -35,7 +35,7 @@ La première ligne qui correspond à un fichier l'emporte. Deux relecteurs au pl
 
 | Besoin | Démarrer | Arrêter et tout retirer |
 | --- | --- | --- |
-| Recette Compose, projet `heimdall-h10` | `node benchmarks/h10.mjs`, après `mvnw package` ; plus de 6 min avant la première demande | `docker rm --force heimdall-h10-chargement`, puis `docker compose -f prototypes/quarkus-gateway/deploiement/compose.yaml -p heimdall-h10 --profile simulateur --profile negatif --profile outils down --remove-orphans --volumes`, puis `docker image rm heimdall-gateway:h10 heimdall-gateway:h10-gardee` |
+| Recette Compose, projet `heimdall-h10` | `node benchmarks/h10.mjs`, après `mvnw package` ; plus de 6 min avant la première demande. Ollama du poste arrêté, sinon MOT-08 échoue | `docker rm --force heimdall-h10-chargement`, puis `docker compose -f prototypes/quarkus-gateway/deploiement/compose.yaml -p heimdall-h10 --profile simulateur --profile negatif --profile outils down --remove-orphans --volumes`, puis `docker image rm heimdall-gateway:h10 heimdall-gateway:h10-gardee` |
 
 `down` exige que `HEIMDALL_CLIENTS_FILE` et `HEIMDALL_MODELS_DIR` aient une valeur, quelle qu'elle soit. Une seule recette ou mesure sur GPU à la fois. Si le projet `heimdall-h10` existe déjà, ne pas le lancer. Les volumes `heimdall_modeles` et `heimdall_cuda` et l'image `heimdall-gateway:local` appartiennent au propriétaire.
 
@@ -74,3 +74,7 @@ La première ligne qui correspond à un fichier l'emporte. Deux relecteurs au pl
 - Ne pas lancer deux suites du banc à la fois dans un même worktree : elles écrivent les mêmes journaux.
 - Avant une mesure, relever la charge du processeur. `OLLAMA_MODELS` peut désigner un dossier sans le modèle de vecteurs.
 - Une erreur imprévue se provoque dans un test par un `@Alternative` de `src/test`, sans réglage invalide.
+- Les manifestes Ollama récents sont sous `manifests-v2/`, pas sous `manifests/`. `OLLAMA_MODELS` peut désigner un autre dossier que celui du moteur en service.
+- Les fichiers du dépôt sont en CRLF : une suppression par plage `sed` bornée par `/^$/` efface jusqu'à la fin du fichier. Relire `git diff --stat`.
+- Une sonde Docker qui vise un témoin du même processus Node demande un Docker asynchrone : `spawnSync` bloque le témoin.
+- Sous Compose, le premier chargement d'Alfred dépasse l'échéance de 30 s.

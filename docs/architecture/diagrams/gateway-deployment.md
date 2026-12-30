@@ -1,18 +1,19 @@
 # Vues — déploiement de la passerelle
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-29  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-30  
 > **But** : Détailler, en UML et C4, la protection des jetons, les images, les limites et les journaux du profil Compose.
 
 Capacité : [`gateway-deployment`](../../../openspec/specs/gateway-deployment/spec.md) (DPL-01 à DPL-04). Parties : Déploiement, Contrôles et CI. Sources : `prototypes/quarkus-gateway/deploiement/` et `scripts/foundation/verify.mjs`.
 
 | Vue | Où |
 | --- | --- |
-| Déploiement (C4) | [Chapitre 7](../arc42/07-vue-deploiement.md#73-profil-docker-compose) pour les réseaux et la borne des journaux ; [Déploiement : secret et volumes](#déploiement--secret-et-volumes) pour le secret et les volumes |
+| Déploiement (C4) | [Chapitre 7](../arc42/07-vue-deploiement.md#73-profil-docker-compose) pour les réseaux, le relais et la borne des journaux ; [Déploiement : secret et volumes](#déploiement--secret-et-volumes) pour le secret et les volumes |
 | Séquence avec refus | [Séquence : démarrage du profil](#séquence--démarrage-du-profil) |
 | Activité | [Activité : contrôle d'une image](#activité--contrôle-dune-image) |
 | États | [États : jugement des limites](#états--jugement-des-limites) |
-| Composants, contexte | [Chapitre 5](../arc42/05-vue-blocs.md), [chapitre 3](../arc42/03-contexte-perimetre.md) : inchangés par le profil |
+| Composants | [Accès au moteur](../arc42/05-vue-blocs.md#accès-au-moteur-sous-compose) |
+| Contexte | [Chapitre 3](../arc42/03-contexte-perimetre.md) : inchangé par le profil |
 | Classes, paquets | Non applicable : scripts et configuration, sans type Java |
 | Cas d'utilisation | Non applicable : l'exploitant est le seul acteur |
 | Stockage | Non applicable : le volume des poids est un cache, sans donnée métier |
@@ -39,6 +40,9 @@ C4Deployment
         Deployment_Node(conteneurOllama, "Conteneur moteur", "8 Gio, 256 processus") {
             Container_Ext(ollama, "Ollama", "Serveur en conteneur", "Exécute les modèles locaux")
         }
+        Deployment_Node(conteneurRelais, "Conteneur relais", "256 Mio, 64 processus") {
+            Container(relais, "Relais", "Node.js", "Publie la passerelle, destination fixe")
+        }
         ContainerDb(volumeModeles, "Volume heimdall_modeles", "Docker", "Poids lus par le moteur")
     }
 
@@ -46,6 +50,7 @@ C4Deployment
     Rel(copie, poidsHote, "Lit")
     Rel(copie, volumeModeles, "Écrit")
     Rel(ollama, volumeModeles, "Lit")
+    Rel(relais, passerelle, "Porte la demande", "TCP 8085")
     Rel(passerelle, ollama, "Demande une inférence", "HTTP 11434")
 
     UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
@@ -66,6 +71,7 @@ sequenceDiagram
     participant compose as Docker Compose
     participant demarrer as demarrer.sh
     participant passerelle as Passerelle
+    participant relais as Relais
 
     exploitant->>compose: up --build --wait
     alt Variable HEIMDALL_CLIENTS_FILE absente
@@ -76,6 +82,7 @@ sequenceDiagram
         compose-->>exploitant: Code d'erreur
     else Fichier lisible
         compose->>demarrer: Monte le secret en lecture seule
+        compose->>relais: Démarre avec la passerelle, publie le port
         demarrer->>passerelle: Lance la JVM
         passerelle->>passerelle: Lit les clients
         compose->>passerelle: GET /health/live

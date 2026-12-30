@@ -1,6 +1,6 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.25.6  
+> **Version** : 1.27.0  
 > **LastUpdate** : 2026-12-30  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
@@ -81,7 +81,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Données envoyées hors du poste |
-| **État** | Ouvert. Windows : aucune connexion hors boucle locale observée ([qualification](../../benchmarks/m1/qualification-windows.md)). Compose : aucune connexion hors réseaux privés observée, moteur actif ([relevé H-23](../../benchmarks/h23/releve-connexions.md)) ; moteur arrêté, ses connexions sont indéterminées, et l'absence de sortie du conteneur n'est pas prouvée ([qualification](../../benchmarks/m1/qualification-compose.md#isolement-réseau)) |
+| **État** | Ouvert. Windows : aucune connexion hors boucle locale observée ([qualification](../../benchmarks/m1/qualification-windows.md)). Compose : aucune connexion hors réseaux privés observée, moteur actif ([relevé H-23](../../benchmarks/h23/releve-connexions.md)) ; aucune sortie vers le poste ni la machine Docker à l'[essai H-54](../../benchmarks/h54/rapport.md) ; une destination extérieure au poste n'est pas essayée |
 | **Probabilité · impact · exposition** | Faible · Élevé · Moyenne |
 | **Signal précoce** | 503 alors que le moteur répond : cloud non déclaré désactivé |
 | **Mitigation** | Destination locale ou nommée, cloud du moteur vérifié avant chaque envoi ; couper la route, vérifier les sorties |
@@ -225,7 +225,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Modèle des résumés évincé de la mémoire par le modèle d'un usage de génération |
-| **État** | Ouvert, réduit : le modèle des résumés et Alfred ne tiennent pas ensemble sur une carte de 12 Gio, et chaque changement coûte de 1 à 14 s. La passerelle prolonge le modèle des résumés sans le recharger, et `/health/ready` ne dépend pas de sa présence en mémoire ([ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)). Sous charge commune, la sonde rend 200 à chaque relevé ; 45 demandes servies sur 101 avec un modèle chargé au plus ; avec trois, 40 sur 102 ou 68 sur 122 selon la série ([rapport H-44](../../benchmarks/h44/rapport.md#charge-commune)) |
+| **État** | Ouvert, réduit : le modèle des résumés et Alfred ne tiennent pas ensemble sur une carte de 12 Gio, et chaque changement coûte de 1 à 14 s. La passerelle prolonge le modèle des résumés sans le recharger, et `/health/ready` ne dépend pas de sa présence en mémoire ([ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)). Sous charge commune, la sonde rend 200 à chaque relevé ; 45 demandes servies sur 101 avec un modèle chargé au plus ; avec trois, 40 sur 102 ou 68 sur 122 selon la série ([rapport H-44](../../benchmarks/h44/rapport.md#charge-commune)). Sous le profil Compose, la même charge sert 11 demandes sur 90 et en refuse 75 par 429 (83 %, contre 44 à 61 % en natif) et 4 par 504, MINOS aucune ; le pic mémoire du moteur est égal à sa limite de 8 Gio, lien de cause non établi (Hypothèse à valider) ([rapport H-53](../../benchmarks/h53/rapport.md#charge-commune)) |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Hausse des `BUSY` dans `GET /v1/metrics` ; lignes `model load` nombreuses et de plusieurs opérations dans le journal |
 | **Mitigation** | Déclarer pour les usages le modèle des résumés, avec le même `context-tokens` : un même modèle demandé avec deux contextes est rechargé à chaque alternance, en 4 à 7 s ([mesure](../../benchmarks/h33/rapport.md#deux-contextes)). Pour un profil d'un autre modèle, permettre trois modèles dans le moteur garde le modèle vectoriel à côté d'un autre, sans gain établi sous charge commune. Une carte qui tient tous les modèles, ou un modèle commun aux usages, relève du propriétaire. La majorité des demandes reste refusée dans trois mesures sur quatre, ce qui déclenche la réévaluation prévue par ARCH-015 : le propriétaire garde la décision le 27 décembre 2026, à revoir avec la charge des applications réelles. Lié à [R-02](#r-02) et à [R-10](#r-10) |
@@ -249,10 +249,10 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Conteneur du poste qui atteint le moteur natif sans passer par la passerelle |
-| **État** | Ouvert : depuis un conteneur Docker Desktop, `host.docker.internal` atteint un Ollama qui n'écoute que sur `127.0.0.1`, et une inférence sans jeton y est servie ([essai du 27 décembre 2026](../../benchmarks/h33/rapport.md#accès-depuis-un-conteneur), sur le port 11500 du banc). Le port 11434 du poste n'est pas visé par l'essai |
+| **État** | Ouvert, réduit : sous le [profil Compose](../arc42/07-vue-deploiement.md#73-profil-docker-compose), un conteneur d'application n'obtient aucune réponse du moteur ([MOT-08](../../benchmarks/h53/rapport.md#condition-darch-016)). Le déploiement du propriétaire n'est pas basculé, et un Ollama du poste qui tourne sert encore une inférence sans jeton à tout conteneur, par `host.docker.internal` ([essai du 27 décembre 2026](../../benchmarks/h33/rapport.md#accès-depuis-un-conteneur)). Le profil qui ferme l'accès sert moins de demandes sous charge commune que le moteur natif ([R-17](#r-17)) |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
-| **Signal précoce** | Appels dans le journal d'Ollama sans demande correspondante dans celui de la passerelle ; adresse du moteur dans la configuration d'une application |
-| **Mitigation** | Aucune technique : droits, file et quotas de la passerelle ne s'appliquent pas à un appel direct. Retirer l'adresse du moteur de la configuration des applications, ce que prévoit [`moteur-unique`](../../../openspec/changes/moteur-unique/tasks.md). Le propriétaire tolère cet accès le 27 décembre 2026, sous suivi : les conteneurs du poste sont les siens. [ARCH-016](../adr/ARCH-016-moteur-hors-de-portee-des-applications.md), accepté le 30 décembre 2026, retient un moteur isolé dans Compose ; sa réalisation reste à faire ([`reserver-moteur`](../../../openspec/changes/reserver-moteur/tasks.md)) |
+| **Signal précoce** | Contrôle `node benchmarks/acces.mjs` en échec ; appels dans le journal d'Ollama sans demande correspondante dans celui de la passerelle ; adresse du moteur dans la configuration d'une application |
+| **Mitigation** | [ARCH-016](../adr/ARCH-016-moteur-hors-de-portee-des-applications.md), réalisé dans le profil Compose : moteur sans port publié sur un réseau interne, passerelle publiée par un relais. Restent au propriétaire la bascule de son déploiement et l'arrêt de l'Ollama de Windows ([exploitation](../../etude/exploitation.md#docker-compose--profil-isolé)) ; le contrôle se rejoue à chaque mise à jour ([accès au moteur](../../etude/exploitation.md#accès-au-moteur)). Retirer aussi l'adresse du moteur de la configuration des applications, ce que prévoit [`moteur-unique`](../../../openspec/changes/moteur-unique/tasks.md) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Avant la bascule de la première application vers le moteur unique, H-33 |
 
@@ -304,11 +304,11 @@ stateDiagram-v2
 
 | Attribut | Valeur |
 | --- | --- |
-| **Dette** | Sortie réseau du profil Compose non éprouvée par un essai |
-| **État** | Ouvert : les [sondes du 30 décembre 2026](../../benchmarks/h54/rapport.md) constatent que, sur le profil livré, la passerelle joint le poste et que le moteur joint la machine Docker. La sortie vers des destinations hors du poste reste non éprouvée |
-| **Origine** | H-10 : le profil est écrit et recetté, mais la recette observe les connexions sans en tenter une hors de la boucle locale |
-| **Coût de portage** | EGR-01, dans la lecture stricte retenue par le propriétaire, n'est pas tenue sous Compose |
-| **Remboursement** | Essai avec un pare-feu sortant ou un poste hors réseau, cadré par [`non-sortie-reseau`](../../../openspec/changes/non-sortie-reseau/proposal.md) (H-54) |
+| **Dette** | Sortie réseau non éprouvée par un essai sous Windows |
+| **État** | Ouvert pour Windows. Sous Compose, l'[essai du 30 décembre 2026](../../benchmarks/h54/rapport.md) ne constate aucune sortie de la passerelle ni du moteur vers le poste ou la machine Docker (EGR-01) ; une destination extérieure au poste et la résolution de noms par le chemin par défaut restent indéterminées |
+| **Origine** | H-10 : les profils sont écrits et recettés, mais la recette observe les connexions sans en tenter une |
+| **Coût de portage** | EGR-02 n'est pas prouvée sous Windows |
+| **Remboursement** | Essai sous une règle de pare-feu posée par le propriétaire, cadré par [`non-sortie-windows`](../../../openspec/changes/non-sortie-windows/proposal.md) (H-58) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Première mise en service |
 

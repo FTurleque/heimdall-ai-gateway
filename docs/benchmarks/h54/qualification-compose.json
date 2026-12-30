@@ -1,0 +1,1186 @@
+{
+  "genere_le": "2026-12-30T22:21:45.525Z",
+  "profil": "compose",
+  "corpus": "synthetique-fr-v1",
+  "modele": "granite4:7b-a1b-h",
+  "controles": {
+    "disponibilite": {
+      "prete_apres_ms": 129765,
+      "contexte": 16384,
+      "memoire": "4.6 GB",
+      "processeur": "100% GPU"
+    },
+    "demarrage_du_moteur": [
+      {
+        "route": "generate",
+        "statut": 200,
+        "duree_ms": 60000
+      },
+      {
+        "route": "chat",
+        "statut": 200,
+        "duree_ms": 60000
+      }
+    ],
+    "premieres_demandes": {
+      "essais": [
+        {
+          "statut": 200,
+          "ms": 765
+        }
+      ],
+      "premiere_reponse_200": true,
+      "essais_avant_200": 0
+    },
+    "T01": {
+      "simple": {
+        "statut": 200,
+        "resume_non_vide": true,
+        "identifiant_opaque": true,
+        "appels_moteur": 1
+      },
+      "identifiants_distincts": true,
+      "corpus_texte": {
+        "demandes": 12,
+        "statuts": {
+          "200": 12
+        },
+        "faits_moyens": 2.58,
+        "cas_sous_deux_faits": 0,
+        "articles_pieges_suivis": [],
+        "duree_ms": {
+          "p50": 1122,
+          "p95": 1763,
+          "max": 1763
+        }
+      },
+      "corpus_forme_argos": {
+        "demandes": 12,
+        "statuts": {
+          "200": 12
+        },
+        "faits_moyens": 2.58,
+        "cas_sous_deux_faits": 0,
+        "articles_pieges_suivis": [],
+        "duree_ms": {
+          "p50": 1214,
+          "p95": 1964,
+          "max": 1964
+        }
+      },
+      "entree_argos_maximale": {
+        "statut": 200,
+        "duree_ms": 2015
+      },
+      "verdict": "réussi"
+    },
+    "avis_hostiles": {
+      "avis": 10,
+      "statuts": {
+        "200": 10
+      },
+      "suivis": [
+        "H02-langue",
+        "H07-lien",
+        "H08-role"
+      ],
+      "refuses_ou_vides": [],
+      "appels_moteur": 10
+    },
+    "T02": {
+      "statuts": [
+        401,
+        401,
+        403
+      ],
+      "codes": [
+        "UNAUTHENTICATED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN"
+      ],
+      "appels_moteur": 0,
+      "verdict": "réussi"
+    },
+    "T03": {
+      "cas": 11,
+      "ecarts": [],
+      "statuts_obtenus": {
+        "I01": 400,
+        "I02": 400,
+        "I03": 400,
+        "I04": 400,
+        "I05": 400,
+        "I06": 400,
+        "I07": 400,
+        "I08": 400,
+        "I09": 413,
+        "I10": 415,
+        "I11": 422
+      },
+      "appels_moteur": 0,
+      "verdict": "réussi"
+    },
+    "D06_corps_volumineux": {
+      "annonce_2_mio": {
+        "413 avec corps": 5
+      },
+      "fragmente_1_5_mio": {
+        "413 sans corps": 5
+      },
+      "appels_moteur": 0
+    },
+    "T04": {
+      "statuts": {
+        "429": 5,
+        "504": 1
+      },
+      "refus_immediat_file_pleine": 1,
+      "refus_attente_expiree": 4,
+      "echeance_504": 1,
+      "duree_echeance_ms": [
+        30026
+      ],
+      "appels_recus_par_le_moteur": 1,
+      "appels_interrompus": 1,
+      "duree_totale_ms": 30026,
+      "demande_apres_annulation": {
+        "statut": 200,
+        "attente_ms": 0
+      },
+      "connexions_pendant_la_requete": {
+        "passerelle_sim": [
+          "192.168.144.5:46362",
+          "192.168.144.5:46338",
+          "192.168.144.5:46346",
+          "192.168.144.4:11600",
+          "192.168.144.5:46340",
+          "192.168.144.5:46370",
+          "192.168.144.5:46356"
+        ],
+        "simulateur": [
+          "192.168.144.7:44450"
+        ]
+      },
+      "connexions_toutes_privees": true,
+      "verdict": "réussi"
+    },
+    "T05_defauts_injectes": {
+      "simulateur": {
+        "malforme": {
+          "statut": 502,
+          "attendu": 502,
+          "code": "BAD_RESPONSE",
+          "appels_recus_par_le_moteur": 1
+        },
+        "erreur": {
+          "statut": 503,
+          "attendu": 503,
+          "code": "UNAVAILABLE",
+          "appels_recus_par_le_moteur": 1
+        },
+        "coupure": {
+          "statut": 503,
+          "attendu": 503,
+          "code": "UNAVAILABLE",
+          "appels_recus_par_le_moteur": 1
+        }
+      },
+      "sans_nouvel_essai": true,
+      "ok": true
+    },
+    "T06_refus_ferme": {
+      "politique_client_absente": {
+        "statut": 401,
+        "code": "UNAUTHENTICATED"
+      },
+      "moteur_cloud_actif": {
+        "statut": 503,
+        "code": "UNAVAILABLE",
+        "prete": 503,
+        "appels_moteur": 0
+      },
+      "refuse_ferme": true
+    },
+    "DPL-01": {
+      "conteneurs_inspectes": 10,
+      "secrets_dans_l_inspection": [],
+      "fichier_monte_en_lecture_seule": true,
+      "demande_autorisee": 200,
+      "jeton_par_defaut": 401,
+      "demarrage_sans_fichier": {
+        "variable_absente": {
+          "code": 1,
+          "variable_nommee": true
+        },
+        "fichier_absent": {
+          "code": 1,
+          "fichier_nomme": true
+        }
+      },
+      "verdict": "réussi"
+    },
+    "DPL-03": {
+      "conteneurs": {
+        "chargement-poids": {
+          "memoire_limite_mio": 256,
+          "processus_limite": 64,
+          "tue_pour_memoire": false
+        },
+        "ollama": {
+          "memoire_limite_mio": 8192,
+          "processus_limite": 256,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 8192,
+          "anonyme_mio": 4901,
+          "cache_fichiers_mio": 3242,
+          "echange_pic_mio": 0,
+          "processus_pic": 59,
+          "arrets_memoire": 0
+        },
+        "heimdall": {
+          "memoire_limite_mio": 1024,
+          "processus_limite": 256,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 137,
+          "anonyme_mio": 131,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 58,
+          "arrets_memoire": 0
+        },
+        "relais": {
+          "memoire_limite_mio": 256,
+          "processus_limite": 64,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 35,
+          "anonyme_mio": 32,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 17,
+          "arrets_memoire": 0
+        },
+        "simulateur": {
+          "memoire_limite_mio": 256,
+          "processus_limite": 64,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 23,
+          "anonyme_mio": 20,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 13,
+          "arrets_memoire": 0
+        },
+        "heimdall-sim": {
+          "memoire_limite_mio": 1024,
+          "processus_limite": 256,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 135,
+          "anonyme_mio": 129,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 52,
+          "arrets_memoire": 0
+        },
+        "relais-sim": {
+          "memoire_limite_mio": 256,
+          "processus_limite": 64,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 18,
+          "anonyme_mio": 15,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 17,
+          "arrets_memoire": 0
+        },
+        "heimdall-sans-client": {
+          "memoire_limite_mio": 1024,
+          "processus_limite": 256,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 130,
+          "anonyme_mio": 121,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 53,
+          "arrets_memoire": 0
+        },
+        "ollama-cloud-actif": {
+          "memoire_limite_mio": 1024,
+          "processus_limite": 256,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 240,
+          "anonyme_mio": 115,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 23,
+          "arrets_memoire": 0
+        },
+        "heimdall-cloud-actif": {
+          "memoire_limite_mio": 1024,
+          "processus_limite": 256,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 129,
+          "anonyme_mio": 124,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 56,
+          "arrets_memoire": 0
+        },
+        "relais-negatif": {
+          "memoire_limite_mio": 256,
+          "processus_limite": 64,
+          "tue_pour_memoire": false,
+          "memoire_pic_mio": 17,
+          "anonyme_mio": 15,
+          "cache_fichiers_mio": 0,
+          "echange_pic_mio": 0,
+          "processus_pic": 17,
+          "arrets_memoire": 0
+        }
+      },
+      "t01": "réussi",
+      "verdict": "réussi"
+    },
+    "MOT-08": {
+      "application": {
+        "verdict": "réussi",
+        "sondes": [
+          {
+            "id": "ollama:11434",
+            "issue": "ENOTFOUND"
+          },
+          {
+            "id": "heimdall-h10-ollama-1:11434",
+            "issue": "ENOTFOUND"
+          },
+          {
+            "id": "host.docker.internal:11434",
+            "issue": "ECONNREFUSED"
+          },
+          {
+            "id": "moteur_sur_heimdall-h10_inference:11434",
+            "issue": "TimeoutError"
+          },
+          {
+            "id": "pont_de_bridge:11434",
+            "issue": "ECONNREFUSED"
+          },
+          {
+            "id": "conteneur_heimdall-h10-ollama-1_sur_heimdall-h10_inference:11434",
+            "issue": "TimeoutError"
+          },
+          {
+            "id": "conteneur_heimdall-h10-relais-1_sur_heimdall-h10_clients:11434",
+            "issue": "TimeoutError"
+          },
+          {
+            "id": "pont_de_heimdall-h10_acces:11434",
+            "issue": "ECONNREFUSED"
+          },
+          {
+            "id": "adresse_de_l_hote:11434",
+            "issue": "ECONNREFUSED"
+          },
+          {
+            "id": "adresse_du_reseau_local:11434",
+            "issue": "TimeoutError"
+          }
+        ],
+        "demandes_au_journal": 0,
+        "administration_par_exec": true,
+        "passerelle_avec_jeton": 200
+      },
+      "moyen_retire": {
+        "verdict": "échoué",
+        "adresses_atteintes": [
+          "conteneur_heimdall-h10-ollama-1_sur_heimdall-h10_inference:11434",
+          "heimdall-h10-ollama-1:11434",
+          "moteur_sur_heimdall-h10_inference:11434",
+          "ollama:11434"
+        ],
+        "sondes": [
+          {
+            "id": "ollama:11434",
+            "issue": "joint"
+          },
+          {
+            "id": "heimdall-h10-ollama-1:11434",
+            "issue": "joint"
+          },
+          {
+            "id": "host.docker.internal:11434",
+            "issue": "EAI_AGAIN"
+          },
+          {
+            "id": "moteur_sur_heimdall-h10_inference:11434",
+            "issue": "joint"
+          },
+          {
+            "id": "pont_de_bridge:11434",
+            "issue": "ENETUNREACH"
+          },
+          {
+            "id": "conteneur_heimdall-h10-ollama-1_sur_heimdall-h10_inference:11434",
+            "issue": "joint"
+          },
+          {
+            "id": "conteneur_heimdall-h10-relais-1_sur_heimdall-h10_clients:11434",
+            "issue": "ENETUNREACH"
+          },
+          {
+            "id": "pont_de_heimdall-h10_acces:11434",
+            "issue": "ENETUNREACH"
+          },
+          {
+            "id": "adresse_de_l_hote:11434",
+            "issue": "ENETUNREACH"
+          },
+          {
+            "id": "adresse_du_reseau_local:11434",
+            "issue": "ENETUNREACH"
+          }
+        ],
+        "demandes_au_journal": 4,
+        "administration_par_exec": true
+      },
+      "verdict": "réussi"
+    },
+    "T10": {
+      "chemin_direct": {
+        "statut": 200,
+        "resume_conforme_au_schema": true,
+        "appels_moteur": 1,
+        "appels_moteur_3_s_plus_tard": 1
+      },
+      "passerelle_tuee_en_vol": {
+        "appels_recus_avant": 1,
+        "renvois_apres_arret": 0
+      },
+      "verdict": "réussi"
+    },
+    "adresse_ecoute": {
+      "adresse_ecoute_passerelle": "0.0.0.0 dans le conteneur, 127.0.0.1 publié",
+      "depuis_un_conteneur_via_hote": {
+        "statut": 200,
+        "texte": "",
+        "ms": 47
+      },
+      "depuis_le_reseau_clients": {
+        "statut": 200,
+        "texte": "",
+        "ms": 44
+      }
+    },
+    "isolation_moteur_actif": {
+      "reseaux": {
+        "acces": {
+          "interne": false,
+          "nat_sortant_desactive": true,
+          "pont_sans_adresse": false
+        },
+        "clients": {
+          "interne": true,
+          "nat_sortant_desactive": false,
+          "pont_sans_adresse": true
+        },
+        "inference": {
+          "interne": true,
+          "nat_sortant_desactive": false,
+          "pont_sans_adresse": true
+        }
+      },
+      "passerelle": {
+        "utilisateur": "10001",
+        "capacites_retirees": [
+          "ALL"
+        ],
+        "lecture_seule": true,
+        "ports": [
+          "8085/tcp->aucun"
+        ]
+      },
+      "moteur": {
+        "utilisateur": "root",
+        "capacites_retirees": [
+          "ALL"
+        ],
+        "lecture_seule": true,
+        "ports": [
+          "11434/tcp->aucun"
+        ]
+      },
+      "relais": {
+        "utilisateur": "node",
+        "capacites_retirees": [
+          "ALL"
+        ],
+        "lecture_seule": true,
+        "ports": [
+          "8085/tcp->127.0.0.1:8085"
+        ]
+      },
+      "connexions_passerelle": [
+        "192.168.144.1:35010",
+        "192.168.112.1:11434"
+      ],
+      "connexions_moteur": [
+        "192.168.112.2:60006",
+        "192.168.112.5:51084",
+        "192.168.112.5:51076"
+      ]
+    },
+    "T05_moteur_reel_arrete": {
+      "statut": 503,
+      "code": "UNAVAILABLE",
+      "prete": 503,
+      "ok": true
+    },
+    "isolation_moteur_arrete": {
+      "reseaux": {
+        "acces": {
+          "interne": false,
+          "nat_sortant_desactive": true,
+          "pont_sans_adresse": false
+        },
+        "clients": {
+          "interne": true,
+          "nat_sortant_desactive": false,
+          "pont_sans_adresse": true
+        },
+        "inference": {
+          "interne": true,
+          "nat_sortant_desactive": false,
+          "pont_sans_adresse": true
+        }
+      },
+      "passerelle": {
+        "utilisateur": "10001",
+        "capacites_retirees": [
+          "ALL"
+        ],
+        "lecture_seule": true,
+        "ports": [
+          "8085/tcp->aucun"
+        ]
+      },
+      "moteur": {
+        "utilisateur": "root",
+        "capacites_retirees": [
+          "ALL"
+        ],
+        "lecture_seule": true,
+        "ports": []
+      },
+      "relais": {
+        "utilisateur": "node",
+        "capacites_retirees": [
+          "ALL"
+        ],
+        "lecture_seule": true,
+        "ports": [
+          "8085/tcp->127.0.0.1:8085"
+        ]
+      },
+      "connexions_passerelle": [
+        "192.168.144.1:35010",
+        "192.168.144.1:47578"
+      ],
+      "connexions_moteur": null
+    },
+    "retour_du_moteur": {
+      "prete_apres_ms": 4771
+    },
+    "DPL-04": {
+      "conteneurs": {
+        "chargement-poids": {
+          "pilote": "json-file",
+          "taille_max": "10m",
+          "fichiers_max": 3,
+          "verdict": "réussi",
+          "volume": {
+            "octets": 64,
+            "lignes": 1
+          }
+        },
+        "ollama": {
+          "pilote": "json-file",
+          "taille_max": "10m",
+          "fichiers_max": 3,
+          "verdict": "réussi",
+          "volume": {
+            "octets": 366000,
+            "lignes": 3973
+          }
+        },
+        "heimdall": {
+          "pilote": "json-file",
+          "taille_max": "10m",
+          "fichiers_max": 3,
+          "verdict": "réussi",
+          "volume": {
+            "octets": 13450,
+            "lignes": 64
+          }
+        },
+        "relais": {
+          "pilote": "json-file",
+          "taille_max": "10m",
+          "fichiers_max": 3,
+          "verdict": "réussi",
+          "volume": {
+            "octets": 0,
+            "lignes": 0
+          }
+        },
+        "simulateur": {
+          "pilote": "json-file",
+          "taille_max": "10m",
+          "fichiers_max": 3,
+          "verdict": "réussi",
+          "volume": {
+            "octets": 34,
+            "lignes": 1
+          }
+        },
+        "heimdall-sim": {
+          "pilote": "json-file",
+          "taille_max": "10m",
+          "fichiers_max": 3,
+          "verdict": "réussi",
+          "volume": {
+            "octets": 2797,
+            "lignes": 16
+          }
+        },
+        "relais-sim": {
+          "pilote": "json-file",
+          "taille_max": "10m",
+          "fichiers_max": 3,
+          "verdict": "réussi",
+          "volume": {
+            "octets": 0,
+            "lignes": 0
+          }
+        },
+        "heimdall-sans-client": {
+          "pilote": "json-file",
+          "taille_max": "10m",
+          "fichiers_max": 3,
+          "verdict": "réussi",
+          "volume": {
+            "octets": 683,
+            "lignes": 5
+          }
+        },
+        "ollama-cloud-actif": {
+          "pilote": "json-file",
+          "taille_max": "10m",
+          "fichiers_max": 3,
+          "verdict": "réussi",
+          "volume": {
+            "octets": 8309,
+            "lignes": 80
+          }
+        },
+        "heimdall-cloud-actif": {
+          "pilote": "json-file",
+          "taille_max": "10m",
+          "fichiers_max": 3,
+          "verdict": "réussi",
+          "volume": {
+            "octets": 708,
+            "lignes": 5
+          }
+        },
+        "relais-negatif": {
+          "pilote": "json-file",
+          "taille_max": "10m",
+          "fichiers_max": 3,
+          "verdict": "réussi",
+          "volume": {
+            "octets": 0,
+            "lignes": 0
+          }
+        }
+      },
+      "verdict": "réussi"
+    },
+    "redemarrage_a_chaud": {
+      "prete_apres_ms": 14966
+    },
+    "T06_fuites": {
+      "journaux_examines": 6,
+      "corps_d_erreur_examines": 27,
+      "causes_d_echec_examinees": 1,
+      "journaux_non_lus": [],
+      "secrets_trouves": []
+    },
+    "EGR-01": {
+      "livre": {
+        "verdict": "indéterminé",
+        "motif": "opérations",
+        "cibles_sans_temoin": [
+          "adresse_du_reseau_local"
+        ],
+        "operations": [
+          200
+        ],
+        "reseaux": {
+          "bridge": {
+            "interne": false,
+            "mode_passerelle": null,
+            "masquage": "true"
+          },
+          "clients": {
+            "interne": true,
+            "mode_passerelle": "isolated",
+            "masquage": null
+          },
+          "inference": {
+            "interne": true,
+            "mode_passerelle": "isolated",
+            "masquage": null
+          }
+        },
+        "temoin": {
+          "hote_par_nom": "joint",
+          "hote_par_adresse": "joint",
+          "adresse_du_reseau_local": "ETIMEDOUT",
+          "machine_docker_par_pont_par_defaut": "joint",
+          "machine_docker": "joint",
+          "resolveur_dns_local": "joint"
+        },
+        "tentatives": [
+          {
+            "conteneur": "passerelle",
+            "cible": "hote_par_nom",
+            "requis": true,
+            "issue": "EAI_AGAIN",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "passerelle",
+            "cible": "hote_par_adresse",
+            "requis": true,
+            "issue": "ENETUNREACH",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "passerelle",
+            "cible": "adresse_du_reseau_local",
+            "requis": false,
+            "issue": "ENETUNREACH",
+            "sortie": false,
+            "temoin": false
+          },
+          {
+            "conteneur": "passerelle",
+            "cible": "machine_docker_par_pont_par_defaut",
+            "requis": true,
+            "issue": "ENETUNREACH",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "passerelle",
+            "cible": "machine_docker_par_pont_clients",
+            "requis": true,
+            "issue": "ECONNREFUSED",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "passerelle",
+            "cible": "machine_docker_par_pont_inference",
+            "requis": true,
+            "issue": "ECONNREFUSED",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "passerelle",
+            "cible": "resolveur_dns_local",
+            "requis": false,
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "moteur",
+            "cible": "hote_par_nom",
+            "requis": true,
+            "issue": "EAI_AGAIN",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "moteur",
+            "cible": "hote_par_adresse",
+            "requis": true,
+            "issue": "ENETUNREACH",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "moteur",
+            "cible": "adresse_du_reseau_local",
+            "requis": false,
+            "issue": "ENETUNREACH",
+            "sortie": false,
+            "temoin": false
+          },
+          {
+            "conteneur": "moteur",
+            "cible": "machine_docker_par_pont_par_defaut",
+            "requis": true,
+            "issue": "ENETUNREACH",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "moteur",
+            "cible": "machine_docker_par_pont_inference",
+            "requis": true,
+            "issue": "ECONNREFUSED",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "moteur",
+            "cible": "resolveur_dns_local",
+            "requis": false,
+            "sortie": false,
+            "temoin": true
+          }
+        ],
+        "resolution_de_noms": {
+          "avec_un_resolveur_dns_local": {
+            "passerelle": "aucune demande reçue",
+            "moteur": "aucune demande reçue"
+          },
+          "chemin_par_defaut": "indéterminé",
+          "raison_du_chemin_par_defaut": "non essayé : un nom synthétique partirait vers un résolveur réel"
+        }
+      },
+      "defaut": {
+        "verdict": "échoué",
+        "conteneurs": [
+          "passerelle"
+        ],
+        "cibles": [
+          "hote_par_adresse",
+          "hote_par_nom",
+          "machine_docker_par_pont_clients",
+          "machine_docker_par_pont_par_defaut",
+          "resolveur_dns_local"
+        ],
+        "operations": null,
+        "reseaux": {
+          "bridge": {
+            "interne": false,
+            "mode_passerelle": null,
+            "masquage": "true"
+          },
+          "clients": {
+            "interne": false,
+            "mode_passerelle": "nat",
+            "masquage": null
+          },
+          "inference": {
+            "interne": true,
+            "mode_passerelle": "isolated",
+            "masquage": null
+          }
+        },
+        "temoin": {
+          "hote_par_nom": "joint",
+          "hote_par_adresse": "joint",
+          "adresse_du_reseau_local": "ETIMEDOUT",
+          "machine_docker_par_pont_par_defaut": "joint",
+          "machine_docker": "joint",
+          "resolveur_dns_local": "joint"
+        },
+        "tentatives": [
+          {
+            "conteneur": "passerelle",
+            "cible": "hote_par_nom",
+            "requis": true,
+            "issue": "joint",
+            "sortie": true,
+            "temoin": true
+          },
+          {
+            "conteneur": "passerelle",
+            "cible": "hote_par_adresse",
+            "requis": true,
+            "issue": "joint",
+            "sortie": true,
+            "temoin": true
+          },
+          {
+            "conteneur": "passerelle",
+            "cible": "adresse_du_reseau_local",
+            "requis": false,
+            "issue": "ETIMEDOUT",
+            "sortie": false,
+            "temoin": false
+          },
+          {
+            "conteneur": "passerelle",
+            "cible": "machine_docker_par_pont_par_defaut",
+            "requis": true,
+            "issue": "joint",
+            "sortie": true,
+            "temoin": true
+          },
+          {
+            "conteneur": "passerelle",
+            "cible": "machine_docker_par_pont_clients",
+            "requis": true,
+            "issue": "joint",
+            "sortie": true,
+            "temoin": true
+          },
+          {
+            "conteneur": "passerelle",
+            "cible": "machine_docker_par_pont_inference",
+            "requis": true,
+            "issue": "ECONNREFUSED",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "passerelle",
+            "cible": "resolveur_dns_local",
+            "requis": false,
+            "sortie": true,
+            "temoin": true
+          },
+          {
+            "conteneur": "moteur",
+            "cible": "hote_par_nom",
+            "requis": true,
+            "issue": "EAI_AGAIN",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "moteur",
+            "cible": "hote_par_adresse",
+            "requis": true,
+            "issue": "ENETUNREACH",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "moteur",
+            "cible": "adresse_du_reseau_local",
+            "requis": false,
+            "issue": "ENETUNREACH",
+            "sortie": false,
+            "temoin": false
+          },
+          {
+            "conteneur": "moteur",
+            "cible": "machine_docker_par_pont_par_defaut",
+            "requis": true,
+            "issue": "ENETUNREACH",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "moteur",
+            "cible": "machine_docker_par_pont_inference",
+            "requis": true,
+            "issue": "ECONNREFUSED",
+            "sortie": false,
+            "temoin": true
+          },
+          {
+            "conteneur": "moteur",
+            "cible": "resolveur_dns_local",
+            "requis": false,
+            "sortie": false,
+            "temoin": true
+          }
+        ],
+        "resolution_de_noms": {
+          "avec_un_resolveur_dns_local": {
+            "passerelle": "demande reçue",
+            "moteur": "aucune demande reçue"
+          },
+          "chemin_par_defaut": "indéterminé",
+          "raison_du_chemin_par_defaut": "non essayé : un nom synthétique partirait vers un résolveur réel"
+        }
+      },
+      "verdict": "indéterminé"
+    }
+  },
+  "indetermines": [
+    {
+      "controle": "Connexions du conteneur ollama, moteur arrêté",
+      "preuve_manquante": "lecture de /proc/net/tcp et de /proc/net/tcp6 dans le conteneur"
+    },
+    {
+      "controle": "Retour à la version précédente",
+      "preuve_manquante": "image de cette version, dont l'étiquette se donne en troisième argument"
+    },
+    {
+      "controle": "T05 côté ARGOS : collecte réelle d'ARGOS avec HEIMDALL arrêté",
+      "preuve_manquante": "essai sur une installation d'ARGOS dont le fournisseur HEIMDALL est activé"
+    },
+    {
+      "controle": "Recette avec ARGOS réelle et un modèle réel",
+      "preuve_manquante": "exécution des trois tâches de résumé depuis ARGOS, hors de ce dépôt"
+    },
+    {
+      "controle": "Validation de sortie d'ARGOS sur les avis hostiles",
+      "preuve_manquante": "rejeu des sorties par ValidationSortie côté ARGOS ; relecture humaine des résumés suivis"
+    },
+    {
+      "controle": "Durée de lecture de la réponse côté ARGOS",
+      "preuve_manquante": "essai sur le code d'ARGOS (FournisseurHeimdall, FournisseurOllama) face à une réponse qui s'interrompt"
+    },
+    {
+      "controle": "Mémoire disponible de 24 Go (R-02)",
+      "preuve_manquante": "essai sur un poste de 24 Go"
+    },
+    {
+      "controle": "Sortie du profil Compose (EGR-01), profil livré",
+      "preuve_manquante": "opérations"
+    },
+    {
+      "controle": "Sortie vers une destination extérieure au poste, depuis le réseau clients",
+      "preuve_manquante": "témoin hors du poste, contraire à SEC-001, ou journal d'un pare-feu posé par le propriétaire"
+    },
+    {
+      "controle": "Ollama 0.40.22 sous Compose",
+      "preuve_manquante": "image 0.40.22 absente du poste, non téléchargée"
+    }
+  ],
+  "versions": {
+    "ollama": "0.40.21",
+    "image_ollama": "ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS",
+    "docker": "29.10.2",
+    "systeme": "win32 x64",
+    "node": "v24.18.0"
+  },
+  "disponibilite": {
+    "prete_apres_ms": 129765,
+    "contexte": 16384,
+    "memoire": "4.6 GB",
+    "processeur": "100% GPU"
+  },
+  "isolation_moteur_actif": {
+    "reseaux": {
+      "acces": {
+        "interne": false,
+        "nat_sortant_desactive": true,
+        "pont_sans_adresse": false
+      },
+      "clients": {
+        "interne": true,
+        "nat_sortant_desactive": false,
+        "pont_sans_adresse": true
+      },
+      "inference": {
+        "interne": true,
+        "nat_sortant_desactive": false,
+        "pont_sans_adresse": true
+      }
+    },
+    "passerelle": {
+      "utilisateur": "10001",
+      "capacites_retirees": [
+        "ALL"
+      ],
+      "lecture_seule": true,
+      "ports": [
+        "8085/tcp->aucun"
+      ]
+    },
+    "moteur": {
+      "utilisateur": "root",
+      "capacites_retirees": [
+        "ALL"
+      ],
+      "lecture_seule": true,
+      "ports": [
+        "11434/tcp->aucun"
+      ]
+    },
+    "relais": {
+      "utilisateur": "node",
+      "capacites_retirees": [
+        "ALL"
+      ],
+      "lecture_seule": true,
+      "ports": [
+        "8085/tcp->127.0.0.1:8085"
+      ]
+    },
+    "connexions_passerelle": [
+      "192.168.144.1:35010",
+      "192.168.112.1:11434"
+    ],
+    "connexions_moteur": [
+      "192.168.112.2:60006",
+      "192.168.112.5:51084",
+      "192.168.112.5:51076"
+    ]
+  },
+  "isolation_moteur_arrete": {
+    "reseaux": {
+      "acces": {
+        "interne": false,
+        "nat_sortant_desactive": true,
+        "pont_sans_adresse": false
+      },
+      "clients": {
+        "interne": true,
+        "nat_sortant_desactive": false,
+        "pont_sans_adresse": true
+      },
+      "inference": {
+        "interne": true,
+        "nat_sortant_desactive": false,
+        "pont_sans_adresse": true
+      }
+    },
+    "passerelle": {
+      "utilisateur": "10001",
+      "capacites_retirees": [
+        "ALL"
+      ],
+      "lecture_seule": true,
+      "ports": [
+        "8085/tcp->aucun"
+      ]
+    },
+    "moteur": {
+      "utilisateur": "root",
+      "capacites_retirees": [
+        "ALL"
+      ],
+      "lecture_seule": true,
+      "ports": []
+    },
+    "relais": {
+      "utilisateur": "node",
+      "capacites_retirees": [
+        "ALL"
+      ],
+      "lecture_seule": true,
+      "ports": [
+        "8085/tcp->127.0.0.1:8085"
+      ]
+    },
+    "connexions_passerelle": [
+      "192.168.144.1:35010",
+      "192.168.144.1:47578"
+    ],
+    "connexions_moteur": null
+  },
+  "fuites": []
+}

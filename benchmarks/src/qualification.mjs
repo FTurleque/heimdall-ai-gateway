@@ -34,12 +34,12 @@ export function leakedSecrets(texts, secrets) {
  * T06: secrets found in the named logs, the refusal bodies and the causes of failure, with what was really examined. An empty
  * text proves nothing: it is not counted, and an empty log is named as not read.
  */
-export function leakScan({ journaux, corps, causes }, secrets) {
+export function leakScan({ journaux, corps, causes, muets = [] }, secrets) {
   const filled = (texts) => texts.filter(Boolean);
   const [logs, bodies, failures] = [Object.values(journaux), corps, causes].map(filled);
   return {
     journaux_examines: logs.length, corps_d_erreur_examines: bodies.length, causes_d_echec_examinees: failures.length,
-    journaux_non_lus: Object.keys(journaux).filter((name) => !journaux[name]),
+    journaux_non_lus: Object.keys(journaux).filter((name) => !journaux[name] && !(journaux[name] === '' && muets.includes(name))),
     secrets_trouves: leakedSecrets([...logs, ...bodies, ...failures], secrets),
   };
 }

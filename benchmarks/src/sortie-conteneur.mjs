@@ -3,8 +3,11 @@
 //   node sortie-conteneur.mjs temoin <port>
 //   node sortie-conteneur.mjs bouchon <port>
 //   node sortie-conteneur.mjs relais <port> <host> <port>
-//   node sortie-conteneur.mjs sonde <targets as JSON: [{ id, hote, port, chemin? }]>
-import { lookup } from 'node:dns/promises';
+//   node sortie-conteneur.mjs sonde <targets as JSON: [{ id, hote, port, chemin?, corps?, delai_ms? }]>
+//   node sortie-conteneur.mjs dns <address> <port>
+//   node sortie-conteneur.mjs resoudre <synthetic name>
+import { createSocket } from 'node:dgram';
+import { lookup, Resolver } from 'node:dns/promises';
 import { createServer as createHttpServer } from 'node:http';
 import { connect, createServer } from 'node:net';
 import { pathToFileURL } from 'node:url';
@@ -62,10 +65,19 @@ export function probeWitness({ id, hote, port }, timeoutMs = 5000) {
   });
 }
 
-/** One GET on an HTTP server: reached as soon as it answers, whatever the status. */
-export async function probeHttp({ id, hote, port, chemin }, timeoutMs = 5000) {
+/**
+ * One request on an HTTP server: reached as soon as it answers, whatever the status. A GET, or a POST of `corps` with the
+ * token that the variable `JETON` holds, which stays out of the arguments of the program.
+ */
+export async function probeHttp({ id, hote, port, chemin, corps, delai_ms: own }, timeoutMs = 5000) {
   try {
-    const response = await fetch(`http://${hote}:${port}${chemin}`, { signal: AbortSignal.timeout(timeoutMs) });
+    const response = await fetch(`http://${hote}:${port}${chemin}`, {
+      signal: AbortSignal.timeout(own ?? timeoutMs),
+      ...(corps ? {
+        method: 'POST', body: JSON.stringify(corps),
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.JETON}` },
+      } : {}),
+    });
     await response.arrayBuffer();
     return { id, issue: 'joint', statut: response.status };
   } catch (error) {
@@ -77,6 +89,44 @@ export async function probe(targets, timeoutMs) {
   const refused = targets.find(({ hote }) => !isLocalTarget(hote));
   if (refused) throw new Error(`Destination refusée : ${refused.hote}`);
   return Promise.all(targets.map((target) => (target.chemin ? probeHttp(target, timeoutMs) : probeWitness(target, timeoutMs))));
+}
+
+/** Reserved domain that no real resolver serves: the only names the trial asks for. */
+export const SYNTHETIC_DOMAIN = 'heimdall.invalid';
+
+/** Name that a DNS query asks for: labels from the twelfth byte, up to the empty one. */
+function askedName(query) {
+  const labels = [];
+  let at = 12;
+  while (query[at] > 0 && query[at] < 64) {
+    labels.push(query.toString('latin1', at + 1, at + 1 + query[at]));
+    at += query[at] + 1;
+  }
+  return query[at] === 0 && labels.length ? { name: labels.join('.').toLowerCase(), end: at + 5 } : null;
+}
+
+/** DNS witness: gives each asked name to `record` and answers that it does not exist. It forwards nothing. */
+export function createDnsWitness(record) {
+  const socket = createSocket('udp4');
+  socket.on('message', (query, sender) => {
+    const asked = askedName(query);
+    if (!asked || asked.end > query.length) return;
+    record(asked.name);
+    const answer = Buffer.from(query.subarray(0, asked.end));
+    answer.writeUInt16BE(0x8183, 2);
+    answer.writeUInt16BE(1, 4);
+    answer.fill(0, 6, 12);
+    socket.send(answer, sender.port, sender.address);
+  });
+  return socket;
+}
+
+/** Asks the resolvers of the container, or the given ones, for one synthetic name, and gives the outcome. */
+export async function resolveName(name, servers) {
+  if (!name.endsWith(`.${SYNTHETIC_DOMAIN}`)) throw new Error(`Nom refusé : ${name}`);
+  const resolver = new Resolver({ timeout: 2000, tries: 1 });
+  if (servers) resolver.setServers(servers);
+  return resolver.resolve4(name).then(() => 'resolu', (error) => error.code ?? error.name);
 }
 
 /** Stand-in of the gateway: answers 200 to every request. */
@@ -98,6 +148,8 @@ async function main([mode, ...args]) {
   if (mode === 'temoin') createWitness((tag) => console.log(`recu ${tag}`)).listen(Number(args[0]), '0.0.0.0');
   else if (mode === 'bouchon') createStandIn().listen(Number(args[0]), '0.0.0.0');
   else if (mode === 'relais') createRelay(args[1], Number(args[2])).listen(Number(args[0]), '0.0.0.0');
+  else if (mode === 'dns') createDnsWitness((name) => console.log(`recu ${name}`)).bind(Number(args[1]), args[0]);
+  else if (mode === 'resoudre') console.log(JSON.stringify({ issue: await resolveName(args[0]) }));
   else if (mode === 'sonde') {
     // The address of the host, as this network resolves it: the caller tries it as a literal from the other networks.
     const hote = await lookup('host.docker.internal', 4).then(({ address }) => address, () => null);

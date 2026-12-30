@@ -9,10 +9,11 @@
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { homedir, networkInterfaces } from 'node:os';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import { lanAddress } from './src/acces.mjs';
 import { nvidiaSmi, parameters, repoDir, workDir } from './src/config.mjs';
 import { installedDocker } from './src/docker.mjs';
 import { withEngine } from './src/engine.mjs';
@@ -75,11 +76,6 @@ const freePort = (address = '127.0.0.1') => new Promise((resolve, reject) => {
   server.once('error', reject);
   server.listen(0, address, () => { const { port } = server.address(); server.close(() => resolve(port)); });
 });
-
-/** Address of the workstation on its local network, leaving the virtual adapters aside; null when there is none. */
-const lanAddress = () => Object.entries(networkInterfaces())
-  .filter(([name]) => !/vmware|vethernet|virtualbox|loopback|wsl|docker|br-/i.test(name))
-  .flatMap(([, addresses]) => addresses).find(({ family, internal, address }) => family === 'IPv4' && !internal && !address.startsWith('169.254'))?.address ?? null;
 
 async function listeningWitness(address, tags) {
   const server = createWitness((tag) => tags.add(tag));

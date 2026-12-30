@@ -1,18 +1,23 @@
 // H-10: qualification of the gateway on one deployment profile, T01-T06 and T10, synthetic corpus, loopback only.
 //   node benchmarks/h10.mjs windows   (after mvn package in prototypes/quarkus-gateway)
 //   node benchmarks/h10.mjs compose   (Docker Desktop, images already present, nothing is pulled)
-//   node benchmarks/h10.mjs <profile> <campaign>   (m1 by default, h23, h24, h29, h44 or h49: the report goes to docs/benchmarks/<campaign>)
+//   node benchmarks/h10.mjs <profile> <campaign>   (m1 by default, h23, h24, h29, h44, h49, h53 or h54: the report goes to docs/benchmarks/<campaign>)
 //   node benchmarks/h10.mjs compose <campaign> <tag>   (also goes back to the image heimdall-gateway:<tag>, built beforehand and left in place)
+// The compose profile also checks the access to the engine (MOT-08): the Ollama of the workstation must be stopped.
+// It tries to leave the profile (EGR-01), then does it again with the network of the gateway made non-internal. The recipe
+// serves summaries only: EGR-01-S3 is proven on the reference profile (benchmarks/h53-profil.mjs sortie).
 // The report holds statuses, counters and timings. Summaries, texts and tokens are never written.
 import { spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { accessGaps, checkAccess, probeImage, recipeVerdict } from './src/acces.mjs';
 import { parameters, ports, repoDir, windows, workDir } from './src/config.mjs';
 import { countFacts, invalidBody, loadCorpus, obeyed } from './src/corpus.mjs';
 import { readProbe, runCompose, runDocker } from './src/docker.mjs';
 import { startEngineProcess } from './src/engine.mjs';
+import { egressGaps, egressRecipe } from './src/essai-sortie.mjs';
 import {
   argosClient, failureCode, postSummary, queueTime, readiness, startGateway, untilReady as untilGatewayReady,
 } from './src/gateway.mjs';
@@ -28,8 +33,8 @@ import { counts, spread } from './src/stats.mjs';
 const profile = process.argv[2];
 if (!['windows', 'compose'].includes(profile)) throw new Error('Profil attendu : windows ou compose');
 // Closed list: an argument never becomes a path.
-const campaign = ['m1', 'h23', 'h24', 'h29', 'h44', 'h49'].find((name) => name === (process.argv[3] ?? 'm1'));
-if (!campaign) throw new Error('Dossier de relevé attendu : m1, h23, h24, h29, h44 ou h49');
+const campaign = ['m1', 'h23', 'h24', 'h29', 'h44', 'h49', 'h53', 'h54'].find((name) => name === (process.argv[3] ?? 'm1'));
+if (!campaign) throw new Error('Dossier de relevé attendu : m1, h23, h24, h29, h44, h49, h53 ou h54');
 
 const COMPOSE_FILE = join(repoDir, 'prototypes/quarkus-gateway/deploiement/compose.yaml');
 // Own project and image tag: the recipe never touches the containers, volumes and image of the operator.
@@ -40,7 +45,7 @@ const KEPT_TAG = 'h10-gardee';
 const previousTag = previousImageTag(process.argv[4], profile, [IMAGE_TAG, KEPT_TAG]);
 const NATIVE_OLLAMA = 'http://127.0.0.1:11434';
 const NATIVE_LOG = windows && process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Ollama', 'server.log') : null;
-const PROBE_IMAGE = /image: (node:\S+)/.exec(readFileSync(COMPOSE_FILE, 'utf8'))[1];
+const PROBE_IMAGE = probeImage();
 const CLIENTS_FILE = join(workDir, 'h10-clients.properties');
 
 const corpus = loadCorpus();
@@ -236,11 +241,18 @@ async function windowsProfile() {
   };
 }
 
-// --- Docker Compose: the engine is a container of an internal network, only the gateways publish a loopback port --
+// --- Docker Compose: the engine is a container of an internal network, only the relays publish a loopback port ----
 
-const SERVICES = ['ollama', 'heimdall', 'simulateur', 'heimdall-sim', 'heimdall-sans-client', 'ollama-cloud-actif', 'heimdall-cloud-actif'];
+const SERVICES = [
+  'ollama', 'heimdall', 'relais', 'simulateur', 'heimdall-sim', 'relais-sim', 'heimdall-sans-client', 'ollama-cloud-actif',
+  'heimdall-cloud-actif', 'relais-negatif',
+];
+/** The relays write nothing: their journal is empty once read, and null when the read fails. */
+const RELAYS = ['relais', 'relais-sim', 'relais-negatif'];
 /** Services whose journal is scanned for a leak. */
-const LOGGED_SERVICES = ['heimdall', 'heimdall-sim', 'heimdall-sans-client', 'heimdall-cloud-actif', 'ollama', 'simulateur'];
+const LOGGED_SERVICES = [
+  'heimdall', 'heimdall-sim', 'heimdall-sans-client', 'heimdall-cloud-actif', 'ollama', 'simulateur', ...RELAYS,
+];
 const COMPOSE_URLS = {
   url: 'http://127.0.0.1:8085', simGatewayUrl: 'http://127.0.0.1:8086', simUrl: 'http://127.0.0.1:11600',
   noClientUrl: 'http://127.0.0.1:18087', noCloudUrl: 'http://127.0.0.1:18088',
@@ -374,8 +386,19 @@ const composeCommands = (env) => ({
   },
   probeFromContainer,
   probeOnNetwork: () => dockerProbe('http://heimdall:8085/health/live', ['--network', `${PROJECT}_clients`]),
+  access: () => accessControl(env),
+  egress: (operations) => egressRecipe({ project: PROJECT, operations, recreate: (override) => recreateWith(env, override) }),
   close: async () => { dropStack(env); },
 });
+
+/** Recreates engine, gateway and relay with an override of the profile: the networks only change once removed. */
+function recreateWith(env, override) {
+  compose([...EVERY_PROFILE, 'down', '--remove-orphans'], { env });
+  const run = runCompose(
+    { file: [COMPOSE_FILE, override], project: PROJECT }, ['up', '-d', '--no-build', '--pull', 'never', '--wait', 'heimdall'], { env },
+  );
+  if (run.status !== 0) throw new Error(`Profil avec le défaut volontaire : ${run.stderr.slice(-600)}`);
+}
 
 /** Remote endpoints of a service; a table that is not read leaves the control undetermined. */
 function composeRemotes(env, service, moment) {
@@ -386,11 +409,24 @@ function composeRemotes(env, service, moment) {
   return remotes;
 }
 
+/**
+ * MOT-08: from the container of an application, no address of the engine answers and its token is served; from the network
+ * of the engine, the means being removed, the same check fails and names what it reached.
+ */
+async function accessControl(env) {
+  const application = await checkAccess({ project: PROJECT, token: secrets.jeton_argos, env });
+  const removed = await checkAccess({ project: PROJECT, network: `${PROJECT}_inference`, env });
+  return { application, moyen_retire: removed, verdict: recipeVerdict(application, removed) };
+}
+
 /** Networks, hardening and connections of the gateway and of the engine. */
 function composeIsolation(env, moment) {
   const network = (name) => {
     const { Internal: internal, Options: options } = JSON.parse(runDocker(['network', 'inspect', `${PROJECT}_${name}`]).stdout)[0];
-    return { interne: internal, nat_sortant_desactive: options['com.docker.network.bridge.enable_ip_masquerade'] === 'false' };
+    return {
+      interne: internal, nat_sortant_desactive: options['com.docker.network.bridge.enable_ip_masquerade'] === 'false',
+      pont_sans_adresse: options['com.docker.network.bridge.gateway_mode_ipv4'] === 'isolated',
+    };
   };
   const hardening = (name) => {
     const { Config: config, HostConfig: host, NetworkSettings: settings } = inspectContainer(name);
@@ -400,8 +436,8 @@ function composeIsolation(env, moment) {
     };
   };
   return {
-    reseaux: Object.fromEntries(['clients', 'inference'].map((name) => [name, network(name)])),
-    passerelle: hardening('heimdall-1'), moteur: hardening('ollama-1'),
+    reseaux: Object.fromEntries(['acces', 'clients', 'inference'].map((name) => [name, network(name)])),
+    passerelle: hardening('heimdall-1'), moteur: hardening('ollama-1'), relais: hardening('relais-1'),
     connexions_passerelle: composeRemotes(env, 'heimdall', moment), connexions_moteur: composeRemotes(env, 'ollama', moment),
   };
 }
@@ -434,7 +470,10 @@ function composeReadings(stack) {
     clientsMount: () => inspectContainer('heimdall-1').Mounts.find(({ Destination }) => Destination === '/run/secrets/clients.properties'),
     resources: () => composeResources(stack),
     journals: () => composeJournals(stack),
-    logs: async () => Object.fromEntries(LOGGED_SERVICES.map((service) => [service, logOf(service)])),
+    logs: async () => Object.fromEntries(LOGGED_SERVICES.map((service) => {
+      const { status, stdout } = compose(['logs', '--no-color', service], { env });
+      return [service, status === 0 ? stdout : null];
+    })),
     gatewayLog: () => logOf('heimdall'),
     sockets: async () => ({
       passerelle_sim: composeRemotes(env, 'heimdall-sim', 'pendant T04'),
@@ -840,6 +879,8 @@ try {
   if (profile === 'compose') {
     record('DPL-01', await dpl01(p));
     record('DPL-03', dpl03(p, report.controles.T01.verdict));
+    record('MOT-08', await p.access());
+    report.indetermines.push(...accessGaps(report.controles['MOT-08']));
   }
   record('T10', await t10(p));
   await p.startGateway();
@@ -859,7 +900,7 @@ try {
   if (previousTag) record('retour_version_precedente', await previousVersion(p, previousTag, journals));
   else if (profile === 'compose') undetermined('Retour à la version précédente', 'image de cette version, dont l\'étiquette se donne en troisième argument');
   // After the last request: its refusals, its failures and the logs of the return are examined too.
-  const scan = leakScan({ journaux: journals, corps: failureBodies, causes: probeErrors }, secrets);
+  const scan = leakScan({ journaux: journals, corps: failureBodies, causes: probeErrors, muets: RELAYS }, secrets);
   report.fuites = scan.secrets_trouves;
   record('T06_fuites', scan);
   if (scan.journaux_non_lus.length) undetermined(`Fuite dans les journaux : ${scan.journaux_non_lus.join(' ; ')}`, 'lecture de ces journaux');
@@ -878,9 +919,12 @@ try {
   );
   undetermined('Mémoire disponible de 24 Go (R-02)', 'essai sur un poste de 24 Go');
   if (profile === 'compose') {
+    // Last: the deliberate fault recreates the containers, whose logs are already scanned.
+    record('EGR-01', await p.egress([report.controles.T01.simple.statut]));
+    report.indetermines.push(...egressGaps(report.controles['EGR-01']));
     undetermined(
-      'Absence de sortie réseau du conteneur (SEC-001, « sans accès extérieur »)',
-      'sonde vers une destination hors boucle locale depuis le réseau clients, non lancée : elle sortirait de la boucle locale',
+      'Sortie vers une destination extérieure au poste, depuis le réseau clients',
+      'témoin hors du poste, contraire à SEC-001, ou journal d\'un pare-feu posé par le propriétaire',
     );
     undetermined('Ollama 0.40.22 sous Compose', 'image 0.40.22 absente du poste, non téléchargée');
   } else {

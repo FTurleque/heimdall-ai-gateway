@@ -1,0 +1,32 @@
+{
+  "campaign": "h53-h54",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "follow_ups": true,
+  "authorized_files": [],
+  "sprints": [
+    {
+      "id": "H53-MOTEUR",
+      "changes": [
+        { "id": "reserver-moteur", "after": [], "locks": ["compose", "banc", "exploitation-doc", "docker-gpu"] },
+        { "id": "non-sortie-reseau", "after": ["reserver-moteur"], "locks": ["compose", "banc", "exploitation-doc", "docker-gpu"] }
+      ]
+    }
+  ],
+  "decisions": {
+    "date": "2026-12-30",
+    "accord": "Plan approuvé par le propriétaire le 30 décembre 2026 (réponse « Approuver ») : développer les changes sur la branche locale fury/h53-h54, chacun relu par un second agent, un commit par change ; tenir à jour docs/project/fury.md ; lire le profil Alfred dans le dépôt voisin jarvis-watchtower ; copier les trois modèles du profil de référence dans un volume Docker d'essai ; corriger les défauts constatés et la documentation devenue fausse ; archiver les changes ; une fois tout terminé et vérifié, pousser cette branche, ouvrir une seule pull request, y activer l'auto-correction et la fusion automatique (méthode merge) dans main sur CI verte, corriger la CI, mettre à jour main en local, supprimer les branches, les worktrees et les ressources Docker d'essai créés par la campagne, archiver les sessions liées terminées, retirer du dossier principal les copies identiques. Ni tag, ni release, ni suppression d'une ressource Docker que la campagne n'a pas créée.",
+    "adr": "Aucun ADR à créer ni à modifier. Applicables : ARCH-016 (accepté), ARCH-009, ARCH-015, ARCH-007, SEC-001 ; DATA-001 reste proposé. ARCH-016 couvre la topologie et le relais : non-sortie-reseau n'attend aucun autre ADR.",
+    "ollama": "Le propriétaire autorise à quitter l'Ollama de Windows (port 11434) avant les essais sur le port réel et à le relancer à la fin de la campagne (réponse « Arrête-le et relance-le »). Le relancer aussi si la campagne s'arrête en échec. Aucun autre programme ni conteneur du poste n'est arrêté.",
+    "egr02": "La preuve du profil Windows (EGR-02, tâches 2.1 à 2.3) sort de non-sortie-reseau vers le change non-sortie-windows (H-58), laissé ouvert. D-05 reste ouvert pour Windows.",
+    "tache_1_3": "Tâche 1.3 de reserver-moteur retirée : ARCH-016 est accepté sans essai de la règle de pare-feu.",
+    "condition": "Condition d'ARCH-016 : sous Compose et derrière le relais, modèles et profils de référence servis, trois opérations à 200, charge commune MOT-07 rejouée et publiée sans seuil, MOT-08-S1 à S4 sur le port 8085. Un de ces essais impossible : écarter le change, ne rien fusionner pour lui, rendre la décision au propriétaire.",
+    "profil_reference": "Modèles granite4:7b-a1b-h, jarvis-alfred:0.1.3 et nomic-embed-text, lus dans le dossier que désigne OLLAMA_MODELS ; manifeste alfred/0.1.3.yaml de jarvis-watchtower, en lecture seule. Clients et jetons fictifs uniquement ; ne lire ni .env ni le fichier des clients du propriétaire. La limite de 8 Gio du moteur peut être relevée jusqu'à 12 Gio si la mesure l'exige.",
+    "docker": "Projets d'essai nommés heimdall-h53 ou heimdall-h10, retirés avec leurs volumes et images. Ne toucher ni aux volumes heimdall_modeles et heimdall_cuda, ni à l'image heimdall-gateway:local, ni aux ressources des autres projets. Une seule mesure GPU à la fois. Le déploiement du propriétaire n'est pas basculé.",
+    "gitleaks": "Réemployer le Gitleaks 8.30.1 vérifié du dossier temporaire de la session ; absent, contrôle indéterminé.",
+    "outillage": "node scripts/foundation/setup.mjs dans chaque worktree. JDK 21. Un seul build Maven avec mutation à la fois. Ni curl ni node -e. Aucun téléchargement de modèle ou d'image.",
+    "fusion": "Par commit de fusion. Une seule pull request.",
+    "apres_fusion": "Vérifier et rapporter : CI de main verte et durée du job Mutation."
+  }
+}

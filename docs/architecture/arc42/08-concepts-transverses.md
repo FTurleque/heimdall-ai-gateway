@@ -1,6 +1,6 @@
 # 8. Concepts transverses
 
-> **Version** : 1.26.0  
+> **Version** : 1.27.0  
 > **LastUpdate** : 2026-12-30  
 > **But** : Documenter les mécanismes qui traversent tous les blocs.
 
@@ -170,6 +170,38 @@ Le quota se vérifie avant l'attente : une demande refusée n'occupe jamais une 
 
 Voir le [chapitre 7](07-vue-deploiement.md).
 
+## 8.15 Non-sortie sous Compose
+
+**Réalisé** : les réseaux de la passerelle et du moteur sont internes et leurs ponts n'ont pas d'adresse ; seul le relais publie le port ([ARCH-016](../adr/ARCH-016-moteur-hors-de-portee-des-applications.md)). Un essai tente la sortie depuis les réseaux de la passerelle puis du moteur et ne vaut que si un témoin est joint d'un réseau ordinaire (EGR-01, EGR-03, [rapport H-54](../../benchmarks/h54/rapport.md)). Sous Windows, la preuve n'est pas faite ([D-05](../risks/register.md#d-05)).
+
+**Type** : `C4Deployment` · **Portée** : profil Compose, essai de sortie · **Exigences** : EGR-01
+
+```mermaid
+C4Deployment
+    title Essai de sortie — profil Compose
+
+    Deployment_Node(poste, "Poste de référence", "Windows, Docker Desktop") {
+        Container(temoin, "Témoins", "Node.js", "Comptent les connexions sur le poste")
+        Deployment_Node(machine, "Machine Docker", "Réseau host") {
+            Container(temoinMachine, "Témoins de la machine", "Node.js", "TCP et DNS local")
+        }
+        Deployment_Node(ordinaire, "Réseau ordinaire", "Docker, pont par défaut") {
+            Container(sondeOrdinaire, "Sonde de contrôle", "Node.js", "Doit joindre les témoins")
+        }
+        Deployment_Node(projet, "Projet Compose", "Réseaux clients et inference") {
+            Container(sonde, "Sondes", "Node.js", "Ne doivent joindre aucun témoin")
+            Container(passerelle, "Passerelle", "Quarkus, Java 21", "Sert les trois opérations")
+            Container(moteur, "Moteur", "Ollama", "Sert les modèles")
+        }
+    }
+
+    Rel(passerelle, moteur, "Appelle", "HTTP")
+    Rel(sondeOrdinaire, temoin, "Se connecte", "TCP")
+    Rel(sondeOrdinaire, temoinMachine, "Se connecte et demande un nom", "TCP, DNS")
+    Rel(sonde, temoin, "Échoue à se connecter", "TCP")
+    Rel(sonde, temoinMachine, "Échoue à se connecter", "TCP, DNS")
+```
+
 ### Traçabilité
 
 | Élément | Preuve |
@@ -180,6 +212,7 @@ Voir le [chapitre 7](07-vue-deploiement.md).
 | Mesures et état par opération | `RequestMetricsTest`, `QueueCancellationTest`, `RequestIntakeTest`, `RequestLogTest`, `MetricsContractTest`, `AvailabilityTest`, `SummaryContractTest`, `ClientQuotaTest`, `benchmarks/tests/mesures.test.mjs`, sur moteur simulé ; [rapport H-37](../../benchmarks/h37/rapport.md) |
 | Identité d'un profil | `ProfileIdentityTest`, `ManifestReaderTest`, `ManifestContractTest`, `ProfileStatusStartupTest`, `GenerationSettingsTest`, `GenerationContractTest`, `InteractiveGenerationContractTest`, `EmbeddedProfileContractTest`, `PromptStrategyTest`, `RuntimeDeadlineTest`, `benchmarks/tests/observation.test.mjs`, sur moteur simulé ; [rapport H-35](../../benchmarks/h35/rapport.md) sur Ollama |
 | Refus d'une configuration au démarrage | `LifecycleTest`, `ClientSettingsTest`, `GenerationSettingsTest`, `ClientPolicyTest`, `ShortTokenStartupTest`, `ZeroDelayStartupTest`, `ManifestReaderTest` |
+| Non-sortie sous Compose | `benchmarks/tests/sortie.test.mjs`, `benchmarks/tests/essai-sortie.test.mjs` ; [rapport H-54](../../benchmarks/h54/rapport.md) sur le profil livré |
 | Destination et schéma | `EnginePolicyTest`, `OutputSchemaTest`, `SummaryContractTest` |
 | État du cloud illisible, nombre non fini | `SummaryContractTest`, `VectorContractTest`, `GenerationContractTest`, `OllamaAdapterTest`, `OutputSchemaTest`, sur moteur simulé ; moteur réel : `Non déterminé` |
 | Vecteurs | `VectorContractTest`, `EmbedUseCaseTest`, `VectorBatchTest`, `VectorSignatureTest`, `EmbeddingEnginePolicyTest`, `benchmarks/tests/simulator.test.mjs`, sur moteur simulé ; [essai sur Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) |

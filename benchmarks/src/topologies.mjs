@@ -6,8 +6,9 @@ const variables = (interne, masquage, mode = 'nat') => ({
 });
 
 /**
- * `livre` has the networks of the delivered profile; `relais` gives the gateway internal networks only; `isole` also removes
- * the address of the bridge. A name ending in `-defaut`, and `livre-masquage`, is a deliberate fault.
+ * `livre` publishes the port from the gateway itself; `relais` gives the gateway internal networks only; `isole`, the
+ * networks of the delivered profile, also removes the address of the bridge. A name ending in `-defaut`, and
+ * `livre-masquage`, is a deliberate fault.
  */
 export const TOPOLOGIES = {
   livre: { profil: 'livre', variables: variables(false, false) },

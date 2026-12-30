@@ -1,7 +1,7 @@
 # Qualification de M1 sous Windows et Compose (H-10)
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-16  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-30  
 > **But** : Synthétiser H-10, dire ce qui est prouvé et ce qui reste indéterminé.
 
 **Verdict : terminé**, au sens de la tâche 1.10. T01 à T04, T06 et T10 passent sur les deux profils. La première demande réussit sous Compose avec un cache de calcul vide. La recette avec ARGOS passe, T05 compris. Les points listés sous [Indéterminé](#indéterminé) ne sont pas couverts.
@@ -37,7 +37,7 @@ La recette avec ARGOS a ses propres [prérequis](recette-argos.md#rejouer).
 | T05 collecte d'ARGOS avec HEIMDALL arrêté | Prouvé | Non essayé : la recette avec ARGOS porte sur le profil Windows |
 | T06 refus fermé | Prouvé | Prouvé |
 | T10 retour arrière, aucun renvoi | Prouvé côté passerelle | Prouvé côté passerelle |
-| Non-sortie réseau (SEC-001) | Aucune connexion hors boucle locale observée | **Indéterminé** : sonde non lancée |
+| Non-sortie réseau (SEC-001) | Aucune connexion hors boucle locale observée | **Indéterminé** à la qualification ; vers le poste et la machine Docker, aucune sortie à l'[essai H-54](../h54/rapport.md) |
 | Fuites de jeton ou de contenu | Aucune | Aucune |
 | Mémoire de 24 Go (R-02) | Indéterminé | Indéterminé |
 
@@ -60,7 +60,8 @@ La recette avec ARGOS a ses propres [prérequis](recette-argos.md#rejouer).
 
 | Point | Preuve manquante |
 | --- | --- |
-| Absence de sortie réseau du conteneur (SEC-001) | Essai avec un pare-feu sortant ou un poste hors réseau ([D-05](../../architecture/risks/register.md#d-05)) |
+| Sortie vers une destination extérieure au poste, sous Compose (SEC-001) | Témoin hors du poste ou journal d'un pare-feu sortant ([essai H-54](../h54/rapport.md#indéterminé)) |
+| Absence de sortie sous Windows (SEC-001) | Essai sous une règle de pare-feu ([D-05](../../architecture/risks/register.md#d-05)) |
 | Mémoire disponible de 24 Go (R-02) | Essai sur un poste de 24 Go |
 | Ollama 0.40.22 sous Compose | Image absente du poste, non téléchargée |
 | Port natif 11434 sous Windows | L'Ollama du porteur l'occupe et annonce un cloud actif |

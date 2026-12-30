@@ -48,9 +48,9 @@ context: |
   | Moteur et disponibilité | ollama, application (ModelKeeper, ModelLoads, Availability), rest (HealthResource) | local-summary, model-loading, service-observability | arc42 §5.2, §6.3, §6.4 |
   | Mesures | application (RequestMetrics, Admission), rest (MetricsResource) | service-observability | arc42 §5.2, §8.8, docs/architecture/diagrams/service-observability.md |
   | Assemblage et configuration | rest (GatewayFactory, GatewayConfig, Lifecycle), application.properties | startup-configuration | arc42 §5.2, §8.7, docs/etude/exploitation.md |
-  | Déploiement | Dockerfile, deploiement/ | gateway-deployment, shared-engine | arc42 §7, docs/etude/exploitation.md |
+  | Déploiement | Dockerfile, deploiement/ | gateway-deployment, shared-engine, network-egress | arc42 §7, docs/etude/exploitation.md |
   | Client de référence | prototypes/java-client/ | gateway-release | docs/developer/versions.md, docs/etude/integration.md |
-  | Banc de mesure | benchmarks/ | gateway-evaluation, delegation-evaluation, injection-evaluation, shared-engine | docs/benchmarks/README.md |
+  | Banc de mesure | benchmarks/ | gateway-evaluation, delegation-evaluation, injection-evaluation, shared-engine, network-egress | docs/benchmarks/README.md |
   | Contrôles et CI | scripts/foundation/, tools/foundation/, .github/ | gateway-release | docs/developer/controles.md |
   | Garde-fous des assistants | .claude/ | — | .claude/README.md |
   Hors du système : Ollama, ARGOS, MINOS, JARVIS et Watchtower. L'adaptateur d'un client vit dans le

@@ -1,7 +1,7 @@
 # 11. Risques et dette technique
 
-> **Version** : 1.15.0  
-> **LastUpdate** : 2026-12-27  
+> **Version** : 1.15.2  
+> **LastUpdate** : 2026-12-30  
 > **But** : Prioriser les risques d'architecture et la dette technique assumée.
 
 États et preuves, signaux, mitigations et coûts : [registre](../risks/register.md). Les niveaux sont des estimations à valider par le propriétaire.
@@ -23,7 +23,7 @@
 | [R-15](../risks/register.md#r-15) | Premier chargement du modèle vectoriel plus long que l'échéance | Ouvert, réduit | Moyenne | Moyen | Moyenne | Exploitant | Première mise en service des vecteurs, H-13 ou H-14 |
 | [R-16](../risks/register.md#r-16) | Chargement à froid du modèle d'un usage de génération plus long que l'échéance | Ouvert, réduit | Moyenne | Moyen | Moyenne | Exploitant | Bascule de la première application, H-33 |
 | [R-17](../risks/register.md#r-17) | Modèle des résumés évincé par le modèle d'un usage de génération | Ouvert, réduit | Moyenne | Moyen | Moyenne | Exploitant | Bascule de la première application, H-33 |
-| [R-19](../risks/register.md#r-19) | Conteneur du poste qui atteint le moteur natif sans la passerelle | Ouvert | Moyenne | Moyen | Moyenne | Exploitant | Avant la bascule de la première application, H-33 |
+| [R-19](../risks/register.md#r-19) | Conteneur du poste qui atteint le moteur natif sans la passerelle | Ouvert, réduit | Moyenne | Moyen | Moyenne | Exploitant | Avant la bascule de la première application, H-33 |
 | [R-07](../risks/register.md#r-07) | Attente maximale trop courte | Ouvert | Faible | Moyen | Faible | Développeur | Relevé de charge de MINOS ou de JARVIS, H-13 ou H-14 |
 | [R-12](../risks/register.md#r-12) | Profil `EMBEDDED` jamais prêt : `num_predict` trop court pour le préchauffage | Ouvert | Faible | Moyen | Faible | Exploitant | Prochain profil `EMBEDDED` mis en service |
 | [R-18](../risks/register.md#r-18) | Profil `EMBEDDED` à longue instruction refusé ou différé | Ouvert | Faible | Moyen | Faible | Propriétaire | Avant de déclarer un usage sur Brainiac, H-14 |
@@ -38,5 +38,5 @@
 | [D-02](../risks/register.md#d-02) | Inventions critiques non détectées automatiquement | Accepté | Propriétaire | Prochain changement de modèle ou de prompt |
 | [D-03](../risks/register.md#d-03) | Contrôles non exécutés en CI | Clos | Développeur | — |
 | [D-04](../risks/register.md#d-04) | Numéro vacant : sonde qui vérifie la présence du modèle, pas son chargement | Clos | — | — |
-| [D-05](../risks/register.md#d-05) | Sortie réseau du profil Compose non éprouvée par un essai | Ouvert | Exploitant | Première mise en service |
+| [D-05](../risks/register.md#d-05) | Sortie réseau non éprouvée par un essai sous Windows | Ouvert | Exploitant | Première mise en service |
 | [D-06](../risks/register.md#d-06) | 413 sans corps JSON, parfois perdue, pour un envoi fragmenté de plus de 262 144 octets | Accepté | Développeur | Premier client qui envoie des corps fragmentés de plus de 262 144 octets |

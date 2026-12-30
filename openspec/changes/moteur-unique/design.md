@@ -15,7 +15,7 @@
 | JARVIS | Génération « Approfondir » | `POST /api/generate` | `POST /v1/generations` (`qualification-jarvis`) |
 | JARVIS | Sonde avant chaque génération | `GET /api/tags` | `GET /health/ready` |
 
-[Existant vérifié] La passerelle native écoute sur `127.0.0.1:8085` et accepte les noms `127.0.0.1`, `localhost` et `host.docker.internal` (`docs/benchmarks/h24/rapport.md`). Le fichier des clients porte, par application, jeton, opérations, file et quota (`docs/etude/exploitation.md`).
+[Existant vérifié] Le profil Compose publie la passerelle sur `127.0.0.1:8085` par un relais, et le moteur n'y publie aucun port (ARCH-016, `docs/benchmarks/h53/rapport.md`). Un conteneur d'application joint la passerelle par `host.docker.internal:8085`. Le fichier des clients porte, par application, jeton, opérations, file et quota (`docs/etude/exploitation.md`).
 
 [Existant vérifié] Obstacles relevés chez les applications :
 
@@ -35,8 +35,9 @@
 
 | Bloc | Emplacement | Responsabilité |
 | --- | --- | --- |
-| Ollama natif | PC de référence | Seul moteur, en boucle locale, cloud désactivé |
-| Passerelle native | PC de référence | Seul appelant du moteur |
+| Ollama | Projet Compose `heimdall`, réseau `inference` | Seul moteur, sans port publié, cloud désactivé |
+| Passerelle | Projet Compose `heimdall`, réseaux internes | Seul appelant du moteur |
+| Relais | Projet Compose `heimdall` | Publie la passerelle sur `127.0.0.1:8085`, destination fixe |
 | Fichier des clients | Hors dépôt, protégé | Un jeton, des opérations, une file et un quota par application |
 | Fournisseur HEIMDALL d'ARGOS | Dépôt d'ARGOS | Route les sept tâches, résumés et générations |
 | Profils de Watchtower | Moteur unique | Installés une fois par l'exploitant ; désignés par la route d'une application |
@@ -104,7 +105,7 @@ Aucune application ne garde de relation avec Ollama ni avec Watchtower : la pass
 
 ### Où s'exécutent le moteur, la passerelle et les applications ?
 
-**Type** : `C4Deployment` · **Portée** : cible, profil Windows natif · **Exigences** : MOT-01
+**Type** : `C4Deployment` · **Portée** : cible, profil Docker Compose · **Exigences** : MOT-01, MOT-08
 
 ```mermaid
 C4Deployment
@@ -116,23 +117,23 @@ C4Deployment
             Container_Ext(minos, "MINOS", "Application cliente", "Recherche sémantique dans le code")
             Container_Ext(jarvis, "JARVIS", "Application cliente", "Recherche documentaire et conversation")
         }
-        Deployment_Node(jvm, "Processus HEIMDALL", "JVM 21, fichier des clients protégé") {
+        Deployment_Node(projet, "Projet heimdall", "Docker Compose, réseaux internes") {
+            Container(relais, "Relais", "Node.js", "Publie la passerelle, destination fixe")
             Container(passerelle, "Passerelle", "Quarkus, Java 21", "Authentifie, admet et transmet les demandes")
-        }
-        Deployment_Node(moteur, "Processus Ollama", "GPU NVIDIA, cloud désactivé") {
-            Container_Ext(ollama, "Ollama", "Serveur natif", "Exécute les modèles locaux")
+            Container_Ext(ollama, "Ollama", "Serveur en conteneur", "Exécute les modèles locaux, cloud désactivé")
         }
     }
 
-    Rel(argos, passerelle, "Demande un résumé ou une génération", "HTTP 8085, host.docker.internal")
-    Rel(minos, passerelle, "Demande des vecteurs", "HTTP 8085, host.docker.internal")
-    Rel(jarvis, passerelle, "Demande des vecteurs ou une génération", "HTTP 8085, host.docker.internal")
-    Rel(passerelle, ollama, "Demande une inférence", "HTTP 11434, 127.0.0.1")
+    Rel(argos, relais, "Demande un résumé ou une génération", "HTTP 8085, host.docker.internal")
+    Rel(minos, relais, "Demande des vecteurs", "HTTP 8085, host.docker.internal")
+    Rel(jarvis, relais, "Demande des vecteurs ou une génération", "HTTP 8085, host.docker.internal")
+    Rel(relais, passerelle, "Porte la demande", "TCP 8085, réseau clients")
+    Rel(passerelle, ollama, "Demande une inférence", "HTTP 11434, réseau inference")
 
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
 ```
 
-Le port 11434 de l'hôte appartient au moteur natif : aucun projet Compose ne le publie. MINOS joint l'hôte par un réseau que son dépôt décide (`qualification-minos`).
+Le moteur ne publie aucun port, et l'Ollama installé sur Windows est arrêté pendant le service : les applications n'ont que la passerelle. MINOS joint l'hôte par un réseau que son dépôt décide (`qualification-minos`).
 
 ### Par quels blocs ARGOS atteint-il la passerelle ?
 
@@ -238,20 +239,20 @@ Une application dont un usage reste direct garde son moteur : c'est le cas de JA
 
 ## Decisions
 
-- **D1 — Moteur et passerelle natifs, applications en conteneurs** (ARCH-009, accepté). Écarté : tout en Compose sur un réseau partagé, dont le GPU en conteneur et le réseau commun restent à qualifier.
-- **D2 — Ordre de bascule : ARGOS, puis JARVIS, puis MINOS.** ARGOS a déjà son adaptateur et son retour prouvé (`docs/benchmarks/m1/recette-argos.md`). JARVIS libère le port 11434 de l'hôte, préalable au moteur natif. MINOS demande la révision d'une décision de son dépôt et un réseau vers l'hôte.
+- **D1 — Moteur et passerelle dans le profil Compose de HEIMDALL, applications dans les leurs** (ARCH-016, accepté, qui remplace ce point d'ARCH-009). Aucun réseau n'est partagé avec les applications. Écarté : relier les applications au réseau du moteur.
+- **D2 — Ordre de bascule : ARGOS, puis JARVIS, puis MINOS.** ARGOS a déjà son adaptateur et son retour prouvé (`docs/benchmarks/m1/recette-argos.md`). JARVIS cesse de publier son moteur sur le port 11434 de l'hôte. MINOS demande la révision d'une décision de son dépôt et un réseau vers l'hôte.
 - **D3 — Une version d'Ollama, qualifiée sur les témoins vectoriels avant installation** (DATA-001, proposé ; R-11). [Existant vérifié] 0.40.13 et 0.31.2 sont compatibles avec la référence 0.40.21 pour `nomic-embed-text` (`docs/benchmarks/m2/compatibilite-versions-minos-jarvis.md`).
 - **D4 — Un modèle de vecteurs pour toute la passerelle** : `nomic-embed-text`, que MINOS et JARVIS emploient déjà avec le même manifeste. La politique vectorielle n'en approuve qu'un.
 - **D5 — Le quota d'une réindexation se règle par application**, par `heimdall.clients.<alias>.hourly-quota`, le temps de l'opération. [Existant vérifié] Une indexation complète de MINOS compte de l'ordre de 25 000 documents : en lots de 32, elle dépasse 600 demandes par heure.
 - **D7 — Un profil de Watchtower est une ressource du moteur, pas d'une application** (MOT-06). [Existant vérifié] La passerelle lit le manifeste d'un profil et applique sa stratégie de prompt (ARCH-005 et ARCH-006, acceptés) ; JARVIS lit le même catalogue par son propre routeur. Le moteur étant unique, le profil y est créé une fois et la route d'ARGOS comme celle de JARVIS peuvent le désigner. Écarté : déplacer la fabrication des profils dans HEIMDALL, qui mêlerait le cycle de qualification d'un modèle au service des demandes.
-- **D6 — L'administration des modèles reste directe.** Télécharger, créer ou décharger un modèle est un geste de l'exploitant sur le moteur ; la passerelle n'offre aucune opération d'administration. Le service de téléchargement d'ARGOS et les scripts de Watchtower visent le moteur unique ou s'arrêtent.
+- **D6 — L'administration des modèles reste directe.** Créer ou décharger un modèle est un geste de l'exploitant sur le moteur, par `docker compose exec` (non essayé : indéterminé) ; un modèle neuf vient du poste, le moteur du profil ne téléchargeant rien ; la passerelle n'offre aucune opération d'administration. Le service de téléchargement d'ARGOS et les scripts de Watchtower visent le moteur unique ou s'arrêtent.
 - **D8 — Le profil de référence admet le seul statut `experimental`** (PID-01). [Décision] Propriétaire, 26 décembre 2026 : `heimdall.profiles.admitted-statuses=experimental`, le statut d'Alfred `0.1.1`. Un profil d'un autre statut demande un réglage explicite de l'exploitant.
 
 ## Sécurité et confidentialité
 
-Le moteur reste en boucle locale, cloud désactivé (SEC-001, accepté). Chaque application a son jeton, hors dépôt. Les jetons d'exemple sont fictifs.
+Le moteur reste sur un réseau interne sans port publié, cloud désactivé (SEC-001 et ARCH-016, acceptés). Chaque application a son jeton, hors dépôt. Les jetons d'exemple sont fictifs.
 
-[Existant vérifié] Depuis un conteneur, `host.docker.internal` atteint sans jeton un moteur natif en boucle locale ([essai](../../../docs/benchmarks/h33/rapport.md#accès-depuis-un-conteneur), sur le port du banc). L'isolation repose sur l'absence d'adresse de moteur dans les applications (MOT-01-S2) ; le risque est suivi par [R-19](../../../docs/architecture/risks/register.md#r-19).
+Un conteneur d'application n'obtient aucune réponse du moteur du profil (MOT-08, [essai](../../../docs/benchmarks/h53/rapport.md)). L'absence d'adresse de moteur dans les applications (MOT-01-S2) reste exigée ; un Ollama du poste relancé rouvre un accès direct ([R-19](../../../docs/architecture/risks/register.md#r-19)).
 
 ## Concurrence et admission
 
@@ -276,7 +277,7 @@ Ce qui ne se prouve pas ici : la qualité des sorties d'un modèle commun face a
 ## Migration Plan
 
 1. Installer et qualifier la version d'Ollama unique ; y installer les modèles requis, avec l'accord du propriétaire.
-2. Déclarer les trois clients ; démarrer la passerelle native.
+2. Déclarer les trois clients ; arrêter l'Ollama du poste ; démarrer le profil Compose de HEIMDALL.
 3. Basculer ARGOS, puis JARVIS, puis MINOS, chacune par son option, moteur embarqué arrêté mais conservé.
 4. Mesurer la charge mixte, puis décider les retraits, un par dépôt.
 
@@ -285,7 +286,7 @@ Retour au fournisseur direct : désactiver l'option de l'application et redémar
 ## Risks / Trade-offs
 
 - [Point de passage unique] → T05 par application ; retour par configuration.
-- [Port 11434 disputé entre JARVIS et le moteur natif] → JARVIS cesse de le publier avant l'installation.
+- [Moteur embarqué de JARVIS publié sur 11434] → JARVIS cesse de le publier à sa bascule.
 - [Version d'Ollama qui change l'espace vectoriel] → qualification sur témoins avant installation (R-11).
 - [Mémoire du GPU insuffisante pour quatre modèles] → mesure de MOT-07 ; une route peut reprendre un modèle déjà chargé.
 - [Décisions à réviser dans trois dépôts] → une PR par dépôt, chacune portée par son changement.
@@ -294,4 +295,4 @@ Retour au fournisseur direct : désactiver l'option de l'application et redémar
 
 - [Question] Quel modèle pour chaque usage d'ARGOS et de JARVIS : celui des résumés, ou le leur (`qwen2.5:1.5b`, `mistral:7b`, profil Alfred) ? Réglage par usage, sans effet sur les exigences ; le profil de raisonnement de JARVIS n'a pas encore de modèle dans le catalogue de Watchtower.
 - [Question] Un profil `EMBEDDED` qualifié pour JARVIS convient-il aux tâches d'ARGOS, dont chacune porte sa consigne ? Une route `EMBEDDED` refuse la consigne du client (GNR-05) : ARGOS emploierait alors un modèle de base ou un profil `INJECTED`.
-- [Question] Le moteur démarre-t-il avec la session Windows ou comme service ? À décider à l'installation.
+- [Question] Le profil Compose redémarre-t-il avec Docker Desktop ? Il porte `restart: "no"` ; à décider à l'installation.
