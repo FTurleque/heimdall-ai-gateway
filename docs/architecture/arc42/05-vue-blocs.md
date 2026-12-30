@@ -1,7 +1,7 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.24.1  
-> **LastUpdate** : 2026-12-29  
+> **Version** : 1.24.2  
+> **LastUpdate** : 2026-12-30  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
 Les vues décrivent la passerelle de `prototypes/quarkus-gateway/`, qui sert trois opérations : le résumé de M1 ([ARCH-003](../adr/ARCH-003-reprise-jusqu-a-m1.md)), les vecteurs, [essayés sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md), et la génération, [mesurée sur moteur simulé et sur Ollama](../../benchmarks/h32/rapport.md) ([ARCH-009](../adr/ARCH-009-moteur-mutualise-et-generation.md)). L'essai des vecteurs du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
@@ -75,7 +75,7 @@ C4Component
         Component(metricsResource, "MetricsResource", "Jakarta REST", "Rend les compteurs à une application qui porte le droit metrics")
         Component(requestIntake, "RequestIntake", "Java", "Reçoit une demande de toute opération : identifiant, annulation, droit, refus et journal")
         Component(clientPolicy, "ClientPolicy", "Java", "Reconnaît le client par son jeton, courant ou suivant, et son droit")
-        Component(clientSettings, "ClientSettings", "Java", "Lit les jetons de chaque application et refuse au démarrage un jeton répété, court, vide ou irrésolu")
+        Component(clientSettings, "ClientSettings", "Java", "Lit les jetons de chaque application et refuse au démarrage un jeton répété, court, vide, irrésolu ou au caractère non admis")
     }
 
     Rel(argos, bodyDeadline, "Envoie une demande", "HTTP/JSON")
@@ -411,7 +411,7 @@ Une demande n'est comptée qu'une fois, à l'endroit qui écrit sa ligne de jour
 
 ### Refus d'une configuration au démarrage
 
-**Type** : `C4Component` · **Portée** : conteneur Passerelle, blocs qui refusent une configuration fausse · **Exigences** : CFG-01, CFG-02, JET-05, PID-06, BRN-03, INJ-05
+**Type** : `C4Component` · **Portée** : conteneur Passerelle, blocs qui refusent une configuration fausse · **Exigences** : CFG-01, CFG-02, JET-05, JET-06, PID-06, BRN-03, INJ-05
 
 ```mermaid
 C4Component
@@ -427,7 +427,7 @@ C4Component
         Component(profileSettings, "ProfileSettings", "Java", "Lit le modèle ou le profil de chaque opération et les statuts admis")
         Component(summaryPrompt, "SummaryPrompt", "Java", "Refuse un gabarit qui ne place pas le texte entre ses balises")
         Component(operations, "Operations", "Java", "Donne l'ensemble des opérations offertes")
-        Component(clientPolicy, "ClientPolicy", "Java", "Refuse un jeton vide, court ou déclaré deux fois")
+        Component(clientPolicy, "ClientPolicy", "Java", "Refuse un jeton vide, court, déclaré deux fois ou hors de l'ASCII visible")
         Component(manifestReader, "ManifestReader", "Jackson YAML", "Refuse un manifeste invalide et garde la version telle qu'écrite")
     }
 
@@ -508,7 +508,7 @@ Chaque règle reste avec la donnée qu'elle protège ; `rest` ajoute le nom de l
 | ModelProfile | RuntimeRule | `domain/ModelProfile.java`, stratégie dans `domain/PromptStrategy.java`, messages dans `domain/ChatMessage.java`, statuts dans `domain/ProfileStatus.java`, versions du moteur dans `domain/EngineVersion.java` |
 | ManifestReader | ModelProfile, VectorProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
-`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, que lisent `ClientSettings`, `UsageSettings` et `ProfileSettings`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide, de moins de 32 caractères ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés (JET-05) ; une opération absente de `Operations` aussi (CFG-02). La politique vectorielle nomme `heimdall.vectors.reference-version` et soit un modèle, `heimdall.vectors.model`, soit un manifeste d'embeddings, `heimdall.vectors.profile-manifest` ; les deux, ou aucun des deux, arrêtent le démarrage (VEC-11). `heimdall.vectors.equivalent-versions` est facultative. Sans politique, `EmbedUseCase` n'a pas de moteur approuvé et refuse par 503 `UNAVAILABLE` chaque lot valide d'un client qui a le droit `vectors` ; un jeton inconnu reçoit 401 et un client sans ce droit 403. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. Un manifeste, du résumé, d'un usage ou des vecteurs, n'est admis que si son statut figure dans `heimdall.profiles.admitted-statuses` et s'il déclare le condensé de son runtime (PID-01, PID-02, [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md)). L'échéance (`max-total`) et la longueur de sortie (`max-output-length`) d'un usage restent sous deux plafonds, `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling`, égaux par défaut aux valeurs communes ; une valeur nulle, négative ou au-delà arrête le démarrage en nommant la clé de l'usage et celle du plafond (BRN-03). `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale ou un plafond d'échéance qui atteint le délai d'inactivité, et lance `ModelKeeper`.
+`rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, que lisent `ClientSettings`, `UsageSettings` et `ProfileSettings`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide, de moins de 32 caractères, porteur d'un caractère hors de l'ASCII visible ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés (JET-03, JET-05, JET-06) ; une opération absente de `Operations` aussi (CFG-02). La politique vectorielle nomme `heimdall.vectors.reference-version` et soit un modèle, `heimdall.vectors.model`, soit un manifeste d'embeddings, `heimdall.vectors.profile-manifest` ; les deux, ou aucun des deux, arrêtent le démarrage (VEC-11). `heimdall.vectors.equivalent-versions` est facultative. Sans politique, `EmbedUseCase` n'a pas de moteur approuvé et refuse par 503 `UNAVAILABLE` chaque lot valide d'un client qui a le droit `vectors` ; un jeton inconnu reçoit 401 et un client sans ce droit 403. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. Un manifeste, du résumé, d'un usage ou des vecteurs, n'est admis que si son statut figure dans `heimdall.profiles.admitted-statuses` et s'il déclare le condensé de son runtime (PID-01, PID-02, [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md)). L'échéance (`max-total`) et la longueur de sortie (`max-output-length`) d'un usage restent sous deux plafonds, `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling`, égaux par défaut aux valeurs communes ; une valeur nulle, négative ou au-delà arrête le démarrage en nommant la clé de l'usage et celle du plafond (BRN-03). `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale ou un plafond d'échéance qui atteint le délai d'inactivité, et lance `ModelKeeper`.
 
 ## 5.3 Niveau 3 — Code
 

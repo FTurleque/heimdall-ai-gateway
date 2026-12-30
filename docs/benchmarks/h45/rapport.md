@@ -30,4 +30,4 @@ Le nombre de survivants de chaque mutateur est le même dans les quatre exécuti
 ## Limites
 
 - D'autres travaux occupaient le poste pendant la première exécution ; pour les suivantes, la charge n'est pas relevée. Ces durées comparent, elles ne promettent pas.
-- Durée du job « Mutation » avec quatre fils : `Non déterminé` avant sa première exécution. Avec un seul fil pour la passerelle, il a duré 21 minutes ([exécution du 27 décembre 2026](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/52154256059)).
+- Durée du job « Mutation » avec quatre fils : 18 min 18 s sur la [pull request 115](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/52616683995) et 18 min 32 s sur [`main`](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/52619841730), le 29 décembre 2026, avec le périmètre élargi par H-47. Avec un seul fil pour la passerelle, il a duré 21 minutes ([exécution du 27 décembre 2026](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/52154256059)).

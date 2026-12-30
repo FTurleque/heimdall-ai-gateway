@@ -63,9 +63,11 @@ class LifecycleTest {
 
     @ParameterizedTest
     @CsvSource({"0,1,1,heimdall.engine.refresh-period,PT0S", "-1,1,1,heimdall.engine.refresh-period,PT-0.001S",
-        "1,0,1,heimdall.engine.load-timeout,PT0S", "1,-1,1,heimdall.engine.load-timeout,PT-0.001S"})
-    void CFG_01_S1_S2_stopsTheStartOnADelayThatIsNotAboveZeroAndNamesItWithItsValue(long refresh, long load, long body, String key, String value) {
-        String message = refusal(delays(Duration.ofMillis(refresh), Duration.ofMillis(load), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofMillis(body)));
+        "1,0,1,heimdall.engine.load-timeout,PT0S", "1,-1,1,heimdall.engine.load-timeout,PT-0.001S",
+        "1,1,0,heimdall.admission.max-wait,PT0S", "1,1,-1,heimdall.admission.max-wait,PT-0.001S"})
+    void CFG_01_S1_S2_stopsTheStartOnADelayThatIsNotAboveZeroAndNamesItWithItsValue(long refresh, long load, long wait, String key, String value) {
+        Duration second = Duration.ofSeconds(1);
+        String message = refusal(delays(Duration.ofMillis(refresh), Duration.ofMillis(load), Duration.ofMillis(wait), second, second, second));
         assertEquals(key + " (" + value + ") must be above zero", message);
     }
 
@@ -84,8 +86,9 @@ class LifecycleTest {
         CountDownLatch warmingUp = new CountDownLatch(1);
         ModelKeeper keeper = new ModelKeeper(new LocalEngine(true, loading -> warmingUp.countDown()), new AdmissionGate(1), PATIENCE, PATIENCE, () -> false);
         Lifecycle lifecycle = new Lifecycle();
-        // The other two only have to be above zero: nothing rounds them.
-        lifecycle.start(null, keeper, null, null, null, null, null, delays(Duration.ofNanos(1), Duration.ofNanos(1), least, least, least), IDLE, READ);
+        // The first three only have to be above zero: nothing rounds them.
+        Duration nanosecond = Duration.ofNanos(1);
+        lifecycle.start(null, keeper, null, null, null, null, null, delays(nanosecond, nanosecond, nanosecond, least, least, least), IDLE, READ);
         try {
             assertTrue(warmingUp.await(PATIENCE.toSeconds(), TimeUnit.SECONDS), "the keeper never started");
         } finally {
@@ -143,16 +146,17 @@ class LifecycleTest {
     }
 
     private static GatewayConfig delays(Duration total, Duration ceiling, Duration body) {
-        return delays(PATIENCE, PATIENCE, total, ceiling, body);
+        return delays(PATIENCE, PATIENCE, PATIENCE, total, ceiling, body);
     }
 
-    private static GatewayConfig delays(Duration refresh, Duration load, Duration total, Duration ceiling, Duration body) {
+    private static GatewayConfig delays(Duration refresh, Duration load, Duration wait, Duration total, Duration ceiling, Duration body) {
         GatewayConfig.Engine engine = Fakes.fake(GatewayConfig.Engine.class, (proxy, method, arguments) -> switch (method.getName()) {
             case "refreshPeriod" -> refresh;
             case "loadTimeout" -> load;
             default -> throw new UnsupportedOperationException(method.getName());
         });
         GatewayConfig.Admission admission = Fakes.fake(GatewayConfig.Admission.class, (proxy, method, arguments) -> switch (method.getName()) {
+            case "maxWait" -> wait;
             case "maxTotal" -> total;
             case "bodyTimeout" -> body;
             default -> throw new UnsupportedOperationException(method.getName());

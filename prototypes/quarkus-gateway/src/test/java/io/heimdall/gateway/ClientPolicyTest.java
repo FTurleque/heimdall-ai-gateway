@@ -108,13 +108,37 @@ class ClientPolicyTest {
         }
     }
 
-    /** A character outside the basic plane counts once, whatever its place in memory. */
+    /** The neighbours of each bound, then what a copy adds without showing it, wherever it stands in a token long enough. */
+    @ParameterizedTest
+    @ValueSource(ints = {0x00, 0x09, 0x0A, 0x20, 0x7F, 0xA0, 0xE9, 0x200B, 0xFEFF, 0x1F600})
+    void JET_06_S1_S2_S4_refusesACharacterOutsideVisibleAsciiAndNamesTheKeyOnly(int character) {
+        String refused = Character.toString(character);
+        for (String value : List.of(refused + token("SENTINELLE"), token("SENTINELLE") + refused, token("SENTINELLE") + refused + "fin")) {
+            for (DeclaredToken declared : List.of(current(ARGOS, value), next(ARGOS, value))) {
+                assertEquals(declared.key() + " holds a character that is not visible ASCII", startRefusal(current(JARVIS, token("j")), declared));
+            }
+        }
+    }
+
     @Test
-    void JET_05_countsCharactersAndNotTheirUnits() {
-        String emoji = Character.toString(0x1F600);
-        List<DeclaredToken> tokens = List.of(current(ARGOS, emoji.repeat(31)));
-        assertThrows(IllegalArgumentException.class, () -> new ClientPolicy(tokens));
-        assertDoesNotThrow(() -> new ClientPolicy(List.of(current(ARGOS, emoji.repeat(32)))));
+    void JET_06_S3_acceptsEveryVisibleAsciiCharacter() {
+        StringBuilder every = new StringBuilder();
+        for (char character = 0x21; character <= 0x7E; character++) {
+            every.append(character);
+        }
+        assertEquals(94, every.length());
+        for (String value : List.of(every.toString(), "!".repeat(32), "~".repeat(32))) {
+            ClientPolicy accepting = new ClientPolicy(List.of(current(ARGOS, token("a")), next(ARGOS, value)));
+            assertEquals(new Recognised(ARGOS, TokenRank.NEXT), accepting.authorize(value, "summary"));
+        }
+    }
+
+    /** The characters come before the length, which then counts one unit for each of them. */
+    @ParameterizedTest
+    @ValueSource(ints = {1, 16, 32})
+    void JET_06_S1_namesTheCharactersOfATokenWhateverItsLength(int count) {
+        assertEquals("argos.current holds a character that is not visible ASCII",
+                startRefusal(current(ARGOS, Character.toString(0x1F600).repeat(count))));
     }
 
     @Test
@@ -143,6 +167,10 @@ class ClientPolicyTest {
         String printed = next(ARGOS, token("SENTINELLE")).toString();
         assertTrue(printed.contains("argos.next"), printed);
         assertFalse(printed.contains("SENTINELLE"), printed);
+    }
+
+    private static String startRefusal(DeclaredToken... tokens) {
+        return assertThrows(IllegalArgumentException.class, () -> new ClientPolicy(List.of(tokens))).getMessage();
     }
 
     private static void assertDuplicate(DeclaredToken one, DeclaredToken other) {

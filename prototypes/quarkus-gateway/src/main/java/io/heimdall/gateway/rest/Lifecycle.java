@@ -30,6 +30,7 @@ public class Lifecycle {
             @ConfigProperty(name = "quarkus.http.read-timeout") Duration readTimeout) {
         requirePositive("heimdall.engine.refresh-period", config.engine().refreshPeriod());
         requirePositive("heimdall.engine.load-timeout", config.engine().loadTimeout());
+        requirePositive("heimdall.admission.max-wait", config.admission().maxWait());
         requireMillisecond("heimdall.admission.body-timeout", config.admission().bodyTimeout());
         // The idle delay also runs while the engine computes: it would cut requests still allowed to run.
         requireBelow("heimdall.admission.max-total", config.admission().maxTotal(), "quarkus.http.idle-timeout", idleTimeout);
