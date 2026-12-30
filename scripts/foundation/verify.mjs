@@ -86,18 +86,18 @@ function dockerfileImages(text) {
 }
 
 /** Repositories of the applications: a test that lives there cannot be looked up here. */
-const CLIENT_REPOSITORIES = ['ARGOS', 'MINOS', 'JARVIS'];
+const CLIENT_REPOSITORIES = new Set(['ARGOS', 'MINOS', 'JARVIS']);
 /** Commands of the bench that prove a requirement without a test file. */
-const BENCH_COMMANDS = ['run controles'];
+const BENCH_COMMANDS = new Set(['run controles']);
 const NAMED_TEST = /`([^`]+)`(?: \(([^()]+)\))?/;
 
 /** Reason to refuse a name of the "Test" column, or undefined. The note is the text in parentheses that follows the name. */
 function testProblem(name, note, files) {
   const checked = /^verify --only=(.+)$/.exec(name)?.[1].split(',');
-  if (checked?.every((check) => Object.hasOwn(checks, check)) || BENCH_COMMANDS.includes(name)) return undefined;
+  if (checked?.every((check) => Object.hasOwn(checks, check)) || BENCH_COMMANDS.has(name)) return undefined;
   const isClass = /^[A-Z]\w*$/.test(name);
   if (!isClass && !/^[\w./-]+\.mjs$/.test(name)) return 'de forme inconnue';
-  if (isClass && CLIENT_REPOSITORIES.includes(note)) return undefined;
+  if (isClass && CLIENT_REPOSITORIES.has(note)) return undefined;
   const wanted = isClass ? `${name}.java` : name;
   return files.some((file) => file === wanted || file.endsWith(`/${wanted}`)) ? undefined : 'introuvable';
 }
@@ -143,6 +143,45 @@ async function mappedCapabilities() {
   const { parse } = (await importTool('yaml/dist/index.js')).default;
   const rows = parse(read(CONTEXT)).context.split('\n').filter((line) => line.startsWith('| ')).map((line) => line.split('|').slice(1, -1));
   return new Set(rows.flatMap((cells) => (cells[2] ?? '').split(',').map((name) => name.trim())));
+}
+
+/** Each requirement of the specifications has its row, which names its scenarios; returns the number of requirements. */
+function checkRequirements(problems, rows) {
+  const specs = [...walk(ROOT, 'openspec/changes').filter((file) => !file.includes('/archive/')), ...walk(ROOT, 'openspec/specs')].filter((file) => file.endsWith('spec.md'));
+  let requirements = 0;
+  for (const file of specs) {
+    const capability = path.posix.basename(path.posix.dirname(file));
+    for (const block of read(file).split(/^### Requirement: /m).slice(1)) {
+      requirements++;
+      const title = block.split(/\r?\n/)[0].trim();
+      const row = rows.find((cells) => cells[0] === `\`${capability}\`` && cells[2] === title);
+      if (!row) { problems.push(`${capability} › ${title} : aucune ligne`); continue; }
+      for (const [, id] of block.matchAll(/^#### Scenario: (\S+)/gm)) {
+        ensure(problems, row[3].split(/[\s,]+/).includes(id), `${capability} › ${title} : scénario ${id} absent`);
+      }
+    }
+  }
+  ensure(problems, rows.length === requirements, `${rows.length} lignes pour ${requirements} exigences`);
+  return requirements;
+}
+
+/** Checks the columns of one row of the matrix and returns the number of tests that it names. */
+function checkRow(problems, row, backlog, files) {
+  const label = `${row[0]} ${row[2]}`;
+  ensure(problems, row.length === 10 && row.every(Boolean), `${label} : dix colonnes renseignées attendues`);
+  ensure(problems, ['prouvé', 'partiel', 'à faire'].includes(row[9]), `${label} : statut inconnu ${row[9]}`);
+  ensure(problems, row[9] === 'à faire' || /\]\(/.test(row[8] ?? ''), `${label} : statut ${row[9]} sans lien de preuve`);
+  for (const [id] of (row[6] ?? '').matchAll(/H-\d{2}/g)) ensure(problems, backlog.includes(`| ${id} |`), `${label} : ${id} absent du backlog`);
+  for (const [id] of (row[5] ?? '').matchAll(/ADR-\d{4}/g)) ensure(problems, walk(ROOT, REGISTRY).some((name) => name.includes(`/${id}-`)), `${label} : ${id} absent du registre`);
+  return row[7] ? checkNamedTests(problems, label, row[7], row[9], files) : 0;
+}
+
+/** Each specified capability appears in the map of the parts. */
+async function checkCapabilityMap(problems) {
+  const mapped = await mappedCapabilities();
+  for (const capability of new Set(walk(ROOT, 'openspec/specs').filter((file) => file.endsWith('/spec.md')).map((file) => file.split('/')[2]))) {
+    ensure(problems, mapped.has(capability), `capacité ${capability} absente de la carte des parties de ${CONTEXT}`);
+  }
 }
 
 const checks = {
@@ -249,37 +288,12 @@ const checks = {
 
   async traceability(problems) {
     const rows = read(TRACEABILITY).split(/\r?\n/).filter((line) => /^\| `/.test(line)).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
-    const specs = [...walk(ROOT, 'openspec/changes').filter((file) => !file.includes('/archive/')), ...walk(ROOT, 'openspec/specs')].filter((file) => file.endsWith('spec.md'));
     const backlog = read('docs/etude/backlog.md');
-    let requirements = 0;
-    for (const file of specs) {
-      const capability = path.posix.basename(path.posix.dirname(file));
-      for (const block of read(file).split(/^### Requirement: /m).slice(1)) {
-        requirements++;
-        const title = block.split(/\r?\n/)[0].trim();
-        const row = rows.find((cells) => cells[0] === `\`${capability}\`` && cells[2] === title);
-        if (!row) { problems.push(`${capability} › ${title} : aucune ligne`); continue; }
-        for (const [, id] of block.matchAll(/^#### Scenario: (\S+)/gm)) {
-          ensure(problems, row[3].split(/[\s,]+/).includes(id), `${capability} › ${title} : scénario ${id} absent`);
-        }
-      }
-    }
-    ensure(problems, rows.length === requirements, `${rows.length} lignes pour ${requirements} exigences`);
+    const requirements = checkRequirements(problems, rows);
     const files = gitFiles();
     let tests = 0;
-    for (const row of rows) {
-      const label = `${row[0]} ${row[2]}`;
-      ensure(problems, row.length === 10 && row.every(Boolean), `${label} : dix colonnes renseignées attendues`);
-      ensure(problems, ['prouvé', 'partiel', 'à faire'].includes(row[9]), `${label} : statut inconnu ${row[9]}`);
-      ensure(problems, row[9] === 'à faire' || /\]\(/.test(row[8] ?? ''), `${label} : statut ${row[9]} sans lien de preuve`);
-      for (const [id] of (row[6] ?? '').matchAll(/H-\d{2}/g)) ensure(problems, backlog.includes(`| ${id} |`), `${label} : ${id} absent du backlog`);
-      for (const [id] of (row[5] ?? '').matchAll(/ADR-\d{4}/g)) ensure(problems, walk(ROOT, REGISTRY).some((name) => name.includes(`/${id}-`)), `${label} : ${id} absent du registre`);
-      if (row[7]) tests += checkNamedTests(problems, label, row[7], row[9], files);
-    }
-    const mapped = await mappedCapabilities();
-    for (const capability of new Set(walk(ROOT, 'openspec/specs').filter((file) => file.endsWith('/spec.md')).map((file) => file.split('/')[2]))) {
-      ensure(problems, mapped.has(capability), `capacité ${capability} absente de la carte des parties de ${CONTEXT}`);
-    }
+    for (const row of rows) tests += checkRow(problems, row, backlog, files);
+    await checkCapabilityMap(problems);
     return `${requirements} exigences, ${tests} tests nommés`;
   },
 
