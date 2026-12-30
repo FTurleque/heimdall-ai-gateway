@@ -106,7 +106,7 @@ const CASES = [
   ['statut inconnu', 'traceability', MATRIX, replace(/^(\| `gateway-evaluation`.*EVAL-01.*\| )prouvé( \|)$/m, '$1fini$2'), /EVAL-01 .* : statut inconnu fini/],
   ['ligne incomplète', 'traceability', MATRIX, (text) => `${text}\n| \`fictive\` | x | courte |\n`, /lignes pour \d+ exigences[\s\S]*`fictive` courte : dix colonnes renseignées attendues/],
   ['tâche absente du backlog', 'traceability', MATRIX, replace(/^(\| `gateway-evaluation`.*EVAL-01.*)H-\d{2}/m, '$1H-99'), /EVAL-01 .* : H-99 absent du backlog/],
-  ['capacité absente du contexte', 'traceability','openspec/config.yaml', (text) => text.replaceAll('token-rotation', 'rotation'), /capacité token-rotation absente de la carte des parties/],
+  ['capacité absente du contexte', 'traceability', 'openspec/config.yaml', (text) => text.replaceAll('token-rotation', 'rotation'), /capacité token-rotation absente de la carte des parties/],
   ['exemple OpenAPI contraire au contrat', 'openapi', 'docs/api/heimdall.yaml', replace('additionalProperties: false', 'additionalProperties: true')],
   ['empreinte retirée du Dockerfile', 'images', DOCKERFILE, replace(/@sha256:[0-9a-f]{64}/, ''), /quarkus-gateway\/Dockerfile : image eclipse-temurin:/],
   ['étiquette flottante du Dockerfile', 'images', DOCKERFILE, replace(/eclipse-temurin:[^@]+/, 'eclipse-temurin:21-jre'), /quarkus-gateway\/Dockerfile : image eclipse-temurin:21-jre@/],
