@@ -61,6 +61,15 @@ node benchmarks/h10.mjs compose
 
 Après `mvn -f prototypes/quarkus-gateway/pom.xml package`. Le profil `windows` démarre un Ollama dédié sur `127.0.0.1:11500` (variables du profil, cloud désactivé) et des passerelles locales. Le profil `compose` construit l'image, copie le modèle de l'hôte vers un volume (rien n'est téléchargé), démarre la pile de [`compose.yaml`](../../prototypes/quarkus-gateway/deploiement/compose.yaml) avec ses profils `simulateur` et `negatif`, puis l'arrête. Il emploie son propre projet Compose, `heimdall-h10`, et supprime ses volumes et son image à la fin : ceux de l'exploitant ne sont pas touchés. Le script publie les mêmes ports que lui : arrêter sa passerelle avant de la lancer. Un second argument, `h23`, `h24`, `h29`, `h44` ou `h49`, range le relevé dans le dossier du même nom ; sans lui, le script remplace `m1/qualification-<profil>.json`. Avec `compose`, un troisième argument, l'étiquette d'une image `heimdall-gateway` déjà construite, rejoue en plus le [retour à cette version](../etude/exploitation.md#revenir-à-la-version-précédente) ; la recette ne construit ni ne supprime cette image. Chaque exécution rejoue T01 à T06 et T10, des avis hostiles synthétiques, la réponse aux envois volumineux et les sondes d'adresse d'écoute depuis un conteneur. Rapports : [synthèse](m1/qualification.md), [Windows](m1/qualification-windows.md), [Compose](m1/qualification-compose.md), [Compose durci, H-23](h23/rapport.md), [images de H-29](h29/rapport.md), [journaux bornés et retour, H-49](h49/rapport.md), [Windows et Compose, H-24](h24/rapport.md), [connexions des conteneurs](h23/releve-connexions.md) ; `qualification-<profil>.json` ne contient que des statuts, des compteurs et des durées. La [recette avec ARGOS](m1/recette-argos.md) (`benchmarks/recette-argos.mjs`) joue les trois résumés d'une ARGOS d'essai puis sa collecte passerelle arrêtée. La variable `H10_AFFICHER=1` écrit dans la console seule les résumés des avis hostiles suivis, sans les conserver.
 
+## Étudier le moteur et la sortie réseau (H-53, H-54)
+
+```powershell
+node benchmarks/h53.mjs sondes
+node benchmarks/h53.mjs gpu
+```
+
+Le script emploie son propre projet Compose, `heimdall-h53`, retiré avec ses volumes même après une erreur. Il ne construit ni ne télécharge aucune image. `sondes` tente, depuis chaque position et sur chaque topologie, de joindre des témoins placés sur le poste ; aucune cible n'est hors de lui, et le verdict suit [`sortie.mjs`](../../benchmarks/src/sortie.mjs). `gpu` compare le moteur conteneurisé au moteur natif et refuse une carte occupée. Rapports : [accès au moteur](h53/rapport.md), [sortie réseau](h54/rapport.md).
+
 ## Mesurer la délégation locale (H-19)
 
 ```powershell

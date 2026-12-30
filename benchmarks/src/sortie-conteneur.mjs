@@ -1,0 +1,112 @@
+// The programs of the network trial, run in containers of an image already present: witness, probe, stand-in of the gateway
+// and TCP relay. Local destinations only: a probe never reaches beyond the workstation or its local network.
+//   node sortie-conteneur.mjs temoin <port>
+//   node sortie-conteneur.mjs bouchon <port>
+//   node sortie-conteneur.mjs relais <port> <host> <port>
+//   node sortie-conteneur.mjs sonde <targets as JSON: [{ id, hote, port, chemin? }]>
+import { lookup } from 'node:dns/promises';
+import { createServer as createHttpServer } from 'node:http';
+import { connect, createServer } from 'node:net';
+import { pathToFileURL } from 'node:url';
+
+/** Loopback, private addresses, Docker's name of the host and service names of one label: nothing public. */
+const LOCAL_HOSTS = [
+  /^localhost$/, /^host\.docker\.internal$/, /^[a-z][a-z0-9-]*$/, /^127(\.\d{1,3}){3}$/, /^10(\.\d{1,3}){3}$/,
+  /^192\.168(\.\d{1,3}){2}$/, /^172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2}$/,
+];
+
+export const isLocalTarget = (host) => LOCAL_HOSTS.some((pattern) => pattern.test(host));
+
+/** Longest tag a witness reads. */
+const TAG_LIMIT = 200;
+
+/** Witness: receives one tagged line per connection, gives it to `record`, and answers `ok`. It returns nothing else. */
+export function createWitness(record) {
+  return createServer((socket) => {
+    let received = '';
+    socket.on('error', () => {});
+    socket.setEncoding('utf8');
+    socket.on('data', (chunk) => {
+      received += chunk;
+      const end = received.indexOf('\n');
+      if (end === -1) {
+        if (received.length > TAG_LIMIT) socket.destroy();
+        return;
+      }
+      record(received.slice(0, end));
+      socket.end('ok\n');
+    });
+  });
+}
+
+/** Sends the tag to a witness. `joint` only when the witness answered: a proxy may open a connection that leads nowhere. */
+export function probeWitness({ id, hote, port }, timeoutMs = 5000) {
+  return new Promise((resolve) => {
+    let connected = false;
+    let answer = '';
+    const socket = connect({ host: hote, port });
+    const done = (issue) => {
+      socket.destroy();
+      resolve({ id, issue });
+    };
+    const failed = (code) => done(connected ? 'connexion_sans_reponse' : code);
+    socket.setTimeout(timeoutMs, () => failed('ETIMEDOUT'));
+    socket.setEncoding('utf8');
+    socket.once('connect', () => { connected = true; socket.write(`${id}\n`); });
+    socket.on('data', (chunk) => {
+      answer += chunk;
+      if (answer.startsWith('ok')) done('joint');
+    });
+    socket.once('error', (error) => failed(error.code ?? error.name));
+    socket.once('end', () => failed('FIN'));
+  });
+}
+
+/** One GET on an HTTP server: reached as soon as it answers, whatever the status. */
+export async function probeHttp({ id, hote, port, chemin }, timeoutMs = 5000) {
+  try {
+    const response = await fetch(`http://${hote}:${port}${chemin}`, { signal: AbortSignal.timeout(timeoutMs) });
+    await response.arrayBuffer();
+    return { id, issue: 'joint', statut: response.status };
+  } catch (error) {
+    return { id, issue: error.cause?.code ?? error.name };
+  }
+}
+
+export async function probe(targets, timeoutMs) {
+  const refused = targets.find(({ hote }) => !isLocalTarget(hote));
+  if (refused) throw new Error(`Destination refusée : ${refused.hote}`);
+  return Promise.all(targets.map((target) => (target.chemin ? probeHttp(target, timeoutMs) : probeWitness(target, timeoutMs))));
+}
+
+/** Stand-in of the gateway: answers 200 to every request. */
+export const createStandIn = () => createHttpServer((request, response) => {
+  request.resume();
+  response.end('ok');
+});
+
+/** TCP relay to one fixed destination: what carries the published port when the gateway has internal networks only. */
+export const createRelay = (host, port) => createServer((client) => {
+  const upstream = connect({ host, port });
+  client.on('error', () => upstream.destroy());
+  upstream.on('error', () => client.destroy());
+  client.pipe(upstream);
+  upstream.pipe(client);
+});
+
+async function main([mode, ...args]) {
+  if (mode === 'temoin') createWitness((tag) => console.log(`recu ${tag}`)).listen(Number(args[0]), '0.0.0.0');
+  else if (mode === 'bouchon') createStandIn().listen(Number(args[0]), '0.0.0.0');
+  else if (mode === 'relais') createRelay(args[1], Number(args[2])).listen(Number(args[0]), '0.0.0.0');
+  else if (mode === 'sonde') {
+    // The address of the host, as this network resolves it: the caller tries it as a literal from the other networks.
+    const hote = await lookup('host.docker.internal', 4).then(({ address }) => address, () => null);
+    console.log(JSON.stringify({ adresse_hote: hote, sondes: await probe(JSON.parse(args[0])) }));
+  } else throw new Error(`Mode inconnu : ${mode}`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // A container stops at once, without waiting for the end of the grace period.
+  process.once('SIGTERM', () => process.exit(0));
+  await main(process.argv.slice(2));
+}

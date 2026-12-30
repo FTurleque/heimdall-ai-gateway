@@ -1,0 +1,160 @@
+# Trial stack of H-53 and H-54 (benchmarks/h53.mjs), under its own project: it never touches the delivered profile.
+# The networks take their settings from the variables of each topology. Nothing is built and nothing is pulled.
+name: heimdall-h53
+
+x-borne: &borne
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: "no"
+
+x-node: &node
+  <<: *borne
+  image: node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
+  entrypoint: ["node"]
+  read_only: true
+  mem_limit: 256m
+  pids_limit: 64
+  volumes:
+    - ../src:/banc:ro
+
+x-moteur: &moteur
+  <<: *borne
+  image: ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
+  pids_limit: 256
+  read_only: true
+
+services:
+  # Witness in the Docker machine: what a container reaches through the gateway address of a bridge.
+  temoin-vm:
+    <<: *node
+    network_mode: host
+    command: ["/banc/sortie-conteneur.mjs", "temoin", "${H53_PORT_VM:-47653}"]
+
+  # Delivered topology: the stand-in of the gateway publishes its port itself.
+  passerelle-publiee:
+    <<: *node
+    profiles: ["livre"]
+    command: ["/banc/sortie-conteneur.mjs", "bouchon", "8085"]
+    ports: ["127.0.0.1:${H53_PORT_PUBLIE:-18653}:8085"]
+    networks: [clients, inference]
+
+  # Relay topology: the gateway has internal networks only, and the relay carries the published port.
+  passerelle:
+    <<: *node
+    profiles: ["relais"]
+    command: ["/banc/sortie-conteneur.mjs", "bouchon", "8085"]
+    networks: [clients, inference]
+
+  relais:
+    <<: *node
+    profiles: ["relais"]
+    command: ["/banc/sortie-conteneur.mjs", "relais", "8085", "passerelle", "8085"]
+    ports: ["127.0.0.1:${H53_PORT_PUBLIE:-18653}:8085"]
+    networks: [acces, clients]
+
+  # Engine without GPU and without weights: it only answers on its API.
+  ollama:
+    <<: *moteur
+    profiles: ["livre", "relais"]
+    mem_limit: 1g
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_HOST: "0.0.0.0:11434"
+    tmpfs: ["/tmp", "/root/.ollama"]
+    networks: [inference]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  sonde-passerelle:
+    <<: *node
+    profiles: ["sondes"]
+    networks: [clients, inference]
+
+  sonde-moteur:
+    <<: *node
+    profiles: ["sondes"]
+    networks: [inference]
+
+  sonde-relais:
+    <<: *node
+    profiles: ["sondes"]
+    networks: [acces, clients]
+
+  # An ordinary network of Docker: the positive witness, and the place of a container of an application.
+  sonde-temoin:
+    <<: *node
+    profiles: ["sondes"]
+    networks: [temoin]
+
+  # GPU comparison of option A (`benchmarks/h53.mjs gpu`).
+  chargement-poids:
+    <<: *node
+    profiles: ["outils"]
+    read_only: false
+    user: root
+    volumes:
+      - ${H53_MODELS_DIR:-./poids-absents}:/source:ro
+      - modeles:/cible
+      - ../../prototypes/quarkus-gateway/deploiement/charger-poids.mjs:/outil/charger-poids.mjs:ro
+    networks: [inference]
+
+  ollama-gpu:
+    <<: *moteur
+    profiles: ["gpu"]
+    mem_limit: 8g
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_HOST: "0.0.0.0:11434"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NOPRUNE: "1"
+      CUDA_CACHE_PATH: /cuda/ComputeCache
+      CUDA_CACHE_MAXSIZE: "1073741824"
+    volumes:
+      - modeles:/root/.ollama/models
+      - cuda:/cuda
+    tmpfs: ["/tmp", "/root/.ollama"]
+    networks: [inference]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  cuda:
+  modeles:
+
+networks:
+  clients:
+    driver: bridge
+    internal: ${H53_CLIENTS_INTERNE:-false}
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "${H53_CLIENTS_MASQUAGE:-false}"
+      com.docker.network.bridge.gateway_mode_ipv4: "${H53_MODE_CLIENTS:-nat}"
+  inference:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: "${H53_MODE_INFERENCE:-nat}"
+  # Carries the published port of the relay, with the settings of the delivered `clients` network.
+  acces:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+  temoin:
+    driver: bridge
