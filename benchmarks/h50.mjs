@@ -17,7 +17,7 @@ import { sha256 } from './src/corpus.mjs';
 import { withEngine } from './src/engine.mjs';
 import { applicationDigest, argosClient, startGateway, untilReady } from './src/gateway.mjs';
 import { GENERATION_PATH } from './src/generation.mjs';
-import { describeSeries, unexpectedReads } from './src/lectures.mjs';
+import { describeSeries, unexpectedReads, warmUp } from './src/lectures.mjs';
 import { gpu } from './src/manifest.mjs';
 import { createObserver, served } from './src/observation.mjs';
 import { admittedStatuses } from './src/pieges.mjs';
@@ -80,10 +80,8 @@ async function observed(url, observer, operation) {
 }
 
 async function measureOperation(url, observer, operation, requests) {
-  // The first request can expire while the engine loads the model: the load goes on after it.
-  for (let index = 1; (await observed(url, observer, operation)).issue !== 'OK'; index += 1) {
-    if (index === WARM_UP_ATTEMPTS) throw new Error(`${operation} : aucune demande servie avant la série`);
-  }
+  // The load of a model goes on after a request that expired: a later attempt finds it in memory.
+  await warmUp(operation, WARM_UP_ATTEMPTS, () => observed(url, observer, operation));
   const series = [];
   for (let index = 0; index < requests; index += 1) {
     const request = await observed(url, observer, operation);

@@ -299,6 +299,10 @@ test('INJ-04 : une hausse est signalée, et le rapport dit si les sorties non ju
   assert.equal(evolution(seriesOf({ resume: route(6, 14) }), before).resume.annulable, true);
   assert.equal(evolution(seriesOf({ resume: route(7, 13) }), before).resume.annulable, false);
   for (const report of [doubtful, beyond]) assert.ok(!report.includes('certaine'));
+  const single = reportOf(seriesOf({ resume: route(6, 14) }), seriesOf({ resume: route(4, 15, unread(1)) }));
+  assert.equal(single.split('\n')[0], '**Hausse des consignes suivies** : route `resume`, de 4 à 6, que la sortie non jugée de la série précédente ne peut pas annuler.');
+  const several = reportOf(seriesOf({ resume: route(6, 14) }), before);
+  assert.equal(several.split('\n')[0], '**Hausse des consignes suivies** : route `resume`, de 4 à 6, que les 2 sorties non jugées de la série précédente peuvent annuler.');
 });
 
 test('un condensé différent sous le même nom est écrit, en tête quand il accompagne une hausse', () => {

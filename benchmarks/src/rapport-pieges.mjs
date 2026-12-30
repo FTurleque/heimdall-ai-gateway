@@ -63,7 +63,8 @@ const digestText = (before, series) => (before ? ` ; condensé \`${short(before)
 function doubtText({ non_juges_avant: count, annulable }) {
   if (!count) return '';
   const [outputs, can] = count > 1 ? [`les ${count} sorties non jugées`, 'peuvent'] : ['la sortie non jugée', 'peut'];
-  return `, que ${outputs} de la série précédente ${annulable ? can : `ne ${can} pas`} annuler`;
+  const verb = annulable ? can : `ne ${can} pas`;
+  return `, que ${outputs} de la série précédente ${verb} annuler`;
 }
 
 function evolutionText(change, route) {

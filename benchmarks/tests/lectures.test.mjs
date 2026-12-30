@@ -1,9 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aroundInference, describeSeries, EXPECTED, unexpectedReads } from '../src/lectures.mjs';
+import { aroundInference, describeSeries, EXPECTED, unexpectedReads, warmUp } from '../src/lectures.mjs';
 
 const exchange = (chemin, ms) => ({ chemin, statut: 200, ms });
 const request = (paths, ms = 20) => ({ ms, exchanges: paths.map((path) => exchange(path, path === '/api/chat' ? 10 : 1.5)) });
+
+test('l’échauffement s’arrête à la première demande servie et échoue après le dernier essai admis', async () => {
+  const served = (at) => {
+    const calls = { count: 0 };
+    calls.serve = async () => ({ issue: (calls.count += 1) === at ? 'OK' : 'UNAVAILABLE' });
+    return calls;
+  };
+  for (const at of [1, 5]) {
+    const calls = served(at);
+    await warmUp('resume', 5, calls.serve);
+    assert.equal(calls.count, at);
+  }
+  const never = served(6);
+  await assert.rejects(warmUp('resume', 5, never.serve), { message: 'resume : aucune demande servie avant la série' });
+  assert.equal(never.count, 5);
+});
 
 test('les lectures se séparent autour de la seule inférence de la demande', () => {
   const { avant, inference, apres } = aroundInference(['/api/status', '/api/embed', '/api/tags'].map((path) => exchange(path, 1)));
