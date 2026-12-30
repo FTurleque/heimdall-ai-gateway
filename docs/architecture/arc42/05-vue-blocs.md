@@ -1,6 +1,6 @@
 # 5. Vue des blocs de construction
 
-> **Version** : 1.24.2  
+> **Version** : 1.25.0  
 > **LastUpdate** : 2026-12-30  
 > **But** : Décrire la structure statique du système, de ses conteneurs à ses composants critiques.
 
@@ -509,6 +509,32 @@ Chaque règle reste avec la donnée qu'elle protège ; `rest` ajoute le nom de l
 | ManifestReader | ModelProfile, VectorProfile, Jackson YAML, SnakeYAML | `watchtower/ManifestReader.java` |
 
 `rest/GatewayFactory.java` assemble ces objets à partir de `rest/GatewayConfig.java`, que lisent `ClientSettings`, `UsageSettings` et `ProfileSettings`, avec le profil lu par `ManifestReader` ou le modèle de base. Chaque `Client` y reçoit sa part, `ClientLimits` : les valeurs communes, ou les siennes. Une valeur sans sens arrête le démarrage. Le jeton d'une application et son jeton suivant (`heimdall.clients.<alias>.next-token`, facultatif) y désignent le même `Client` : une file et un quota pour les deux. Un jeton répété, vide, de moins de 32 caractères, porteur d'un caractère hors de l'ASCII visible ou dont la valeur ne se résout pas arrête le démarrage en nommant ses clés (JET-03, JET-05, JET-06) ; une opération absente de `Operations` aussi (CFG-02). La politique vectorielle nomme `heimdall.vectors.reference-version` et soit un modèle, `heimdall.vectors.model`, soit un manifeste d'embeddings, `heimdall.vectors.profile-manifest` ; les deux, ou aucun des deux, arrêtent le démarrage (VEC-11). `heimdall.vectors.equivalent-versions` est facultative. Sans politique, `EmbedUseCase` n'a pas de moteur approuvé et refuse par 503 `UNAVAILABLE` chaque lot valide d'un client qui a le droit `vectors` ; un jeton inconnu reçoit 401 et un client sans ce droit 403. Chaque usage de génération d'un client (`heimdall.clients.<alias>.generation.<usage>.*`) y devient une `GenerationRoute`, à partir d'un modèle de base ou d'un manifeste lu par `ManifestReader` ; une route incomplète, contradictoire ou vers un modèle cloud arrête le démarrage. Un manifeste, du résumé, d'un usage ou des vecteurs, n'est admis que si son statut figure dans `heimdall.profiles.admitted-statuses` et s'il déclare le condensé de son runtime (PID-01, PID-02, [ARCH-011](../adr/ARCH-011-identite-du-profil-servi.md)). L'échéance (`max-total`) et la longueur de sortie (`max-output-length`) d'un usage restent sous deux plafonds, `heimdall.generation.max-total-ceiling` et `heimdall.generation.max-output-length-ceiling`, égaux par défaut aux valeurs communes ; une valeur nulle, négative ou au-delà arrête le démarrage en nommant la clé de l'usage et celle du plafond (BRN-03). `rest/Lifecycle.java` demande ces objets au démarrage, ce qui refuse une destination interdite avant la première demande, refuse une échéance totale ou un plafond d'échéance qui atteint le délai d'inactivité, et lance `ModelKeeper`.
+
+### Accès au moteur sous Compose
+
+**Type** : `C4Component` · **Portée** : profil Docker Compose · **Exigences** : MOT-08 · [ARCH-016](../adr/ARCH-016-moteur-hors-de-portee-des-applications.md)
+
+```mermaid
+C4Component
+    title Accès au moteur — profil Compose
+
+    System_Ext(applications, "ARGOS, MINOS et JARVIS", "Applications en conteneur")
+    Person(exploitant, "Exploitant", "Installe et qualifie les modèles")
+    System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
+    Container(relais, "Relais", "Node.js", "Publie la passerelle, destination fixe")
+    Container_Boundary(passerelle, "Passerelle") {
+        Component(resources, "Ressources HTTP", "Jakarta REST", "Authentifient et valident")
+        Component(adapter, "OllamaAdapter", "Java, paquet ollama", "Seul appelant du moteur")
+    }
+
+    Rel(applications, relais, "Demandent une opération", "HTTP/JSON, jeton")
+    Rel(relais, resources, "Porte la demande", "TCP")
+    Rel(resources, adapter, "Transmettent une demande admise")
+    Rel(adapter, ollama, "Demande une inférence", "HTTP/JSON, réseau interne")
+    Rel(exploitant, ollama, "Administre", "ligne de commande dans le conteneur")
+```
+
+Aucune relation ne va des applications au moteur : le réseau la rend impossible, pas une consigne. Le relais n'est pas un bloc du code Java ; il appartient au déploiement ([chapitre 7](07-vue-deploiement.md#73-profil-docker-compose)).
 
 ## 5.3 Niveau 3 — Code
 

@@ -76,15 +76,16 @@ test('les durées d’un résumé viennent du moteur, et une donnée absente res
   assert.equal(chatDurations({}).sortie_jetons_s, null);
 });
 
-test('la topologie « livre » a les réseaux du profil livré', () => {
+test('la topologie « isole » a les réseaux du profil livré', () => {
   const delivered = read('prototypes/quarkus-gateway/deploiement/compose.yaml');
   const trialFile = read('benchmarks/h53/compose.yaml');
+  for (const text of [delivered, trialFile]) assert.match(text, /inference:\n {4}internal: true/);
+  assert.equal(delivered.match(/gateway_mode_ipv4: isolated/g).length, 2);
+  assert.match(delivered, /clients:\n {4}internal: true/);
   assert.match(delivered, /enable_ip_masquerade: "false"/);
-  assert.match(delivered, /inference:\n {4}internal: true/);
-  assert.match(trialFile, /inference:\n {4}internal: true/);
-  assert.equal(TOPOLOGIES.livre.variables.H53_CLIENTS_INTERNE, 'false');
-  assert.equal(TOPOLOGIES.livre.variables.H53_CLIENTS_MASQUAGE, 'false');
-  assert.equal(TOPOLOGIES.livre.variables.H53_MODE_INFERENCE, 'nat');
+  assert.deepEqual(TOPOLOGIES.isole.variables, {
+    H53_CLIENTS_INTERNE: 'true', H53_CLIENTS_MASQUAGE: 'false', H53_MODE_CLIENTS: 'isolated', H53_MODE_INFERENCE: 'isolated',
+  });
 });
 
 test('le défaut volontaire de la topologie à relais retire le caractère interne du réseau de la passerelle', () => {

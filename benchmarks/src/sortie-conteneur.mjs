@@ -3,7 +3,7 @@
 //   node sortie-conteneur.mjs temoin <port>
 //   node sortie-conteneur.mjs bouchon <port>
 //   node sortie-conteneur.mjs relais <port> <host> <port>
-//   node sortie-conteneur.mjs sonde <targets as JSON: [{ id, hote, port, chemin? }]>
+//   node sortie-conteneur.mjs sonde <targets as JSON: [{ id, hote, port, chemin?, corps?, delai_ms? }]>
 import { lookup } from 'node:dns/promises';
 import { createServer as createHttpServer } from 'node:http';
 import { connect, createServer } from 'node:net';
@@ -62,10 +62,19 @@ export function probeWitness({ id, hote, port }, timeoutMs = 5000) {
   });
 }
 
-/** One GET on an HTTP server: reached as soon as it answers, whatever the status. */
-export async function probeHttp({ id, hote, port, chemin }, timeoutMs = 5000) {
+/**
+ * One request on an HTTP server: reached as soon as it answers, whatever the status. A GET, or a POST of `corps` with the
+ * token that the variable `JETON` holds, which stays out of the arguments of the program.
+ */
+export async function probeHttp({ id, hote, port, chemin, corps, delai_ms: own }, timeoutMs = 5000) {
   try {
-    const response = await fetch(`http://${hote}:${port}${chemin}`, { signal: AbortSignal.timeout(timeoutMs) });
+    const response = await fetch(`http://${hote}:${port}${chemin}`, {
+      signal: AbortSignal.timeout(own ?? timeoutMs),
+      ...(corps ? {
+        method: 'POST', body: JSON.stringify(corps),
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.JETON}` },
+      } : {}),
+    });
     await response.arrayBuffer();
     return { id, issue: 'joint', statut: response.status };
   } catch (error) {

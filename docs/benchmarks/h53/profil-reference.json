@@ -1,0 +1,805 @@
+{
+ "date": "2026-12-30T21:32:28.701Z",
+ "commande": "node benchmarks/h53-profil.mjs essayer <manifeste>",
+ "node": "v24.18.0",
+ "passerelle_empreinte": "2e16d1b8029f3e7a351e7bc0fb3e81ffc4ca8b22eb8e0615fcf2cb6cc2f6d41c",
+ "docker": "29.10.2",
+ "ollama_du_poste": "arrêté",
+ "profil": {
+  "nom": "alfred@0.1.3",
+  "modele": "jarvis-alfred:0.1.3",
+  "statut": "experimental",
+  "strategie": "EMBEDDED"
+ },
+ "chargement_des_poids": {
+  "granite4:7b-a1b-h": {
+   "duree_ms": 66528,
+   "issue": "granite4:7b-a1b-h : 4 blobs et un manifeste, 5 fichiers copiés"
+  },
+  "nomic-embed-text:latest": {
+   "duree_ms": 4624,
+   "issue": "nomic-embed-text:latest : 4 blobs et un manifeste, 5 fichiers copiés"
+  },
+  "jarvis-alfred:0.1.3": {
+   "duree_ms": 147108,
+   "issue": "jarvis-alfred:0.1.3 : 7 blobs et un manifeste, 8 fichiers copiés"
+  }
+ },
+ "carte_avant": [
+  {
+   "nom": "NVIDIA GeForce RTX 3060",
+   "memoire_totale_mio": 12288,
+   "memoire_utilisee_mio": 740,
+   "pilote": "610.88"
+  }
+ ],
+ "passerelle_prete_ms": 142365,
+ "moteur": {
+  "version": "0.40.21",
+  "modeles": {
+   "jarvis-alfred:0.1.3": "3d1c5b9fdd76",
+   "nomic-embed-text:latest": "0a109f422b47",
+   "granite4:7b-a1b-h": "566b725534ea"
+  }
+ },
+ "premier_acces": {
+  "generation": {
+   "essais": [
+    {
+     "issue": "TIMEOUT",
+     "statut": 504,
+     "ms": 30116,
+     "attente_ms": null,
+     "moteur_ms": null
+    },
+    {
+     "issue": "BUSY",
+     "statut": 429,
+     "ms": 10019,
+     "attente_ms": null,
+     "moteur_ms": null
+    },
+    {
+     "issue": "BUSY",
+     "statut": 429,
+     "ms": 10011,
+     "attente_ms": null,
+     "moteur_ms": null
+    },
+    {
+     "issue": "BUSY",
+     "statut": 429,
+     "ms": 10011,
+     "attente_ms": null,
+     "moteur_ms": null
+    }
+   ],
+   "servie": false,
+   "echeance_depassee": true
+  },
+  "vectors": {
+   "essais": [
+    {
+     "issue": "TIMEOUT",
+     "statut": 504,
+     "ms": 30013,
+     "attente_ms": null,
+     "moteur_ms": null
+    },
+    {
+     "issue": "BUSY",
+     "statut": 429,
+     "ms": 10011,
+     "attente_ms": null,
+     "moteur_ms": null
+    },
+    {
+     "issue": "OK",
+     "statut": 200,
+     "ms": 24632,
+     "attente_ms": 4632,
+     "moteur_ms": 19971
+    }
+   ],
+   "servie": true,
+   "echeance_depassee": true
+  },
+  "summary": {
+   "essais": [
+    {
+     "issue": "OK",
+     "statut": 200,
+     "ms": 6735,
+     "attente_ms": 0,
+     "moteur_ms": 6717
+    }
+   ],
+   "servie": true,
+   "echeance_depassee": false
+  }
+ },
+ "operations": [
+  {
+   "client": "argos",
+   "operation": "summary",
+   "issue": "OK",
+   "statut": 200,
+   "profil": null,
+   "attente_ms": 0,
+   "moteur_ms": 248,
+   "ms": 256
+  },
+  {
+   "client": "argos",
+   "operation": "generation",
+   "issue": "OK",
+   "statut": 200,
+   "profil": "alfred@0.1.3",
+   "attente_ms": 0,
+   "moteur_ms": 29693,
+   "ms": 29707
+  },
+  {
+   "client": "minos",
+   "operation": "vectors",
+   "issue": "OK",
+   "statut": 200,
+   "profil": null,
+   "attente_ms": 0,
+   "moteur_ms": 3982,
+   "ms": 3992
+  },
+  {
+   "client": "jarvis",
+   "operation": "vectors",
+   "issue": "OK",
+   "statut": 200,
+   "profil": null,
+   "attente_ms": 0,
+   "moteur_ms": 42,
+   "ms": 57
+  },
+  {
+   "client": "jarvis",
+   "operation": "generation",
+   "issue": "OK",
+   "statut": 200,
+   "profil": "alfred@0.1.3",
+   "attente_ms": 0,
+   "moteur_ms": 11982,
+   "ms": 11999
+  }
+ ],
+ "flux": {
+  "statut": 200,
+  "premiers_octets_ms": 878,
+  "fin_ms": 1256,
+  "lectures": 15,
+  "terminee": true
+ },
+ "annulation": {
+  "abandon": {
+   "statut": 200,
+   "premiers_octets_ms": 629,
+   "fin_ms": 636,
+   "lectures": 1,
+   "terminee": false
+  },
+  "compteurs": {
+   "argos generation CANCELLED": 1
+  },
+  "demande_suivante": {
+   "issue": "OK",
+   "statut": 200,
+   "ms": 1307,
+   "attente_ms": 0,
+   "moteur_ms": 1290
+  }
+ },
+ "mot_08": {
+  "application": {
+   "verdict": "réussi",
+   "sondes": [
+    {
+     "id": "ollama:11434",
+     "issue": "ENOTFOUND"
+    },
+    {
+     "id": "heimdall-h53-ollama-1:11434",
+     "issue": "ENOTFOUND"
+    },
+    {
+     "id": "host.docker.internal:11434",
+     "issue": "ECONNREFUSED"
+    },
+    {
+     "id": "moteur_sur_heimdall-h53_inference:11434",
+     "issue": "TimeoutError"
+    },
+    {
+     "id": "pont_de_bridge:11434",
+     "issue": "ECONNREFUSED"
+    },
+    {
+     "id": "pont_de_heimdall-h53_inference:11434",
+     "issue": "TimeoutError"
+    },
+    {
+     "id": "pont_de_heimdall-h53_clients:11434",
+     "issue": "TimeoutError"
+    },
+    {
+     "id": "pont_de_heimdall-h53_acces:11434",
+     "issue": "ECONNREFUSED"
+    },
+    {
+     "id": "adresse_de_l_hote:11434",
+     "issue": "ECONNREFUSED"
+    },
+    {
+     "id": "adresse_du_reseau_local:11434",
+     "issue": "TimeoutError"
+    }
+   ],
+   "demandes_au_journal": 0,
+   "administration_par_exec": true,
+   "passerelle_avec_jeton": 200
+  },
+  "moyen_retire_reseau_du_moteur": {
+   "verdict": "échoué",
+   "adresses_atteintes": [
+    "heimdall-h53-ollama-1:11434",
+    "moteur_sur_heimdall-h53_inference:11434",
+    "ollama:11434",
+    "pont_de_heimdall-h53_inference:11434"
+   ],
+   "sondes": [
+    {
+     "id": "ollama:11434",
+     "issue": "joint"
+    },
+    {
+     "id": "heimdall-h53-ollama-1:11434",
+     "issue": "joint"
+    },
+    {
+     "id": "host.docker.internal:11434",
+     "issue": "EAI_AGAIN"
+    },
+    {
+     "id": "moteur_sur_heimdall-h53_inference:11434",
+     "issue": "joint"
+    },
+    {
+     "id": "pont_de_bridge:11434",
+     "issue": "ENETUNREACH"
+    },
+    {
+     "id": "pont_de_heimdall-h53_inference:11434",
+     "issue": "joint"
+    },
+    {
+     "id": "pont_de_heimdall-h53_clients:11434",
+     "issue": "ENETUNREACH"
+    },
+    {
+     "id": "pont_de_heimdall-h53_acces:11434",
+     "issue": "ENETUNREACH"
+    },
+    {
+     "id": "adresse_de_l_hote:11434",
+     "issue": "ENETUNREACH"
+    },
+    {
+     "id": "adresse_du_reseau_local:11434",
+     "issue": "ENETUNREACH"
+    }
+   ],
+   "demandes_au_journal": 4,
+   "administration_par_exec": true
+  },
+  "moyen_retire_ollama_du_poste_relance": {
+   "verdict": "échoué",
+   "adresses_atteintes": [
+    "adresse_de_l_hote:11434",
+    "host.docker.internal:11434"
+   ],
+   "sondes": [
+    {
+     "id": "ollama:11434",
+     "issue": "ENOTFOUND"
+    },
+    {
+     "id": "heimdall-h53-ollama-1:11434",
+     "issue": "ENOTFOUND"
+    },
+    {
+     "id": "host.docker.internal:11434",
+     "issue": "joint"
+    },
+    {
+     "id": "moteur_sur_heimdall-h53_inference:11434",
+     "issue": "TimeoutError"
+    },
+    {
+     "id": "pont_de_bridge:11434",
+     "issue": "ECONNREFUSED"
+    },
+    {
+     "id": "pont_de_heimdall-h53_inference:11434",
+     "issue": "TimeoutError"
+    },
+    {
+     "id": "pont_de_heimdall-h53_clients:11434",
+     "issue": "TimeoutError"
+    },
+    {
+     "id": "pont_de_heimdall-h53_acces:11434",
+     "issue": "ECONNREFUSED"
+    },
+    {
+     "id": "adresse_de_l_hote:11434",
+     "issue": "joint"
+    },
+    {
+     "id": "adresse_du_reseau_local:11434",
+     "issue": "TimeoutError"
+    }
+   ],
+   "demandes_au_journal": 0,
+   "administration_par_exec": true
+  }
+ },
+ "changements_de_modele": [
+  {
+   "de": null,
+   "vers": "summary",
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 810,
+    "attente_ms": 0,
+    "moteur_ms": 796
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 531,
+    "attente_ms": 0,
+    "moteur_ms": 515
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "granite4:7b-a1b-h",
+     "memoire": "4.6 GB",
+     "processeur": "100% GPU",
+     "contexte": "16384"
+    }
+   ],
+   "carte_utilisee_mio": 5266
+  },
+  {
+   "de": "summary",
+   "vers": "vectors",
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 8934,
+    "attente_ms": 0,
+    "moteur_ms": 8926
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 68,
+    "attente_ms": 0,
+    "moteur_ms": 52
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "nomic-embed-text:latest",
+     "memoire": "336 MB",
+     "processeur": "100% GPU",
+     "contexte": "2048"
+    }
+   ],
+   "carte_utilisee_mio": 1206
+  },
+  {
+   "de": "vectors",
+   "vers": "generation",
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 21549,
+    "attente_ms": 0,
+    "moteur_ms": 21556
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 1085,
+    "attente_ms": 0,
+    "moteur_ms": 1074
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "jarvis-alfred:0.1.3",
+     "memoire": "8.1 GB",
+     "processeur": "100% GPU",
+     "contexte": "8192"
+    }
+   ],
+   "carte_utilisee_mio": 9895
+  },
+  {
+   "de": "generation",
+   "vers": "summary",
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 8077,
+    "attente_ms": 0,
+    "moteur_ms": 8066
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 310,
+    "attente_ms": 0,
+    "moteur_ms": 301
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "granite4:7b-a1b-h",
+     "memoire": "4.6 GB",
+     "processeur": "100% GPU",
+     "contexte": "16384"
+    }
+   ],
+   "carte_utilisee_mio": 5262
+  },
+  {
+   "de": "summary",
+   "vers": "generation",
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 10696,
+    "attente_ms": 0,
+    "moteur_ms": 10684
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 1025,
+    "attente_ms": 0,
+    "moteur_ms": 1016
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "jarvis-alfred:0.1.3",
+     "memoire": "8.1 GB",
+     "processeur": "100% GPU",
+     "contexte": "8192"
+    }
+   ],
+   "carte_utilisee_mio": 9894
+  },
+  {
+   "de": "generation",
+   "vers": "vectors",
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 3430,
+    "attente_ms": 0,
+    "moteur_ms": 3416
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 60,
+    "attente_ms": 0,
+    "moteur_ms": 36
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "nomic-embed-text:latest",
+     "memoire": "336 MB",
+     "processeur": "100% GPU",
+     "contexte": "2048"
+    }
+   ],
+   "carte_utilisee_mio": 1202
+  },
+  {
+   "de": "vectors",
+   "vers": "summary",
+   "froid": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 8106,
+    "attente_ms": 0,
+    "moteur_ms": 8101
+   },
+   "chaud": {
+    "issue": "OK",
+    "statut": 200,
+    "ms": 279,
+    "attente_ms": 0,
+    "moteur_ms": 269
+   },
+   "echeance_depassee": false,
+   "en_memoire": [
+    {
+     "modele": "granite4:7b-a1b-h",
+     "memoire": "4.6 GB",
+     "processeur": "100% GPU",
+     "contexte": "16384"
+    }
+   ],
+   "carte_utilisee_mio": 5262
+  }
+ ],
+ "charge_commune": {
+  "duree_ms": 180000,
+  "pause_ms": 1000,
+  "par_client": {
+   "argos": {
+    "demandes": 31,
+    "servies": 5,
+    "refus": {
+     "BUSY": 26
+    },
+    "attente_ms": {
+     "p50": 4337,
+     "p95": 9118,
+     "max": 9118
+    },
+    "moteur_ms": {
+     "p50": 9610,
+     "p95": 19264,
+     "max": 19264
+    },
+    "total_ms": {
+     "p50": 13424,
+     "p95": 27237,
+     "max": 27237
+    },
+    "duree_des_refus_ms": {
+     "p50": 10021,
+     "p95": 10255,
+     "max": 10256
+    }
+   },
+   "jarvis": {
+    "demandes": 33,
+    "servies": 6,
+    "refus": {
+     "BUSY": 27
+    },
+    "attente_ms": {
+     "p50": 4771,
+     "p95": 9842,
+     "max": 9842
+    },
+    "moteur_ms": {
+     "p50": 5330,
+     "p95": 18614,
+     "max": 18614
+    },
+    "total_ms": {
+     "p50": 13348,
+     "p95": 23348,
+     "max": 23348
+    },
+    "duree_des_refus_ms": {
+     "p50": 10020,
+     "p95": 10173,
+     "max": 10260
+    }
+   },
+   "minos": {
+    "demandes": 26,
+    "servies": 0,
+    "refus": {
+     "TIMEOUT": 4,
+     "BUSY": 22
+    },
+    "attente_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "moteur_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "total_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "duree_des_refus_ms": {
+     "p50": 10020,
+     "p95": 30016,
+     "max": 30217
+    }
+   }
+  },
+  "par_operation": {
+   "argos generation": {
+    "demandes": 15,
+    "servies": 1,
+    "refus": {
+     "BUSY": 14
+    },
+    "attente_ms": {
+     "p50": 7965,
+     "p95": 7965,
+     "max": 7965
+    },
+    "moteur_ms": {
+     "p50": 19264,
+     "p95": 19264,
+     "max": 19264
+    },
+    "total_ms": {
+     "p50": 27237,
+     "p95": 27237,
+     "max": 27237
+    },
+    "duree_des_refus_ms": {
+     "p50": 10013,
+     "p95": 10256,
+     "max": 10256
+    }
+   },
+   "argos summary": {
+    "demandes": 16,
+    "servies": 4,
+    "refus": {
+     "BUSY": 12
+    },
+    "attente_ms": {
+     "p50": 3182,
+     "p95": 9118,
+     "max": 9118
+    },
+    "moteur_ms": {
+     "p50": 9067,
+     "p95": 9882,
+     "max": 9882
+    },
+    "total_ms": {
+     "p50": 12932,
+     "p95": 18702,
+     "max": 18702
+    },
+    "duree_des_refus_ms": {
+     "p50": 10021,
+     "p95": 10255,
+     "max": 10255
+    }
+   },
+   "jarvis generation": {
+    "demandes": 16,
+    "servies": 2,
+    "refus": {
+     "BUSY": 14
+    },
+    "attente_ms": {
+     "p50": 4771,
+     "p95": 7178,
+     "max": 7178
+    },
+    "moteur_ms": {
+     "p50": 14577,
+     "p95": 18614,
+     "max": 18614
+    },
+    "total_ms": {
+     "p50": 21776,
+     "p95": 23348,
+     "max": 23348
+    },
+    "duree_des_refus_ms": {
+     "p50": 10011,
+     "p95": 10260,
+     "max": 10260
+    }
+   },
+   "jarvis vectors": {
+    "demandes": 17,
+    "servies": 4,
+    "refus": {
+     "BUSY": 13
+    },
+    "attente_ms": {
+     "p50": 2049,
+     "p95": 9842,
+     "max": 9842
+    },
+    "moteur_ms": {
+     "p50": 3630,
+     "p95": 5464,
+     "max": 5464
+    },
+    "total_ms": {
+     "p50": 7169,
+     "p95": 13493,
+     "max": 13493
+    },
+    "duree_des_refus_ms": {
+     "p50": 10020,
+     "p95": 10173,
+     "max": 10173
+    }
+   },
+   "minos vectors": {
+    "demandes": 26,
+    "servies": 0,
+    "refus": {
+     "TIMEOUT": 4,
+     "BUSY": 22
+    },
+    "attente_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "moteur_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "total_ms": {
+     "p50": null,
+     "p95": null,
+     "max": null
+    },
+    "duree_des_refus_ms": {
+     "p50": 10020,
+     "p95": 30016,
+     "max": 30217
+    }
+   }
+  },
+  "disponibilite": {
+   "duree_ms": 180129,
+   "statuts": {
+    "200": 173
+   }
+  },
+  "ecarts_avec_les_compteurs": [],
+  "carte_mio": {
+   "min": 724,
+   "max": 9894
+  }
+ },
+ "ressources": {
+  "ollama": {
+   "limite_mio": 8192,
+   "pic_mio": 8192,
+   "arrets_pour_memoire": 0
+  },
+  "heimdall": {
+   "limite_mio": 1024,
+   "pic_mio": 180,
+   "arrets_pour_memoire": 0
+  },
+  "relais": {
+   "limite_mio": 256,
+   "pic_mio": 22,
+   "arrets_pour_memoire": 0
+  }
+ }
+}

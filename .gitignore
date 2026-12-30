@@ -11,6 +11,10 @@ target/
 .project
 .settings/
 
+# Manifestes de profils montés par le Compose : seul le fichier de garde est versionné.
+prototypes/quarkus-gateway/deploiement/profils/*
+!prototypes/quarkus-gateway/deploiement/profils/.gitkeep
+
 # Interface web
 node_modules/
 dist/

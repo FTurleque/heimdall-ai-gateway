@@ -33,7 +33,7 @@ Aucune. `gateway-deployment` (DPL-01 à DPL-03) décrit le profil Compose, qui r
 - L'opération de génération elle-même : changement `generation-locale` (H-32).
 - Les vecteurs de MINOS et de JARVIS, leurs index et leur signature : changements `qualification-minos` (H-13) et `qualification-jarvis` (H-14).
 - Un moteur sur le NAS, ou joint par le réseau local : `profil-nas` (H-15) et une évolution de SEC-001.
-- Une passerelle et un moteur en conteneurs sur un réseau partagé : alternative écartée par ARCH-009 (accepté).
+- Un réseau partagé entre les applications et le moteur : interdit par ARCH-016 (accepté), qui place moteur et passerelle dans le profil Compose de HEIMDALL.
 - NEXUS, ARIANE et MORPHEUS : `arbitrage-extensions` (H-18).
 - L'outillage de Watchtower (création, évaluation et déchargement de modèles) : il vise le même moteur, en accès direct de l'exploitant. Watchtower reste propriétaire de ses profils (ARCH-005, accepté) ; son nom et son dépôt ne changent pas ici.
 - Le code d'ARGOS dans ce dépôt : il fait l'objet d'une PR dans le sien.
@@ -41,7 +41,7 @@ Aucune. `gateway-deployment` (DPL-01 à DPL-03) décrit le profil Compose, qui r
 ## Impact
 
 - **Type et jalon** : architectural et de déploiement, M2
-- **Parties touchées** : Déploiement (profil natif, fichier des clients), Assemblage et configuration, Banc de mesure ; l'adaptateur et le Compose d'ARGOS vivent dans son dépôt
+- **Parties touchées** : Déploiement (profil Compose, fichier des clients), Assemblage et configuration, Banc de mesure ; l'adaptateur et le Compose d'ARGOS vivent dans son dépôt
 - **Application et opérations** : ARGOS (`summary`, `generation`), MINOS (`vectors`), JARVIS (`vectors`, `generation`)
 - **Effets coûteux à inverser** : le retrait du moteur embarqué d'une application ; un port de l'hôte libéré par JARVIS ; la version d'Ollama, qui nomme l'espace vectoriel (R-11)
 - **Contrats et clients** : aucun champ ajouté ; chaque application reçoit un jeton et une adresse de passerelle

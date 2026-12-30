@@ -1,7 +1,7 @@
 # 6. Vue d'exécution
 
-> **Version** : 1.18.2  
-> **LastUpdate** : 2026-12-29  
+> **Version** : 1.19.0  
+> **LastUpdate** : 2026-12-30  
 > **But** : Montrer comment les blocs collaborent dans le temps, en marche normale, en erreur et en exploitation.
 
 Les scénarios 6.1 à 6.5 et 6.7 à 6.10 décrivent la passerelle de `prototypes/quarkus-gateway/` ; les noms sont ceux du [chapitre 5](05-vue-blocs.md). Le scénario 6.6 est réalisé et [essayé sur un Ollama réel](../../benchmarks/m2/essai-reel-vecteurs.md) ; ses participants portent les noms du [chapitre 3](03-contexte-perimetre.md), et les composants qui l'exécutent sont ceux de la vue « Vecteurs » du [chapitre 5](05-vue-blocs.md#vecteurs). L'essai du 18 décembre 2026 qualifie le profil avec GPU, pas le processeur seul.
@@ -528,6 +528,35 @@ sequenceDiagram
 ```
 
 Le statut 200 part avec le premier fragment : jusque-là, chaque refus et chaque panne gardent la réponse JSON du scénario 6.9, avec son statut et son code. Une fois le flux ouvert, le statut ne peut pas changer : l'issue est l'événement final, `done` avec `requestId`, ou `error` avec `requestId` et `code`. Une sortie coupée à la borne de jetons donne `BAD_RESPONSE` après ses fragments, jamais `done`. Une demande de flux qui porte `responseSchema` est refusée par 400 : un objet ne se valide qu'entier. La place d'admission est tenue jusqu'à la fin du flux, dans l'échéance de l'usage, 30 s à défaut ([ARCH-008](../adr/ARCH-008-isolation-des-applications.md)) ; le départ du client interrompt la génération, ferme l'appel au moteur et rend la place, avec une ligne `CANCELLED` au journal. Le journal d'un flux porte l'alias, l'usage, l'issue, les durées et le nombre de fragments ; jamais un message ni un fragment. Le départ du client se lit à la fin de sa demande, comme pour une réponse entière : l'annulation du flux d'événements n'en est pas le signal. Une génération qui échoue hors des codes du contrat après le premier fragment clôt le flux par `error` et `UNAVAILABLE`. La longueur d'une sortie, bornée par usage et à 4 000 points de code à défaut, se compte sans ses blancs de bord, en flux comme en réponse entière. Un corps de plus de 64 Kio, un jeton inconnu et un droit absent sont refusés avant `GenerationStream`, par la réception commune.
+
+## 6.11 Appel direct d'une application au moteur
+
+**Type** : `sequenceDiagram` (UML) · **Portée** : profil Docker Compose · **Exigences** : MOT-08-S1, MOT-08-S2 · [ARCH-016](../adr/ARCH-016-moteur-hors-de-portee-des-applications.md)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant app as Application en conteneur
+    participant relais as Relais
+    participant passerelle as Passerelle
+    participant ollama as Ollama
+
+    app-xollama: Appel direct, sans réponse
+    app->>relais: Demande avec jeton
+    relais->>passerelle: Mêmes octets
+    alt Demande admise
+        passerelle->>ollama: Inférence
+        ollama-->>passerelle: Résultat
+        passerelle-->>app: 200, par le relais
+    else Droit absent, file pleine ou quota épuisé
+        passerelle-->>app: 403 ou 429, aucune inférence
+    else Moteur arrêté
+        passerelle--xollama: Connexion refusée
+        passerelle-->>app: 503 UNAVAILABLE
+    end
+```
+
+Le relais ne lit ni ne choisit rien. Un client qui ferme sa connexion la ferme jusqu'à la passerelle, qui annule comme au scénario 6.5 ([essai](../../benchmarks/h53/rapport.md#condition-darch-016)).
 
 ### Traçabilité
 

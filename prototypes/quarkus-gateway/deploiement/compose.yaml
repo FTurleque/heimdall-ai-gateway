@@ -1,5 +1,6 @@
-# Profil Docker Compose de HEIMDALL (H-10) : la passerelle seule est publiée, sur la boucle locale de l'hôte.
-# Deux réseaux : « clients » porte le port publié, « inference » est interne et ne porte que le moteur.
+# Profil Docker Compose de HEIMDALL (H-10, ARCH-016) : la passerelle seule est jointe, par un relais, sur la boucle locale
+# de l'hôte. « inference » (passerelle et moteur) et « clients » (passerelle et relais) sont internes, avec un pont sans
+# adresse ; « acces » porte le port publié et ne relie que le relais.
 # Les profils « simulateur » et « negatif » ne servent qu'à la recette (benchmarks/h10.mjs compose).
 #
 #   docker compose -f prototypes/quarkus-gateway/deploiement/compose.yaml up -d --build
@@ -27,6 +28,17 @@ x-passerelle: &passerelle
   tmpfs: ["/tmp"]
   mem_limit: 1g
   pids_limit: 256
+
+# Relay of ARCH-016: it publishes the port of a gateway that has internal networks only, towards fixed destinations.
+x-relais: &relais
+  <<: *durcissement
+  image: node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
+  user: node
+  read_only: true
+  mem_limit: 256m
+  pids_limit: 64
+  volumes:
+    - ./relais.mjs:/outil/relais.mjs:ro
 
 # Tokens stay out of the container configuration: only the path of the file is in the environment (DPL-01).
 x-clients: &clients
@@ -73,6 +85,9 @@ services:
 
   heimdall:
     <<: [*passerelle, *clients]
+    # Manifests of the served profiles, read only: the clients file names them under /run/heimdall/profiles.
+    volumes:
+      - ${HEIMDALL_PROFILES_DIR:-./profils}:/run/heimdall/profiles:ro
     environment:
       QUARKUS_HTTP_HOST: "0.0.0.0"
       # No host list here: neighbours reach the gateway by its service name, and the port is published on loopback only.
@@ -80,16 +95,25 @@ services:
       HEIMDALL_ENGINE_URL: http://ollama:11434
       HEIMDALL_ENGINE_ALLOWED_HOSTS: ollama
       QUARKUS_CONFIG_LOCATIONS: /run/secrets/clients.properties
-    ports: ["127.0.0.1:8085:8085"]
     networks: [clients, inference]
     depends_on:
       ollama:
         condition: service_healthy
+      # Starting the gateway starts the relay that publishes it.
+      relais:
+        condition: service_started
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8085/health/live"]
       interval: 5s
       timeout: 3s
       retries: 30
+
+  # Seul service publié. Il joint le poste, voit passer demandes et jetons, ne garde et n'écrit rien (ARCH-016).
+  relais:
+    <<: *relais
+    command: ["node", "/outil/relais.mjs", "8085", "heimdall", "8085"]
+    ports: ["127.0.0.1:8085:8085"]
+    networks: [acces, clients]
 
   # Une fois : copie le modèle de l'hôte, monté en lecture seule, vers le volume du moteur. Rien n'est téléchargé.
   #   docker compose -f ... --profile outils run --rm chargement-poids
@@ -119,7 +143,6 @@ services:
     volumes:
       - ${HEIMDALL_BENCH_DIR:-../../../benchmarks}:/bench:ro
     read_only: true
-    ports: ["127.0.0.1:11600:11600"]
     networks: [clients, inference]
 
   heimdall-sim:
@@ -133,9 +156,15 @@ services:
       HEIMDALL_ENGINE_MODEL: simulateur
       HEIMDALL_ENGINE_ALLOWED_HOSTS: simulateur
       QUARKUS_CONFIG_LOCATIONS: /run/secrets/clients.properties
-    ports: ["127.0.0.1:8086:8085"]
     networks: [clients, inference]
-    depends_on: [simulateur]
+    depends_on: [simulateur, relais-sim]
+
+  relais-sim:
+    <<: *relais
+    profiles: ["simulateur"]
+    command: ["node", "/outil/relais.mjs", "8086", "heimdall-sim", "8085", "11600", "simulateur", "11600"]
+    ports: ["127.0.0.1:8086:8086", "127.0.0.1:11600:11600"]
+    networks: [acces, clients]
 
   # Recette de la politique manquante : aucun client déclaré, et un moteur dont le cloud n'est pas désactivé.
   heimdall-sans-client:
@@ -147,11 +176,19 @@ services:
       QUARKUS_HTTP_HOST_VALIDATION_ALLOWED_HOSTS: ""
       HEIMDALL_ENGINE_URL: http://ollama:11434
       HEIMDALL_ENGINE_ALLOWED_HOSTS: ollama
-    ports: ["127.0.0.1:18087:8085"]
     networks: [clients, inference]
     depends_on:
       ollama:
         condition: service_healthy
+      relais-negatif:
+        condition: service_started
+
+  relais-negatif:
+    <<: *relais
+    profiles: ["negatif"]
+    command: ["node", "/outil/relais.mjs", "18087", "heimdall-sans-client", "8085", "18088", "heimdall-cloud-actif", "8085"]
+    ports: ["127.0.0.1:18087:18087", "127.0.0.1:18088:18088"]
+    networks: [acces, clients]
 
   ollama-cloud-actif:
     <<: *durcissement
@@ -180,11 +217,12 @@ services:
       HEIMDALL_ENGINE_URL: http://ollama-cloud-actif:11434
       HEIMDALL_ENGINE_ALLOWED_HOSTS: ollama-cloud-actif
       QUARKUS_CONFIG_LOCATIONS: /run/secrets/clients.properties
-    ports: ["127.0.0.1:18088:8085"]
     networks: [clients, inference]
     depends_on:
       ollama-cloud-actif:
         condition: service_healthy
+      relais-negatif:
+        condition: service_started
 
 secrets:
   # Properties heimdall.clients.<alias>.token and .operations, with .queued and .hourly-quota where its share differs and
@@ -198,10 +236,17 @@ volumes:
   modeles:
 
 networks:
-  # Pas de NAT sortant : le réseau qui porte le port publié ne donne aucune route vers l'extérieur.
+  # Internes, et le pont n'a pas d'adresse : ni le poste ni la machine Docker ne sont joignables (ARCH-016).
   clients:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+  inference:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+  # Porte le port publié, et le relais seul. Pas de NAT sortant.
+  acces:
     driver: bridge
     driver_opts:
       com.docker.network.bridge.enable_ip_masquerade: "false"
-  inference:
-    internal: true

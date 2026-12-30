@@ -10,7 +10,7 @@
 
 L'option A ne ferme l'accès qu'avec l'Ollama du poste arrêté.
 
-Exigences : `openspec/changes/reserver-moteur/specs/`. Vue de la cible sans cette fermeture : `openspec/changes/moteur-unique/design.md`.
+Exigences : `openspec/changes/archive/2026-12-30-reserver-moteur/specs/`. Vue de la cible sans cette fermeture : `openspec/changes/moteur-unique/design.md`.
 
 ## Goals / Non-Goals
 
@@ -55,12 +55,14 @@ C4Component
     System_Ext(applications, "ARGOS, MINOS et JARVIS", "Applications en conteneur")
     Person(exploitant, "Exploitant", "Installe et qualifie les modèles")
     System_Ext(ollama, "Ollama", "Exécute les modèles locaux")
+    Container(relais, "Relais", "Node.js", "Nouveau : publie la passerelle, destination fixe")
     Container_Boundary(passerelle, "Passerelle") {
         Component(resources, "Ressources HTTP", "Jakarta REST", "Existant : authentifient et valident")
         Component(adapter, "OllamaAdapter", "Java, paquet ollama", "Existant : seul appelant du moteur")
     }
 
-    Rel(applications, resources, "Demandent une opération", "HTTP/JSON, jeton")
+    Rel(applications, relais, "Demandent une opération", "HTTP/JSON, jeton")
+    Rel(relais, resources, "Porte la demande", "TCP")
     Rel(resources, adapter, "Transmettent une demande admise")
     Rel(adapter, ollama, "Demande une inférence", "HTTP/JSON, réseau interne")
     Rel(exploitant, ollama, "Administre", "ligne de commande dans le conteneur")
@@ -76,11 +78,13 @@ Aucune relation ne va des applications au moteur : le réseau la rend impossible
 sequenceDiagram
     autonumber
     participant app as Application en conteneur
+    participant relais as Relais
     participant passerelle as Passerelle
     participant ollama as Ollama
 
     app-xollama: Appel direct, sans réponse
-    app->>passerelle: Demande avec jeton
+    app->>relais: Demande avec jeton
+    relais->>passerelle: Mêmes octets
     alt Demande admise
         passerelle->>ollama: Inférence
         ollama-->>passerelle: Résultat
@@ -123,12 +127,14 @@ C4Deployment
             Container(applications, "ARGOS, MINOS et JARVIS", "Applications", "Demandent des opérations")
         }
         Deployment_Node(projet, "Projet heimdall", "Docker Compose") {
-            Container(passerelle, "Passerelle", "Quarkus, Java 21", "Port 8085, boucle locale")
+            Container(relais, "Relais", "Node.js", "Port 8085, boucle locale")
+            Container(passerelle, "Passerelle", "Quarkus, Java 21", "Réseaux internes, aucun port publié")
             Container(ollama, "Ollama", "Serveur HTTP", "Réseau inference, aucun port publié")
         }
     }
 
-    Rel(applications, passerelle, "Demandent une opération", "HTTP/JSON")
+    Rel(applications, relais, "Demandent une opération", "HTTP/JSON")
+    Rel(relais, passerelle, "Porte la demande", "TCP")
     Rel(passerelle, ollama, "Demande une inférence", "HTTP/JSON, réseau interne")
 ```
 
@@ -175,4 +181,4 @@ Après l'ADR accepté : installer les modèles à leur nouvel emplacement s'il c
 
 - [Question] Le pare-feu de Windows filtre-t-il le trafic de la boucle locale relayé par Docker Desktop ? Non déterminé par la documentation ; tâches 1.2 et 1.3.
 - [Existant vérifié] Seuls les « air-gapped containers », sous abonnement Docker Business, décrivent un réglage qui ferme l'accès à l'hôte : l'option C n'est pas disponible sans lui.
-- [Question] L'option A est-elle aussi rapide que le moteur natif ? La [comparaison](../../../docs/benchmarks/h53/rapport.md#comparaison-sur-la-carte-graphique) donne un résumé médian de 809 ms sous Compose et de 643 ms en natif, avec des versions d'Ollama différentes ; l'acceptabilité de l'écart reste à décider.
+- [Question] L'option A est-elle aussi rapide que le moteur natif ? La [comparaison](../../../../docs/benchmarks/h53/rapport.md#comparaison-sur-la-carte-graphique) donne un résumé médian de 809 ms sous Compose et de 643 ms en natif, avec des versions d'Ollama différentes ; l'acceptabilité de l'écart reste à décider.
