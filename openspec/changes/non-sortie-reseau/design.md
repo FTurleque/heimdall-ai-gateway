@@ -10,6 +10,10 @@
 
 [Existant vérifié] Essai du 28 décembre 2026, conteneurs éphémères et témoin TCP sur le poste. Témoin sur l'adresse du poste dans son réseau local : joint depuis le poste, délai dépassé depuis un réseau ordinaire de Docker comme depuis un réseau sans traduction d'adresse. Ce témoin ne sait donc pas réussir et ne prouve rien ici ; la cause est indéterminée. Témoin sur la boucle locale, appelé par `host.docker.internal` : joint depuis un réseau ordinaire et depuis un réseau réglé comme `clients`, pas depuis un réseau interne.
 
+[Existant vérifié] Sondes du 30 décembre 2026 (`docs/benchmarks/h54/rapport.md`) : sur les réseaux livrés, la passerelle joint le poste et la machine Docker, et le moteur joint la machine Docker par le pont de son réseau interne. Avec des réseaux internes et un pont sans adresse (`gateway_mode_ipv4=isolated`), un relais portant le port publié, aucune sortie n'est constatée.
+
+[Décision] Propriétaire, 30 décembre 2026 : joindre le poste depuis un conteneur compte comme une sortie.
+
 Exigences : `openspec/changes/non-sortie-reseau/specs/`.
 
 ## Goals / Non-Goals
@@ -22,12 +26,12 @@ Exigences : `openspec/changes/non-sortie-reseau/specs/`.
 
 | Élément | Rôle |
 | --- | --- |
-| Témoin | Écoute sur l'adresse du poste dans son réseau local, port choisi par le banc ; compte les connexions et ne rend rien |
+| Témoin | Écoute sur la boucle locale du poste, dans la machine Docker et sur l'adresse du réseau local, ports choisis par le banc ; relève l'étiquette reçue et répond `ok` |
 | Sonde | Conteneur éphémère, image Node.js déjà épinglée par le profil, attaché aux réseaux de la passerelle, puis à ceux du moteur, puis à un réseau ordinaire |
 | Règle de pare-feu | Bloque et consigne les sorties des exécutables Java et Ollama hors de `127.0.0.0/8` et `::1` ; posée et retirée par le propriétaire |
 | `benchmarks/src/sortie.mjs` (nouveau) | Calcule le verdict d'EGR-03 et lit le journal du pare-feu sans publier d'adresse |
 
-L'adresse du poste sert de témoin : elle est extérieure aux réseaux du profil et ne quitte pas la machine.
+Le poste et la machine Docker sont extérieurs aux réseaux du profil et ne quittent pas la machine : leurs témoins sont requis. Celui du réseau local reste facultatif, faute d'être joint depuis un réseau ordinaire : sa cible est publiée indéterminée.
 
 ## Vues du changement
 
@@ -97,7 +101,7 @@ C4Deployment
     title Essai de sortie — profil Compose
 
     Deployment_Node(poste, "Poste de référence", "Windows, Docker Desktop") {
-        Container(temoin, "Témoin", "Node.js", "Écoute sur l'adresse du poste")
+        Container(temoin, "Témoin", "Node.js", "Écoute sur la boucle locale du poste")
         Deployment_Node(ordinaire, "Réseau ordinaire", "Docker, pont par défaut") {
             Container(sondeOrdinaire, "Sonde de contrôle", "Node.js", "Doit joindre le témoin")
         }
@@ -137,7 +141,7 @@ Le verdict nomme ce qui manque : essai, témoin ou opération.
 
 | Exigence | Preuve |
 | --- | --- |
-| EGR-01 | Recette Compose ; défaut volontaire : traduction d'adresse rétablie sur `clients`, l'essai échoue |
+| EGR-01 | Recette Compose ; défaut volontaire : réseau de la passerelle rendu non interne, l'essai échoue. La traduction d'adresse rétablie ne change aucune issue avec des cibles locales : elle ne sert pas de défaut |
 | EGR-02 | Recette Windows, règle posée par le propriétaire ; journal du pare-feu compté |
 | EGR-03 | Test unitaire de `sortie.mjs`, un cas par branche de la vue d'activité |
 
@@ -149,13 +153,15 @@ Rien à déployer : l'essai s'ajoute à la recette. Retour : retirer la règle d
 
 ## Risks / Trade-offs
 
-- [L'adresse du poste reste joignable depuis le réseau `clients`] → l'essai échoue : c'est un constat à traiter, pas un défaut de l'essai. La correction passe avant la mise en service.
+- [Le poste est joignable depuis le réseau `clients` livré] → constaté : la correction passe avant la mise en service.
+- [Le relais joint le poste] → il ne porte qu'une destination fixe ; il voit les demandes et leurs jetons. L'ADR le nomme.
+- [`isolated` change avec Docker Desktop] → l'essai est rejoué à chaque recette.
 - [Résolution de noms] → la sonde emploie une adresse ; le rapport dit que la sortie par DNS est essayée à part, ou indéterminée.
 - [Règle de pare-feu oubliée après l'essai] → la recette vérifie son retrait et le dit.
 
 ## Open Questions
 
-- [Question] Quel témoin est extérieur au poste, joignable depuis un réseau ordinaire de Docker, et conforme à EVAL-11, qui n'admet que la boucle locale ? À trancher avant la tâche 1.2.
-- [Question] La boucle locale du poste, joignable depuis `clients`, est-elle une sortie au sens d'EGR-01 ? À trancher avec le propriétaire.
+- [Question] Le relais entre-t-il dans le champ d'EGR-01 ? À trancher avec l'ADR.
+- [Hypothèse à valider] Le réseau `clients` livré peut joindre une destination hors du poste. Preuve nécessaire : le journal d'un pare-feu posé par le propriétaire ; aucun témoin extérieur, contraire à SEC-001.
 - [Question] La recette Compose ne sert que les résumés : quels modèle de vecteurs et usage de génération charger pour EGR-01-S3 ?
-- [Question] Une demande DNS peut-elle quitter le réseau `clients` par le relais de Docker ? La tâche 1.3 l'essaie sur un nom synthétique que seul le témoin connaît, ou publie le point indéterminé.
+- [Question] Une demande DNS peut-elle quitter le réseau de la passerelle par le résolveur de Docker ? La tâche 1.3 ne l'essaie qu'avec `--dns` vers un témoin DNS local ; le chemin par défaut reste indéterminé.

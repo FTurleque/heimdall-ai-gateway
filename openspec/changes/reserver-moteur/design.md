@@ -6,7 +6,9 @@
 
 [Existant vérifié] Le profil de référence emploie un Ollama natif sous Windows, qui écoute sur `127.0.0.1:11434`. Le profil Compose place le moteur sur le réseau `inference`, interne, sans port publié : les conteneurs des autres projets ne le joignent pas (`docs/benchmarks/m1/qualification-compose.md`).
 
-[Existant vérifié] L'essai de R-19 a visé le port 11500 du banc, pas le port 11434 du poste.
+[Existant vérifié] Depuis un conteneur d'un réseau ordinaire, le moteur natif du banc et l'Ollama du poste, sur 11434, répondent. Un moteur sur un réseau interne sans port publié ne répond pas ; la passerelle et `docker compose exec` le joignent (`docs/benchmarks/h53/rapport.md`).
+
+L'option A ne ferme l'accès qu'avec l'Ollama du poste arrêté.
 
 Exigences : `openspec/changes/reserver-moteur/specs/`. Vue de la cible sans cette fermeture : `openspec/changes/moteur-unique/design.md`.
 
@@ -171,5 +173,6 @@ Après l'ADR accepté : installer les modèles à leur nouvel emplacement s'il c
 
 ## Open Questions
 
-- [Question] Le pare-feu de Windows filtre-t-il le trafic de la boucle locale relayé par Docker Desktop ? Tâche 1.2.
-- [Question] La version de Docker Desktop installée offre-t-elle un réglage qui ferme l'accès à l'hôte ? Tâche 1.1.
+- [Question] Le pare-feu de Windows filtre-t-il le trafic de la boucle locale relayé par Docker Desktop ? Non déterminé par la documentation ; tâches 1.2 et 1.3.
+- [Existant vérifié] Seuls les « air-gapped containers », sous abonnement Docker Business, décrivent un réglage qui ferme l'accès à l'hôte : l'option C n'est pas disponible sans lui.
+- [Question] L'option A est-elle aussi rapide que le moteur natif ? `node benchmarks/h53.mjs gpu`, à lancer carte libre.
