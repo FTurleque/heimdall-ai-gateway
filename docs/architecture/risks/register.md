@@ -1,7 +1,7 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.25.5  
-> **LastUpdate** : 2026-12-29  
+> **Version** : 1.25.6  
+> **LastUpdate** : 2026-12-30  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
 Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 et R-14 à R-19 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
@@ -252,7 +252,7 @@ stateDiagram-v2
 | **État** | Ouvert : depuis un conteneur Docker Desktop, `host.docker.internal` atteint un Ollama qui n'écoute que sur `127.0.0.1`, et une inférence sans jeton y est servie ([essai du 27 décembre 2026](../../benchmarks/h33/rapport.md#accès-depuis-un-conteneur), sur le port 11500 du banc). Le port 11434 du poste n'est pas visé par l'essai |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Appels dans le journal d'Ollama sans demande correspondante dans celui de la passerelle ; adresse du moteur dans la configuration d'une application |
-| **Mitigation** | Aucune technique : droits, file et quotas de la passerelle ne s'appliquent pas à un appel direct. Retirer l'adresse du moteur de la configuration des applications, ce que prévoit [`moteur-unique`](../../../openspec/changes/moteur-unique/tasks.md). Le propriétaire tolère cet accès le 27 décembre 2026, sous suivi : les conteneurs du poste sont les siens. Une règle de pare-feu ou un moteur isolé dans Compose relève d'une nouvelle décision, que [`reserver-moteur`](../../../openspec/changes/reserver-moteur/proposal.md) (H-53) prépare |
+| **Mitigation** | Aucune technique : droits, file et quotas de la passerelle ne s'appliquent pas à un appel direct. Retirer l'adresse du moteur de la configuration des applications, ce que prévoit [`moteur-unique`](../../../openspec/changes/moteur-unique/tasks.md). Le propriétaire tolère cet accès le 27 décembre 2026, sous suivi : les conteneurs du poste sont les siens. [ARCH-016](../adr/ARCH-016-moteur-hors-de-portee-des-applications.md), accepté le 30 décembre 2026, retient un moteur isolé dans Compose ; sa réalisation reste à faire ([`reserver-moteur`](../../../openspec/changes/reserver-moteur/tasks.md)) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Avant la bascule de la première application vers le moteur unique, H-33 |
 

@@ -10,10 +10,10 @@ rules: false
 > **En clair**
 >
 > - **Le problème.** Une application en conteneur peut appeler Ollama sans passer par la passerelle : ni jeton, ni droits, ni file, ni quota. Elle peut aussi joindre ton poste.
-> - **La proposition.** Mettre Ollama et la passerelle dans le même projet Compose, sur des réseaux fermés. Un petit relais ouvre le seul port de la passerelle. L'Ollama installé sur Windows est arrêté.
+> - **La décision.** Mettre Ollama et la passerelle dans le même projet Compose, sur des réseaux fermés. Un petit relais ouvre le seul port de la passerelle. L'Ollama installé sur Windows est arrêté.
 > - **Ce que cela coûte.** Un résumé prend 809 ms au lieu de 643 ms (médianes, versions d'Ollama différentes). Tout ce qui utilise aujourd'hui l'Ollama de Windows cesse de fonctionner tant qu'il est arrêté. Les modèles sont copiés une seconde fois.
 > - **Ce qui n'est pas encore prouvé.** La vraie passerelle derrière le relais, et tes profils réels (dont Alfred) sous Compose. La décision n'est appliquée qu'après cet essai.
-> - **Ce que tu dois savoir.** La règle de pare-feu, qui éviterait ce déplacement, n'a pas été essayée. Tu peux accepter sans cet essai, ou le demander d'abord : il demande ta présence.
+> - **Ce qui n'a pas été essayé.** La règle de pare-feu, qui éviterait ce déplacement. La décision est prise sans cet essai.
 
 ## Context
 
@@ -49,11 +49,11 @@ Relevés du 30 décembre 2026 ([H-53](../../benchmarks/h53/rapport.md), [H-54](.
 | D — Suivi du journal du moteur | Non tenue | Relevé périodique | Détecte sans empêcher |
 | Ne rien faire | Non tenue | Aucun | R-19 reste ouvert |
 
-Le changement `reserver-moteur` propose d'essayer B puis C si Compose n'égale pas le natif à la dispersion près. Compose est plus lent sur le résumé, avec une version d'Ollama différente, et B n'est pas essayée. Accepter l'option A vaut renoncement à cet essai ; le demander d'abord suppose une règle de pare-feu posée par le propriétaire (tâche 1.3).
+Le changement `reserver-moteur` propose d'essayer B puis C si Compose n'égale pas le natif à la dispersion près. Compose est plus lent sur le résumé, avec une version d'Ollama différente, et B n'est pas essayée. L'option A est retenue sans cet essai.
 
 ## Decision
 
-**Statut : Proposé (2026-12-30).** Décideur : propriétaire du projet. Aucune tâche de réalisation ne commence avant son acceptation.
+**Statut : Accepté (2026-12-30).** Décideur : propriétaire du projet, sans essai préalable de l'option B.
 
 Retenir l'option A.
 
@@ -130,4 +130,4 @@ Arrêter le profil Compose, relancer l'Ollama du poste et la passerelle native. 
 - Changements OpenSpec : `reserver-moteur` (H-53) · `non-sortie-reseau` (H-54) · `moteur-unique` (H-33)
 - Vues arc42 : [§7 Vue de déploiement](../arc42/07-vue-deploiement.md) · Risques : [R-19](../risks/register.md#r-19), [D-05](../risks/register.md#d-05)
 - Décisions liées : [ARCH-009](ARCH-009-moteur-mutualise-et-generation.md) · [ARCH-015](ARCH-015-chargement-des-modeles.md) · [SEC-001](SEC-001-traitement-local-et-acces-distant.md) · [DATA-001](DATA-001-compatibilite-vectorielle.md) (proposé)
-- Remplace : un point d'ARCH-009, à l'acceptation · Remplacé par : —
+- Remplace : un point d'ARCH-009 · Remplacé par : —
