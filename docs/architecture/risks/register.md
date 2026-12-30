@@ -305,9 +305,9 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Dette** | Sortie réseau du profil Compose non éprouvée par un essai |
-| **État** | Ouvert : aucun essai de sortie n'est exécuté |
+| **État** | Ouvert : les [sondes du 30 décembre 2026](../../benchmarks/h54/rapport.md) constatent que, sur le profil livré, la passerelle joint le poste et que le moteur joint la machine Docker. La sortie vers des destinations hors du poste reste non éprouvée |
 | **Origine** | H-10 : le profil est écrit et recetté, mais la recette observe les connexions sans en tenter une hors de la boucle locale |
-| **Coût de portage** | L'absence de route sortante repose sur la configuration (réseau d'inférence interne, pas de NAT sur le réseau des clients), pas sur un essai |
+| **Coût de portage** | EGR-01, dans la lecture stricte retenue par le propriétaire, n'est pas tenue sous Compose |
 | **Remboursement** | Essai avec un pare-feu sortant ou un poste hors réseau, cadré par [`non-sortie-reseau`](../../../openspec/changes/non-sortie-reseau/proposal.md) (H-54) |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Première mise en service |

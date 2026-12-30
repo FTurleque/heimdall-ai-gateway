@@ -175,4 +175,4 @@ Après l'ADR accepté : installer les modèles à leur nouvel emplacement s'il c
 
 - [Question] Le pare-feu de Windows filtre-t-il le trafic de la boucle locale relayé par Docker Desktop ? Non déterminé par la documentation ; tâches 1.2 et 1.3.
 - [Existant vérifié] Seuls les « air-gapped containers », sous abonnement Docker Business, décrivent un réglage qui ferme l'accès à l'hôte : l'option C n'est pas disponible sans lui.
-- [Question] L'option A est-elle aussi rapide que le moteur natif ? `node benchmarks/h53.mjs gpu`, à lancer carte libre.
+- [Question] L'option A est-elle aussi rapide que le moteur natif ? La [comparaison](../../../docs/benchmarks/h53/rapport.md#comparaison-sur-la-carte-graphique) donne un résumé médian de 809 ms sous Compose et de 643 ms en natif, avec des versions d'Ollama différentes ; l'acceptabilité de l'écart reste à décider.

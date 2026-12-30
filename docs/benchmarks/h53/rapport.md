@@ -10,7 +10,7 @@ Changement [`reserver-moteur`](../../../openspec/changes/reserver-moteur/proposa
 
 - **Accès direct, avant** : un conteneur d'un réseau ordinaire obtient 200 du moteur natif du banc et de l'Ollama du poste sur 11434 ([R-19](../../architecture/risks/register.md#r-19)). L'essai ne demande que la version : aucune inférence.
 - **Option A, réseau** : le moteur Compose ne répond pas à ce conteneur, ni par son nom ni par son adresse, et son journal ne porte aucune de ses demandes. La passerelle et `docker compose exec` le joignent. Les moteurs natifs restent joignables : A ne ferme l'accès qu'avec l'Ollama du poste arrêté.
-- **Option A, carte graphique** : indéterminée. La comparaison est prête et n'est pas lancée.
+- **Option A, carte graphique** : mesurée, médianes natif / Compose de 643 / 809 ms par résumé, 159,5 / 134,8 jetons par seconde en sortie et 146 / 154 ms par lot de vecteurs, avec des versions d'Ollama différentes ([comparaison](#comparaison-sur-la-carte-graphique)).
 - **Options B et C** : non essayées, indéterminées.
 
 ## Sources
@@ -22,7 +22,7 @@ Pages lues le 30 décembre 2026. Versions du poste : Docker Desktop 4.103.0, mot
 | A | Le moteur sur un réseau interne est hors de portée | Un réseau interne n'a pas de route par défaut ; ses conteneurs joignent l'adresse de la passerelle du pont, donc les services qui y écoutent | [`docker network create`](https://docs.docker.com/reference/cli/docker/network/create/), « Network internal mode » |
 | A | Fermer aussi l'adresse du pont | `gateway_mode_ipv4=isolated`, réservé aux réseaux internes, ne donne aucune adresse au pont | [Port publishing](https://docs.docker.com/engine/network/port-publishing/), « Gateway modes » |
 | A | Carte graphique dans le moteur conteneurisé | GPU NVIDIA pris en charge sous Windows avec le backend WSL 2, pilote à jour | [Docker Desktop, GPU](https://docs.docker.com/desktop/features/gpu/) ; [FAQ Ollama](https://docs.ollama.com/faq) |
-| A | Débit et mémoire comparés au natif | Non déterminé : aucune source chiffrée ; essai à lancer | — |
+| A | Débit et mémoire comparés au natif | Aucune source chiffrée ; mesuré ci-dessous | — |
 | B | Le processus à filtrer | Le trafic sortant des conteneurs vient de `com.docker.backend` | [Docker Desktop, réseau](https://docs.docker.com/desktop/features/networking/) |
 | B | Le pare-feu filtre la boucle locale | Non déterminé pour le pare-feu de Windows 10. Le pare-feu Hyper-V, qui filtre le trafic de WSL, demande Windows 11 22H2 | [Hyper-V firewall](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/hyper-v-firewall) |
 | B | La règle ne coupe pas la passerelle | Non déterminé : demande une règle posée par le propriétaire | — |
@@ -52,7 +52,7 @@ MOT-08-S2 n'est essayé qu'avec un bouchon à la place de la passerelle, sans je
 
 ## Comparaison sur la carte graphique
 
-`node benchmarks/h53.mjs gpu`, le 30 décembre 2026 : trois séries de dix demandes par moteur, ordre alterné, après une série de chauffage écartée. Données : [moteur-gpu.json](moteur-gpu.json). Les versions d'Ollama diffèrent : l'écart ne s'attribue pas au seul conteneur.
+`node benchmarks/h53.mjs gpu`, le 30 décembre 2026 : trois séries de dix demandes par moteur, ordre alterné, après une série de chauffage écartée. Données : [moteur-gpu.json](moteur-gpu.json). Les versions d'Ollama diffèrent : l'écart ne s'attribue pas au seul conteneur. La carte est partagée : le pic comprend ce qu'elle portait déjà avant chaque mesure.
 
 | Moteur | Ollama | Résumé, médiane (ms) | Sortie, médiane (jetons/s) | Lot de vecteurs, médiane (ms) | Pic de la carte (Mio) |
 | --- | --- | --- | --- | --- | --- |
