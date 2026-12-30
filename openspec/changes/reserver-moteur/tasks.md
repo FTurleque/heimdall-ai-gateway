@@ -3,13 +3,13 @@
 ## 1. Étude
 
 - [x] 1.1 H-53 — Relever dans la documentation officielle de Docker Desktop, de Windows et d'Ollama ce que chaque option permet, avec la version et la date. Parties : Déploiement. Fin : chaque ligne « À prouver » du design a une source ou « Non déterminé ». Preuve : [rapport H-53](../../../docs/benchmarks/h53/rapport.md#sources)
-- [ ] 1.2 H-53 — Essayer les options avec un conteneur témoin et un moteur lancé par le banc. Parties : Banc de mesure, Déploiement. Dépend de : 1.1. Fin : accès direct relevé avant et après chaque option ; débit et mémoire de l'option A comparés au moteur natif ; option non essayée publiée indéterminée. Preuve : même rapport
+- [x] 1.2 H-53 — Essayer les options avec un conteneur témoin et un moteur lancé par le banc. Parties : Banc de mesure, Déploiement. Dépend de : 1.1. Fin : accès direct relevé avant et après chaque option ; débit et mémoire de l'option A comparés au moteur natif ; option non essayée publiée indéterminée. Preuve : [rapport H-53](../../../docs/benchmarks/h53/rapport.md)
 - [ ] 1.3 H-53 — **(manuelle, propriétaire)** Poser puis retirer la règle de pare-feu ou le réglage de Docker Desktop nécessaire à l'essai 1.2. Preuve : accord et retour consignés dans le rapport
 
 ## 2. Décision
 
-- [ ] 2.1 H-53 — Rédiger l'ADR au statut proposé, sous le premier numéro libre : critères, options, relevés, conséquences, méthode de validation. Dépend de : 1.2. Fin : l'ADR figure dans l'index `docs/architecture/arc42/09-decisions.md`. Preuve : `verify --only=registry,links`
-- [ ] 2.2 H-53 — **(manuelle, propriétaire)** Statuer sur cet ADR. Aucune tâche du groupe 3 ne commence avant. Preuve : statut et date dans l'ADR
+- [x] 2.1 H-53 — Rédiger l'ADR au statut proposé, sous le premier numéro libre : critères, options, relevés, conséquences, méthode de validation. Dépend de : 1.2. Fin : l'ADR figure dans l'index `docs/architecture/arc42/09-decisions.md`. Preuve : [ARCH-016](../../../docs/architecture/adr/ARCH-016-moteur-hors-de-portee-des-applications.md) et [index](../../../docs/architecture/arc42/09-decisions.md)
+- [x] 2.2 H-53 — **(manuelle, propriétaire)** Statuer sur cet ADR. Aucune tâche du groupe 3 ne commence avant. Preuve : [ARCH-016](../../../docs/architecture/adr/ARCH-016-moteur-hors-de-portee-des-applications.md), accepté le 30 décembre 2026
 
 ## 3. Réalisation
 
