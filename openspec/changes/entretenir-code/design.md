@@ -70,7 +70,7 @@ C4Component
     }
     Container_Boundary(banc, "Banc de mesure") {
         Component(h50, "h50.mjs", "Node.js", "Modifié : échauffement borné")
-        Component(lectures, "lectures.mjs", "Node.js", "Modifié : recherche d'une inférence")
+        Component(lectures, "lectures.mjs", "Node.js", "Modifié : recherche d'une inférence, échauffement")
         Component(rapport, "rapport-pieges.mjs", "Node.js", "Modifié : texte du doute")
         Component(controls, "controls.mjs", "Node.js", "Modifié : un contrôle par fonction")
     }
