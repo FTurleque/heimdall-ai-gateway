@@ -100,5 +100,5 @@ L'ordre inverse demande `@Order(1)` sur `InteractiveGenerationContractTest`, pos
 ## Limites
 
 - Des constructions d'un autre projet occupaient le poste pendant l'exécution intermédiaire ; la charge des autres n'est pas relevée. Ces durées situent, elles ne promettent pas.
-- Durée du job « Mutation », limitée à 40 minutes, avec ce périmètre : `Non déterminé` avant sa première exécution.
+- Durée du job « Mutation », limitée à 40 minutes, avec ce périmètre : 18 min 18 s sur la [pull request 115](https://github.com/FTurleque/heimdall-ai-gateway/actions/runs/52616683995), le 29 décembre 2026.
 - Un mutant détruit par expiration a dépassé le temps accordé par PIT : le test ne nomme pas le défaut.

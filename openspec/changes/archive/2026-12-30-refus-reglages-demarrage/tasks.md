@@ -8,14 +8,14 @@
 
 ## 2. Documentation
 
-- [x] 2.1 H-55 — Écrire les deux règles et leur contrôle préalable dans `docs/etude/exploitation.md`. Fin : la commande dit si les caractères sont admis sans afficher un jeton. Preuve : commande jouée sur un fichier fictif, `verify --only=links,configuration`. Fait : une espace finale, une lettre accentuée et une valeur vide y donnent `False`, un jeton admis `True` ; `verify` conforme
+- [x] 2.1 H-55 — Écrire les deux règles et leur contrôle préalable dans `docs/etude/exploitation.md`. Fin : la commande dit si les caractères sont admis sans afficher un jeton. Preuve : commande jouée sur un fichier fictif, `verify --only=links,configuration`. Fait : une espace ou une tabulation, une lettre accentuée, une espace insécable ou idéographique au début ou à la fin, un saut de ligne final dans une variable et une valeur vide y donnent `False`, un jeton admis `True`, sous PowerShell 5.1 et 7 ; `verify` conforme
 - [x] 2.2 H-55 — Reporter les vues dans `docs/architecture/arc42/05-vue-blocs.md` et `docs/architecture/arc42/08-concepts-transverses.md`, versions et dates incrémentées. Preuve : `verify --only=mermaid,links`. Fait : sections 5.2, 8.1 et 8.7, `verify` conforme
 
 ## 3. Clôture
 
 - [x] 3.1 H-55 — Mettre à jour `docs/project/STATUS.md`, préalable du propriétaire compris, `docs/project/TRACEABILITY.md` et `docs/etude/backlog.md`. Preuve : `verify --only=traceability,links`. Fait : `verify` conforme
 - [x] 3.2 H-55 — Exécuter `mvnw verify` avec un JDK 21, les tests du banc et `scripts/foundation/verify`. Fin : sortie 0. Fait : sortie 0 sur le poste, le 30 décembre 2026 ; 1 079 tests de la passerelle et 274 du banc, aucun sauté
-- [ ] 3.3 H-55 — Exécuter `mvnw verify -Pmutation`. Fin : la mutation qui supprime un refus ajouté est détruite par un test. Indéterminé : non exécuté
+- [x] 3.3 H-55 — Exécuter `mvnw verify -Pmutation`. Fin : la mutation qui supprime un refus ajouté est détruite par un test. Fait : sortie 0 sur le poste, le 30 décembre 2026 ; 1 104 mutants détruits sur 1 147, dont tous ceux de `ClientPolicy` et des contrôles de durée de `Lifecycle`
 
 ## Workflow follow-up
 
