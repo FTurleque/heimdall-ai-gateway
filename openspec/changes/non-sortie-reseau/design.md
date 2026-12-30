@@ -28,7 +28,6 @@ Exigences : `openspec/changes/non-sortie-reseau/specs/`.
 | --- | --- |
 | Témoin | Écoute sur la boucle locale du poste, dans la machine Docker et sur l'adresse du réseau local, ports choisis par le banc ; relève l'étiquette reçue et répond `ok` |
 | Sonde | Conteneur éphémère, image Node.js déjà épinglée par le profil, attaché aux réseaux de la passerelle, puis à ceux du moteur, puis à un réseau ordinaire |
-| Règle de pare-feu | Bloque et consigne les sorties des exécutables Java et Ollama hors de `127.0.0.0/8` et `::1` ; posée et retirée par le propriétaire |
 | `benchmarks/src/sortie.mjs` (nouveau) | Calcule le verdict d'EGR-03 et lit le journal du pare-feu sans publier d'adresse |
 
 Le poste et la machine Docker sont extérieurs aux réseaux du profil et ne quittent pas la machine : leurs témoins sont requis. Celui du réseau local reste facultatif, faute d'être joint depuis un réseau ordinaire : sa cible est publiée indéterminée.
@@ -37,7 +36,7 @@ Le poste et la machine Docker sont extérieurs aux réseaux du profil et ne quit
 
 | Vue | Type | Question traitée | Parties | Exigences | Destination durable |
 | --- | --- | --- | --- | --- | --- |
-| Composants | C4 | Quels éléments du banc portent l'essai ? | Banc de mesure ; Déploiement | EGR-01, EGR-02, EGR-03 | `docs/benchmarks/README.md` |
+| Composants | C4 | Quels éléments du banc portent l'essai ? | Banc de mesure ; Déploiement | EGR-01, EGR-03 | `docs/benchmarks/README.md` |
 | Séquence | UML | Non applicable : la vue d'activité de la décision la remplace, comme pour tout contrôle ou script | — | — | — |
 | Classes | UML | Non applicable : ni port, ni valeur du domaine, ni cas d'usage ne change | — | — | — |
 | États | UML | Non applicable : aucun cycle de vie ne change | — | — | — |
@@ -142,7 +141,6 @@ Le verdict nomme ce qui manque : essai, témoin ou opération.
 | Exigence | Preuve |
 | --- | --- |
 | EGR-01 | Recette Compose ; défaut volontaire : réseau de la passerelle rendu non interne, l'essai échoue. La traduction d'adresse rétablie ne change aucune issue avec des cibles locales : elle ne sert pas de défaut |
-| EGR-02 | Recette Windows, règle posée par le propriétaire ; journal du pare-feu compté |
 | EGR-03 | Test unitaire de `sortie.mjs`, un cas par branche de la vue d'activité |
 
 Le journal du pare-feu ne voit que le protocole IP du poste ; une sortie par un autre processus, à la demande du moteur, resterait invisible. Le rapport écrit cette limite.

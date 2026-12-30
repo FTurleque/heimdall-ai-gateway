@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Permet à l'exploitant de prouver, avant une mise en service, qu'aucun texte confié à HEIMDALL ne quitte le poste, sous Compose comme sous Windows. Documentation durable : docs/etude/exploitation.md
+Permet à l'exploitant de prouver, avant une mise en service, qu'aucun texte confié à HEIMDALL ne quitte le poste, sous Compose. Documentation durable : docs/etude/exploitation.md
 
 ## ADDED Requirements
 
@@ -23,19 +23,6 @@ Le profil Compose SHALL empêcher la passerelle et le moteur d'établir une conn
 - **GIVEN** le même profil
 - **WHEN** une application autorisée soumet un résumé, un lot de vecteurs et une génération
 - **THEN** les trois réponses sont 200
-
-### Requirement: EGR-02 — Aucune sortie du profil Windows
-Le profil Windows SHALL servir ses opérations sans que la passerelle ni le moteur tentent une connexion hors de la boucle locale.
-
-#### Scenario: EGR-02-S1 — sorties bloquées et relevées
-- **GIVEN** un pare-feu qui bloque et consigne toute sortie des processus de la passerelle et du moteur hors de la boucle locale
-- **WHEN** le modèle se charge, puis une application soumet un résumé, un lot de vecteurs et une génération
-- **THEN** les trois réponses sont 200 et le journal du pare-feu ne porte aucune sortie bloquée de ces processus
-
-#### Scenario: EGR-02-S2 — essai qui sait réussir
-- **GIVEN** la même règle, appliquée à un programme témoin
-- **WHEN** ce programme tente une connexion vers l'adresse du poste sur son réseau local
-- **THEN** la connexion échoue et le journal du pare-feu la porte
 
 ### Requirement: EGR-03 — Verdict lié à son témoin
 La recette SHALL publier « indéterminé » pour un profil dont l'essai n'est pas fait ou dont le témoin n'a pas eu l'issue attendue.

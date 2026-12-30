@@ -16,7 +16,6 @@
 
 - Tenter une sortie depuis chaque conteneur du profil Compose, avec un témoin qui prouve que l'essai sait réussir.
 - Fermer les sorties constatées. [Proposition] Réseaux internes dont le pont n'a pas d'adresse, et un relais TCP qui porte le port publié ; le propriétaire décide par ADR.
-- Servir les trois opérations sous Windows pendant qu'un pare-feu bloque toute sortie de la passerelle et du moteur, et relever les tentatives bloquées.
 - Publier un essai non fait, ou dont le témoin échoue, comme indéterminé.
 
 ## Capabilities
@@ -32,6 +31,7 @@ Aucune.
 ## Hors périmètre
 
 - Une destination distante autorisée : `acces-distant` (H-16, M3).
+- La preuve sous Windows : `non-sortie-windows` (H-58).
 - Les sorties des applications, d'un navigateur ou de Docker Desktop lui-même.
 - Les commandes d'administration qui téléchargent un modèle : un geste volontaire de l'exploitant.
 - L'accès au moteur du poste depuis les conteneurs des autres projets : `reserver-moteur` (H-53). Depuis ceux de HEIMDALL, il relève d'EGR-01.

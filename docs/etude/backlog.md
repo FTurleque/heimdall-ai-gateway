@@ -61,6 +61,7 @@ Les identifiants H-xx sont propres au dépôt. Les dépendances numériques dés
 | H-55 | Audit | Refuser au démarrage une attente maximale nulle ou négative et un jeton hors de l'ASCII visible | 48 | CFG-01 et JET-06 prouvées |
 | H-56 | M2 | Chercher la cause du démarrage à froid lent sous Compose et écourter les lectures du moteur avant une inférence | 49,50,57 | Chaque cause retenue, écartée ou indéterminée avec sa mesure ; MOT-09 prouvée ; séries avant et après publiées |
 | H-57 | Audit | Réduire la complexité signalée dans les contrôles des fondations et le banc, sans changer de comportement | — | Sorties identiques avant et après chaque découpage |
+| H-58 | M1 | Prouver sous Windows qu'aucune donnée ne quitte le poste | 54 | EGR-02 prouvée sous une règle de pare-feu |
 
 Une tâche terminée fournit une preuve reproductible, le résultat des [contrôles applicables](validation.md), une mise à jour documentaire et, si elle change une route, son test de retour. Les adaptations des clients donnent lieu à des PR distinctes dans leurs dépôts.
 
@@ -122,6 +123,7 @@ Chaque tâche a un changement, qui porte ses exigences, sa conception et ses ét
 | H-55 | [refus-reglages-demarrage, archivé](../../openspec/changes/archive/2026-12-30-refus-reglages-demarrage/tasks.md) | Réalisé le 30 décembre 2026, CFG-01 et JET-06 prouvées ; le propriétaire contrôle les caractères de ses jetons et l'attente maximale [avant la mise à jour](exploitation.md#avant-la-mise-à-jour) |
 | H-56 | [demarrage-et-lectures](../../openspec/changes/demarrage-et-lectures/tasks.md) | Oui, après H-57 ; le propriétaire réserve le poste pour les démarrages et choisit la suite |
 | H-57 | [entretenir-code](../../openspec/changes/archive/2026-12-30-entretenir-code/tasks.md) | Réalisé le 30 décembre 2026, sorties identiques avant et après, relues et archivées. Précède H-56 : `benchmarks/h50.mjs` et `benchmarks/src/lectures.mjs` leur sont communs |
+| H-58 | [non-sortie-windows](../../openspec/changes/non-sortie-windows/tasks.md) | Après H-54 ; le propriétaire pose la règle de pare-feu |
 
 H-21 à H-27 traitent les 38 constats ouverts de l'audit du 19 décembre 2026. H-28 et H-29 traitent trois constats de la vérification du 22 décembre 2026. Chaque proposition cite les siens par leur identifiant `AUD-…`. H-30 traite cinq constats de la campagne `audit-s6`, numérotés dans sa proposition. H-31 traite trois constats de la vérification du 24 décembre 2026. H-35 à H-38 et H-42 cadrent, le 25 décembre 2026, ce qui manque pour servir les profils de Watchtower tels qu'ils ont été qualifiés et pour brancher une application de plus. ARCH-010 ouvre H-35 et H-37 à H-41, ARCH-013 ouvre H-36 et ARCH-014 ouvre H-42. H-43 traite R-18. H-45 à H-52 répartissent les 48 constats ouverts de l'audit du commit `723c00f` ; H-53 traite R-19 et H-54 traite D-05. H-55 complète H-48, à la demande du propriétaire. H-56 et H-57 sont retenues par le propriétaire le 30 décembre 2026 : H-56 suit les relevés de H-49 et H-50, H-57 suit SonarQube et le superviseur de code.
 

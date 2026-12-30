@@ -4,7 +4,6 @@
 
 - [x] 1.1 H-53 — Relever dans la documentation officielle de Docker Desktop, de Windows et d'Ollama ce que chaque option permet, avec la version et la date. Parties : Déploiement. Fin : chaque ligne « À prouver » du design a une source ou « Non déterminé ». Preuve : [rapport H-53](../../../docs/benchmarks/h53/rapport.md#sources)
 - [x] 1.2 H-53 — Essayer les options avec un conteneur témoin et un moteur lancé par le banc. Parties : Banc de mesure, Déploiement. Dépend de : 1.1. Fin : accès direct relevé avant et après chaque option ; débit et mémoire de l'option A comparés au moteur natif ; option non essayée publiée indéterminée. Preuve : [rapport H-53](../../../docs/benchmarks/h53/rapport.md)
-- [ ] 1.3 H-53 — **(manuelle, propriétaire)** Poser puis retirer la règle de pare-feu ou le réglage de Docker Desktop nécessaire à l'essai 1.2. Preuve : accord et retour consignés dans le rapport
 
 ## 2. Décision
 
