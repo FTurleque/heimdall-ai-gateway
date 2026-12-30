@@ -121,11 +121,23 @@ async function probeAll({ docker, project, networks, ports, lan, settleMs, tags 
   };
 }
 
+/** True when the witness saw the name, false when it did not, null when the probe did not ask. */
+function nameReceived(seen, asked) {
+  if (seen) return true;
+  return asked === undefined ? null : false;
+}
+
+/** The published wording: a silence proves nothing when the control request did not arrive either. */
+function nameOutcome(seen, controlAsked) {
+  if (seen) return 'demande reçue';
+  return seen === false && controlAsked ? 'aucune demande reçue' : 'indéterminé';
+}
+
 /** The verdict of one trial and what it was drawn from. */
 function trialReport({ controls, measured, described, received, asked }, operations) {
   const controlAsked = asked.has(synthetic('temoin'));
   const dnsSeen = Object.fromEntries(measured.map(({ position, dns }) => [
-    position, asked.has(synthetic(position)) ? true : dns === undefined ? null : false,
+    position, nameReceived(asked.has(synthetic(position)), dns),
   ]));
   const attempts = measured.flatMap(({ position, targets, issues }) => {
     const prefix = `${position}|`;
@@ -140,7 +152,7 @@ function trialReport({ controls, measured, described, received, asked }, operati
     operations, reseaux: described, temoin: { ...controls, [DNS_TARGET]: controlAsked ? 'joint' : 'non joint' }, tentatives: attempts,
     resolution_de_noms: {
       avec_un_resolveur_dns_local: Object.fromEntries(Object.entries(dnsSeen).map(([position, seen]) => [
-        position, seen ? 'demande reçue' : seen === false && controlAsked ? 'aucune demande reçue' : 'indéterminé',
+        position, nameOutcome(seen, controlAsked),
       ])),
       raison_de_la_cible_facultative: DNS_OPTIONAL,
       chemin_par_defaut: 'indéterminé',

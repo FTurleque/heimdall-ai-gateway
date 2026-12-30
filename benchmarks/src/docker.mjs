@@ -18,10 +18,16 @@ export const runDocker = (args, { executable = resolveExecutable('docker'), ...o
   encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES, ...options,
 });
 
+/** 0 on success, the exit code on a failed run, null when no code came back (timeout, spawn failure). */
+function exitStatus(error) {
+  if (!error) return 0;
+  return typeof error.code === 'number' ? error.code : null;
+}
+
 /** The same without blocking the event loop, for a process that must answer while a container runs. */
 export const runDockerAsync = (args, { executable = resolveExecutable('docker'), timeout = 600_000, ...options } = {}) => new Promise((resolve) => {
   execFile(executable, args, { encoding: 'utf8', maxBuffer: MAX_OUTPUT_BYTES, timeout, ...options }, (error, stdout, stderr) => {
-    resolve({ status: error ? (typeof error.code === 'number' ? error.code : null) : 0, stdout, stderr });
+    resolve({ status: exitStatus(error), stdout, stderr });
   });
 });
 

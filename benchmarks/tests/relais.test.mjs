@@ -36,12 +36,16 @@ test('le relais porte les octets dans les deux sens, au fil de l’eau, sans rie
 test('un client qui part ferme la connexion vers la destination', async () => {
   let gone;
   const left = new Promise((resolve) => { gone = resolve; });
-  const destination = createServer((socket) => { socket.on('error', () => {}); socket.on('close', gone); socket.resume(); socket.write('prêt'); });
+  let closed = false;
+  const destination = createServer((socket) => {
+    socket.on('error', () => {}); socket.on('close', () => { closed = true; gone(); }); socket.resume(); socket.write('prêt');
+  });
   const relay = createRelay('127.0.0.1', await listen(destination));
   const client = connect(await listen(relay), '127.0.0.1');
   await event(client, 'data');
   client.resetAndDestroy();
   await left;
+  assert.equal(closed, true);
   await close(relay);
   await close(destination);
 });
