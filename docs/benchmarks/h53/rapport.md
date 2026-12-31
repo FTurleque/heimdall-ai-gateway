@@ -127,7 +127,23 @@ Composition de H-33 et H-44 : trois clients synthétiques, six connexions, 180 s
 | Passerelle | 1024 Mio | 180 Mio | 0 |
 | Relais | 256 Mio | 22 Mio | 0 |
 
-**Le pic du moteur est égal à sa limite.** La [recette Compose](#recette-compose) relève le même pic, dont 5107 Mio anonymes et 3062 Mio de cache des fichiers, sans arrêt ni échange. Hypothèse à valider : la limite borne le cache des poids et allonge les chargements, donc les refus sous charge. Preuve nécessaire : la même charge avec une limite de 12 Gio. La limite reste à 8 Gio.
+**Le pic du moteur est égal à sa limite.** La [recette Compose](#recette-compose) relève le même pic, dont 5107 Mio anonymes et 3062 Mio de cache des fichiers, sans arrêt ni échange.
+
+### Charge commune avec un moteur à 12 Gio
+
+Même script, même composition, Ollama du poste arrêté, `mem_limit` du service `ollama` porté à `12g` sur le poste pour ce seul essai : [relevé du 31 décembre 2026](profil-reference-12gio.json). Le profil livré garde 8 Gio.
+
+| Mesure | 8 Gio ([relevé](profil-reference.json)) | 12 Gio |
+| --- | --- | --- |
+| Demandes servies | 11 sur 90 | 40 sur 98 |
+| Refus `BUSY` (429) | 75 | 58 |
+| `TIMEOUT` (504) | 4 | 0 |
+| Demandes de MINOS servies | 0 sur 26 | 13 sur 34 |
+| Temps total médian des demandes servies | 13,4 s (`argos`, `jarvis`) | 10,1 à 10,4 s |
+| Pic mémoire du moteur | 8192 Mio | 12288 Mio |
+| Arrêts pour mémoire | 0 | 0 |
+
+À 12 Gio, les demandes servies et la part de 429 (59 %) sont dans l'intervalle relevé en natif par H-44. Un essai par limite : que la limite de mémoire explique l'écart reste une hypothèse à valider, par des essais répétés en alternance. Le moteur atteint aussi la limite de 12 Gio. Le premier accès reste hors échéance : la génération répond 504, puis 429 deux fois, puis 200 en 18 s.
 
 ## Recette Compose
 
