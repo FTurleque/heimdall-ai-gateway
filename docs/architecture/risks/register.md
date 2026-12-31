@@ -1,7 +1,7 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.27.0  
-> **LastUpdate** : 2026-12-30  
+> **Version** : 1.27.1  
+> **LastUpdate** : 2026-12-31  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
 Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 et R-14 à R-19 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
@@ -48,7 +48,7 @@ stateDiagram-v2
 | **État** | Ouvert : aucun essai sur un poste de 24 Go ([indéterminé en H-10](../../benchmarks/m1/qualification.md#indéterminé)) |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
 | **Signal précoce** | Pagination, modèle souvent rechargé |
-| **Mitigation** | Réduire contexte, concurrence ou modèle |
+| **Mitigation** | Réduire contexte, concurrence ou modèle. Sous Compose, le moteur est limité à 12 Gio : la machine de Docker Desktop doit en disposer, sinon l’effet relevé sous [charge commune](../../benchmarks/h53/rapport.md#charge-commune-avec-un-moteur-à-12-gio) n’est pas acquis |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Premier essai sur un poste de 24 Go |
 

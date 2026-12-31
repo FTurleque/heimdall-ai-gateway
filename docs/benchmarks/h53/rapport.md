@@ -12,7 +12,7 @@ Changement [`reserver-moteur`](../../../openspec/changes/archive/2026-12-30-rese
 - **Option A, réseau** : le moteur Compose ne répond pas à ce conteneur, ni par son nom ni par son adresse, et son journal ne porte aucune de ses demandes. La passerelle et `docker compose exec` le joignent. Les moteurs natifs restent joignables : A ne ferme l'accès qu'avec l'Ollama du poste arrêté.
 - **Option A, carte graphique** : mesurée, médianes natif / Compose de 643 / 809 ms par résumé, 159,5 / 134,8 jetons par seconde en sortie et 146 / 154 ms par lot de vecteurs, avec des versions d'Ollama différentes ([comparaison](#comparaison-sur-la-carte-graphique)).
 - **Options B et C** : non essayées, indéterminées.
-- **Profil livré** ([ARCH-016](../../architecture/adr/ARCH-016-moteur-hors-de-portee-des-applications.md)) : Ollama du poste arrêté, MOT-08-S1 à S4 passent sur le port réel et les trois opérations répondent 200 ([condition](#condition-darch-016)). Deux réserves : au premier accès la génération n'est pas servie (504 puis 429), et sous [charge commune](#charge-commune) 75 demandes sur 90 reçoivent 429, contre 44 à 61 % en natif ([H-44](../h44/rapport.md#charge-commune)).
+- **Profil livré** ([ARCH-016](../../architecture/adr/ARCH-016-moteur-hors-de-portee-des-applications.md)) : Ollama du poste arrêté, MOT-08-S1 à S4 passent sur le port réel et les trois opérations répondent 200 ([condition](#condition-darch-016)). Deux réserves : au premier accès la génération n'est pas servie (504 puis 429), et sous [charge commune avec la limite livrée de 12 Gio](#charge-commune-avec-un-moteur-à-12-gio) 58 demandes sur 98 reçoivent 429 (75 sur 90 à 8 Gio), contre 44 à 61 % en natif ([H-44](../h44/rapport.md#charge-commune)).
 
 ## Sources
 
@@ -131,7 +131,7 @@ Composition de H-33 et H-44 : trois clients synthétiques, six connexions, 180 s
 
 ### Charge commune avec un moteur à 12 Gio
 
-Même script, même composition, Ollama du poste arrêté, `mem_limit` du service `ollama` porté à `12g` sur le poste pour ce seul essai : [relevé du 31 décembre 2026](profil-reference-12gio.json). Le profil livré garde 8 Gio.
+Même script, même composition, Ollama du poste arrêté, `mem_limit` du service `ollama` à `12g` : [relevé du 31 décembre 2026](profil-reference-12gio.json). C’est la limite du profil livré.
 
 | Mesure | 8 Gio ([relevé](profil-reference.json)) | 12 Gio |
 | --- | --- | --- |
