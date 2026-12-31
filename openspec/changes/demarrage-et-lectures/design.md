@@ -53,7 +53,7 @@ Aucune cause n'est affirmée. Chaque ligne nomme la mesure qui la départage :
 | Compilation des noyaux CUDA | Écart entre « Poids gardés » et « Gardé » ; taille du volume CUDA avant et après ; processeur du conteneur |
 | Lecture des poids sur disque | Écart entre « Cache gardé » et « Gardé » ; octets lus par le conteneur ; relecture immédiate des mêmes poids |
 | Processeur du poste occupé | Charge relevée avant et pendant ; même état au calme, puis sous une charge lancée par le banc |
-| Mémoire : limite de 8 Gio, échange, mémoire de WSL | `memory.peak`, `memory.events`, `memory.swap.peak` du conteneur ; mémoire libre de WSL |
+| Mémoire : limite de 12 Gio, échange, mémoire de WSL | `memory.peak`, `memory.events`, `memory.swap.peak` du conteneur ; mémoire libre de WSL |
 | GPU occupé ou ralenti | `nvidia-smi` : mémoire, usage, fréquence et processus, avant et pendant |
 | Version de Docker, de WSL ou du pilote | Versions des anciens relevés ; Docker est à 29.9.3 dans H-29 et 29.10.2 dans H-44 et H-49. Pilote et WSL : non déterminés |
 | Passerelle modifiée entre H-44 et H-49 | Image de la version précédente et image livrée, alternées dans le même état |

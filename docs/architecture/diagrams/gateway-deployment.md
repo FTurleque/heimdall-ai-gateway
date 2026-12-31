@@ -1,7 +1,7 @@
 # Vues — déploiement de la passerelle
 
-> **Version** : 1.2.0  
-> **LastUpdate** : 2026-12-30  
+> **Version** : 1.2.1  
+> **LastUpdate** : 2026-12-31  
 > **But** : Détailler, en UML et C4, la protection des jetons, les images, les limites et les journaux du profil Compose.
 
 Capacité : [`gateway-deployment`](../../../openspec/specs/gateway-deployment/spec.md) (DPL-01 à DPL-04). Parties : Déploiement, Contrôles et CI. Sources : `prototypes/quarkus-gateway/deploiement/` et `scripts/foundation/verify.mjs`.
@@ -37,7 +37,7 @@ C4Deployment
         Deployment_Node(conteneurCopie, "Conteneur chargement-poids", "256 Mio, 64 processus") {
             Container(copie, "Copie des poids", "Profil outils", "Copie un modèle une fois")
         }
-        Deployment_Node(conteneurOllama, "Conteneur moteur", "8 Gio, 256 processus") {
+        Deployment_Node(conteneurOllama, "Conteneur moteur", "12 Gio, 256 processus") {
             Container_Ext(ollama, "Ollama", "Serveur en conteneur", "Exécute les modèles locaux")
         }
         Deployment_Node(conteneurRelais, "Conteneur relais", "256 Mio, 64 processus") {

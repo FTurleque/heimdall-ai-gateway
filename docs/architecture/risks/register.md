@@ -1,7 +1,7 @@
 # Registre des risques et de la dette
 
-> **Version** : 1.27.0  
-> **LastUpdate** : 2026-12-30  
+> **Version** : 1.27.1  
+> **LastUpdate** : 2026-12-31  
 > **But** : Détailler, prioriser et attribuer les risques d'architecture et la dette assumée.
 
 Les risques et les dettes portent sur la construction jusqu'à M1 ; R-06, R-11 et R-14 à R-19 portent sur M2. Probabilité, impact et exposition sont des estimations à valider par le propriétaire. Aucune date de calendrier n'est fixée, sauf l'expiration de R-13 : l'échéance est une tâche du [backlog](../../etude/backlog.md) ou un événement à venir.
@@ -48,7 +48,7 @@ stateDiagram-v2
 | **État** | Ouvert : aucun essai sur un poste de 24 Go ([indéterminé en H-10](../../benchmarks/m1/qualification.md#indéterminé)) |
 | **Probabilité · impact · exposition** | Moyenne · Élevé · Élevée |
 | **Signal précoce** | Pagination, modèle souvent rechargé |
-| **Mitigation** | Réduire contexte, concurrence ou modèle |
+| **Mitigation** | Réduire contexte, concurrence ou modèle. Sous Compose, le moteur est limité à 12 Gio : la machine de Docker Desktop doit en disposer, sinon le résultat relevé sous [charge commune](../../benchmarks/h53/rapport.md#charge-commune-avec-un-moteur-à-12-gio) n’est pas acquis |
 | **Propriétaire** | Exploitant |
 | **Échéance** | Premier essai sur un poste de 24 Go |
 
@@ -225,7 +225,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Modèle des résumés évincé de la mémoire par le modèle d'un usage de génération |
-| **État** | Ouvert, réduit : le modèle des résumés et Alfred ne tiennent pas ensemble sur une carte de 12 Gio, et chaque changement coûte de 1 à 14 s. La passerelle prolonge le modèle des résumés sans le recharger, et `/health/ready` ne dépend pas de sa présence en mémoire ([ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)). Sous charge commune, la sonde rend 200 à chaque relevé ; 45 demandes servies sur 101 avec un modèle chargé au plus ; avec trois, 40 sur 102 ou 68 sur 122 selon la série ([rapport H-44](../../benchmarks/h44/rapport.md#charge-commune)). Sous le profil Compose, la même charge sert 11 demandes sur 90 et en refuse 75 par 429 (83 %, contre 44 à 61 % en natif) et 4 par 504, MINOS aucune ; le pic mémoire du moteur est égal à sa limite de 8 Gio, lien de cause non établi (Hypothèse à valider) ([rapport H-53](../../benchmarks/h53/rapport.md#charge-commune)) |
+| **État** | Ouvert, réduit : le modèle des résumés et Alfred ne tiennent pas ensemble sur une carte de 12 Gio, et chaque changement coûte de 1 à 14 s. La passerelle prolonge le modèle des résumés sans le recharger, et `/health/ready` ne dépend pas de sa présence en mémoire ([ARCH-015](../adr/ARCH-015-chargement-des-modeles.md)). Sous charge commune, la sonde rend 200 à chaque relevé ; 45 demandes servies sur 101 avec un modèle chargé au plus ; avec trois, 40 sur 102 ou 68 sur 122 selon la série ([rapport H-44](../../benchmarks/h44/rapport.md#charge-commune)). Sous le profil Compose, moteur limité à 12 Gio, la même charge sert 40 demandes sur 98 et en refuse 58 par 429 (59 %, contre 44 à 61 % en natif) ; à 8 Gio, 11 sur 90. Un essai par limite : le lien avec la mémoire est une Hypothèse à valider ([rapport H-53](../../benchmarks/h53/rapport.md#charge-commune-avec-un-moteur-à-12-gio)) |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Hausse des `BUSY` dans `GET /v1/metrics` ; lignes `model load` nombreuses et de plusieurs opérations dans le journal |
 | **Mitigation** | Déclarer pour les usages le modèle des résumés, avec le même `context-tokens` : un même modèle demandé avec deux contextes est rechargé à chaque alternance, en 4 à 7 s ([mesure](../../benchmarks/h33/rapport.md#deux-contextes)). Pour un profil d'un autre modèle, permettre trois modèles dans le moteur garde le modèle vectoriel à côté d'un autre, sans gain établi sous charge commune. Une carte qui tient tous les modèles, ou un modèle commun aux usages, relève du propriétaire. La majorité des demandes reste refusée dans trois mesures sur quatre, ce qui déclenche la réévaluation prévue par ARCH-015 : le propriétaire garde la décision le 27 décembre 2026, à revoir avec la charge des applications réelles. Lié à [R-02](#r-02) et à [R-10](#r-10) |
@@ -249,7 +249,7 @@ stateDiagram-v2
 | Attribut | Valeur |
 | --- | --- |
 | **Risque** | Conteneur du poste qui atteint le moteur natif sans passer par la passerelle |
-| **État** | Ouvert, réduit : sous le [profil Compose](../arc42/07-vue-deploiement.md#73-profil-docker-compose), un conteneur d'application n'obtient aucune réponse du moteur ([MOT-08](../../benchmarks/h53/rapport.md#condition-darch-016)). Le déploiement du propriétaire n'est pas basculé, et un Ollama du poste qui tourne sert encore une inférence sans jeton à tout conteneur, par `host.docker.internal` ([essai du 27 décembre 2026](../../benchmarks/h33/rapport.md#accès-depuis-un-conteneur)). Le profil qui ferme l'accès sert moins de demandes sous charge commune que le moteur natif ([R-17](#r-17)) |
+| **État** | Ouvert, réduit : sous le [profil Compose](../arc42/07-vue-deploiement.md#73-profil-docker-compose), un conteneur d'application n'obtient aucune réponse du moteur ([MOT-08](../../benchmarks/h53/rapport.md#condition-darch-016)). Le déploiement du propriétaire n'est pas basculé, et un Ollama du poste qui tourne sert encore une inférence sans jeton à tout conteneur, par `host.docker.internal` ([essai du 27 décembre 2026](../../benchmarks/h33/rapport.md#accès-depuis-un-conteneur)). La charge commune sous ce profil est relevée en [R-17](#r-17) |
 | **Probabilité · impact · exposition** | Moyenne · Moyen · Moyenne |
 | **Signal précoce** | Contrôle `node benchmarks/acces.mjs` en échec ; appels dans le journal d'Ollama sans demande correspondante dans celui de la passerelle ; adresse du moteur dans la configuration d'une application |
 | **Mitigation** | [ARCH-016](../adr/ARCH-016-moteur-hors-de-portee-des-applications.md), réalisé dans le profil Compose : moteur sans port publié sur un réseau interne, passerelle publiée par un relais. Restent au propriétaire la bascule de son déploiement et l'arrêt de l'Ollama de Windows ([exploitation](../../etude/exploitation.md#docker-compose--profil-isolé)) ; le contrôle se rejoue à chaque mise à jour ([accès au moteur](../../etude/exploitation.md#accès-au-moteur)). Retirer aussi l'adresse du moteur de la configuration des applications, ce que prévoit [`moteur-unique`](../../../openspec/changes/moteur-unique/tasks.md) |
