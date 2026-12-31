@@ -1,7 +1,7 @@
 # Fermer l'accès au moteur (H-53)
 
-> **Version** : 1.1.0  
-> **LastUpdate** : 2026-12-30  
+> **Version** : 1.2.0  
+> **LastUpdate** : 2026-12-31  
 > **But** : Relever ce que la documentation officielle permet à chaque option, puis ce que l'essai constate.
 
 Changement [`reserver-moteur`](../../../openspec/changes/archive/2026-12-30-reserver-moteur/proposal.md), exigence MOT-08. Essais réseau communs avec H-54 : [sondes](../h54/rapport.md).
@@ -12,7 +12,7 @@ Changement [`reserver-moteur`](../../../openspec/changes/archive/2026-12-30-rese
 - **Option A, réseau** : le moteur Compose ne répond pas à ce conteneur, ni par son nom ni par son adresse, et son journal ne porte aucune de ses demandes. La passerelle et `docker compose exec` le joignent. Les moteurs natifs restent joignables : A ne ferme l'accès qu'avec l'Ollama du poste arrêté.
 - **Option A, carte graphique** : mesurée, médianes natif / Compose de 643 / 809 ms par résumé, 159,5 / 134,8 jetons par seconde en sortie et 146 / 154 ms par lot de vecteurs, avec des versions d'Ollama différentes ([comparaison](#comparaison-sur-la-carte-graphique)).
 - **Options B et C** : non essayées, indéterminées.
-- **Profil livré** ([ARCH-016](../../architecture/adr/ARCH-016-moteur-hors-de-portee-des-applications.md)) : Ollama du poste arrêté, MOT-08-S1 à S4 passent sur le port réel et les trois opérations répondent 200 ([condition](#condition-darch-016)). Deux réserves : au premier accès la génération n'est pas servie (504 puis 429), et sous [charge commune avec la limite livrée de 12 Gio](#charge-commune-avec-un-moteur-à-12-gio) 58 demandes sur 98 reçoivent 429 (75 sur 90 à 8 Gio), contre 44 à 61 % en natif ([H-44](../h44/rapport.md#charge-commune)).
+- **Profil livré** ([ARCH-016](../../architecture/adr/ARCH-016-moteur-hors-de-portee-des-applications.md)) : Ollama du poste arrêté, MOT-08-S1 à S4 passent sur le port réel et les trois opérations répondent 200 ([condition](#condition-darch-016)). Deux réserves : au premier accès la génération répond 504 puis 429 avant d'être servie, et sous [charge commune avec la limite livrée de 12 Gio](#charge-commune-avec-un-moteur-à-12-gio) 58 demandes sur 98 reçoivent 429 (75 sur 90 à 8 Gio), contre 44 à 61 % en natif ([H-44](../h44/rapport.md#charge-commune)).
 
 ## Sources
 
@@ -117,7 +117,7 @@ Composition de H-33 et H-44 : trois clients synthétiques, six connexions, 180 s
 | `jarvis` | 33 | 6 | 27 `BUSY` | 4,8 s | 5,3 s |
 | `minos` | 26 | 0 | 22 `BUSY`, 4 `TIMEOUT` | — | — |
 
-**11 demandes servies sur 90.** 75 reçoivent 429 (83 %) et 4 reçoivent 504 ; MINOS n'en a aucune servie. En natif, avec la même composition, H-44 relève 44 à 61 % de 429 et aucun `TIMEOUT`, pour 40 à 68 demandes servies ([mesure](../h44/rapport.md#charge-commune)). Le profil livré sert bien moins. La cause n'est pas établie : les deux mesures diffèrent par le moteur (version, conteneur, limite de mémoire), la date et l'état du poste ([R-17](../../architecture/risks/register.md#r-17)). La charge est continue et synthétique.
+**11 demandes servies sur 90.** 75 reçoivent 429 (83 %) et 4 reçoivent 504 ; MINOS n'en a aucune servie. En natif, avec la même composition, H-44 relève 44 à 61 % de 429 et aucun `TIMEOUT`, pour 40 à 68 demandes servies ([mesure](../h44/rapport.md#charge-commune)). À 8 Gio, le profil Compose sert bien moins. La cause n'est pas établie : les deux mesures diffèrent par le moteur (version, conteneur, limite de mémoire), la date et l'état du poste ([R-17](../../architecture/risks/register.md#r-17)). La charge est continue et synthétique.
 
 ### Mémoire
 
@@ -143,7 +143,7 @@ Même script, même composition, Ollama du poste arrêté, `mem_limit` du servic
 | Pic mémoire du moteur | 8192 Mio | 12288 Mio |
 | Arrêts pour mémoire | 0 | 0 |
 
-À 12 Gio, les demandes servies et la part de 429 (59 %) sont dans l'intervalle relevé en natif par H-44. Un essai par limite : que la limite de mémoire explique l'écart reste une hypothèse à valider, par des essais répétés en alternance. Le moteur atteint aussi la limite de 12 Gio. Le premier accès reste hors échéance : la génération répond 504, puis 429 deux fois, puis 200 en 18 s.
+À 12 Gio, la part de 429 (59 %) est dans l'intervalle relevé en natif par H-44 ; les 40 demandes servies restent sous les 45 et 46 de ses séries à un modèle chargé. Un essai par limite : que la limite de mémoire explique l'écart reste une hypothèse à valider, par des essais répétés en alternance : la copie des poids et les chargements à froid diffèrent aussi entre les deux essais, donc l'état du poste n'était pas identique. La recette Compose n'est pas jouée à 12 Gio. Le moteur atteint aussi la limite de 12 Gio. Le premier accès reste hors échéance : la génération répond 504, puis 429 deux fois, puis 200 en 18 s.
 
 ## Recette Compose
 
